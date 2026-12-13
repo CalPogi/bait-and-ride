@@ -57,6 +57,29 @@ The design source of truth is the Obsidian vault in `Brain/`. Start at `Brain/00
 
 Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.png`.
 
+## Store screen: in progress (2026-12-13)
+
+**Board:** `Brain/_attachments/page-ref-store.png`. The Store has **four tabs** (Passes, Boosts, Coins, Pearls), because pearls are bought with Robux but never sold (see Decisions).
+
+**Reused from the Shop:** shop-panel, title-sign (drawn at 85% so the tabs fit under it), title-wave, close-button, tab-teal and tab-wood (246×80, 14 px apart), card-paper, rib-common/uncommon/rare/epic/legendary, tip-plank.
+
+**New layers, regenerated in ChatGPT and installed in `assets/art/ui/layers/`:**
+- vip-card, card-mythic: from `sheets/board-cuts/storeA-src.png`, raw `sheets/gen/storeA-gen1.png`. vip-card is about 7% narrower than the board (aspect 0.567 against 0.612); a plain frame, so it is drawn at the board's size.
+- vip-banner, gamepass-plank, pill-green-rivet, rib-mythic (replaces the old hot-pink one, now in `icons/_retired/store-layers-pass1/`), pin-best, pin-one: from `storeB-src.png`, raw `storeB-gen1.png`.
+- The board cuts are in `sheets/board-cuts/store-pieces/`.
+
+**Measured on the board (1672×941):**
+- cards 282×282 at x 587 / 885 / 1183 and y 235 / 533, with a 16 px gap both ways
+- ribbons span the full card width, 37 tall; draw them with `DrawCapped` so the rivets keep their shape
+- pills about 190×43, 221 below the card top
+- hero card x 214–571 (357 wide), y 235–815
+- tabs row at y 141; the sign plank bottom must stay at or above y 136
+
+**Next:**
+1. Write `tools/ui-match/mock-store.ps1` from `mock-shop.ps1`. The helpers are now shared in `mock-lib.ps1`, including `DrawCapped`, `TextRot` and `Wrap`.
+2. Use the data from `game/src/shared/Data/Store.luau`, the Passes tab.
+3. Check the mock against the board by measuring and with a 50/50 blend, then show the user.
+
 ## Shop mock: approved (2026-12-13)
 
 **Status:** the user approved the pass-2 layers as they are ("looks fine to me"). They are now the live layers in `assets/art/ui/layers/`; the old versions are in `assets/art/icons/_retired/shop-layers-pass1/`. The Shop mock is rebuilt by `tools/ui-match/mock-shop.ps1`: one-layer panel, FredokaOne, game data from `Gear.luau` plus Catalog TIERS9, and repo-relative paths. Outputs: `ui/layers/_mock-shop.png`, `_mock-shop-vs-board.png` and `_mock-shop-blend.png` (a 50/50 blend; shapes show no doubled outlines). Placement comes from `register.ps1` where it agreed with the board grid. The tip plank and rod card scored under 0.3, so they are placed from the grid.

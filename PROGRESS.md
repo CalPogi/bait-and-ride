@@ -161,7 +161,7 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - Tab icons are one matched set (`icons/tab-fish`, `tab-rods`, `tab-bait`, `tab-rides`, `tab-spirits`; sheet `sheets/gen/tabicons-gen1.png`), made because the user asked for icons that look alike.
   - Layout: everything spans the tab row's edges (x 145-1524) and is centred between the tabs and the frame's inner bottom (y 315-819). The cards are 170x244, 16 px apart. The detail column is x 1091-1524, 32 px from the grid, with plate, picture, plank and buttons 12 px apart.
   - Differences from the board: there are 5 tabs (the game's), the title sign is the plain one, and Butterflyfish shows as Common (as in `Fish.luau`).
-- **Tank (Aquarium) mock built, waiting for the user's approval (2026-12-14):** the page was redesigned around one growing tank (see Decisions). `Brain/_attachments/page-ref-tank.png` is the new board; the old jar board is `page-ref-tank-jars-old.png`.
+- **Tank (Aquarium) approved (2026-12-14):** the page was redesigned around one growing tank (see Decisions). `Brain/_attachments/page-ref-tank.png` is the new board; the old jar board is `page-ref-tank-jars-old.png`.
   - `tools/ui-match/mock-tank.ps1` writes `ui/layers/_mock-tank.png`, `-vs-board` and `-blend`.
   - New layers: `head-card`, `tank-scene`, `next-board`, `tank-card`, `tank-card-empty`, `tag-cream`, `banner-<rarity>` (all 8), `chip-teal`, `chip-green`, `pill-orange` (drawn with `DrawCapped`) and `pill-purple` (for the Rebirth button).
   - The six tank sizes are `icons/tank-1-fishbowl` through `tank-6-dome`. They are also the models to build for the player's plot.

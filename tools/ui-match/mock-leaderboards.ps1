@@ -50,7 +50,7 @@ for ($b = 0; $b -lt 3; $b++) { $d = $boards[$b]; $bx = 193 + $b * 431
   # header: icon + title centred as one block on the plank
   DrawOpaque (Lyr $d.head) $bx 224 417 78
   $ic = Lyr $d.icon; $iw = 56 * $ic.Width / $ic.Height; $tw = TextW $d.title $titleSize; $x0 = $bx + 208.5 - ($iw + 10 + $tw) / 2
-  FitOpaque $ic ($x0 + $iw / 2) 262 $iw 56; Text $d.title ($x0 + $iw + 10) 262 $titleSize $white (C $d.stroke) 0 "left"
+  FitOpaque $ic ($x0 + $iw / 2) 266 $iw 56; Text $d.title ($x0 + $iw + 10) 267 $titleSize $white (C $d.stroke) 0 "left"
   # rows: the box's frame is ~18 px, so rows fill x bx+18..bx+399 and y 312..833, ten of 52.1.
   # medal 48 (to x+70) | 6 gap | head 42 (x+76..x+120) | 6 gap | name | 8 gap | value pill 108x34, 8 px from the frame.
   for ($r = 0; $r -lt 10; $r++) { $q = $d.rows[$r]; $cy = 312 + ($r + 0.5) * 52.1; $me = ($q[0] -eq "You")

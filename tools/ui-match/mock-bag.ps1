@@ -25,10 +25,10 @@ Fit (Img "$L\close-button.png") 1553 137 128 128
 # --- five tabs (the game's: Fish, Rods, Bait, Rides, Spirits) in the board's tab span x 145-1121, 14 px apart.
 # Same size as each other; narrower than the Shop's, so drawn with fixed end caps to keep the rivets round.
 $tabW = 184; $tabH = 80; $tabY = 189
-$tabs = @(@("Fish", "bw-ico-fish"), @("Rods", "bw-ico-rod"), @("Bait", "bait-shrimp"), @("Rides", "ride-bodyboard"), @("Spirits", "spirit-bubble-wisp"))
+$tabs = @(@("Fish", "tab-fish"), @("Rods", "tab-rods"), @("Bait", "tab-bait"), @("Rides", "tab-rides"), @("Spirits", "tab-spirits"))  # one matched set
 for ($ti = 0; $ti -lt 5; $ti++) { $tx = 145 + $ti * ($tabW + 14); $sel = $ti -eq 0
   DrawCapped (Img "$L\$(if ($sel) { 'tab-teal' } else { 'tab-wood' }).png") $tx $tabY $tabW $tabH
-  $null = PillUnit (Img "$I\$($tabs[$ti][1]).png") 52 48 $tabs[$ti][0] 32 (C $(if ($sel) { "#04262c" } else { "#3e3430" })) ($tx + $tabW / 2) ($tabY + $tabH / 2) 8 }
+  $null = PillUnit (Img "$I\$($tabs[$ti][1]).png") 50 50 $tabs[$ti][0] 32 (C $(if ($sel) { "#04262c" } else { "#3e3430" })) ($tx + $tabW / 2) ($tabY + $tabH / 2) 8 }
 # divider, Space, Bulk sell
 $g.FillRectangle((New-Object System.Drawing.SolidBrush (C "#7a5a3c")), 1149, 196, 4, 68)
 Text "Space" 1236 207 30 $white $outl; Text "10 / 40" 1236 244 32 $white $outl

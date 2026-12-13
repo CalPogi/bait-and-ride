@@ -53,51 +53,59 @@ Text "Day 7" 1374 197 31 $white (C "#5a3510")
 FitOpaque (Ico "golden-turtle") 1374 290 176 112
 Text "Free Legendary" 1374 367 25 $white (C "#6a3d00") 186
 
-# --- Daily Bounties: board 196,422 756x470 (inner 233..917 x 463..866). Sign and timer sit on the top frame between
-# the rope knots; three rows 660x108, 10 apart from y 506, 12 inside the frame.
+# --- Section boards. Each frame is ~40 px on every side once placed, so the inner areas are x 235..913 (bounties)
+# and x 1000..1444 (chest), both y 462..852. One spacing rule for both: 14 px padding inside the frame, 12 px between
+# items. The signs (64 tall) are centred on the top frame line (y 446) between the rope knots; content runs from
+# y 490 (sign bottom + 12) to 838 (inner bottom - 14).
+$PAD = 14; $GAP = 12; $top = 490; $bot = 838; $signY = 446
+function Sign([string]$t, $icon, [float]$x, [float]$w) {
+  DrawCapped (Lyr "sign-plank") $x ($signY - 32) $w 64
+  FitOpaque $icon ($x + 40) $signY 54 54
+  Text $t ($x + 76) ($signY - 1) 36 $white $brown ($w - 104) "left" }
+function Timer([string]$t, [float]$x, [float]$w) { DrawCapped (Lyr "pill-timer") $x ($signY - 20) $w 40; $null = PillUnit (Ico "ui-clock") 26 26 $t 20 (C "#0b3d40") ($x + $w / 2) $signY 6 }
+
+# Daily Bounties: sign 290..630 and timer 642..858 between the knots; three rows of 650x108 (x 249..899), 12 apart.
 DrawOpaque (Lyr "board-bounties") 196 422 756 470
-DrawCapped (Lyr "sign-plank") 278 424 352 70
-FitOpaque (Ico "bw-ico-bounties") 320 459 56 58
-Text "Daily Bounties" 358 457 38 $white $brown 258 "left"
-DrawCapped (Lyr "pill-timer") 642 439 222 40
-$null = PillUnit (Ico "ui-clock") 26 26 "New in 4 h 57 m" 20 (C "#0b3d40") 753 459 6
+Sign "Daily Bounties" (Ico "bw-ico-bounties") 290 340
+Timer "New in 4 h 57 m" 642 216
 $bounties = @(
   @("easy", "EASY", "#1f5a12", "red-snapper", "Catch a Red Snapper over 3.8 kg", 0, 1, "coins", @("1.5M")),
   @("medium", "MEDIUM", "#0e3a73", "salmon", "Catch 4 Rare fish", 0, 4, "bait-fly", @("Feather Fly", "${x}5")),
   @("hard", "HARD", "#6a1010", "ride-surfboard", "Land 6 ramp jumps on the tow", 3, 6, "boost-weight", @("2$x Weight", "15 min")))
-$rx = 245; $rw = 660
-for ($r = 0; $r -lt 3; $r++) { $b = $bounties[$r]; $y = 506 + $r * 118
-  DrawOpaque (Lyr "bounty-row") $rx $y $rw 108
-  $tw = if ($r -eq 1) { 108 } else { 96 }
-  DrawOpaque (Lyr "tag-$($b[0])") ($rx + 8) ($y + 6) $tw 34; Text $b[1] ($rx + 8 + $tw / 2) ($y + 23) 19 $white (C $b[2])
-  FitOpaque (Ico $b[3]) ($rx + 134) ($y + 62) 140 76
-  $lines = Wrap $b[4] 23 240; $tx = $rx + 226
-  if ($lines.Count -eq 1) { Text $lines[0] $tx ($y + 30) 23 $ink $null 0 "left" }
-  else { Text $lines[0] $tx ($y + 21) 23 $ink $null 0 "left"; Text $lines[1] $tx ($y + 45) 23 $ink $null 0 "left" }
-  DrawCapped (Lyr "bar-dark") $tx ($y + 66) 248 28
-  if ($b[5] -gt 0) { DrawCapped (Lyr "bar-green") $tx ($y + 66) ([Math]::Max(40, 248 * $b[5] / $b[6])) 28 }
-  Text "$($b[5]) / $($b[6])" ($tx + 124) ($y + 80) 22 $white (C "#2a2a2a")
-  $mx = $rx + [int]($rw * 0.873)
-  FitOpaque (Ico $b[7]) $mx ($y + 38) 92 56
-  RewardLabel $b[8] $mx ($y + 82) 28 19 130 }
+$rx = 235 + $PAD; $rw = 913 - $PAD - $rx; $rh = ($bot - $top - 2 * $GAP) / 3
+for ($r = 0; $r -lt 3; $r++) { $b = $bounties[$r]; $y = $top + $r * ($rh + $GAP)
+  DrawOpaque (Lyr "bounty-row") $rx $y $rw $rh
+  # left column (150 wide): tag on top, picture under it
+  $tw = if ($r -eq 1) { 104 } else { 92 }
+  DrawOpaque (Lyr "tag-$($b[0])") ($rx + 12) ($y + 10) $tw 30; Text $b[1] ($rx + 12 + $tw / 2) ($y + 25) 18 $white (C $b[2])
+  FitOpaque (Ico $b[3]) ($rx + 90) ($y + 68) 136 64
+  # middle column x+170..x+460: title lines + 10 + bar, centred as one block
+  $tx = $rx + 170; $lines = Wrap $b[4] 23 240; $bh = $lines.Count * 25 + 10 + 26; $ty = $y + ($rh - $bh) / 2
+  for ($li = 0; $li -lt $lines.Count; $li++) { Text $lines[$li] $tx ($ty + 12 + $li * 25) 23 $ink $null 0 "left" }
+  $by = $ty + $lines.Count * 25 + 10
+  DrawCapped (Lyr "bar-dark") $tx $by 286 26
+  if ($b[5] -gt 0) { DrawCapped (Lyr "bar-green") $tx $by ([Math]::Max(40, 286 * $b[5] / $b[6])) 26 }
+  Text "$($b[5]) / $($b[6])" ($tx + 143) ($by + 13) 21 $white (C "#2a2a2a")
+  # reward box (row piece's green area, 76%..98.5% of the width): icon + label centred as one block
+  $mx = $rx + $rw * 0.8725
+  if ($b[8].Count -eq 1) { FitOpaque (Ico $b[7]) $mx ($y + 40) 90 52; RewardLabel $b[8] $mx ($y + 83) 28 18 130 }
+  else { FitOpaque (Ico $b[7]) $mx ($y + 31) 84 44; RewardLabel $b[8] $mx ($y + 77) 28 18 130 } }
 
-# --- Bounty Chest: board 961,422 523x470 (inner 997..1446 x 463..864, centre x 1222). Sign on the top frame, then
-# picture, done plank, three 134x96 tiles 12 apart and the Open button, stacked with even gaps.
+# Bounty Chest: sign 1050..1394 between the knots; picture, done plank, tiles and button stacked 490..838.
 DrawOpaque (Lyr "board-chest") 961 422 523 470
-DrawCapped (Lyr "sign-plank") 1044 424 356 70
-FitOpaque (Ico "treasure-chest") 1088 459 70 60
-Text "Bounty Chest" 1128 457 38 $white $brown 256 "left"
+Sign "Bounty Chest" (Ico "treasure-chest") 1050 344
 $ccx = 1222
-FitOpaque (Lyr "bounty-chest-pic") $ccx 562 330 116
-DrawOpaque (Lyr "done-plank") ($ccx - 138) 624 276 52
-Text "0 / 3 done" $ccx 650 31 $cream $brown
+FitOpaque (Lyr "bounty-chest-pic") $ccx 547 300 114
+DrawOpaque (Lyr "done-plank") ($ccx - 150) 612 300 50
+Text "0 / 3 done" $ccx 637 30 $cream $brown
 $chest = @(@("coins", @("5M")), @("bait-golden-lure", @("Golden Lure", "${x}2")), @("pearl", @("+1")))
-for ($c = 0; $c -lt 3; $c++) { $tx = $ccx - 213 + $c * 146; $mx = $tx + 67
-  DrawOpaque (Lyr "reward-tile") $tx 686 134 96
-  FitOpaque (Ico $chest[$c][0]) $mx 716 84 46
-  RewardLabel $chest[$c][1] $mx 757 28 18 120 }
-DrawOpaque (Lyr "btn-grey") ($ccx - 138) 794 276 60
-$null = PillUnit (Ico "bw-ico-lock") 34 42 "Open" 36 (C "#2e2e2e") $ccx 824 12
+$tw = 130; $tg = 13; $tx0 = 1000 + $PAD
+for ($c = 0; $c -lt 3; $c++) { $tx = $tx0 + $c * ($tw + $tg); $mx = $tx + $tw / 2
+  DrawOpaque (Lyr "reward-tile") $tx 674 $tw 94
+  if ($chest[$c][1].Count -eq 1) { FitOpaque (Ico $chest[$c][0]) $mx 704 92 52; RewardLabel $chest[$c][1] $mx 749 27 17 116 }
+  else { FitOpaque (Ico $chest[$c][0]) $mx 700 88 44; RewardLabel $chest[$c][1] $mx 746 27 17 116 } }
+DrawOpaque (Lyr "btn-grey") ($ccx - 150) 780 300 58
+$null = PillUnit (Ico "bw-ico-lock") 32 40 "Open" 34 (C "#2e2e2e") $ccx 809 12
 $g.Dispose(); $bmp.Save($Out)
 
 $rf = Img $ref

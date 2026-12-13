@@ -179,8 +179,10 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
     - chest: `board-chest`, `bounty-chest-pic`, `done-plank`, `reward-tile`, `btn-grey`
   - New icons: `bw-ico-bounties` (clipboard) and `ui-clock`.
   - Layout: everything sits between x 196 and 1484, the outer edges of the two section boards. Day cards are 134x208, 144 apart from x 398; Day 7 is at 1264,170 (220x228).
-  - Section board frames are about 37 px at the sides, 41 px on top and 27 px at the bottom. The signs sit on the top frame between the rope knots, and the contents keep 12 px inside the frame.
-  - Bounty rows are 660x108, 118 apart from y 506. In the chest board, the picture, plank, 134x96 tiles and button are stacked with even gaps.
+  - Section board frames are about 40 px on every side once placed, so the inner areas are x 235..913 and x 1000..1444, both y 462..852. One rule applies to both sections: 14 px padding inside the frame and 12 px between items.
+  - The 64 px signs are centred on the top frame line (y 446) between the rope knots, and the content runs from y 490 to 838.
+  - Bounty rows are 650x108, 12 apart. Each row has a 150 px left column (tag over picture), a middle block (title lines, bar) centred vertically, and the reward icon and label centred in the green box.
+  - The chest stack is: picture (114 tall), done plank, three 130x94 tiles 13 apart, and the Open button.
   - The section boards were regenerated (`dailyC-gen2`) after the user's review: the first pass was orange with sticker outlines, and these are pale weathered wood like the board's.
   - Rewards and bounty text come from `Data/Daily.luau`. The board shows a different fish for Day 3, coins instead of the coin pouch for Day 4, and 2x Luck for the Hard bounty.
   - The board's sunburst behind the bounty chest is left out.

@@ -26,11 +26,11 @@ $tcx = PillUnit (Lyr "lb-trophy") 80 71 "Leaderboards" 58 $brown 834 96 12
 Draw (Lyr "title-wave") ($tcx - 80) 126 160 24
 Fit (Lyr "close-button") 1494 128 128 128
 
-# Layout: inside the panel with a 16 px margin: x 193..1472, y 162..851.
-# Note plank 162..212 | three columns 417 wide, 14 apart: header plank 232..310 over the list box 292..851, low enough
-# to cover the box's ~18 px top frame.
-DrawCapped (Lyr "lb-note") 439 162 790 50
-Text "Top 10 across all servers, updates every 2 minutes." 834 187 25 $ink $null 700
+# Layout: inside the panel with a 16 px margin: x 193..1472, down to 851. The title sign hangs to y 173, so the page
+# starts 12 below it: note plank 185..233 | 12 gap | three columns 417 wide, 14 apart: header plank 245..323 over the
+# list box 305..851, low enough to cover the box's ~18 px top frame. Rows: 331..833, ten of 50.2.
+DrawCapped (Lyr "lb-note") 439 185 790 48
+Text "Top 10 across all servers, updates every 2 minutes." 834 209 25 $ink $null 700
 
 $boards = @(
   @{ head = "lb-head-gold"; icon = "lb-trophy"; title = "Heaviest Catch"; stroke = "#7a4a00"; heads = @(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
@@ -47,16 +47,15 @@ $titleSize = RowSize ($boards | ForEach-Object { $_.title }) 34 250
 $div = New-Object System.Drawing.Pen ((C "#e2cfa8")), 2
 
 for ($b = 0; $b -lt 3; $b++) { $d = $boards[$b]; $bx = 193 + $b * 431
-  DrawOpaque (Lyr "lb-box") $bx 292 417 559
+  DrawOpaque (Lyr "lb-box") $bx 305 417 546
   # header: icon + title centred as one block on the plank
-  DrawOpaque (Lyr $d.head) $bx 232 417 78
+  DrawOpaque (Lyr $d.head) $bx 245 417 78
   $ic = Lyr $d.icon; $iw = 56 * $ic.Width / $ic.Height; $tw = TextW $d.title $titleSize; $x0 = $bx + 208.5 - ($iw + 10 + $tw) / 2
-  FitOpaque $ic ($x0 + $iw / 2) 274 $iw 56; Text $d.title ($x0 + $iw + 10) 275 $titleSize $white (C $d.stroke) 0 "left"
-  # rows: the box's frame is ~18 px, so rows fill x bx+18..bx+399 and y 318..833 (below the plank), ten of 51.5.
+  FitOpaque $ic ($x0 + $iw / 2) 287 $iw 56; Text $d.title ($x0 + $iw + 10) 288 $titleSize $white (C $d.stroke) 0 "left"
   # medal 48 (to x+70) | 6 gap | head 42 (x+76..x+120) | 6 gap | name | 8 gap | value pill 108x34, 8 px from the frame.
-  for ($r = 0; $r -lt 10; $r++) { $q = $d.rows[$r]; $cy = 318 + ($r + 0.5) * 51.5; $me = ($q[0] -eq "You")
+  for ($r = 0; $r -lt 10; $r++) { $q = $d.rows[$r]; $cy = 331 + ($r + 0.5) * 50.2; $me = ($q[0] -eq "You")
     if ($me) { DrawCapped (Lyr "lb-row-you") ($bx + 20) ($cy - 24) 377 48 }
-    elseif ($r -lt 9 -and $d.rows[$r + 1][0] -ne "You") { $g.DrawLine($div, $bx + 70, $cy + 25.75, $bx + 391, $cy + 25.75) }
+    elseif ($r -lt 9 -and $d.rows[$r + 1][0] -ne "You") { $g.DrawLine($div, $bx + 70, $cy + 25.1, $bx + 391, $cy + 25.1) }
     $mx = $bx + 46
     if ($r -lt 3) { $m = Lyr "lb-medal-$($r + 1)"; $mh = 50; $mw = $mh * $m.Width / $m.Height; FitOpaque $m $mx ($cy - $mh * 0.446 + $mh / 2) $mw $mh
       Text "$($r + 1)" $mx $cy 25 $white $brown }

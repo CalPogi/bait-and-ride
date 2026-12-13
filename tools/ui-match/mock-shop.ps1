@@ -74,28 +74,32 @@ $coins = 52240000
 function Short([double]$n) { if ($n -ge 1e9) { "{0:0.##}B" -f ($n / 1e9) } elseif ($n -ge 1e6) { "{0:0.##}M" -f ($n / 1e6) } elseif ($n -ge 1e3) { "{0:0.##}K" -f ($n / 1e3) } else { "$n" } }
 $swCol = @{ Common = C "#9a9a9a"; Uncommon = C "#6ebe3c"; Rare = C "#3c96dc"; Epic = C "#b45ad2"; Legendary = C "#f0b428" }
 # Measured on the board (2026-12-13): the columns are not evenly spaced and ribbons/pills narrow on columns 3-5.
-$colC = @(331, 587, 839, 1090, 1341); $ribW = @(246, 244, 237, 240, 240); $pillW = @(206, 203, 197, 200, 199)
-$rowY = @(254, 538); $ch = 286
+# Even grid, least-squares fitted to the board's column centres (331/587/839/1090/1341 -> pitch 252.3).
+# Every card is the same size with the same gap both ways: 244 wide + 8 gap = 252.3 pitch; 276 tall + 8 gap = 284 row pitch.
+$pitch = 252.3; $colC = 0..4 | ForEach-Object { 333 + $_ * $pitch }; $cardW = 244; $ch = 276; $gap = $pitch - $cardW
+$rowY = @(254, (254 + $ch + $gap)); $ribWd = 240; $pillWd = 201
 $paper = Img "$L\card-paper.png"; $sw = Img "$I\bw-swatch.png"; $lock = Img "$I\bw-ico-lock.png"; $check = Img "$L\check.png"
 $po = Img "$L\pill-owned.png"; $pg = Img "$L\pill-green.png"; $pgr = Img "$L\pill-grey.png"
-for ($k = 0; $k -lt 9; $k++) { $rod = $rods[$k]; $tier = $tiers[$k]; $col = $k % 5; $mx = $colC[$col]; $cw = $ribW[$col] + 6; $x = $mx - $cw / 2; $y = $rowY[[Math]::Floor($k / 5)]
-  Draw $paper $x $y $cw $ch
+for ($k = 0; $k -lt 9; $k++) { $rod = $rods[$k]; $tier = $tiers[$k]; $col = $k % 5; $mx = $colC[$col]; $cw = $cardW; $x = $mx - $cw / 2; $y = $rowY[[Math]::Floor($k / 5)]
+  DrawOpaque $paper $x $y $cw $ch
   Tinted $sw ($x + 34) ($y + 62) ($cw - 68) 92 $swCol[$tier] 0.33
-  $rib = Img "$L\rib-$($tier.ToLower()).png"; DrawOpaque $rib ($mx - $ribW[$col] / 2) $y $ribW[$col] 47; $rib.Dispose()
-  Text $tier $mx ($y + 24) 28 $white (C "#3c3434") ($ribW[$col] - 74)
+  $rib = Img "$L\rib-$($tier.ToLower()).png"; DrawOpaque $rib ($mx - $ribWd / 2) $y $ribWd 47; $rib.Dispose()
+  Text $tier $mx ($y + 24) 28 $white (C "#3c3434") ($ribWd - 74)
   $ic = Img "$I\$($rod[0]).png"; Fit $ic $mx ($y + 100) 180 108; $ic.Dispose()
   Text $rod[1] $mx ($y + 164) 27 $ink $null 222
   $meta = "{0} km reach   |   {1}" -f $rod[2], $(if ($rod[3] -gt 0) { "+$($rod[3])% luck" } else { "starter" })
   Text $meta $mx ($y + 196) 17 $soft $null 222
-  $bw = $pillW[$col]; $bh = 45; $bx = $mx - $bw / 2; $by = $y + 218
+  $bw = $pillWd; $bh = 45; $bx = $mx - $bw / 2; $by = $y + 218
   # pill content: icon, 12 px gap, text, centred on the pill as one unit (as on the board)
   if ($rod[4] -eq 0) { DrawOpaque $po $bx $by $bw $bh; PillUnit $check 38 34 "Owned" 29 (C "#22400f") $mx ($by + 23) }
   elseif ($coins -ge $rod[4]) { DrawOpaque $pg $bx $by $bw $bh; PillUnit $coin 40 40 (Short $rod[4]) 32 (C "#22400f") $mx ($by + 23) }
   else { DrawOpaque $pgr $bx $by $bw $bh; PillUnit $lock 36 38 (Short $rod[4]) 32 (C "#3e3430") $mx ($by + 22) }
 }
 # --- "more rods" card (registered 1218,541 251x276) + glyph 1289,582 117x67
-Draw (Img "$L\card-empty.png") 1218 541 251 276; Draw (Img "$L\card-empty-glyph.png") 1289 582 117 67
-foreach ($ln in @(@("More rods arrive", 677), @("with each", 706), @("update.", 735))) { Text $ln[0] 1345 $ln[1] 25 (C "#5a483c") $null 186 }
+# "more rods" card: same cell and size as every rod card (column 5, row 2)
+$ex = $colC[4]; $ey = $rowY[1]
+DrawOpaque (Img "$L\card-empty.png") ($ex - $cardW / 2) $ey $cardW $ch; Fit (Img "$L\card-empty-glyph.png") ($ex + 3) ($ey + 74) 117 67
+foreach ($ln in @(@("More rods arrive", 136), @("with each", 165), @("update.", 194))) { Text $ln[0] ($ex + 2) ($ey + $ln[1]) 25 (C "#5a483c") $null 186 }
 # --- tip plank (grid: the registration score was too low to trust)
 DrawW (Img "$L\tip-plank.png") 283 829 1104; Fit (Img "$I\bw-starfish.png") 360 858 56 56
 Text "Tip:" 394 857 28 $white (C "#3e2a1e") 80 "left"

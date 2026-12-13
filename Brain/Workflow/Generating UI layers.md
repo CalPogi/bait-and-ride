@@ -56,10 +56,12 @@ Every UI piece is generated whole in ChatGPT. Never cut, patch or flood-fill a p
     - pill text 29 (Owned 27), wallet 46, tabs 42 / 38, title 66
   - Pill content is one unit, centred on the pill: icon, a 12 px gap, then the text. Fixed icon and text slots looked off-centre and jammed the check into "Owned".
   - Centre text vertically on the cap height of "H", not on the string's own bounds. Otherwise names with a g or y ride 2 px high.
-  - **The board grid is not even** (measured from ribbon and pill edges):
-    - column centres x 331 / 587 / 839 / 1090 / 1341
-    - ribbon widths 246 / 244 / 237 / 240 / 240, 47 tall at y 254 / 538 (row pitch 284)
-    - pills 206 / 203 / 197 / 200 / 199 wide, 45 tall, 218 below the ribbon top
+  - **Use an even grid, not the board's wobble** (user, 2026-12-13: "still no, also the size of the empty one is off").
+    - The board's columns wobble: centres 331 / 587 / 839 / 1090 / 1341, with ribbons 237–246 wide. Copying that made the gaps uneven.
+    - The grid is least-squares fitted to those centres, pitch 252.3 from x 333.
+    - Every card is 244 × 276 with an 8 px gap both ways. Rows are at y 254 / 538.
+    - Ribbons are 240 × 47 at the card top; pills are 201 × 45, 218 below it.
+    - The "more rods" card uses the same cell and size, drawn by opaque bounds. Its padded PNG made it oversized.
   - Draw every piece by its **opaque bounds** (`DrawOpaque` in `mock-shop.ps1`), not its PNG box. Split padding shifted pieces by 2–5 px.
   - The board's font is narrower than FredokaOne, so width and height can't both match. Match cap height for spacing and cap width with maxW. Ribbon labels 28, with maxW = ribbon width − 74.
   - Check by measuring, then a 50/50 blend. Eyeballing side by side missed 3–7 px offsets ("still not").

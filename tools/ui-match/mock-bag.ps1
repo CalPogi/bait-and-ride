@@ -41,23 +41,26 @@ $fish = @(@("wrasse", "Wrasse", "Common", "0.39 kg"), @("blue-tang", "Blue Tang"
   @("clownfish", "Clownfish", "Common", "0.42 kg"), @("pufferfish", "Pufferfish", "Uncommon", "1.8 kg"))
 $barOf = @{ Common = "bar-common"; Uncommon = "bar-uncommon" }
 $card = Img "$L\fish-card.png"; $chipW = Img "$L\chip-white.png"; $chipK = Img "$L\chip-weight.png"
-for ($n = 0; $n -lt 10; $n++) { $f = $fish[$n % 5]; $x = 144 + ($n % 5) * 186; $y = 325 + [Math]::Floor($n / 5) * 260; $mx = $x + 85
+for ($n = 0; $n -lt 10; $n++) { $f = $fish[$n % 5]; $x = 145 + ($n % 5) * 186; $y = 315 + [Math]::Floor($n / 5) * 260; $mx = $x + 85
   DrawOpaque $card $x $y 170 244
   DrawOpaque (Img "$L\$($barOf[$f[2]]).png") ($x + 3) ($y + 5) 164 43; Text $f[2].ToUpper() $mx ($y + 27) 22 $white $outl 150
   $ic = Img "$I\$($f[0]).png"; FitOpaque $ic $mx ($y + 119) 160 84; $ic.Dispose()
   DrawOpaque $chipW ($mx - 30) ($y + 51) 60 26; Text "Reef" $mx ($y + 64) 18 $ink
   DrawOpaque $chipK ($x + 6) ($y + 165) 90 32; Text $f[3] ($x + 51) ($y + 181) 20 $white $null 80
   Text $f[1] $mx ($y + 218) 22 $ink $null 158 }
-DrawOpaque (Img "$L\select-ring.png") 130 316 199 262
+DrawOpaque (Img "$L\select-ring.png") 131 306 199 262
 
 # --- detail panel: selected fish (Wrasse)
-DrawOpaque (Img "$L\plate-grey.png") 1183 333 296 56; Text ("COMMON  " + [char]0xB7 + "  Reef") 1331 361 32 $white $outl 260
-DrawOpaque (Img "$L\picture-water.png") 1130 378 396 246; $ic = Img "$I\wrasse.png"; FitOpaque $ic 1338 480 330 170
-DrawOpaque $chipK 1143 575 142 46; Text "0.39 kg" 1214 598 30 $white $null 125
-DrawOpaque (Img "$L\stat-plank.png") 1128 638 404 52; Text "Earns +1K/s in your tank" 1330 664 27 $ink $null 330
-DrawOpaque (Img "$L\btn-orange.png") 1121 717 203 106; Text "Place" 1222 770 44 $white (C "#5a2a08") 170
-DrawOpaque (Img "$L\btn-green.png") 1336 717 203 106; Text "Sell" 1437 748 36 $white (C "#22400f") 170
-$null = PillUnit (Img "$I\bw-ico-coin.png") 40 40 "40K" 36 (C "#22400f") 1437 790 6
+# One layout grid: content spans the tab row's edges (x 145-1524) and is centred between the tabs (y 269) and the
+# frame's inner bottom (y 865): y 315-819. Detail column x 1091-1524 (32 px from the grid), parts 12 px apart.
+$dx = 1091; $dw = 433; $dc = $dx + $dw / 2
+DrawOpaque (Img "$L\plate-grey.png") ($dc - 150) 315 300 50; Text ("COMMON  " + [char]0xB7 + "  Reef") $dc 340 30 $white $outl 260
+DrawOpaque (Img "$L\picture-water.png") $dx 377 $dw 260; $ic = Img "$I\wrasse.png"; FitOpaque $ic $dc 500 330 175
+DrawOpaque $chipK ($dx + 13) 579 142 46; Text "0.39 kg" ($dx + 84) 602 30 $white $null 125
+DrawOpaque (Img "$L\stat-plank.png") $dx 649 $dw 52; Text "Earns +1K/s in your tank" $dc 675 27 $ink $null 340
+DrawOpaque (Img "$L\btn-orange.png") $dx 713 210 106; Text "Place" ($dx + 105) 766 44 $white (C "#5a2a08") 170
+DrawOpaque (Img "$L\btn-green.png") ($dx + 223) 713 210 106; Text "Sell" ($dx + 328) 744 36 $white (C "#22400f") 170
+$null = PillUnit (Img "$I\bw-ico-coin.png") 40 40 "40K" 36 (C "#22400f") ($dx + 328) 788 6
 $g.Dispose(); $bmp.Save($Out)
 
 $r = Img $ref

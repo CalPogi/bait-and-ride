@@ -208,7 +208,12 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - Labels in a row share one font size (`RowSize`): the size at which the longest label fits.
   - Content follows the game: pearls instead of gems ("+3 pearls", "For spirits & draws", Pearls kept), x1.25 coins, and the road's Slot 9..12, Deep Tank and Mythic Tank. Nodes 5 and 10 are locked.
   - `tools/ui-match/cut-boxes.ps1` cuts pieces from a generated sheet by hand-placed roomy boxes. Use it instead of `split-sheet` for round pieces or when the naming order would be wrong.
-- **Other screens, same process:** Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
+- **Leaderboards mock built, waiting for the user's approval (2026-12-14):** `tools/ui-match/mock-leaderboards.ps1` writes `ui/layers/_mock-leaderboards.png`, `-vs-board` and `-blend`.
+  - New layers: `lb-note`, `lb-head-gold|pink|teal`, `lb-box`, `lb-row-you`, `lb-pill`, `lb-pill-you`, `lb-medal-1|2|3|n`. Icons: `lb-trophy`, `lb-crown`, `lb-bowl`. Painted heads `lb-head-0..9` and `lb-head-vip` stand in for the game's Roblox headshots.
+  - Layout: note plank 162..212, then three 417-wide columns 14 apart. Header planks 224..302 sit over list boxes 292..851. Rows are 52 px inside the box's ~18 px frame.
+  - Row spacing: medal | 6 | head | 6 | name | 8 | value pill. Names, values and titles each share one size across all three boards.
+  - Values use the game's formats: "812 kg" (whole kg from 100 up), "R$ 45,200" and "2.1M/s".
+- **Other screens, same process:** Claim, Surf, Reveal. Draws and Spirits have no board yet.
 - **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).
 - **Building the UI in the game:** after the user approves the matched layers, upload them, build the HUD and pages in React-Lua (jsdotlua React 17 via Wally), lint, test over the MCP, and update the vault.
 - **Not set up yet:** Roblox group id (`Config.GROUP_ID`); Robux pass and product ids in `Store.luau` (all 0); world map plots, shop stalls and leaderboard boards (parts tagged `OpensScreen`); auto-collect pass; receipt de-duplication.

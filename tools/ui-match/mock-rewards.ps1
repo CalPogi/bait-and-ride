@@ -31,19 +31,20 @@ Fit (Lyr "close-button") 1494 128 128 128
 DrawCapped (Lyr "chest-banner") 193 162 1279 160
 Text "Community" 383 217 44 $white $navy 300; Text "Chest" 383 267 44 $white $navy 300
 $pen = New-Object System.Drawing.Pen ((C "#e8f4ff")), 4; $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $g.DrawLine($pen, 562, 186, 562, 298)
-Text "Do all 3 to open it:" 588 196 27 $white $navy 0 "left"
-$px = 588; FitOpaque (Lyr "rw-jig") ($px + 24) 238 52 42; $px += 56
-Text "Glow Jig ${x}10" $px 238 29 $gold $navy 0 "left"; $px += (TextW "Glow Jig ${x}10" 29) + 14
-Text "and" $px 238 23 $white $navy 0 "left"; $px += (TextW "and" 23) + 12
-FitOpaque (Lyr "rw-coin") ($px + 17) 238 34 34; $px += 42
-Text "10M coins" $px 238 29 $gold $navy 0 "left"
+# Middle column: the banner's blue face is y 169..314 here, so its inside (12 px padding) is 181..302. Three rows, 10 apart:
+# steps line 181..205 | prize line 215..249 (icons 34 tall) | rope track 259..303 (44 tall).
+Text "Do all 3 to open it:" 588 193 26 $white $navy 0 "left"
+$ji = Lyr "rw-jig"; $jw = 34 * $ji.Width / $ji.Height; $px = 588; FitOpaque $ji ($px + $jw / 2) 232 $jw 34; $px += $jw + 8
+Text "Glow Jig ${x}10" $px 232 29 $gold $navy 0 "left"; $px += (TextW "Glow Jig ${x}10" 29) + 12
+Text "and" $px 232 23 $white $navy 0 "left"; $px += (TextW "and" 23) + 12
+FitOpaque (Lyr "rw-coin") ($px + 15) 232 30 30; $px += 38
+Text "10M coins" $px 232 29 $gold $navy 0 "left"
 # steps in game order: group, discord, tiktok. Discord's code is redeemed, the others aren't.
-$done = @($false, $true, $false); $trX = 596; $trW = 440; $trH = $trW * 116 / 878
-DrawOpaque (Lyr "rope-track") $trX (283 - $trH / 2) $trW $trH
-# node centres measured on rope-track (878 wide: 58.5, 436, 817.5); the done node is drawn 4% over the empty one so no ring shows
-$fr = @(0.0666, 0.4966, 0.9311); $nd = $trH * 1.04
-for ($s = 0; $s -lt 3; $s++) { if ($done[$s]) { FitOpaque (Lyr "node-done") ($trX + $trW * $fr[$s]) 283 $nd $nd } }
-FitOpaque (Lyr "rw-chest") 1330 218 160 112
+$done = @($false, $true, $false); $trH = 44; $trW = $trH * 882 / 120; $trX = 588
+DrawOpaque (Lyr "rope-track") $trX (281 - $trH / 2) $trW $trH
+# node centres measured on rope-track (882 wide: 60.5, 438.5, 819.5); the done node covers the whole empty node
+$fr = @(0.0686, 0.4972, 0.9291); $nd = $trH * 1.02
+for ($s = 0; $s -lt 3; $s++) { if ($done[$s]) { FitOpaque (Lyr "node-done") ($trX + $trW * $fr[$s]) 281 $nd $nd } }FitOpaque (Lyr "rw-chest") 1330 218 160 112
 DrawOpaque (Lyr "pill-slate") 1264 266 132 44
 Text "$(($done | Where-Object { $_ }).Count) / 3" 1330 288 26 $white $null
 

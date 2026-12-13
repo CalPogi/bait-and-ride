@@ -69,16 +69,24 @@ Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.
 - The board cuts are in `sheets/board-cuts/store-pieces/`.
 
 **Measured on the board (1672×941):**
-- cards 282×282 at x 587 / 885 / 1183 and y 235 / 533, with a 16 px gap both ways
+- cards: columns at x 587 / 885 / 1183, 282 wide with 16 px gaps. Rows: the board's are uneven (row 1 is y 234–514, row 2 about 524–815). The mock uses an even grid: 282×286 cards at y 235 / 529, 8 px between rows, so the two rows span the hero card exactly (as the Shop uses an even grid)
 - ribbons span the full card width, 37 tall; draw them with `DrawCapped` so the rivets keep their shape
-- pills about 190×43, 221 below the card top
+- pills 209×46 (outline), 218 below the card top, price text 33 (the Shop's are 201×45 at the same offset)
 - hero card x 214–571 (357 wide), y 235–815
 - tabs row at y 141; the sign plank bottom must stay at or above y 136
 
+**Mock (2026-12-13):** `tools/ui-match/mock-store.ps1` builds the Passes tab from the layers and `Store.luau` data. Outputs: `ui/layers/_mock-store.png`, `_mock-store-vs-board.png`, `_mock-store-blend.png`.
+
+**Checked against the board (2026-12-13, measured, then a 50/50 blend):**
+- Matched: row 1 ribbons (y 234 vs 236), card columns, hero card, card titles and pill rows in row 1, tip plank.
+- Fixed in the script: row 2 sat 8 px low (ribbon rivets doubled in the blend) and the pills were too small (190×43 against the board's 209×46, so their rivets doubled). Now 282×286 cards with an 8 px row gap and 209×46 pills. Check sheet: `ui/layers/_mock-store-grid-check.png` (card layers only, before and after, blended with the board).
+- **The committed `_mock-store*.png` files are from before this fix.** The script needs Windows (System.Drawing and the FredokaOne font from the Roblox install), so they were not rebuilt.
+- Deliberate deviations: four tabs (the board has three); title sign at 85%; the game's own pass icons and descriptions from `Store.luau`; card text uses the Shop's ink (#3e2e26 / #4a3a32), which is lighter than this board's near-black brown (about #1e0804); the Epic card stays plain paper (the board tints it lavender).
+
 **Next:**
-1. Write `tools/ui-match/mock-store.ps1` from `mock-shop.ps1`. The helpers are now shared in `mock-lib.ps1`, including `DrawCapped`, `TextRot` and `Wrap`.
-2. Use the data from `game/src/shared/Data/Store.luau`, the Passes tab.
-3. Check the mock against the board by measuring and with a 50/50 blend, then show the user.
+1. On Windows, run `tools/ui-match/mock-store.ps1` to rebuild the three mock files, and check the blend at row 2 and the pills.
+2. Show the user the rebuilt mock with the board.
+3. Then the Boosts, Coins and Pearls tabs, with the same card grid.
 
 ## Shop mock: approved (2026-12-13)
 

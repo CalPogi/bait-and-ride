@@ -48,7 +48,8 @@ $passes = @(
   @("pass-fast-reel", "Fast Reel", "Shorter tows: reel in fish much faster.", 149, "Legendary"),
   @("pack-starter", "Starter Pack", "25M coins and 10 Spinners to kickstart your trip.", 99, "Mythic") )
 $swCol = @{ Common = C "#9a9a9a"; Uncommon = C "#6ebe3c"; Rare = C "#3c96dc"; Epic = C "#b45ad2"; Legendary = C "#f0b428"; Mythic = C "#e66eaa" }
-$colX = @(587, 885, 1183); $rowY = @(235, 533); $cw = 282; $ch = 282
+# even grid (as on the Shop): 282x286 cards, 16 px between columns, 8 px between rows, so the two rows span the hero exactly (y 235-815)
+$colX = @(587, 885, 1183); $rowY = @(235, 529); $cw = 282; $ch = 286
 $paper = Img "$L\card-paper.png"; $mpaper = Img "$L\card-mythic.png"; $swi = Img "$I\bw-swatch.png"; $pill = Img "$L\pill-green-rivet.png"
 for ($n = 0; $n -lt 6; $n++) { $p = $passes[$n]; $x = $colX[$n % 3]; $y = $rowY[[Math]::Floor($n / 3)]; $mx = $x + $cw / 2; $tier = $p[4]
   DrawOpaque $(if ($tier -eq "Mythic") { $mpaper } else { $paper }) $x $y $cw $ch
@@ -58,7 +59,7 @@ for ($n = 0; $n -lt 6; $n++) { $p = $passes[$n]; $x = $colX[$n % 3]; $y = $rowY[
   $ic = Img "$I\$($p[0]).png"; Fit $ic $mx ($y + 90) 175 112; $ic.Dispose()
   Text $p[1] $mx ($y + 153) 30 $ink $null 250
   $lines = Wrap $p[2] 19 250; for ($j = 0; $j -lt [Math]::Min(2, $lines.Count); $j++) { Text $lines[$j] $mx ($y + 180 + 20 * $j) 19 $soft }
-  DrawOpaque $pill ($mx - 95) ($y + 221) 190 43; Text "R$ $($p[3])" $mx ($y + 242) 32 $white $pillInk 150
+  DrawOpaque $pill ($mx - 104.5) ($y + 218) 209 46; Text "R$ $($p[3])" $mx ($y + 241) 33 $white $pillInk 160
   if ($tier -eq "Mythic") { DrawOpaque (Img "$L\pin-one.png") ($x + 211) ($y + 17) 85 60; TextRot "ONE" ($x + 254) ($y + 36) 20 $white (C "#7a1414") 12; TextRot "TIME" ($x + 252) ($y + 57) 20 $white (C "#7a1414") 12 }
 }
 # --- tip plank (board: x 340-1330, y about 832-893)

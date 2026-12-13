@@ -66,6 +66,10 @@ Every UI piece is generated whole in ChatGPT. Never cut, patch or flood-fill a p
   - The board's font is narrower than FredokaOne, so width and height can't both match. Match cap height for spacing and cap width with maxW. Ribbon labels 28, with maxW = ribbon width − 74.
   - Check by measuring, then a 50/50 blend. Eyeballing side by side missed 3–7 px offsets ("still not").
   - Check sheet: `ui/layers/_mock-shop-spacing-check.png` (board above, mock below).
+- **Store mock spacing (2026-12-13, measured against `page-ref-store.png`):**
+  - The board's card rows are uneven (row 1 y 234–514, row 2 about 524–815). The mock uses an even grid: 282×286 cards at x 587 / 885 / 1183 and y 235 / 529, 16 px between columns and 8 px between rows, so the rows span the hero card (y 235–815).
+  - Pills are 209×46, 218 below the card top, price text 33. At 190×43 their rivets doubled in the blend.
+  - Find small offsets by colour: the first row of ribbon fill (grey, purple, gold) and pill green, on board and mock. Dark-pixel edge runs were too noisy on the painted paper.
 - **Shop rebuild status (2026-12-10, paused at the usage limit):**
   - **Matched 1:1 and installed:** shop-panel, title-sign, title-wave, wallet-plank, card-empty-glyph.
   - **Close button:** registers well (NCC 0.75), but has not had a full check yet.

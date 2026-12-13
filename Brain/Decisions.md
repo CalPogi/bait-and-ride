@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-13: The Store card grid is even, like the Shop's.** 282×286 cards, 16 px between columns and 8 px between rows, so the two rows span the VIP hero card exactly. The board's rows differ by about 12 px in height. Card text keeps the Shop's ink rather than this board's darker brown, so the pages match each other.
+  **Why:** the user asked for even card spacing on the Shop ("still no, also the size of the empty one is off"); the same rule keeps the Store consistent with it.
+
 - **2026-12-13: Pearls can be bought with Robux but never sold.** The Store keeps its Pearls tab, so the Store page has four tabs: Passes, Boosts, Coins and Pearls. The board shows three.
   **Why:** the user said "u cant sell pearls, only buy em, coz they are prem currencies".
 

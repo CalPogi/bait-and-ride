@@ -210,7 +210,7 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - `tools/ui-match/cut-boxes.ps1` cuts pieces from a generated sheet by hand-placed roomy boxes. Use it instead of `split-sheet` for round pieces or when the naming order would be wrong.
 - **Leaderboards mock built, waiting for the user's approval (2026-12-14):** `tools/ui-match/mock-leaderboards.ps1` writes `ui/layers/_mock-leaderboards.png`, `-vs-board` and `-blend`.
   - New layers: `lb-note`, `lb-head-gold|pink|teal`, `lb-box`, `lb-row-you`, `lb-pill`, `lb-pill-you`, `lb-medal-1|2|3|n`. Icons: `lb-trophy`, `lb-crown`, `lb-bowl`. Painted heads `lb-head-0..9` and `lb-head-vip` stand in for the game's Roblox headshots.
-  - Layout: note plank 162..212, then three 417-wide columns 14 apart. Header planks 224..302 sit over list boxes 292..851. Rows are 52 px inside the box's ~18 px frame.
+  - Layout: note plank 162..212, then three 417-wide columns 14 apart. Header planks 232..310 sit low enough to cover the list boxes' top frame (boxes 292..851). Rows are 51.5 px, from 318.
   - Row spacing: medal | 6 | head | 6 | name | 8 | value pill. Names, values and titles each share one size across all three boards.
   - Values use the game's formats: "812 kg" (whole kg from 100 up), "R$ 45,200" and "2.1M/s".
 - **Other screens, same process:** Claim, Surf, Reveal. Draws and Spirits have no board yet.

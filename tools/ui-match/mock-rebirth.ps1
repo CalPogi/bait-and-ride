@@ -38,18 +38,18 @@ DrawOpaque (Lyr "rebirth-panel") 193 162 420 689
 $lx = 403
 Text "Rebirth 1" $lx 208 52 $white $plum 360
 Text "You are Rebirth 0 now." $lx 252 26 $white $plum 370
-IconH (Lyr "rb-swirl") $lx 358 160 380
+IconH (Lyr "rb-swirl") $lx 358 172 380
 # requirement rows 380x73, 10 apart: icon | name over bar | value pill
 $reqs = @(@("rb-coin", "500M coins", (52.24 / 500), "52.24M"), @("rb-trident", "Own the Trident Rod", 0, "No"), @("rb-fish-blue", "Index 30 species", (7 / 30), "7/30"))
-$qs = RowSize ($reqs | ForEach-Object { $_[1] }) 22 180
+$qs = RowSize ($reqs | ForEach-Object { $_[1] }) 23 196
 for ($r = 0; $r -lt 3; $r++) { $q = $reqs[$r]; $ry = 450 + $r * 83; $rc = $ry + 36.5
   DrawCapped (Lyr "req-row") 213 $ry 380 73
-  IconH (Lyr $q[0]) 250 $rc 48 52
-  Text $q[1] 286 ($ry + 24) $qs $ink $null 0 "left"
-  DrawCapped (Lyr "bar-grey") 286 ($ry + 44) 181 14
-  if ($q[2] -gt 0) { $g.SetClip((RectF 286 ($ry + 40) (181 * $q[2]) 22)); DrawCapped (Lyr "bar-green") 286 ($ry + 44) 181 14; $g.ResetClip() }
-  DrawCapped (Lyr "pill-tan") 479 ($rc - 18) 104 36
-  Text $q[3] 531 $rc 22 $white $brown 90 }
+  IconH (Lyr $q[0]) 248 $rc 58 56
+  Text $q[1] 284 ($ry + 24) $qs $ink $null 0 "left"
+  DrawCapped (Lyr "bar-grey") 284 ($ry + 44) 192 14
+  if ($q[2] -gt 0) { $g.SetClip((RectF 284 ($ry + 40) (192 * $q[2]) 22)); DrawCapped (Lyr "bar-green") 284 ($ry + 44) 192 14; $g.ResetClip() }
+  DrawCapped (Lyr "pill-tan") 489 ($rc - 18) 92 36
+  Text $q[3] 535 $rc 21 $white $brown 80 }
 DrawCapped (Lyr "btn-pill-grey") 213 701 380 78
 $lk = Lyr "rw-lock"; $null = PillUnit $lk (40 * $lk.Width / $lk.Height) 40 "Rebirth" 38 (C "#3a3a3a") $lx 740 12
 Text "Catch 23 more species to unlock." $lx 805 21 $white $plum 370
@@ -57,7 +57,7 @@ Text "Catch 23 more species to unlock." $lx 805 21 $white $plum 370
 # --- right: band headers are the long plank; its raised sign spans 230..1224 of 1511, so text centres at x 1033.
 function Band($y, $t) { DrawOpaque (Lyr "band-plank") 627 $y 845 61; Text $t 1033 ($y + 30) 33 $white $brown 520 }
 Band 162 "You gain (forever):"
-# gain cards 202x196, 12 apart. Measured: ribbon ends at +47, cream +48..+189. Picture +60..+136, caption at +160.
+# gain cards 202x196, 12 apart. Measured: ribbon ends at +47, cream +48..+189. Picture +56..+142 (86 tall), caption at +160.
 $gs = 0
 $gains = @(@("teal", "#0b4a52", "Slot 9 Unlocked", "rb-tank", "to buy"), @("green", "#1f5a12", "${x}1.25 coins", "rb-coins", "Up from ${x}1"),
   @("blue", "#0e3a73", "+3 pearls", "pearl", "For spirits & draws"), @("purple", "#3a1a63", "Title", "rb-crown", "Rebirth 1"))
@@ -65,12 +65,12 @@ $gs = RowSize ($gains | ForEach-Object { $_[2] }) 22 134
 for ($i = 0; $i -lt 4; $i++) { $q = $gains[$i]; $gx = 627 + $i * 214.25; $gy = 235; $gc = $gx + 101.1
   DrawOpaque (Lyr "gain-card-$($q[0])") $gx $gy 202.25 196
   Text $q[2] $gc ($gy + 24) $gs $white (C $q[1]) 0
-  $im = if ($q[3] -eq "pearl") { $pearl } else { Lyr $q[3] }; IconH $im $gc ($gy + 98) 76 150
+  $im = if ($q[3] -eq "pearl") { $pearl } else { Lyr $q[3] }; IconH $im $gc ($gy + 99) 86 170
   Text $q[4] $gc ($gy + 160) 21 $ink $null 178 }
-# keep / resets boxes 416x186, 12 apart. Measured: ribbon ends at +53, cream +54..+179. Icons 54 tall at +97, labels at +150.
+# keep / resets boxes 416x186, 12 apart. Measured: ribbon ends at +53, cream +54..+179. Icons 72 tall at +100, labels at +156.
 function IconBox($bx, $t, $items) { DrawOpaque (Lyr "keep-box") $bx 443 416.5 186; Text $t ($bx + 208) 470 34 $white (C "#0b4a52") 300
   for ($c = 0; $c -lt 4; $c++) { $cx = $bx + 18 + 95.1 * ($c + 0.5); $im = if ($items[$c][0] -eq "pearl") { $pearl } else { Lyr $items[$c][0] }
-    IconH $im $cx 540 54 84; Text $items[$c][1] $cx 593 21 $ink $null 92 } }
+    IconH $im $cx 543 72 90; Text $items[$c][1] $cx 599 21 $ink $null 92 } }
 IconBox 627 "YOU KEEP" @(@("rb-fish", "Tank Fish"), @("rb-book", "Index"), @("rb-ticket", "Passes"), @("pearl", "Pearls"))
 IconBox 1055.5 "RESETS" @(@("rb-coin-stack", "Coins"), @("rb-rod", "Rods"), @("rb-jetski", "Rides"), @("rb-shrimp", "Bait"))
 Band 641 "Rebirth Road"
@@ -81,7 +81,7 @@ $rp = Lyr "road-rope"; $rw = 12 * $rp.Width / $rp.Height
 $g.SetClip((RectF $c0 ($ny - 8) ($c5 - $c0) 16)); for ($rx = $c0; $rx -lt $c5; $rx += $rw - 2) { DrawOpaque $rp $rx ($ny - 6) $rw 12 }; $g.ResetClip()
 for ($i = 0; $i -lt 6; $i++) { $q = $road[$i]; $cx = 627 + $cw * ($i + 0.5); $next = ($i -eq 0)
   FitOpaque (Lyr $(if ($next) { "road-node-gold" } else { "road-node-brown" })) $cx $ny 56 56
-  if ($q[0] -eq "lock") { IconH $lk $cx $ny 30 30 } else { Text $q[0] $cx $ny 30 $white $(if ($next) { C "#6b4300" } else { $brown }) }
+  if ($q[0] -eq "lock") { IconH $lk $cx $ny 36 36 } else { Text $q[0] $cx $ny 30 $white $(if ($next) { C "#6b4300" } else { $brown }) }
   DrawCapped (Lyr $(if ($next) { "road-tag-gold" } else { "road-tag-brown" })) ($cx - 64) 784 128 58
   Text $q[1] $cx 813 $ts $white $(if ($next) { C "#6b4300" } else { $brown }) 0 }
 $g.Dispose(); $bmp.Save($Out)

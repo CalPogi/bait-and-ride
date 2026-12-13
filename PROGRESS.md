@@ -178,7 +178,10 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
     - bounties: `board-bounties`, `sign-plank`, `bounty-row`, `tag-<easy|medium|hard>`, `bar-dark`, `bar-green`
     - chest: `board-chest`, `bounty-chest-pic`, `done-plank`, `reward-tile`, `btn-grey`
   - New icons: `bw-ico-bounties` (clipboard) and `ui-clock`.
-  - Layout: day cards are 136x210, 145 apart from x 400; Day 7 is at 1266,170 (220x228). Bounty rows are 686x112, 122 apart from y 510. Chest tiles are 134x110, 149 apart from x 1000.
+  - Layout: everything sits between x 196 and 1484, the outer edges of the two section boards. Day cards are 134x208, 144 apart from x 398; Day 7 is at 1264,170 (220x228).
+  - Section board frames are about 37 px at the sides, 41 px on top and 27 px at the bottom. The signs sit on the top frame between the rope knots, and the contents keep 12 px inside the frame.
+  - Bounty rows are 660x108, 118 apart from y 506. In the chest board, the picture, plank, 134x96 tiles and button are stacked with even gaps.
+  - The section boards were regenerated (`dailyC-gen2`) after the user's review: the first pass was orange with sticker outlines, and these are pale weathered wood like the board's.
   - Rewards and bounty text come from `Data/Daily.luau`. The board shows a different fish for Day 3, coins instead of the coin pouch for Day 4, and 2x Luck for the Hard bounty.
   - The board's sunburst behind the bounty chest is left out.
 - **Other screens, same process:** Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.

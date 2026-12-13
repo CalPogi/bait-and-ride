@@ -57,11 +57,19 @@ The design source of truth is the Obsidian vault in `Brain/`. Start at `Brain/00
 
 Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.png`.
 
-## Shop mock: built, waiting for the user's verdict (2026-12-13)
+## Shop mock: approved (2026-12-13)
 
 **Status:** the user approved the pass-2 layers as they are ("looks fine to me"). They are now the live layers in `assets/art/ui/layers/`; the old versions are in `assets/art/icons/_retired/shop-layers-pass1/`. The Shop mock is rebuilt by `tools/ui-match/mock-shop.ps1`: one-layer panel, FredokaOne, game data from `Gear.luau` plus Catalog TIERS9, and repo-relative paths. Outputs: `ui/layers/_mock-shop.png`, `_mock-shop-vs-board.png` and `_mock-shop-blend.png` (a 50/50 blend; shapes show no doubled outlines). Placement comes from `register.ps1` where it agreed with the board grid. The tip plank and rod card scored under 0.3, so they are placed from the grid.
 
-**Next:** get the user's OK on the mock, then repeat the process for the next screen (see Left to do), or build the Shop in React-Lua.
+**Approved:** after spacing fixes, the user said "Looks right" (2026-12-13).
+- The card grid is even: 244×276 cards with 8 px gaps.
+- The empty card is the same size as the rod cards.
+- Both tabs are the same size, 246×80 at y 166, clear of the title sign.
+- Icon-and-text pairs are centred as one unit: title, wallet, tabs and pills.
+
+The rules are in `Brain/Workflow/Generating UI layers.md` (Shop mock spacing) and `Brain/Decisions.md`.
+
+**Next:** repeat the process for the next screen (see Left to do), or build the Shop in React-Lua from these numbers.
 
 ### History of this step
 

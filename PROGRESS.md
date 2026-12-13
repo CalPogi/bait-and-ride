@@ -187,12 +187,15 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - The section boards were regenerated (`dailyC-gen2`) after the user's review: the first pass was orange with sticker outlines, and these are pale weathered wood like the board's.
   - Rewards and bounty text come from `Data/Daily.luau`. The board shows a different fish for Day 3, coins instead of the coin pouch for Day 4, and 2x Luck for the Hard bounty.
   - The board's sunburst behind the bounty chest is left out.
-- **Rewards mock built, waiting for the user's approval (2026-12-14):** `tools/ui-match/mock-rewards.ps1` writes `ui/layers/_mock-rewards.png`, `-vs-board` and `-blend`.
+- **Rewards approved (2026-12-14):** `tools/ui-match/mock-rewards.ps1` writes `ui/layers/_mock-rewards.png`, `-vs-board` and `-blend`.
   - New layers:
     - banner: `chest-banner`, `rope-track` (three empty nodes), `node-done`, `pill-slate`
     - cards: `social-card-<green|purple|blue|pink>` (with the crayon patch), `tag-dark`, `btn-pill-<teal|grey|lime>`
     - code bar: `code-plank`, `code-field`, `btn-redeem`
   - Layout: same panel margins as Daily (x 193..1472, bottom 851). Three bands 14 apart: the banner at 162..322, cards at 336..736 (310x400, 13 apart) and the full-width code bar at 750..851.
+  - Icons: `rw-*` is one set redrawn from the board's own icons (card pictures, lure, clover, star, lock, check, code, ticket, gift, chest, jig, coin). The TikTok logo is swapped for a music note. Button and prize icons are drawn at one fixed height (32 px), not fitted to a box.
+  - Cards are spaced from the measured frame: header ends at +62, cream +8..+302 down to +393, 14 px padding and 12 px gaps.
+  - The banner's middle column sits inside the blue face (181..302), with rows 10 apart. Round pieces are cut with roomy manual boxes, because split-sheet's tight boxes flattened the nodes.
   - Content follows the game: steps in order group, discord and tiktok. Discord is claimed, so the chest shows 1 / 3. Group shows Soon because `GROUP_ID` is 0. The cards use the game's `bw-ico-chat` and `bw-ico-video` icons.
 - **Other screens, same process:** Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
 - **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).

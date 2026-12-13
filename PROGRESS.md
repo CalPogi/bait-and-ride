@@ -178,11 +178,12 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
     - bounties: `board-bounties`, `sign-plank`, `bounty-row`, `tag-<easy|medium|hard>`, `bar-dark`, `bar-green`
     - chest: `board-chest`, `bounty-chest-pic`, `done-plank`, `reward-tile`, `btn-grey`
   - New icons: `bw-ico-bounties` (clipboard) and `ui-clock`.
-  - Layout: everything sits between x 196 and 1484, the outer edges of the two section boards. Day cards are 134x208, 144 apart from x 398; Day 7 is at 1264,170 (220x228).
-  - Section board frames are about 40 px on every side once placed, so the inner areas are x 235..913 and x 1000..1444, both y 462..852. One rule applies to both sections: 14 px padding inside the frame and 12 px between items.
-  - The 64 px signs are centred on the top frame line (y 446) between the rope knots, and the content runs from y 490 to 838.
-  - Bounty rows are 650x108, 12 apart. Each row has a 150 px left column (tag over picture), a middle block (title lines, bar) centred vertically, and the reward icon and label centred in the green box.
-  - The chest stack is: picture (114 tall), done plank, three 130x94 tiles 13 apart, and the Open button.
+  - Layout: the panel's inner edges are x 177..1488, and its bottom frame starts at y 867. Everything keeps a 16 px margin inside that (x 193..1472, bottom 851), so nothing overlaps the panel frame.
+  - Top row: the medal column is 190 wide, the six day cards are 133x208 and 142.4 apart from x 395, and Day 7 is at 1252,170 (220x228).
+  - Section boards (y 412..851): bounties at x 193..953, chest at x 962..1472. Their frames are about 38 px once placed, so the inner areas are x 232..914 and x 1000..1433, both y 450..813.
+  - Spacing rule: 14 px padding inside each frame, 12 px between items. The 60 px signs are centred on the top frame line (y 431) between the rope knots, and the content runs from y 473 to 799.
+  - Bounty rows (x 246..900) each have a tag-over-picture column, a centred title-and-bar block, and the reward icon and label centred in the green box.
+  - The chest stack is: picture, done plank, three 127x88 tiles 12 apart, and the Open button.
   - The section boards were regenerated (`dailyC-gen2`) after the user's review: the first pass was orange with sticker outlines, and these are pale weathered wood like the board's.
   - Rewards and bounty text come from `Data/Daily.luau`. The board shows a different fish for Day 3, coins instead of the coin pouch for Day 4, and 2x Luck for the Hard bounty.
   - The board's sunburst behind the bounty chest is left out.

@@ -85,7 +85,7 @@ for ($n = 0; $n -lt $passes.Count; $n++) { $p = $passes[$n]; $x = $colX[$n % $co
   DrawOpaque $pill ($mx - 104.5) ($y + 218) 209 46; Text "R$ $($p[3])" $mx ($y + 241) 33 $white $pillInk 160
   if ($p[5]) { $tl = $p[5].Split('|'); DrawOpaque (Img "$L\pin-one.png") ($x + 211) ($y + 17) 85 60
     if ($tl.Count -eq 2) { TextRot $tl[0] ($x + 254) ($y + 36) 20 $white (C "#7a1414") 12; TextRot $tl[1] ($x + 252) ($y + 57) 20 $white (C "#7a1414") 12 }
-    else { TextRot $tl[0] ($x + 253) ($y + 46) 17 $white (C "#7a1414") 12 } }
+    else { $ps = 17; while ((TextW $tl[0] $ps) -gt 58) { $ps -= 0.5 }; TextRot $tl[0] ($x + 253) ($y + 46) $ps $white (C "#7a1414") 12 } }
 }
 # --- tip plank (board: x 340-1330, y about 832-893)
 DrawOpaque (Img "$L\tip-plank.png") 338 834 994 58; Fit (Img "$I\bw-starfish.png") 440 863 52 52

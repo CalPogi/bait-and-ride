@@ -11,6 +11,10 @@
 - One idea per note; link notes with `[[Note name]]`. Update a note rather than add a near-duplicate.
 - The vault is the source of truth for design. If code and vault disagree, say so and fix one.
 
+## Commits
+- Author commits as the repo owner (`CalPogi <CalPogi@users.noreply.github.com>`).
+- No `Co-Authored-By` lines and no AI attribution in commit messages or PRs (user rule, 2026-12-13).
+
 ## Project layout
 - `game/`: Rojo project (Luau). Lint with `stylua src; selene src` before pushing.
 - `assets/`: generated art and asset ids. `concepts/`: renders and the HTML render kit.

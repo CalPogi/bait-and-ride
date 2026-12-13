@@ -40,7 +40,8 @@ Text "10M coins" $px 238 29 $gold $navy 0 "left"
 # steps in game order: group, discord, tiktok. Discord's code is redeemed, the others aren't.
 $done = @($false, $true, $false); $trX = 596; $trW = 440; $trH = $trW * 116 / 878
 DrawOpaque (Lyr "rope-track") $trX (283 - $trH / 2) $trW $trH
-$fr = @(0.072, 0.502, 0.939); $nd = $trW * 0.128
+# node centres measured on rope-track (878 wide: 58.5, 436, 817.5); the done node is drawn 4% over the empty one so no ring shows
+$fr = @(0.0666, 0.4966, 0.9311); $nd = $trH * 1.04
 for ($s = 0; $s -lt 3; $s++) { if ($done[$s]) { FitOpaque (Lyr "node-done") ($trX + $trW * $fr[$s]) 283 $nd $nd } }
 FitOpaque (Lyr "rw-chest") 1330 218 160 112
 DrawOpaque (Lyr "pill-slate") 1264 266 132 44
@@ -49,7 +50,7 @@ Text "$(($done | Where-Object { $_ }).Count) / 3" 1330 288 26 $white $null
 # --- four social cards, 310x400, 13 apart from x 193. Measured card frame (at 310x400): header ribbon ends at +62,
 # cream inside is x +8..+302 and down to +393. Inside the cream: 14 px padding, 12 px between rows.
 #   chip hangs off the ribbon (+66..+98) | picture box +110..+259 | prize line +259..+293 | button +305..+379
-# Every picture is fitted to the same 140 px height; every button has an icon, as on the board.
+# Every picture is fitted to the same 140 px height; every button has an icon, as on the board, all 32 px tall.
 $cards = @(
   @("green", "#1f5a12", "Like + Favorite", "IN GAME", "rw-like", $null, "Helps the game grow.", "teal", "Favorite", "rw-star"),
   @("purple", "#3a1a63", "Join the Group", "ROBLOX", "rw-group", "rw-lure", "Golden Lure ${x}2", "grey", "Soon", "rw-lock"),
@@ -60,11 +61,11 @@ for ($c = 0; $c -lt 4; $c++) { $k = $cards[$c]; $cx0 = 193 + $c * 323; $cy0 = 33
   Text $k[2] $mx ($cy0 + 31) 26 $white (C $k[1]) 196
   DrawOpaque (Lyr "tag-dark") ($mx - 64) ($cy0 + 66) 128 32; Text $k[3] $mx ($cy0 + 82) 17 $white $null 108
   FitOpaque (Lyr $k[4]) $mx ($cy0 + 184.5) 266 140
-  if ($k[5]) { $tw = TextW $k[6] 24; $x0 = $mx - (40 + 8 + $tw) / 2; FitOpaque (Lyr $k[5]) ($x0 + 20) ($cy0 + 276) 40 34; Text $k[6] ($x0 + 48) ($cy0 + 276) 24 $ink $null 0 "left" }
+  if ($k[5]) { $pi = Lyr $k[5]; $pw = 32 * $pi.Width / $pi.Height; $tw = TextW $k[6] 24; $x0 = $mx - ($pw + 8 + $tw) / 2; FitOpaque $pi ($x0 + $pw / 2) ($cy0 + 276) $pw 32; Text $k[6] ($x0 + $pw + 8) ($cy0 + 276) 24 $ink $null 0 "left" }
   else { Text $k[6] $mx ($cy0 + 276) 23 $ink $null 266 }
   DrawOpaque (Lyr "btn-pill-$($k[7])") ($cx0 + 22) ($cy0 + 305) 266 74
   $bs = C $(switch ($k[7]) { "teal" { "#0b4a52" } "grey" { "#3a3a3a" } "lime" { "#2f5a12" } })
-  $null = PillUnit (Lyr $k[9]) 34 34 $k[8] 29 $bs $mx ($cy0 + 340) 10 }
+  $bi = Lyr $k[9]; $null = PillUnit $bi (32 * $bi.Width / $bi.Height) 32 $k[8] 29 $bs $mx ($cy0 + 340) 10 }
 # --- code bar: full width like the banner and cards (1279x101). Inside the rivets: ticket 96, field, Redeem 300,
 # with 16 px gaps and 20 px margins.
 DrawCapped (Lyr "code-plank") 193 750 1279 101
@@ -72,7 +73,7 @@ FitOpaque (Lyr "rw-ticket") 316 800 104 74
 DrawCapped (Lyr "code-field") 382 771 697 58
 Text "ENTER A CODE" 730 800 30 (C "#a39584") $null
 DrawOpaque (Lyr "btn-redeem") 1095 762 300 76
-$null = PillUnit (Lyr "rw-check") 40 34 "Redeem" 34 (C "#1f4a10") 1245 800 12
+$ri = Lyr "rw-check"; $null = PillUnit $ri (36 * $ri.Width / $ri.Height) 36 "Redeem" 34 (C "#1f4a10") 1245 800 12
 $g.Dispose(); $bmp.Save($Out)
 
 $rf = Img $ref

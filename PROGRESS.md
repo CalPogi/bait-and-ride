@@ -172,7 +172,16 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - Same panel bounds as the Aquarium. Rows are a 210x118 plate plus 8 tiles of 118 (10 apart), 146 apart from y 278, with the scrollbar at x 1440.
   - Uncaught fish are silhouettes of the game's own icons with the white sticker rim removed (`FitTinted` and `SilMask1` in `mock-lib.ps1`). Tinting the icon in the game (`ImageColor3`) would keep the rim and look like a blob, so the game needs these rim-free silhouettes too.
   - Caught examples use the game's species (the board shows a crab, a starfish and a hermit crab, which the game doesn't have).
-- **Other screens, same process:** Daily, Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
+- **Daily mock built, waiting for the user's approval (2026-12-14):** `tools/ui-match/mock-daily.ps1` writes `ui/layers/_mock-daily.png`, `-vs-board` and `-blend`.
+  - New layers:
+    - streak: `streak-medal`, `day-card-<grey|green|blue|purple|pink>`, `day-card-day7`, `arrow-next`, `chip-claimed`
+    - bounties: `board-bounties`, `sign-plank`, `bounty-row`, `tag-<easy|medium|hard>`, `bar-dark`, `bar-green`
+    - chest: `board-chest`, `bounty-chest-pic`, `done-plank`, `reward-tile`, `btn-grey`
+  - New icons: `bw-ico-bounties` (clipboard) and `ui-clock`.
+  - Layout: day cards are 136x210, 145 apart from x 400; Day 7 is at 1266,170 (220x228). Bounty rows are 686x112, 122 apart from y 510. Chest tiles are 134x110, 149 apart from x 1000.
+  - Rewards and bounty text come from `Data/Daily.luau`. The board shows a different fish for Day 3, coins instead of the coin pouch for Day 4, and 2x Luck for the Hard bounty.
+  - The board's sunburst behind the bounty chest is left out.
+- **Other screens, same process:** Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
 - **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).
 - **Building the UI in the game:** after the user approves the matched layers, upload them, build the HUD and pages in React-Lua (jsdotlua React 17 via Wally), lint, test over the MCP, and update the vault.
 - **Not set up yet:** Roblox group id (`Config.GROUP_ID`); Robux pass and product ids in `Store.luau` (all 0); world map plots, shop stalls and leaderboard boards (parts tagged `OpensScreen`); auto-collect pass; receipt de-duplication.

@@ -90,7 +90,7 @@ Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.
 1. ~~Render on Windows~~ Done 2026-12-13. All four tabs are rendered; the overview is `ui/layers/_mock-store-all-tabs.png`.
    - The Passes tab measured against the board: row 1 pills, names, descriptions and the hero text are within 0–2 px. Row 2 pills sit 3–6 px above the board's, because the board's rows are uneven; the even grid is kept.
    - One-line pin text ("POPULAR") now shrinks to fit the pin.
-2. Show the user the Passes mock with the board and the three tabs, and ask whether short tabs stay one centred row or get bigger cards.
+2. ~~Ask about short tabs~~ The user chose one centred row (2026-12-13). Still to do: get the user's OK on the whole Store mock.
 3. If they want it, generate pack icons for the four pearl packs in the house style.
 
 ## Shop mock: approved (2026-12-13)

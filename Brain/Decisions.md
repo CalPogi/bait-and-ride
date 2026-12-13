@@ -2,6 +2,10 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-13: The Bag reuses the Shop panel (`shop-panel.png`),** drawn about 15% wider to fit the Bag board's shape, instead of the Bag board's own panel (regenerated as `sheets/gen/bagA-gen1.png`, kept but unused). The Bag also keeps the plain title sign and the Shop's tab size, and shows the game's five tabs (Fish, Rods, Bait, Rides, Spirits), where the board has four.
+  The mock shows the game's rarities rather than the board's: Butterflyfish is Common in `Fish.luau`, and the board labels it Uncommon. Header bars exist for all 8 rarities (`ui/layers/bar-<rarity>.png`).
+  **Why:** the user chose "Reuse Shop panel" after seeing both side by side (`ui/layers/_compare-bag-panel.png`); the pages stay consistent.
+
 - **2026-12-13: Store tabs other than Passes have no hero card.** Their items sit in one centred row of the same 282×286 cards, in the middle of the grid area, as the game's Store screen already centres short tabs.
   **Why:** the user chose "Keep one row" after seeing all four tabs. The board draws only the Passes tab, and only VIP has hero art; keeping the card size the same keeps the page steady when switching tabs.
 

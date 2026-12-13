@@ -155,7 +155,11 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
 4. Compare the mock to the board with zoomed close-ups and send it to the user.
 
 ## Left to do
-- **Other screens, same process:** Bag, Tank, Index, Daily, Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
+- **Bag mock built, waiting for the user's approval (2026-12-13):** `tools/ui-match/mock-bag.ps1` writes `ui/layers/_mock-bag.png`, `-vs-board` and `-blend`.
+  - It draws the Shop panel (the user's choice) with the new layers: `bag-tray`, `bag-detail`, `fish-card`, `select-ring`, `bar-<rarity>` (all 8 rarities), `chip-white`, `chip-weight`, `plate-grey`, `picture-water`, `stat-plank`, `btn-teal`, `btn-orange` and `btn-green`.
+  - The cards are on an even grid: 170x244 cards, 16 px apart, starting at 144,325.
+  - Differences from the board: there are 5 tabs (the game's), the title sign is the plain one, and Butterflyfish shows as Common (as in `Fish.luau`).
+- **Other screens, same process:** Tank, Index, Daily, Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
 - **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).
 - **Building the UI in the game:** after the user approves the matched layers, upload them, build the HUD and pages in React-Lua (jsdotlua React 17 via Wally), lint, test over the MCP, and update the vault.
 - **Not set up yet:** Roblox group id (`Config.GROUP_ID`); Robux pass and product ids in `Store.luau` (all 0); world map plots, shop stalls and leaderboard boards (parts tagged `OpensScreen`); auto-collect pass; receipt de-duplication.

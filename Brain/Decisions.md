@@ -3,6 +3,7 @@
 Newest first. Each one has a date and a **Why**.
 
 - **2026-12-13: The Bag reuses the Shop panel (`shop-panel.png`),** drawn about 15% wider to fit the Bag board's shape, instead of the Bag board's own panel (regenerated as `sheets/gen/bagA-gen1.png`, kept but unused). The Bag also keeps the plain title sign and the Shop's tab size, and shows the game's five tabs (Fish, Rods, Bait, Rides, Spirits), where the board has four.
+  The Bag has no grid tray behind the cards and no roped panel behind the detail column; both sit straight on the panel (user, 2026-12-13: "remove the board behind this and this").
   The mock shows the game's rarities rather than the board's: Butterflyfish is Common in `Fish.luau`, and the board labels it Uncommon. Header bars exist for all 8 rarities (`ui/layers/bar-<rarity>.png`).
   **Why:** the user chose "Reuse Shop panel" after seeing both side by side (`ui/layers/_compare-bag-panel.png`); the pages stay consistent.
 

@@ -12,7 +12,7 @@ $bmp = New-Object System.Drawing.Bitmap $W, $H; $g = [System.Drawing.Graphics]::
 $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
 $bgb = New-Object System.Drawing.Drawing2D.LinearGradientBrush((New-Object System.Drawing.Point 0,0), (New-Object System.Drawing.Point 0,$H), (C "#4696c8"), (C "#195f8c"))
 $g.FillRectangle($bgb, 0, 0, $W, $H)
-$white = [System.Drawing.Color]::White; $ink = C "#3e2e26"; $outl = C "#3c3434"
+$white = [System.Drawing.Color]::White; $ink = C "#2a211c"; $outl = C "#3c3434"
 
 # --- panel: the Shop's panel drawn at the Bag board's panel bounds (user, 2026-12-13: "Reuse Shop panel")
 DrawOpaque (Img "$L\shop-panel.png") 62 99 1545 812
@@ -34,9 +34,7 @@ $g.FillRectangle((New-Object System.Drawing.SolidBrush (C "#7a5a3c")), 1149, 196
 Text "Space" 1236 207 30 $white $outl; Text "10 / 40" 1236 244 32 $white $outl
 DrawOpaque (Img "$L\btn-teal.png") 1318 192 206 72; Text "Bulk sell" 1421 228 32 $white (C "#04262c") 170
 
-# --- grid tray and detail panel (board bounds)
-DrawOpaque (Img "$L\bag-tray.png") 112 290 965 555
-DrawOpaque (Img "$L\bag-detail.png") 1082 282 486 573
+# no grid tray or detail panel: the cards and the detail column sit straight on the panel (user, 2026-12-13)
 
 # --- fish cards: even grid, 170x244, 16 px apart both ways, from (144, 325). Data from Fish.luau (all Reef).
 $fish = @(@("wrasse", "Wrasse", "Common", "0.39 kg"), @("blue-tang", "Blue Tang", "Common", "0.65 kg"), @("butterflyfish", "Butterflyfish", "Common", "0.31 kg"),
@@ -46,15 +44,15 @@ $card = Img "$L\fish-card.png"; $chipW = Img "$L\chip-white.png"; $chipK = Img "
 for ($n = 0; $n -lt 10; $n++) { $f = $fish[$n % 5]; $x = 144 + ($n % 5) * 186; $y = 325 + [Math]::Floor($n / 5) * 260; $mx = $x + 85
   DrawOpaque $card $x $y 170 244
   DrawOpaque (Img "$L\$($barOf[$f[2]]).png") ($x + 3) ($y + 5) 164 43; Text $f[2].ToUpper() $mx ($y + 27) 22 $white $outl 150
+  $ic = Img "$I\$($f[0]).png"; FitOpaque $ic $mx ($y + 119) 160 84; $ic.Dispose()
   DrawOpaque $chipW ($mx - 30) ($y + 51) 60 26; Text "Reef" $mx ($y + 64) 18 $ink
-  $ic = Img "$I\$($f[0]).png"; Fit $ic $mx ($y + 120) 150 78; $ic.Dispose()
   DrawOpaque $chipK ($x + 6) ($y + 165) 90 32; Text $f[3] ($x + 51) ($y + 181) 20 $white $null 80
-  Text $f[1] $mx ($y + 218) 24 $ink $null 158 }
+  Text $f[1] $mx ($y + 218) 22 $ink $null 158 }
 DrawOpaque (Img "$L\select-ring.png") 130 316 199 262
 
 # --- detail panel: selected fish (Wrasse)
 DrawOpaque (Img "$L\plate-grey.png") 1183 333 296 56; Text ("COMMON  " + [char]0xB7 + "  Reef") 1331 361 32 $white $outl 260
-DrawOpaque (Img "$L\picture-water.png") 1130 378 396 246; $ic = Img "$I\wrasse.png"; Fit $ic 1335 492 300 150
+DrawOpaque (Img "$L\picture-water.png") 1130 378 396 246; $ic = Img "$I\wrasse.png"; FitOpaque $ic 1338 480 330 170
 DrawOpaque $chipK 1143 575 142 46; Text "0.39 kg" 1214 598 30 $white $null 125
 DrawOpaque (Img "$L\stat-plank.png") 1128 638 404 52; Text "Earns +1K/s in your tank" 1330 664 27 $ink $null 330
 DrawOpaque (Img "$L\btn-orange.png") 1121 717 203 106; Text "Place" 1222 770 44 $white (C "#5a2a08") 170

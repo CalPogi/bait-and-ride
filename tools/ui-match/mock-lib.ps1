@@ -1,4 +1,4 @@
-﻿# Shared drawing helpers for the page mocks (mock-shop.ps1, mock-store.ps1). Dot-source after creating $g.
+# Shared drawing helpers for the page mocks (mock-shop.ps1, mock-store.ps1). Dot-source after creating $g.
 Add-Type -AssemblyName System.Drawing
 $pfc = New-Object System.Drawing.Text.PrivateFontCollection
 $pfc.AddFontFile((Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions" -Recurse -Filter "FredokaOne-Regular.ttf" | Select-Object -First 1).FullName); $ff = $pfc.Families[0]
@@ -31,6 +31,9 @@ function DrawOpaque($im, [float]$x, [float]$y, [float]$w, [float]$h) {
 function Draw($im, [float]$x, [float]$y, [float]$w, [float]$h) { $g.DrawImage($im, (New-Object System.Drawing.RectangleF $x, $y, $w, $h)) }
 function DrawW($im, [float]$x, [float]$y, [float]$w) { Draw $im $x $y $w ($w * $im.Height / $im.Width) }
 function Fit($im, [float]$cx, [float]$cy, [float]$bw, [float]$bh) { $k = [Math]::Min($bw / $im.Width, $bh / $im.Height); Draw $im ($cx - $im.Width * $k / 2) ($cy - $im.Height * $k / 2) ($im.Width * $k) ($im.Height * $k) }
+# Fit by opaque bounds (ignores transparent padding), centred on cx,cy.
+function FitOpaque($im, [float]$cx, [float]$cy, [float]$bw, [float]$bh) { DrawOpaque $im -1e6 -1e6 1 1; $o = $script:ob[$im.GetHashCode()]
+  $k = [Math]::Min($bw / $o[2], $bh / $o[3]); DrawOpaque $im ($cx - $o[2] * $k / 2) ($cy - $o[3] * $k / 2) ($o[2] * $k) ($o[3] * $k) }
 function Tinted($im, [float]$x, [float]$y, [float]$w, [float]$h, $c, [float]$alpha) {
   $cm = New-Object System.Drawing.Imaging.ColorMatrix; $cm.Matrix00 = 0; $cm.Matrix11 = 0; $cm.Matrix22 = 0; $cm.Matrix33 = $alpha
   $cm.Matrix40 = $c.R / 255; $cm.Matrix41 = $c.G / 255; $cm.Matrix42 = $c.B / 255; $cm.Matrix44 = 1

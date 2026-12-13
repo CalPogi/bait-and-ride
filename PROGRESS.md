@@ -156,7 +156,8 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
 
 ## Left to do
 - **Bag mock built, waiting for the user's approval (2026-12-13):** `tools/ui-match/mock-bag.ps1` writes `ui/layers/_mock-bag.png`, `-vs-board` and `-blend`.
-  - It draws the Shop panel (the user's choice) with the new layers: `bag-tray`, `bag-detail`, `fish-card`, `select-ring`, `bar-<rarity>` (all 8 rarities), `chip-white`, `chip-weight`, `plate-grey`, `picture-water`, `stat-plank`, `btn-teal`, `btn-orange` and `btn-green`.
+  - It draws the Shop panel (the user's choice) with the new layers: `fish-card`, `select-ring`, `bar-<rarity>` (all 8 rarities), `chip-white`, `chip-weight`, `plate-grey`, `picture-water`, `stat-plank`, `btn-teal`, `btn-orange` and `btn-green`.
+  - The user asked for no grid tray and no detail panel: the cards and the detail column sit straight on the panel. Fish icons are fitted by their visible pixels (`FitOpaque` in `mock-lib.ps1`), and the fish card was regenerated (`sheets/gen/bagE-card-gen1.png`) because the first one had cream patches outside its corners.
   - The cards are on an even grid: 170x244 cards, 16 px apart, starting at 144,325.
   - Differences from the board: there are 5 tabs (the game's), the title sign is the plain one, and Butterflyfish shows as Common (as in `Fish.luau`).
 - **Other screens, same process:** Tank, Index, Daily, Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.

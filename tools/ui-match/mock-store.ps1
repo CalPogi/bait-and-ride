@@ -1,11 +1,14 @@
-﻿# Assembles the Store page (Passes tab) from the matched layers at the board's pixel size (1672x941),
-# using the game's own data (Store.luau) and FredokaOne. Writes the mock, a pair with the board and a 50/50 blend.
-#   mock-store.ps1            (writes to assets/art/ui/layers/_mock-store*.png)
-param([string]$Out, [string]$PairOut, [string]$BlendOut)
+﻿# Assembles the Store page from the matched layers at the board's pixel size (1672x941),
+# using the game's own data (Store.luau) and FredokaOne.
+#   mock-store.ps1               Passes tab: the mock, a pair with the board and a 50/50 blend (_mock-store*.png)
+#   mock-store.ps1 -Tab Boosts   another tab: only the mock (_mock-store-boosts.png); the board draws Passes only
+#   mock-store.ps1 -All          all four tabs
+param([ValidateSet("Passes", "Boosts", "Coins", "Pearls")][string]$Tab = "Passes", [switch]$All, [string]$Out, [string]$PairOut, [string]$BlendOut)
+if ($All) { foreach ($t in "Passes", "Boosts", "Coins", "Pearls") { & $PSCommandPath -Tab $t }; return }
 Add-Type -AssemblyName System.Drawing
 $root = Resolve-Path "$PSScriptRoot\..\.."
 $L = "$root\assets\art\ui\layers"; $I = "$root\assets\art\icons"; $ref = "$root\Brain\_attachments\page-ref-store.png"
-if (-not $Out) { $Out = "$L\_mock-store.png" }; if (-not $PairOut) { $PairOut = "$L\_mock-store-vs-board.png" }; if (-not $BlendOut) { $BlendOut = "$L\_mock-store-blend.png" }
+if (-not $Out) { $Out = if ($Tab -eq "Passes") { "$L\_mock-store.png" } else { "$L\_mock-store-$($Tab.ToLower()).png" } }; if (-not $PairOut) { $PairOut = "$L\_mock-store-vs-board.png" }; if (-not $BlendOut) { $BlendOut = "$L\_mock-store-blend.png" }
 . "$PSScriptRoot\mock-lib.ps1"
 $W = 1672; $H = 941
 $bmp = New-Object System.Drawing.Bitmap $W, $H; $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -25,33 +28,53 @@ Draw (Img "$L\title-wave.png") ($tcx - 90) ($sy + 121 * $k) 180 24
 # --- four tabs, Shop size (246x80), 14 px apart, centred on x 830 at y 141
 $tabW = 246; $tabH = 80; $tabY = 141; $tx0 = 830 - (4 * $tabW + 3 * 14) / 2
 $tabs = @(@("Passes", "bw-ico-ticket"), @("Boosts", "bw-ico-boost"), @("Coins", "bw-ico-coins"), @("Pearls", "..\ui\pearl"))
-for ($ti = 0; $ti -lt 4; $ti++) { $tx = $tx0 + $ti * ($tabW + 14); $sel = $ti -eq 0
+for ($ti = 0; $ti -lt 4; $ti++) { $tx = $tx0 + $ti * ($tabW + 14); $sel = $tabs[$ti][0] -eq $Tab
   DrawOpaque (Img "$L\$(if ($sel) { 'tab-teal' } else { 'tab-wood' }).png") $tx $tabY $tabW $tabH
   $null = PillUnit (Img "$I\$($tabs[$ti][1]).png") 62 58 $tabs[$ti][0] 38 (C $(if ($sel) { "#04262c" } else { "#3e3430" })) ($tx + $tabW / 2) ($tabY + $tabH / 2) }
 
-# --- hero card (VIP), x 214-571, y 235-815; content offsets measured from the board's hero (centre x 383.5)
-$hx = 214; $hy = 235; $hw = 357; $hh = 580; $hc = $hx + $hw / 2
-DrawOpaque (Img "$L\vip-card.png") $hx $hy $hw $hh
-Fit (Img "$I\pass-vip.png") $hc 372 250 180
-DrawOpaque (Img "$L\gamepass-plank.png") ($hc - 117) 458 235 42; Text "GAME PASS" $hc 479 26 $white (C "#3e2818") 200
-DrawOpaque (Img "$L\vip-banner.png") ($hc - 163) 505 326 98; Text "VIP" $hc 548 66 (C "#ffd84a") (C "#6e1a34") 200
-Text "Golden name tag," $hc 633 30 $ink; Text "+10% coins." $hc 667 30 $ink
-DrawOpaque (Img "$L\pill-green-rivet.png") ($hc - 138) 728 276 64; Text "R$ 499" $hc 760 44 $white $pillInk 200
-DrawOpaque (Img "$L\pin-best.png") ($hx - 15) ($hy - 10) 155 109; TextRot "BEST" ($hx + 58) ($hy + 22) 26 $white (C "#7a1414") -14; TextRot "SELLER" ($hx + 66) ($hy + 50) 26 $white (C "#7a1414") -14
+# --- hero card (VIP), Passes tab only; x 214-571, y 235-815; content offsets measured from the board's hero (centre x 383.5)
+if ($Tab -eq "Passes") {
+  $hx = 214; $hy = 235; $hw = 357; $hh = 580; $hc = $hx + $hw / 2
+  DrawOpaque (Img "$L\vip-card.png") $hx $hy $hw $hh
+  Fit (Img "$I\pass-vip.png") $hc 372 250 180
+  DrawOpaque (Img "$L\gamepass-plank.png") ($hc - 117) 458 235 42; Text "GAME PASS" $hc 479 26 $white (C "#3e2818") 200
+  DrawOpaque (Img "$L\vip-banner.png") ($hc - 163) 505 326 98; Text "VIP" $hc 548 66 (C "#ffd84a") (C "#6e1a34") 200
+  Text "Golden name tag," $hc 633 30 $ink; Text "+10% coins." $hc 667 30 $ink
+  DrawOpaque (Img "$L\pill-green-rivet.png") ($hc - 138) 728 276 64; Text "R$ 499" $hc 760 44 $white $pillInk 200
+  DrawOpaque (Img "$L\pin-best.png") ($hx - 15) ($hy - 10) 155 109; TextRot "BEST" ($hx + 58) ($hy + 22) 26 $white (C "#7a1414") -14; TextRot "SELLER" ($hx + 66) ($hy + 50) 26 $white (C "#7a1414") -14
+}
 
-# --- 3x2 pass cards, data from Store.luau (Passes tab, after VIP)
-$passes = @(
-  @("pass-2x-coins", "2x Coins", "Earn twice the coins from fishing.", 399, "Common"),
-  @("pass-lucky-charm", "Lucky Charm", "+25% luck: a higher chance of rare fish.", 299, "Uncommon"),
-  @("pass-auto-collect", "Auto-Collect", "Automatically collects your tank coins.", 199, "Rare"),
-  @("ui-bag", "Bigger Bag", "+40 bag space to hold more fish.", 249, "Epic"),
-  @("pass-fast-reel", "Fast Reel", "Shorter tows: reel in fish much faster.", 149, "Legendary"),
-  @("pack-starter", "Starter Pack", "25M coins and 10 Spinners to kickstart your trip.", 99, "Mythic") )
+# --- cards, data from Store.luau: icon, name, description, price, tier, corner tag
+# Passes: 3x2 beside the hero. Other tabs have no hero: one row, centred on the panel (x 830) and in the grid area (y 235-815,
+# so y 382), as Screens/Store.luau centres short tabs. The board draws Passes only, so this layout has no board to match.
+$data = @{
+  Passes = @(
+    @("pass-2x-coins", "2x Coins", "Earn twice the coins from fishing.", 399, "Common", ""),
+    @("pass-lucky-charm", "Lucky Charm", "+25% luck: a higher chance of rare fish.", 299, "Uncommon", ""),
+    @("pass-auto-collect", "Auto-Collect", "Automatically collects your tank coins.", 199, "Rare", ""),
+    @("ui-bag", "Bigger Bag", "+40 bag space to hold more fish.", 249, "Epic", ""),
+    @("pass-fast-reel", "Fast Reel", "Shorter tows: reel in fish much faster.", 149, "Legendary", ""),
+    @("pack-starter", "Starter Pack", "25M coins and 10 Spinners to kickstart your trip.", 99, "Mythic", "ONE|TIME") )
+  Boosts = @(
+    @("boost-luck", "2x Luck", "15 minutes", 49, "Uncommon", ""),
+    @("boost-weight", "2x Weight", "15 minutes · heavier catches", 49, "Uncommon", ""),
+    @("bait-golden-lure", "Golden Lure x5", "The best bait in the game", 99, "Legendary", "") )
+  Coins = @(
+    @("coins-pouch", "Coin Pouch", "25M coins", 49, "Uncommon", ""),
+    @("coins-chest", "Coin Chest", "300M coins", 399, "Legendary", "") )
+  Pearls = @(
+    @("..\ui\pearl", "Handful of Pearls", "20 pearls", 25, "Uncommon", ""),
+    @("..\ui\pearl", "Pearl Pouch", "110 pearls (+10%)", 125, "Rare", ""),
+    @("..\ui\pearl", "Pearl Chest", "600 pearls (+20%)", 625, "Epic", "POPULAR"),
+    @("..\ui\pearl", "Pearl Treasure", "1,300 pearls (+30%)", 1250, "Legendary", "BEST|VALUE") ) }
+$passes = $data[$Tab]
 $swCol = @{ Common = C "#9a9a9a"; Uncommon = C "#6ebe3c"; Rare = C "#3c96dc"; Epic = C "#b45ad2"; Legendary = C "#f0b428"; Mythic = C "#e66eaa" }
 # even grid (as on the Shop): 282x286 cards, 16 px between columns, 8 px between rows, so the two rows span the hero exactly (y 235-815)
-$colX = @(587, 885, 1183); $rowY = @(235, 529); $cw = 282; $ch = 286
+$cw = 282; $ch = 286
+if ($Tab -eq "Passes") { $colX = @(587, 885, 1183); $rowY = @(235, 529) }
+else { $nc = $passes.Count; $x0 = 830 - ($nc * $cw + ($nc - 1) * 16) / 2; $colX = @(0..($nc - 1) | ForEach-Object { $x0 + $_ * ($cw + 16) }); $rowY = @(382) }
 $paper = Img "$L\card-paper.png"; $mpaper = Img "$L\card-mythic.png"; $swi = Img "$I\bw-swatch.png"; $pill = Img "$L\pill-green-rivet.png"
-for ($n = 0; $n -lt 6; $n++) { $p = $passes[$n]; $x = $colX[$n % 3]; $y = $rowY[[Math]::Floor($n / 3)]; $mx = $x + $cw / 2; $tier = $p[4]
+for ($n = 0; $n -lt $passes.Count; $n++) { $p = $passes[$n]; $x = $colX[$n % $colX.Count]; $y = $rowY[[Math]::Floor($n / $colX.Count)]; $mx = $x + $cw / 2; $tier = $p[4]
   DrawOpaque $(if ($tier -eq "Mythic") { $mpaper } else { $paper }) $x $y $cw $ch
   Tinted $swi ($x + 40) ($y + 52) ($cw - 80) 84 $swCol[$tier] 0.33
   $rib = Img "$L\rib-$($tier.ToLower()).png"; if ($tier -eq "Mythic") { DrawOpaque $rib $x $y $cw 37 } else { DrawCapped $rib $x $y $cw 37 }; $rib.Dispose()
@@ -60,7 +83,9 @@ for ($n = 0; $n -lt 6; $n++) { $p = $passes[$n]; $x = $colX[$n % 3]; $y = $rowY[
   Text $p[1] $mx ($y + 153) 30 $ink $null 250
   $lines = Wrap $p[2] 19 250; for ($j = 0; $j -lt [Math]::Min(2, $lines.Count); $j++) { Text $lines[$j] $mx ($y + 180 + 20 * $j) 19 $soft }
   DrawOpaque $pill ($mx - 104.5) ($y + 218) 209 46; Text "R$ $($p[3])" $mx ($y + 241) 33 $white $pillInk 160
-  if ($tier -eq "Mythic") { DrawOpaque (Img "$L\pin-one.png") ($x + 211) ($y + 17) 85 60; TextRot "ONE" ($x + 254) ($y + 36) 20 $white (C "#7a1414") 12; TextRot "TIME" ($x + 252) ($y + 57) 20 $white (C "#7a1414") 12 }
+  if ($p[5]) { $tl = $p[5].Split('|'); DrawOpaque (Img "$L\pin-one.png") ($x + 211) ($y + 17) 85 60
+    if ($tl.Count -eq 2) { TextRot $tl[0] ($x + 254) ($y + 36) 20 $white (C "#7a1414") 12; TextRot $tl[1] ($x + 252) ($y + 57) 20 $white (C "#7a1414") 12 }
+    else { TextRot $tl[0] ($x + 253) ($y + 46) 17 $white (C "#7a1414") 12 } }
 }
 # --- tip plank (board: x 340-1330, y about 832-893)
 DrawOpaque (Img "$L\tip-plank.png") 338 834 994 58; Fit (Img "$I\bw-starfish.png") 440 863 52 52
@@ -68,6 +93,7 @@ Text "Tip:" 472 862 28 $white (C "#3e2a1e") 80 "left"
 Text "Passes are forever. Fish and rarities are never for sale." (472 + (TextW "Tip:" 28) + 12) 863 25 (C "#3e2a1e") $null 760 "left"
 $g.Dispose(); $bmp.Save($Out)
 
+if ($Tab -ne "Passes") { $bmp.Dispose(); "ok $Out"; return }
 $r = Img $ref
 $pair = New-Object System.Drawing.Bitmap 1672, 500; $p2 = [System.Drawing.Graphics]::FromImage($pair); $p2.Clear((C "#141e28")); $p2.InterpolationMode = 'HighQualityBicubic'
 $p2.DrawImage($r, 0, 30, 832, 468); $p2.DrawImage($bmp, 840, 30, 832, 468)

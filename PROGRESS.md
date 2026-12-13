@@ -83,10 +83,13 @@ Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.
 - **The committed `_mock-store*.png` files are from before this fix.** The script needs Windows (System.Drawing and the FredokaOne font from the Roblox install), so they were not rebuilt.
 - Deliberate deviations: four tabs (the board has three); title sign at 85%; the game's own pass icons and descriptions from `Store.luau`; card text uses the Shop's ink (#3e2e26 / #4a3a32), which is lighter than this board's near-black brown (about #1e0804); the Epic card stays plain paper (the board tints it lavender).
 
+**Other tabs (2026-12-13, script only, not rendered yet):** `mock-store.ps1 -Tab Boosts|Coins|Pearls` (or `-All`) builds them from `Store.luau`: no hero card, one row of the same 282×286 cards, centred at x 830 and in the grid area (y 382), as the game's `Screens/Store.luau` centres short tabs. Boosts 3 cards, Coins 2, Pearls 4. Pearls cards use the corner pin for "POPULAR" and "BEST VALUE". Outputs `_mock-store-<tab>.png`. Layout preview from the layers only (no text): `ui/layers/_mock-store-tabs-layout.png`. The board draws Passes only, so these have nothing to match 1:1.
+- Gaps: all four Pearls cards share the one `pearl.png` icon (no pack art for handful, pouch, chest or treasure); the single row leaves the lower half of the panel empty.
+
 **Next:**
-1. On Windows, run `tools/ui-match/mock-store.ps1` to rebuild the three mock files, and check the blend at row 2 and the pills.
-2. Show the user the rebuilt mock with the board.
-3. Then the Boosts, Coins and Pearls tabs, with the same card grid.
+1. On Windows, run `tools/ui-match/mock-store.ps1 -All`, then check the Passes blend at row 2 and the pills, and look over the three new tabs (text fit, the "BEST VALUE" pin).
+2. Show the user the Passes mock with the board and the three tabs, and ask whether short tabs stay one centred row or get bigger cards.
+3. If they want it, generate pack icons for the four pearl packs in the house style.
 
 ## Shop mock: approved (2026-12-13)
 

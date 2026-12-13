@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-13 (draft): Store tabs other than Passes have no hero card.** Their items sit in one centred row of the same 282×286 cards, in the middle of the grid area, as the game's Store screen already centres short tabs. Not yet shown to the user.
+  **Why:** the board draws only the Passes tab, and only VIP has hero art; keeping the card size the same keeps the page steady when switching tabs.
+
 - **2026-12-13: The Store card grid is even, like the Shop's.** 282×286 cards, 16 px between columns and 8 px between rows, so the two rows span the VIP hero card exactly. The board's rows differ by about 12 px in height. Card text keeps the Shop's ink rather than this board's darker brown, so the pages match each other.
   **Why:** the user asked for even card spacing on the Shop ("still no, also the size of the empty one is off"); the same rule keeps the Store consistent with it.
 

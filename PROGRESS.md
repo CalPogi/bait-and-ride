@@ -59,7 +59,15 @@ Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.
 
 ## In progress: rebuilding the Shop mock
 
-The mock can't be built yet: the remaining older Shop layers failed registration against the board, scoring below 0.5 where a good match is about 0.75. They must be regenerated first:
+**Update 2026-12-13 (pass 2, done on the second computer):** all 13 pieces below were regenerated from `shopA-src.png` / `shopB-src.png` with prompt C plus fix edits. The candidates are in `assets/art/ui/layers/_candidates-shop/`; the review sheet is `ui/layers/_review-shop-pass2.png`. They are **not yet copied over the live layers**.
+- **Shape:** every piece matches its board piece within about 1–3% in width and height. (tip-plank is about 3% taller.) The source cuts include floor scraps (under the pills and ribbons, and above the Bait tab), so measure with mid-row widths and mid-column heights, not bounding boxes. The Bait tab's top is flat on the board; the step in `shopA-src.png` is floor.
+- **Colour** (median fill against the board cut):
+  - within about 9 levels: tab-wood, pill-owned, pill-grey, tip-plank, rib-common, rib-uncommon, rib-legendary, card-empty
+  - **still off:** tab-teal (+12 G, +18 B), pill-green (−22 B), rib-rare and rib-epic (about 10–14), card-paper (warmer than the board)
+- ChatGPT colour-only edits overshoot in a new direction each pass; hex values alone don't converge. Attaching the board cut as a colour reference got closest (pass 4).
+- Raw sheets: `sheets/gen/shopA-gen1..4.png`, `shopB-gen1-*.png`, `shopB-gen2.png`. Splits: `sheets/gen/shop*-split*/`.
+
+The original note follows. The mock couldn't be built yet: the remaining older Shop layers failed registration against the board, scoring below 0.5 where a good match is about 0.75. They must be regenerated first:
 - `tab-teal`, `tab-wood`
 - `pill-owned`, `pill-green`, `pill-grey`
 - `tip-plank`

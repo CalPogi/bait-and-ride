@@ -46,6 +46,10 @@ Every UI piece is generated whole in ChatGPT. Never cut, patch or flood-fill a p
   3. If the colour is off, do a second edit that changes colours only.
   4. Because the canvas position is kept, check the result pixel-for-pixel against the source: shape IoU, and heights at several columns.
   - Results: wave IoU 0.957, aspect +1%. Sign IoU 0.975, heights within 1%.
+- **Shop pass 2 (2026-12-13):** all 13 remaining Shop pieces were regenerated from `shopA-src.png` / `shopB-src.png`. Every shape matches within about 1–3%; tab-teal, pill-green, rib-rare, rib-epic and card-paper are still off in colour. See PROGRESS.md.
+  - **Lesson: board cuts carry floor scraps.** Bounding boxes of the cuts are inflated by bits of pale floor, under pills and ribbons and above the Bait tab. Measure width at the middle row and height at several columns instead, and check the board itself before calling a shape a miss.
+  - **Lesson: hex-only colour passes don't converge.** Each colour-only edit overshot in a new direction. Attaching the board cut as a second image ("match the colours of the same piece in the second image") got closest.
+  - **Lesson: ask for the ribbon *and* the button to go** when blanking the rod card. Otherwise ChatGPT keeps the grey ribbon.
 - **Shop rebuild status (2026-12-10, paused at the usage limit):**
   - **Matched 1:1 and installed:** shop-panel, title-sign, title-wave, wallet-plank, card-empty-glyph.
   - **Close button:** registers well (NCC 0.75), but has not had a full check yet.

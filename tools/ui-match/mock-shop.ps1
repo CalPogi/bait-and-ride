@@ -58,10 +58,11 @@ Text "Rod & Bait" 893 96 67 $white (C "#3e2818") 330
 # --- close button
 Fit (Img "$L\close-button.png") 1480 120 128 128
 # --- tabs (registered): teal 232,149 252x90; wood 495,165 234x76
-Draw (Img "$L\tab-teal.png") 232 149 252 90; Fit (Img "$I\bw-ico-rod.png") 300 196 74 74
-Text "Rods" 392 197 42 $white (C "#04262c") 120
-Draw (Img "$L\tab-wood.png") 495 165 234 76; Fit (Img "$I\bait-shrimp.png") 566 202 66 60
-Text "Bait" 648 203 38 $white (C "#3e3430") 104
+# Both tabs share one size (user, 2026-12-13: "not the same size"): opaque 246x84 at y 152, 14 px apart.
+# Icon (66x62 box) + 12 px gap + label (40) is centred on each tab as one unit.
+$tabW = 246; $tabH = 84; $tabY = 152; $tabX = @(234, (234 + $tabW + 14))
+DrawOpaque (Img "$L\tab-teal.png") $tabX[0] $tabY $tabW $tabH; PillUnit (Img "$I\bw-ico-rod.png") 66 62 "Rods" 40 (C "#04262c") ($tabX[0] + $tabW / 2) ($tabY + $tabH / 2)
+DrawOpaque (Img "$L\tab-wood.png") $tabX[1] $tabY $tabW $tabH; PillUnit (Img "$I\bait-shrimp.png") 66 62 "Bait" 40 (C "#3e3430") ($tabX[1] + $tabW / 2) ($tabY + $tabH / 2)
 # --- wallet 1097,152 328x83
 Draw (Img "$L\wallet-plank.png") 1097 152 328 83; $coin = Img "$I\bw-ico-coin.png"; Fit $coin 1166 192 66 66
 Text "52.24M" 1303 191 46 $white (C "#2e1e16") 180

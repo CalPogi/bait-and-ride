@@ -54,7 +54,7 @@ Every UI piece is generated whole in ChatGPT. Never cut, patch or flood-fill a p
   - Text sizes on the 1672×941 board, in FredokaOne:
     - card name 27, ribbon label 25, stat line 17 with "   |   " between parts
     - pill text 29 (Owned 27), wallet 46, tabs 42 / 38, title 66
-  - Pill content is one unit, centred on the pill: icon, a 12 px gap, then the text. Fixed icon and text slots looked off-centre and jammed the check into "Owned".
+  - Every icon-plus-label is one unit centred on its plank (`PillUnit`): icon, a 12 px gap, then the text. That covers pills, tabs, the wallet (centre x 1262) and the title (centre x 830, text 60, the wave centred under the text). Fixed icon and text slots looked off-centre and jammed the check into "Owned".
   - Centre text vertically on the cap height of "H", not on the string's own bounds. Otherwise names with a g or y ride 2 px high.
   - **Use an even grid, not the board's wobble** (user, 2026-12-13: "still no, also the size of the empty one is off").
     - The board's columns wobble: centres 331 / 587 / 839 / 1090 / 1341, with ribbons 237–246 wide. Copying that made the gaps uneven.

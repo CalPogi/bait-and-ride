@@ -30,8 +30,10 @@ function Text([string]$t, [float]$cx, [float]$cy, [float]$size, $fill, $stroke =
   $g.FillPath((New-Object System.Drawing.SolidBrush $fill), $p); $p.Dispose()
 }
 function TextW([string]$t, [float]$size) { $p = New-Object System.Drawing.Drawing2D.GraphicsPath; $p.AddString($t, $ff, 0, $size, (New-Object System.Drawing.PointF 0,0), (New-Object System.Drawing.StringFormat)); $w = $p.GetBounds().Width; $p.Dispose(); $w }
-function PillUnit($icon, [float]$iw, [float]$ih, [string]$t, [float]$size, $stroke, [float]$cx, [float]$cy) {
-  $tw = TextW $t $size; $x0 = $cx - ($iw + 12 + $tw) / 2; Fit $icon ($x0 + $iw / 2) $cy $iw $ih; Text $t ($x0 + $iw + 12) $cy $size $white $stroke 0 "left" }
+# Icon + gap + text centred as one unit on (cx, cy). Returns the text's centre x (for things placed under it).
+function PillUnit($icon, [float]$iw, [float]$ih, [string]$t, [float]$size, $stroke, [float]$cx, [float]$cy, [float]$gap = 12) {
+  $tw = TextW $t $size; $x0 = $cx - ($iw + $gap + $tw) / 2; Fit $icon ($x0 + $iw / 2) $cy $iw $ih; Text $t ($x0 + $iw + $gap) $cy $size $white $stroke 0 "left"
+  return ($x0 + $iw + $gap + $tw / 2) }
 # Draws an image so its opaque bounds (alpha > 128) land exactly on the target rect; transparent padding is ignored.
 $script:ob = @{}
 function DrawOpaque($im, [float]$x, [float]$y, [float]$w, [float]$h) {
@@ -52,20 +54,23 @@ $white = [System.Drawing.Color]::White; $ink = C "#3e2e26"; $soft = C "#5a4a42"
 # --- panel (one layer: frame + floor), board box 131,80 1399x844
 Draw (Img "$L\shop-panel.png") 131 80 1399 844
 # --- title sign 575,3 509x170 + wave 739,124 210x28
-Draw (Img "$L\title-sign.png") 575 3 509 170; Draw (Img "$L\title-wave.png") 739 124 210 28
-Fit (Img "$I\bw-ico-shop.png") 680 100 96 96
-Text "Rod & Bait" 893 96 67 $white (C "#3e2818") 330
+# Sign plank spans x 577-1076 (centre 830); rope knots and rivets sit at x 604-674 / 999-1066 above and below the text.
+# Icon + 12 px gap + title centred on the plank as one unit; the wave is centred under the title text.
+Draw (Img "$L\title-sign.png") 575 3 509 170
+$tcx = PillUnit (Img "$I\bw-ico-shop.png") 88 88 "Rod & Bait" 60 (C "#3e2818") 830 96 12
+Draw (Img "$L\title-wave.png") ($tcx - 105) 124 210 28
 # --- close button
 Fit (Img "$L\close-button.png") 1480 120 128 128
 # --- tabs (registered): teal 232,149 252x90; wood 495,165 234x76
 # Both tabs share one size (user, 2026-12-13: "not the same size"): opaque 246x84 at y 152, 14 px apart.
 # Icon (66x62 box) + 12 px gap + label (40) is centred on each tab as one unit.
 $tabW = 246; $tabH = 84; $tabY = 152; $tabX = @(234, (234 + $tabW + 14))
-DrawOpaque (Img "$L\tab-teal.png") $tabX[0] $tabY $tabW $tabH; PillUnit (Img "$I\bw-ico-rod.png") 66 62 "Rods" 40 (C "#04262c") ($tabX[0] + $tabW / 2) ($tabY + $tabH / 2)
-DrawOpaque (Img "$L\tab-wood.png") $tabX[1] $tabY $tabW $tabH; PillUnit (Img "$I\bait-shrimp.png") 66 62 "Bait" 40 (C "#3e3430") ($tabX[1] + $tabW / 2) ($tabY + $tabH / 2)
+DrawOpaque (Img "$L\tab-teal.png") $tabX[0] $tabY $tabW $tabH; $null = PillUnit (Img "$I\bw-ico-rod.png") 66 62 "Rods" 40 (C "#04262c") ($tabX[0] + $tabW / 2) ($tabY + $tabH / 2)
+DrawOpaque (Img "$L\tab-wood.png") $tabX[1] $tabY $tabW $tabH; $null = PillUnit (Img "$I\bait-shrimp.png") 66 62 "Bait" 40 (C "#3e3430") ($tabX[1] + $tabW / 2) ($tabY + $tabH / 2)
 # --- wallet 1097,152 328x83
-Draw (Img "$L\wallet-plank.png") 1097 152 328 83; $coin = Img "$I\bw-ico-coin.png"; Fit $coin 1166 192 66 66
-Text "52.24M" 1303 191 46 $white (C "#2e1e16") 180
+# Wallet plank spans x 1100-1424 (centre 1262): coin + 12 px gap + amount centred as one unit.
+Draw (Img "$L\wallet-plank.png") 1097 152 328 83; $coin = Img "$I\bw-ico-coin.png"
+$null = PillUnit $coin 62 62 "52.24M" 46 (C "#2e1e16") 1262 193 12
 # --- cards: board grid x 204/465/721/969/1220, y 254/541, 251x286. Tiers from Catalog.luau TIERS9, data from Gear.luau.
 $tiers = @("Common","Common","Uncommon","Uncommon","Rare","Rare","Epic","Epic","Legendary")
 $rods = @( @("rod-bamboo","Bamboo Rod",2.5,0,0), @("rod-driftwood","Driftwood Rod",3,5,800000), @("rod-fiberglass","Fiberglass Rod",4,5,2500000),
@@ -92,9 +97,9 @@ for ($k = 0; $k -lt 9; $k++) { $rod = $rods[$k]; $tier = $tiers[$k]; $col = $k %
   Text $meta $mx ($y + 196) 17 $soft $null 222
   $bw = $pillWd; $bh = 45; $bx = $mx - $bw / 2; $by = $y + 218
   # pill content: icon, 12 px gap, text, centred on the pill as one unit (as on the board)
-  if ($rod[4] -eq 0) { DrawOpaque $po $bx $by $bw $bh; PillUnit $check 38 34 "Owned" 29 (C "#22400f") $mx ($by + 23) }
-  elseif ($coins -ge $rod[4]) { DrawOpaque $pg $bx $by $bw $bh; PillUnit $coin 40 40 (Short $rod[4]) 32 (C "#22400f") $mx ($by + 23) }
-  else { DrawOpaque $pgr $bx $by $bw $bh; PillUnit $lock 36 38 (Short $rod[4]) 32 (C "#3e3430") $mx ($by + 22) }
+  if ($rod[4] -eq 0) { DrawOpaque $po $bx $by $bw $bh; $null = PillUnit $check 38 34 "Owned" 29 (C "#22400f") $mx ($by + 23) }
+  elseif ($coins -ge $rod[4]) { DrawOpaque $pg $bx $by $bw $bh; $null = PillUnit $coin 40 40 (Short $rod[4]) 32 (C "#22400f") $mx ($by + 23) }
+  else { DrawOpaque $pgr $bx $by $bw $bh; $null = PillUnit $lock 36 38 (Short $rod[4]) 32 (C "#3e3430") $mx ($by + 22) }
 }
 # --- "more rods" card (registered 1218,541 251x276) + glyph 1289,582 117x67
 # "more rods" card: same cell and size as every rod card (column 5, row 2)

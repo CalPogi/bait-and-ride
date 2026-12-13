@@ -1,0 +1,85 @@
+# Assembles the Rewards page from the matched layers at the board's pixel size (1672x941), using the game's
+# Community Chest steps, social cards and codes (client/Screens/Rewards.luau, shared/Data/Codes.luau) and
+# FredokaOne. Writes the mock, a pair with the board and a 50/50 blend.
+#   mock-rewards.ps1            (writes to assets/art/ui/layers/_mock-rewards*.png)
+param([string]$Out, [string]$PairOut, [string]$BlendOut)
+Add-Type -AssemblyName System.Drawing
+$root = Resolve-Path "$PSScriptRoot\..\.."
+$L = "$root\assets\art\ui\layers"; $I = "$root\assets\art\icons"; $ref = "$root\Brain\_attachments\page-ref-rewards.png"
+if (-not $Out) { $Out = "$L\_mock-rewards.png" }; if (-not $PairOut) { $PairOut = "$L\_mock-rewards-vs-board.png" }; if (-not $BlendOut) { $BlendOut = "$L\_mock-rewards-blend.png" }
+. "$PSScriptRoot\mock-lib.ps1"
+$W = 1672; $H = 941
+$bmp = New-Object System.Drawing.Bitmap $W, $H; $g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
+$bgb = New-Object System.Drawing.Drawing2D.LinearGradientBrush((New-Object System.Drawing.Point 0,0), (New-Object System.Drawing.Point 0,$H), (C "#4696c8"), (C "#195f8c"))
+$g.FillRectangle($bgb, 0, 0, $W, $H)
+$white = [System.Drawing.Color]::White; $ink = C "#2a211c"; $brown = C "#3e2818"; $gold = C "#ffe27a"; $navy = C "#0d2f52"; $x = [char]0xD7
+function Ico($n) { Img "$I\$n.png" }
+function Lyr($n) { Img "$L\$n.png" }
+
+# --- panel, title, close (same bounds as the other pages)
+DrawOpaque (Lyr "shop-panel") 118 95 1432 818
+Draw (Lyr "title-sign") (834 - 254.5) 3 509 170
+$tcx = PillUnit (Ico "ui-gift") 82 86 "Rewards" 62 $brown 834 96 14
+Draw (Lyr "title-wave") ($tcx - 80) 126 160 24
+Fit (Lyr "close-button") 1494 128 128 128
+
+# Layout: the panel's inner edges are x 177..1488 and its bottom frame starts at y 867; everything keeps a 16 px
+# margin inside that (x 193..1472, y up to 851). Three bands, 14 apart: banner 162..322, cards 336..736, code 750..851.
+
+# --- Community Chest banner (1279x160): title | steps line, prizes, rope track | chest with the n / 3 pill
+DrawCapped (Lyr "chest-banner") 193 162 1279 160
+Text "Community" 383 217 44 $white $navy 300; Text "Chest" 383 267 44 $white $navy 300
+$pen = New-Object System.Drawing.Pen ((C "#e8f4ff")), 4; $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $g.DrawLine($pen, 562, 186, 562, 298)
+Text "Do all 3 to open it:" 588 196 27 $white $navy 0 "left"
+$px = 588; FitOpaque (Ico "bait-jig") ($px + 24) 238 50 42; $px += 56
+Text "Glow Jig ${x}10" $px 238 29 $gold $navy 0 "left"; $px += (TextW "Glow Jig ${x}10" 29) + 14
+Text "and" $px 238 23 $white $navy 0 "left"; $px += (TextW "and" 23) + 12
+FitOpaque (Ico "bw-ico-coin") ($px + 17) 238 34 34; $px += 42
+Text "10M coins" $px 238 29 $gold $navy 0 "left"
+# steps in game order: group, discord, tiktok. Discord's code is redeemed, the others aren't.
+$done = @($false, $true, $false); $trX = 596; $trW = 440; $trH = $trW * 116 / 878
+DrawOpaque (Lyr "rope-track") $trX (283 - $trH / 2) $trW $trH
+$fr = @(0.072, 0.502, 0.939); $nd = $trW * 0.128
+for ($s = 0; $s -lt 3; $s++) { if ($done[$s]) { FitOpaque (Lyr "node-done") ($trX + $trW * $fr[$s]) 283 $nd $nd } }
+FitOpaque (Ico "treasure-chest") 1330 220 160 118
+DrawOpaque (Lyr "pill-slate") 1264 266 132 44
+Text "$(($done | Where-Object { $_ }).Count) / 3" 1330 288 26 $white $null
+
+# --- four social cards, 310x400, 13 apart from x 193
+$cards = @(
+  @("green", "#1f5a12", "Like + Favorite", "IN GAME", "soc-like", $null, "Helps the game grow.", "teal", "Favorite", $null),
+  @("purple", "#3a1a63", "Join the Group", "ROBLOX", "soc-group", "bait-golden-lure", "Golden Lure ${x}2", "grey", "Soon", "bw-ico-lock"),
+  @("blue", "#0e3a73", "Join our Discord", "DISCORD", "bw-ico-chat", "bait-golden-lure", "Golden Lure ${x}3", "lime", "Claimed", "check"),
+  @("pink", "#6a1240", "Follow on TikTok", "TIKTOK", "bw-ico-video", "boost-luck", "2$x Luck 30 min", "teal", "Enter code", $null))
+for ($c = 0; $c -lt 4; $c++) { $k = $cards[$c]; $cx0 = 193 + $c * 323; $cy0 = 336; $mx = $cx0 + 155
+  DrawOpaque (Lyr "social-card-$($k[0])") $cx0 $cy0 310 400
+  Text $k[2] $mx ($cy0 + 30) 27 $white (C $k[1]) 212
+  DrawOpaque (Lyr "tag-dark") ($mx - 66) ($cy0 + 68) 132 32; Text $k[3] $mx ($cy0 + 84) 17 $white $null 112
+  FitOpaque (Ico $k[4]) $mx ($cy0 + 188) 150 120
+  if ($k[5]) { $tw = TextW $k[6] 24; $x0 = $mx - (44 + 8 + $tw) / 2; FitOpaque (Ico $k[5]) ($x0 + 22) ($cy0 + 280) 44 38; Text $k[6] ($x0 + 52) ($cy0 + 280) 24 $ink $null 0 "left" }
+  else { Text $k[6] $mx ($cy0 + 280) 22 $ink $null 260 }
+  DrawOpaque (Lyr "btn-pill-$($k[7])") ($cx0 + 22) ($cy0 + 306) 266 66
+  $bs = C $(switch ($k[7]) { "teal" { "#0b4a52" } "grey" { "#3a3a3a" } "lime" { "#2f5a12" } })
+  if ($k[9]) { $ic = if ($k[9] -eq "check") { Lyr "check" } else { Ico $k[9] }; $null = PillUnit $ic 36 36 $k[8] 30 $bs $mx ($cy0 + 339) 10 }
+  else { Text $k[8] $mx ($cy0 + 339) 30 $white $bs 230 } }
+
+# --- code bar: full width like the banner and cards (1279x101). Inside the rivets: ticket 96, field, Redeem 300,
+# with 16 px gaps and 20 px margins.
+DrawCapped (Lyr "code-plank") 193 750 1279 101
+FitOpaque (Ico "bw-ico-ticket") 318 800 96 72
+DrawCapped (Lyr "code-field") 382 771 697 58
+Text "ENTER A CODE" 730 800 30 (C "#a39584") $null
+DrawOpaque (Lyr "btn-redeem") 1095 762 300 76
+$null = PillUnit (Lyr "check") 40 38 "Redeem" 34 (C "#1f4a10") 1245 800 12
+$g.Dispose(); $bmp.Save($Out)
+
+$rf = Img $ref
+$pair = New-Object System.Drawing.Bitmap 1672, 500; $p2 = [System.Drawing.Graphics]::FromImage($pair); $p2.Clear((C "#141e28")); $p2.InterpolationMode = 'HighQualityBicubic'
+$p2.DrawImage($rf, 0, 30, 832, 468); $p2.DrawImage($bmp, 840, 30, 832, 468)
+$ft = New-Object System.Drawing.Font "Segoe UI", 14, ([System.Drawing.FontStyle]::Bold)
+$p2.DrawString("Board", $ft, [System.Drawing.Brushes]::White, 8, 4); $p2.DrawString("Mock from matched layers", $ft, [System.Drawing.Brushes]::White, 848, 4); $p2.Dispose(); $pair.Save($PairOut); $pair.Dispose()
+$bl = New-Object System.Drawing.Bitmap $W, $H; $g3 = [System.Drawing.Graphics]::FromImage($bl); $g3.DrawImage($rf, 0, 0, $W, $H)
+$cm = New-Object System.Drawing.Imaging.ColorMatrix; $cm.Matrix33 = 0.5; $ia = New-Object System.Drawing.Imaging.ImageAttributes; $ia.SetColorMatrix($cm)
+$g3.DrawImage($bmp, (New-Object System.Drawing.Rectangle 0, 0, $W, $H), 0, 0, $W, $H, [System.Drawing.GraphicsUnit]::Pixel, $ia); $g3.Dispose(); $bl.Save($BlendOut); $bl.Dispose()
+$rf.Dispose(); $bmp.Dispose(); "ok $Out"

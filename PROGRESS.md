@@ -187,7 +187,14 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - The section boards were regenerated (`dailyC-gen2`) after the user's review: the first pass was orange with sticker outlines, and these are pale weathered wood like the board's.
   - Rewards and bounty text come from `Data/Daily.luau`. The board shows a different fish for Day 3, coins instead of the coin pouch for Day 4, and 2x Luck for the Hard bounty.
   - The board's sunburst behind the bounty chest is left out.
-- **Other screens, same process:** Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
+- **Rewards mock built, waiting for the user's approval (2026-12-14):** `tools/ui-match/mock-rewards.ps1` writes `ui/layers/_mock-rewards.png`, `-vs-board` and `-blend`.
+  - New layers:
+    - banner: `chest-banner`, `rope-track` (three empty nodes), `node-done`, `pill-slate`
+    - cards: `social-card-<green|purple|blue|pink>` (with the crayon patch), `tag-dark`, `btn-pill-<teal|grey|lime>`
+    - code bar: `code-plank`, `code-field`, `btn-redeem`
+  - Layout: same panel margins as Daily (x 193..1472, bottom 851). Three bands 14 apart: the banner at 162..322, cards at 336..736 (310x400, 13 apart) and the full-width code bar at 750..851.
+  - Content follows the game: steps in order group, discord and tiktok. Discord is claimed, so the chest shows 1 / 3. Group shows Soon because `GROUP_ID` is 0. The cards use the game's `bw-ico-chat` and `bw-ico-video` icons.
+- **Other screens, same process:** Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
 - **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).
 - **Building the UI in the game:** after the user approves the matched layers, upload them, build the HUD and pages in React-Lua (jsdotlua React 17 via Wally), lint, test over the MCP, and update the vault.
 - **Not set up yet:** Roblox group id (`Config.GROUP_ID`); Robux pass and product ids in `Store.luau` (all 0); world map plots, shop stalls and leaderboard boards (parts tagged `OpensScreen`); auto-collect pass; receipt de-duplication.

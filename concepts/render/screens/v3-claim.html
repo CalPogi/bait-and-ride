@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Claim plot</title><link rel="stylesheet" href="../lib/ui3.css">
+<style>
+  .bg.dim { filter: saturate(.9) brightness(.92); }
+  .claim { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 640px; height: 470px; }
+  .claim .in { align-items: center; text-align: center; gap: 14px; }
+  .claim h2 { margin: 8px 0 0; font: 800 44px/1 'Baloo 2'; }
+  .claim p { margin: 0; font: 800 19px/1.4 'Nunito'; color: var(--ink-2); max-width: 400px; }
+  .perks { display: flex; gap: 16px; }
+  .perks div { width: 120px; display: flex; flex-direction: column; align-items: center; gap: 6px; font: 800 15px/1.2 'Nunito'; }
+  .perks img { width: 72px; height: 72px; object-fit: contain; }
+  .key { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-right: 4px; border-radius: 10px; background: #fff; color: var(--ink); -webkit-text-stroke: 0; font: 900 20px/1 'Nunito'; box-shadow: 0 0 0 3px var(--line), 0 3px 0 var(--line); }
+</style></head>
+<body><div class="bg island dim"></div><div id="ui"></div>
+<script type="module">
+import { I } from '../lib/ui3.js';
+document.getElementById('ui').innerHTML = `<div class="panel claim"><div class="ribbon" style="width:420px;height:120px;top:-104px"><span class="gt" style="font-size:40px">Plot 6</span></div><div class="in">
+  <h2>This island is free!</h2><p>Claim it to get your own aquarium house and a private dock.</p>
+  <div class="perks"><div><img src="${I('pass-tank-slots')}">Aquarium house</div><div><img src="${I('fishing-rod')}">Private dock</div><div><img src="${I('coins')}">Idle coins</div></div>
+  <span class="btn orange" style="width:340px;height:72px;font-size:30px"><span class="key">E</span>Claim plot</span></div></div>`;
+</script></body></html>

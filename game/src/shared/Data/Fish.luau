@@ -1,0 +1,207 @@
+--!strict
+-- Every catchable species (base 64 + Update 1 Frozen Fjord 24 + Update 2 Abyssal Trench 24).
+-- id matches the icon file in assets/art/icons. Weight ranges are first-pass and loosely
+-- realistic; a catch rolls inside them and the model scales with the weight.
+
+local Types = require(script.Parent.Parent.Types)
+
+type Species = Types.Species
+type RarityId = Types.RarityId
+
+local list: { Species } = {}
+
+local function add(update: number, zone: string, rarity: RarityId, rows: { { any } })
+	for _, row in rows do
+		table.insert(
+			list,
+			table.freeze({
+				id = row[1] :: string,
+				name = row[2] :: string,
+				minKg = row[3] :: number,
+				maxKg = row[4] :: number,
+				rarity = rarity,
+				zone = zone,
+				update = update,
+			})
+		)
+	end
+end
+
+-- Base game ------------------------------------------------------------------
+add(0, "Reef", "Common", {
+	{ "clownfish", "Clownfish", 0.1, 0.7 },
+	{ "blue-tang", "Blue Tang", 0.2, 1 },
+	{ "yellow-tang", "Yellow Tang", 0.1, 0.6 },
+	{ "butterflyfish", "Butterflyfish", 0.1, 0.5 },
+	{ "damselfish", "Damselfish", 0.05, 0.3 },
+	{ "angelfish", "Angelfish", 0.2, 1.2 },
+	{ "moorish-idol", "Moorish Idol", 0.1, 0.6 },
+	{ "wrasse", "Wrasse", 0.1, 0.8 },
+	{ "parrotfish", "Parrotfish", 0.5, 4 },
+	{ "triggerfish", "Triggerfish", 0.3, 2.5 },
+	{ "cowfish", "Cowfish", 0.1, 0.8 },
+})
+add(0, "Shallows", "Common", {
+	{ "goatfish", "Goatfish", 0.2, 1.2 },
+	{ "red-snapper", "Red Snapper", 0.5, 6 },
+	{ "goby", "Goby", 0.02, 0.2 },
+	{ "flounder", "Flounder", 0.3, 4 },
+})
+add(0, "Open sea", "Common", {
+	{ "cod", "Cod", 0.5, 8 },
+	{ "sardine", "Sardine", 0.05, 0.2 },
+	{ "mackerel", "Mackerel", 0.2, 1.5 },
+})
+add(0, "Reef", "Uncommon", {
+	{ "pufferfish", "Pufferfish", 0.3, 2 },
+	{ "seahorse", "Seahorse", 0.01, 0.05 },
+	{ "pipefish", "Pipefish", 0.01, 0.1 },
+	{ "mandarinfish", "Mandarinfish", 0.05, 0.3 },
+	{ "lionfish", "Lionfish", 0.3, 2 },
+	{ "frogfish", "Frogfish", 0.1, 1.5 },
+	{ "grouper", "Grouper", 2, 40 },
+	{ "moray-eel", "Moray Eel", 2, 25 },
+	{ "octopus", "Octopus", 1, 15 },
+	{ "cuttlefish", "Cuttlefish", 0.5, 8 },
+})
+add(0, "Open sea", "Uncommon", {
+	{ "lanternfish", "Lanternfish", 0.01, 0.1 },
+	{ "flying-fish", "Flying Fish", 0.1, 0.8 },
+	{ "stingray", "Stingray", 3, 60 },
+	{ "moon-jelly", "Moon Jelly", 0.2, 2 },
+})
+add(0, "Open sea", "Rare", {
+	{ "mahi-mahi", "Mahi-mahi", 5, 30 },
+	{ "barracuda", "Barracuda", 3, 40 },
+	{ "salmon", "Salmon", 2, 20 },
+	{ "bluefin-tuna", "Bluefin Tuna", 50, 600 },
+	{ "sailfish", "Sailfish", 20, 100 },
+	{ "swordfish", "Swordfish", 50, 500 },
+	{ "sunfish", "Ocean Sunfish", 200, 2000 },
+	{ "manta-ray", "Manta Ray", 300, 2000 },
+	{ "sea-turtle", "Sea Turtle", 50, 300 },
+	{ "dolphin", "Dolphin", 100, 600 },
+})
+add(0, "Reef", "Rare", {
+	{ "anglerfish", "Anglerfish", 1, 50 },
+	{ "hammerhead", "Hammerhead", 80, 450 },
+})
+add(0, "Deep sea", "Epic", {
+	{ "oarfish", "Oarfish", 50, 270 },
+	{ "giant-squid", "Giant Squid", 100, 900 },
+})
+add(0, "Open sea", "Epic", {
+	{ "sawfish", "Sawfish", 100, 600 },
+	{ "great-white", "Great White", 500, 2500 },
+	{ "thresher-shark", "Thresher Shark", 150, 500 },
+	{ "tiger-shark", "Tiger Shark", 300, 900 },
+	{ "whale-shark", "Whale Shark", 5000, 20000 },
+	{ "narwhal", "Narwhal", 800, 1600 },
+	{ "orca", "Orca", 2000, 6000 },
+	{ "beluga", "Beluga", 700, 1600 },
+})
+add(0, "Deep sea", "Legendary", {
+	{ "megalodon", "Megalodon", 20000, 60000 },
+	{ "coelacanth", "Coelacanth", 50, 120 },
+	{ "kraken", "Kraken", 10000, 50000 },
+	{ "sea-serpent", "Sea Serpent", 5000, 30000 },
+	{ "golden-turtle", "Golden Turtle", 100, 500 },
+	{ "blue-whale", "Blue Whale", 50000, 150000 },
+})
+add(0, "Deep sea", "Mythic", {
+	{ "phoenix-fish", "Phoenix Fish", 10, 80 },
+	{ "sakura-bream", "Sakura Bream", 5, 40 },
+	{ "crystal-marlin", "Crystal Marlin", 200, 900 },
+	{ "storm-swordfish", "Storm Swordfish", 300, 1200 },
+})
+
+-- Update 1 · Frozen Fjord ----------------------------------------------------
+add(1, "Fjord", "Common", {
+	{ "polar-cod", "Polar Cod", 0.1, 0.5 },
+	{ "arctic-char", "Arctic Char", 0.5, 6 },
+	{ "capelin", "Capelin", 0.02, 0.1 },
+	{ "silver-herring", "Silver Herring", 0.1, 0.6 },
+	{ "ice-goby", "Ice Goby", 0.02, 0.15 },
+	{ "snow-sculpin", "Snow Sculpin", 0.1, 1 },
+	{ "lumpsucker", "Lumpsucker", 0.5, 5 },
+})
+add(1, "Fjord", "Uncommon", {
+	{ "icefish", "Icefish", 0.2, 2 },
+	{ "wolffish", "Wolffish", 2, 20 },
+	{ "halibut", "Halibut", 5, 200 },
+	{ "rockfish", "Rockfish", 0.5, 6 },
+	{ "arctic-grayling", "Arctic Grayling", 0.3, 3 },
+	{ "ice-lanternfish", "Ice Lanternfish", 0.01, 0.1 },
+})
+add(1, "Fjord", "Rare", {
+	{ "arctic-skate", "Arctic Skate", 5, 60 },
+	{ "lingcod", "Lingcod", 2, 40 },
+	{ "snow-grouper", "Snow Grouper", 5, 60 },
+	{ "king-salmon", "King Salmon", 5, 50 },
+})
+add(1, "Fjord", "Epic", {
+	{ "greenland-shark", "Greenland Shark", 400, 1400 },
+	{ "glacier-sturgeon", "Glacier Sturgeon", 100, 900 },
+	{ "frost-barracuda", "Frost Barracuda", 10, 60 },
+})
+add(1, "Fjord", "Legendary", {
+	{ "frost-marlin", "Frost Marlin", 200, 900 },
+	{ "crystal-swordfish", "Crystal Swordfish", 300, 1100 },
+})
+add(1, "Fjord", "Mythic", { { "frost-wyrmfish", "Frost Wyrmfish", 1000, 8000 } })
+add(1, "Fjord", "Divine", { { "aurora-leviathan", "Aurora Leviathan", 50000, 200000 } })
+
+-- Update 2 · Abyssal Trench --------------------------------------------------
+add(2, "Trench", "Common", {
+	{ "hatchetfish", "Hatchetfish", 0.01, 0.05 },
+	{ "bristlemouth", "Bristlemouth", 0.005, 0.03 },
+	{ "snailfish", "Snailfish", 0.05, 0.5 },
+	{ "rattail", "Rattail", 0.3, 3 },
+	{ "cusk-eel", "Cusk Eel", 0.5, 5 },
+	{ "spookfish", "Spookfish", 0.1, 1 },
+	{ "lanternshark", "Lanternshark", 0.1, 1 },
+})
+add(2, "Trench", "Uncommon", {
+	{ "viperfish", "Viperfish", 0.02, 0.2 },
+	{ "barreleye", "Barreleye", 0.02, 0.2 },
+	{ "blobfish", "Blobfish", 1, 10 },
+	{ "loosejaw", "Loosejaw", 0.02, 0.2 },
+	{ "ghost-shark", "Ghost Shark", 1, 10 },
+	{ "sabertooth-fish", "Sabertooth", 0.05, 0.5 },
+})
+add(2, "Trench", "Rare", {
+	{ "gulper-eel", "Gulper Eel", 1, 10 },
+	{ "black-dragonfish", "Black Dragonfish", 0.05, 0.5 },
+	{ "tripod-fish", "Tripod Fish", 0.5, 5 },
+	{ "sixgill-shark", "Sixgill Shark", 200, 700 },
+})
+add(2, "Trench", "Epic", {
+	{ "fangtooth", "Fangtooth", 0.1, 1 },
+	{ "goblin-shark", "Goblin Shark", 100, 450 },
+	{ "frilled-shark", "Frilled Shark", 20, 100 },
+})
+add(2, "Trench", "Legendary", {
+	{ "megamouth", "Megamouth", 500, 1500 },
+	{ "angler-king", "Angler King", 100, 800 },
+})
+add(2, "Trench", "Mythic", { { "abyssal-leviathan", "Abyssal Leviathan", 50000, 200000 } })
+add(2, "Trench", "Secret", { { "void-fish", "Void Fish", 1, 1000 } })
+
+local byId: { [string]: Species } = {}
+local byRarity: { [string]: { Species } } = {}
+for _, s in list do
+	assert(byId[s.id] == nil, "duplicate fish id " .. s.id)
+	byId[s.id] = s
+	local bucket = byRarity[s.rarity]
+	if not bucket then
+		bucket = {}
+		byRarity[s.rarity] = bucket
+	end
+	table.insert(bucket, s)
+end
+
+return table.freeze({
+	list = table.freeze(list),
+	byId = table.freeze(byId),
+	byRarity = table.freeze(byRarity),
+})

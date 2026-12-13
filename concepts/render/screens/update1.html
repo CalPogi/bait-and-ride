@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Update 1 · Frozen Fjord</title>
+<link rel="stylesheet" href="../lib/collection.css">
+<style>.row:not(.big) { --t: 112px; } .row:not(.big) .name { font-size: 12px; }</style>
+</head>
+<body>
+<script type="module">
+import { renderCollection } from '../lib/collection.js';
+const T = (k, n, t) => t ? [k, n, t] : [k, n];
+const ladder = on => `<div class="ladder">${['common','uncommon','rare','epic','legendary','mythic','divine','secret'].map(c => `<div class="${c}${on.includes(c) ? ' on' : ''}"></div>`).join('')}</div>`;
+renderCollection({
+  theme: 'ice', height: 1060, cols: 7, sideWidth: 470,
+  eyebrow: 'Update 1 · Content drop', title: 'Frozen Fjord',
+  sub: 'A glacier bay opens north of the harbor: 24 cold-water fish, new gear and a new top rarity.',
+  countNoun: 'new fish', countSub: 'Adds the Divine rarity',
+  rows: [
+    { cls: 'common', word: 'Common', pips: 1, dist: '0–1 km', items: [T('polar-cod','Polar Cod'),T('arctic-char','Arctic Char'),T('capelin','Capelin'),T('silver-herring','Silver Herring'),T('ice-goby','Ice Goby'),T('snow-sculpin','Snow Sculpin'),T('lumpsucker','Lumpsucker')] },
+    { cls: 'uncommon', word: 'Uncommon', pips: 2, dist: '1–2.5 km', items: [T('icefish','Icefish'),T('wolffish','Wolffish'),T('halibut','Halibut'),T('rockfish','Rockfish'),T('arctic-grayling','Arctic Grayling'),T('ice-lanternfish','Ice Lanternfish')] },
+    { cls: 'rare', word: 'Rare', pips: 3, dist: '2.5–4 km', items: [T('arctic-skate','Arctic Skate'),T('lingcod','Lingcod'),T('snow-grouper','Snow Grouper'),T('king-salmon','King Salmon')] },
+    { cls: 'epic', word: 'Epic', pips: 4, dist: '4–5.5 km', items: [T('greenland-shark','Greenland Shark'),T('glacier-sturgeon','Glacier Sturgeon'),T('frost-barracuda','Frost Barracuda')] },
+    { cls: 'top', word: 'Top tier', pips: 7, dist: 'Legendary+', big: true, items: [T('frost-marlin','Frost Marlin','legendary'),T('crystal-swordfish','Crystal Swordfish','legendary'),T('frost-wyrmfish','Frost Wyrmfish','mythic'),T('aurora-leviathan','Aurora Leviathan','divine')] },
+  ],
+  side: [
+    `<div class="feat"><div class="k">New zone</div><h3>Frozen Fjord</h3><p>Sail past the lighthouse into a glacier bay. Cut holes in the ice to fish, and steer around drifting floes on the tow.</p></div>`,
+    `<div class="feat"><div class="k">New rarity · 7th tier</div><h3>Divine</h3><p>Above Mythic. The Aurora Leviathan only bites during Aurora Nights, beyond 9 km.</p><span class="badge divine">Divine</span>${ladder(['common','uncommon','rare','epic','legendary','mythic','divine'])}</div>`,
+    `<div class="feat"><div class="k">New gear</div><h3>Built for the cold</h3><ul>
+      <li><span><b>Aurora Rod</b> reaches 10 km, the only way to Divine water</span></li>
+      <li><span><b>Ice Auger</b> opens a fishing hole anywhere on the ice</span></li>
+      <li><span><b>Thermal Bait</b> adds luck in freezing water</span></li>
+      <li><span><b>Frost trophies</b> for your heaviest fjord catches</span></li></ul></div>`,
+    `<div class="feat"><div class="k">Live event</div><h3>Aurora Nights</h3><p>Every few hours the sky lights up. Divine odds open past 9 km, and catches weigh heavier until it fades.</p></div>`,
+  ],
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gear &amp; Store</title>
+<link rel="stylesheet" href="../lib/collection.css">
+<style>
+  html, body { height: 1090px; }
+  .body { grid-template-columns: 1fr 580px; }
+  .gear { display: flex; flex-direction: column; gap: 26px; }
+  .sec h2 { margin: 0 0 12px; display: flex; align-items: baseline; gap: 12px; font: 800 26px/1 'Baloo 2'; }
+  .sec h2 span { font: 700 15px/1 'Nunito'; color: var(--ink-3); }
+  .grid9 { display: grid; grid-template-columns: repeat(9, 92px); gap: 10px 6px; --t: 92px; }
+  .tile .name { height: 42px; grid-template-rows: auto auto; gap: 3px; align-content: center; line-height: 1; }
+  .tile .name i { font-style: normal; font: 800 11px/1 'Nunito'; color: #6a7684; }
+  .tile.up .name { background: #fff3c9; }
+  .fair { padding: 20px 24px; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+  .fair img { width: 84px; height: 84px; object-fit: contain; }
+
+  .store { display: flex; flex-direction: column; gap: 18px; }
+  .store h2 { margin: 0; font: 800 34px/1 'Baloo 2'; }
+  .store .k { margin-top: 6px; }
+  .group h3 { margin: 0 0 10px; font: 900 13px/1 'Nunito'; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-3); }
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .card { display: grid; grid-template-columns: 62px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 16px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .03)), rgba(4, 12, 22, .6); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .08); }
+  .card img { width: 62px; height: 62px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .3)); }
+  .card b { display: block; font: 800 15.5px/1.1 'Nunito'; }
+  .card span { display: block; margin-top: 4px; font: 700 12.5px/1.3 'Nunito'; color: var(--ink-2); }
+  .price { padding: 7px 10px; border-radius: 10px; background: #3fbf6a; color: #062b13; font: 900 13px/1 'Nunito'; white-space: nowrap; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
+  .card.wide { grid-column: span 2; grid-template-columns: 84px 1fr auto; padding: 14px 18px 14px 12px; box-shadow: inset 0 0 0 1.5px var(--brass), 0 0 22px rgba(247, 204, 90, .15); }
+  .card.wide img { width: 84px; height: 84px; }
+  .card.wide b { font-size: 19px; }
+  .card.hot { box-shadow: inset 0 0 0 1.5px rgba(255, 140, 70, .8); }
+  .earn { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: -8px; }
+  .earn div { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .03)), rgba(4, 12, 22, .6); }
+  .earn img { width: 56px; height: 56px; object-fit: contain; }
+  .earn b { display: block; font: 800 15px/1.1 'Nunito'; }
+  .earn span { display: block; margin-top: 4px; font: 700 12.5px/1.3 'Nunito'; color: var(--ink-2); }
+  .card b .tag { display: inline-block; margin-top: 0; }
+  .tag { display: inline-block; margin-left: 6px; padding: 3px 6px; border-radius: 6px; background: #ff8a3d; color: #3a1300; font: 900 10px/1 'Nunito'; letter-spacing: .08em; vertical-align: 2px; }
+</style>
+</head>
+<body class="reef">
+<div class="sheet">
+  <header>
+    <div><div class="eyebrow">Fishing game · Gear &amp; monetization</div><h1>Gear &amp; Store</h1></div>
+    <div class="count"><b>32 new items</b><span>Rods unlock rarity, bait and rides add luck and fun</span></div>
+  </header>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="gear" id="gear"></div>
+    <aside class="store" id="store"></aside>
+  </div>
+</div>
+<script>
+  const I = k => `../../../assets/art/icons/${k}.png`;
+  const tile = (k, name, stat, tier, up) => `<div class="tile ${tier}${up ? ' up' : ''}"><div class="art"><img src="${I(k)}" alt=""></div><div class="name"><span>${name}</span><i>${stat}</i></div></div>`;
+  const sec = (title, note, tiles) => `<section class="sec"><h2>${title}<span>${note}</span></h2><div class="grid9">${tiles.join('')}</div></section>`;
+  document.getElementById('gear').innerHTML = [
+    sec('Rods', 'reach sets the best rarity you can catch', [
+      tile('rod-bamboo', 'Bamboo', '2.5 km', 'common'), tile('rod-fiberglass', 'Fiberglass', '4 km', 'uncommon'), tile('rod-carbon', 'Carbon', '5.5 km', 'rare'),
+      tile('rod-trident', 'Trident', '7.5 km', 'epic'), tile('rod-leviathan', 'Leviathan', '9 km', 'legendary'), tile('rod-aurora', 'Aurora', '10 km · U1', 'divine', 1),
+      tile('rod-abyss', 'Abyss', 'Trench · U2', 'mythic', 1), tile('rod-golden', 'Golden', 'VIP skin', 'legendary')]),
+    sec('Bait', 'used up each cast, adds luck and size', [
+      tile('bait-worm', 'Worm', 'free', 'common'), tile('bait-shrimp', 'Shrimp', '+10% luck', 'uncommon'), tile('bait-squid', 'Squid', '+25% luck', 'rare'),
+      tile('bait-glow-lure', 'Glow Lure', '+50% night', 'epic'), tile('bait-golden-lure', 'Golden Lure', '+100% luck', 'legendary'),
+      tile('bait-thermal', 'Thermal', 'cold luck · U1', 'rare', 1), tile('bait-ice-shrimp', 'Ice Shrimp', '+weight · U1', 'epic', 1),
+      tile('bait-glow', 'Glow Bait', 'dark luck · U2', 'rare', 1), tile('bait-pressure', 'Pressure', 'deep · U2', 'epic', 1)]),
+    sec('Rides', 'what the fish tows you on', [
+      tile('ride-inner-tube', 'Inner Tube', 'ramp ×1', 'common'), tile('ride-surfboard', 'Surfboard', 'ramp ×1.5', 'uncommon'), tile('ride-wakeboard', 'Wakeboard', 'ramp ×2', 'rare'),
+      tile('ride-jet-ski', 'Jet Ski', 'ramp ×3', 'epic'), tile('ride-ice-sled', 'Ice Sled', 'on ice · U1', 'divine', 1), tile('ride-mini-sub', 'Mini Sub', 'deep · U2', 'mythic', 1),
+      tile('skin-shark-board', 'Shark Board', 'skin', 'legendary'), tile('skin-rainbow-board', 'Rainbow', 'skin', 'legendary')]),
+    `<div class="feat fair"><img src="${I('treasure-chest')}" alt=""><div><div class="k">Fairness rule</div><h3>Pay for speed and style, never for fish</h3><p>The store never sells fish or rarity tiers, and Divine and Secret can't be bought. Every rod, bait and ride above can also be earned with coins or quests. Cream name strips mark update items.</p></div></div>`,
+    `<div class="earn">
+      <div><img src="${I('coins')}" alt=""><span><b>Coins</b>Rods, bait and rides in the Rod &amp; Bait shop</span></div>
+      <div><img src="${I('fishing-rod')}" alt=""><span><b>Quests</b>Zone quest lines unlock the Aurora and Abyss rods</span></div>
+      <div><img src="${I('tide-pass')}" alt=""><span><b>Free track</b>The Tide Pass free track gives bait and skins</span></div>
+    </div>`,
+  ].join('');
+
+  const card = (k, name, desc, price, extra = '') => `<div class="card ${extra}"><img src="${I(k)}" alt=""><div><b>${name}</b><span>${desc}</span></div><div class="price">R$ ${price}</div></div>`;
+  document.getElementById('store').innerHTML = `
+    <div><div class="k" style="font:900 12px/1 Nunito;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3)">Robux store · proposed prices</div><h2 style="margin-top:8px">Store</h2></div>
+    <div class="group"><h3>Game passes · permanent</h3><div class="cards">
+      ${card('pass-2x-coins', '2× Coins', 'Double every coin', 399)}
+      ${card('pass-auto-collect', 'Auto-Collect', 'Tank coins come to you', 199)}
+      ${card('pass-tank-slots', '+2 Tank Slots', 'More fish, more income', 249)}
+      ${card('pass-lucky-charm', 'Lucky Charm', '+25% luck forever', 299)}
+      ${card('pass-fast-reel', 'Fast Reel', 'Shorter tows', 149)}
+      ${card('pass-vip', 'VIP', 'Golden Rod, gold name', 499)}
+    </div></div>
+    <div class="group"><h3>Boosts · timed</h3><div class="cards">
+      ${card('boost-luck', '2× Luck', '15 minutes', 49)}
+      ${card('boost-weight', '2× Weight', '15 min · heavier catches', 49)}
+    </div></div>
+    <div class="group"><h3>Packs</h3><div class="cards">
+      ${card('pack-starter', 'Starter Pack<span class="tag">ONCE</span>', 'Carbon Rod, 10 Squid, 2× coins 1 h', 99, 'hot')}
+      ${card('bait-golden-lure', 'Golden Lure ×5', 'Best bait in the game', 99)}
+      ${card('coins-pouch', 'Coin Pouch', '25,000 coins', 49)}
+      ${card('coins-chest', 'Coin Chest', '300,000 coins', 399)}
+    </div></div>
+    <div class="group"><h3>Season</h3><div class="cards">
+      ${card('tide-pass', 'Tide Pass', 'Free and premium tracks. Exclusive rod skin, board skin and tank theme each season.', 299, 'wide')}
+    </div></div>`;
+</script>
+</body>
+</html>

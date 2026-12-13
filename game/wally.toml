@@ -1,0 +1,14 @@
+[package]
+name = "bren/bait-and-ride"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+[dependencies]
+React = "jsdotlua/react@17"
+ReactRoblox = "jsdotlua/react-roblox@17"
+# Promise = "evaera/promise@4"
+# Trove = "sleitnick/trove@1"
+
+[server-dependencies]
+# ProfileStore = "loleris/profilestore@1"

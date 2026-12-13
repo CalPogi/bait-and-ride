@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Leaderboards</title><link rel="stylesheet" href="../lib/ui3.css">
+<style>
+  .boards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+  .bd { border-radius: 22px; background: #fff; box-shadow: 0 0 0 3px var(--line), 0 5px 0 var(--line); overflow: hidden; display: flex; flex-direction: column; }
+  .bd .h { padding: 14px 16px; display: flex; align-items: center; gap: 12px; background: linear-gradient(160deg, var(--a), var(--b)); }
+  .bd .h img { width: 60px; height: 60px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); }
+  .bd .h span { font-size: 26px; line-height: 1; }
+  .li { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center; height: 42px; padding: 0 18px; font: 800 19px/1 'Nunito'; border-bottom: 2px solid #f0e8d6; }
+  .li .n { font: 800 20px/1 'Baloo 2'; color: var(--ink-2); text-align: center; }
+  .li:nth-child(2) .n { color: #d9a200; } .li:nth-child(3) .n { color: #8d9aa6; } .li:nth-child(4) .n { color: #b8742f; }
+  .li em { font-style: normal; display: flex; align-items: center; gap: 6px; } .li em img { width: 34px; height: 34px; object-fit: contain; }
+  .rbx { color: #2a9a3c; font-weight: 900; }
+  .li.you { margin-top: auto; height: 50px; background: #fff3c9; border: 0; }
+</style></head>
+<body><div class="bg island blur"></div><div id="ui"></div>
+<script type="module">
+import { panel, I } from '../lib/ui3.js';
+const P = ['ReefRunner','CastQueen','Bobbr','TidalTom','SaltySam','Kelpie','Gillbert','FinnFan'];
+const board = (cls, icon, title, rows, you) => `<div class="bd ${cls}"><div class="h"><img src="${I(icon)}"><span class="gt">${title}</span></div>
+  ${rows.map((v, i) => `<div class="li"><span class="n">${i + 1}</span><span>${P[(i * 3 + title.length) % P.length]}</span><em>${v}</em></div>`).join('')}
+  <div class="li you"><span class="n">${you[0]}</span><span>You</span><em>${you[1]}</em></div></div>`;
+const fish = k => `<img src="${I(k)}">`;
+document.getElementById('ui').innerHTML = panel('Leaderboards', 110, 120, 1380, 840, `
+  <div class="bar"><div class="tabs"><span class="tab on">This server</span><span class="tab">All time</span></div></div>
+  <div class="boards">
+    ${board('legendary', 'boost-weight', 'Heaviest Catch', [`${fish('blue-whale')}98.4 t`, `${fish('whale-shark')}21.0 t`, `${fish('orca')}6.2 t`, `${fish('megalodon')}5.9 t`, `${fish('great-white')}2.1 t`, `${fish('sunfish')}1.4 t`, `${fish('hammerhead')}412 kg`, `${fish('swordfish')}388 kg`, `${fish('salmon')}290 kg`],['#24', `${fish('hammerhead')}182 kg`])}
+    ${board('mythic', 'pass-vip', 'Robux Spent', ['48,250', '31,900', '22,400', '15,750', '9,980', '7,300', '5,150', '3,600', '2,400'].map(v => `<b class="rbx">R$ ${v}</b>`), ['#44', '<b class="rbx">R$ 499</b>'])}
+    ${board('rare', 'coins-chest', 'Richest Tank', ['2.4M/s', '1.9M/s', '1.2M/s', '980K/s', '760K/s', '610K/s', '540K/s', '410K/s', '330K/s'], ['#57', '86K/s'])}
+  </div>`);
+</script></body></html>

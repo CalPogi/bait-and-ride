@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Catch reveal</title><link rel="stylesheet" href="../lib/ui3.css">
+<style>
+  .shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(10, 30, 50, .25), rgba(5, 15, 30, .72)); }
+  .burst { position: absolute; left: 50%; top: 480px; width: 1500px; height: 1500px; transform: translate(-50%, -50%);
+    background: repeating-conic-gradient(rgba(255, 214, 110, .5) 0 8deg, rgba(255, 214, 110, 0) 8deg 20deg); border-radius: 50%;
+    -webkit-mask: radial-gradient(circle, #000 18%, transparent 62%); mask: radial-gradient(circle, #000 18%, transparent 62%); }
+  .glow { position: absolute; left: 50%; top: 480px; width: 760px; height: 760px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 225, 140, .75), rgba(255, 200, 80, 0) 62%); }
+  .spark { position: absolute; color: #fff3b0; font: 900 34px/1 'Nunito'; text-shadow: 0 0 12px #ffd23a; }
+  .rib { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: 600px; height: 150px; background: url('../../../assets/art/icons/ui-ribbon.png') center / contain no-repeat; display: grid; place-items: center; padding-bottom: 24px; z-index: 3; }
+  .rib span { font-size: 52px; color: #ffd23a; -webkit-text-stroke: 9px var(--line); }
+  /* the trading card */
+  .tcard { position: absolute; left: 50%; top: 168px; transform: translateX(-50%) rotate(-2deg); width: 480px; padding: 12px; border-radius: 32px;
+    background: linear-gradient(135deg, #fff6c4, #f7c94a 30%, #d08a1f 55%, #ffe58a 78%, #c98418); box-shadow: 0 0 0 4px var(--line), 0 14px 0 rgba(10, 25, 40, .5), 0 0 60px rgba(255, 215, 110, .7); z-index: 2; }
+  .tcard .in { border-radius: 22px; background: #fffaf0; overflow: hidden; box-shadow: 0 0 0 3px rgba(130, 80, 10, .5); }
+  .tcard .top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 8px; }
+  .tcard .top b { font: 800 30px/1 'Baloo 2'; color: var(--ink); }
+  .gems { display: flex; gap: 4px; } .gems i { width: 13px; height: 13px; transform: rotate(45deg); border-radius: 3px; background: #f3c94a; box-shadow: 0 0 0 2px var(--line); }
+  .tcard .scene { margin: 0 12px; height: 400px; border-radius: 16px; position: relative; display: grid; place-items: center; overflow: hidden;
+    background: radial-gradient(circle at 18% 78%, rgba(255,255,255,.45) 0 6px, transparent 7px), radial-gradient(circle at 80% 26%, rgba(255,255,255,.4) 0 4px, transparent 5px), radial-gradient(circle at 66% 86%, rgba(255,255,255,.35) 0 7px, transparent 8px), linear-gradient(#6fdcea, #1f8fb5); box-shadow: inset 0 0 0 3px rgba(0,0,0,.12); }
+  .tcard .scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .45) 48%, transparent 60%); }
+  .tcard .scene img { width: 92%; height: 92%; object-fit: contain; filter: drop-shadow(0 8px 8px rgba(0,0,0,.3)); position: relative; z-index: 1; }
+  .zone { position: absolute; right: 10px; bottom: 10px; top: auto; z-index: 2; padding: 6px 10px; border-radius: 999px; background: #d4f4fb; color: #0f6a85; font: 900 13px/1 'Nunito'; letter-spacing: .08em; }
+  .tcard .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 12px 14px 14px; gap: 8px; }
+  .st { text-align: center; padding: 8px 4px; border-radius: 12px; background: #f6efdd; }
+  .st small { display: block; font: 900 11px/1 'Nunito'; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+  .st b { display: block; margin-top: 5px; font: 800 22px/1 'Baloo 2'; color: var(--ink); }
+  .st.huge { background: #ffe1b5; } .st.huge b { color: #a04d00; }
+  .new { position: absolute; left: -40px; top: 90px; transform: rotate(-14deg); padding: 10px 18px; border-radius: 14px; background: var(--red); font-size: 32px; box-shadow: 0 0 0 4px var(--line), 0 5px 0 var(--line); z-index: 3; }
+  /* right: weigh-in */
+  .weigh { position: absolute; right: 60px; top: 340px; width: 330px; padding: 18px 20px 20px; border-radius: 24px; background: rgba(255,255,255,.95); box-shadow: 0 0 0 3px var(--line), 0 6px 0 var(--line); }
+  .weigh h4 { margin: 0 0 4px; font: 800 24px/1 'Baloo 2'; }
+  .weigh p { margin: 0 0 14px; font: 800 15px/1.3 'Nunito'; color: var(--ink-2); }
+  .scale { position: relative; display: grid; grid-template-columns: 1fr 1.3fr 1fr 1fr .7fr; height: 22px; border-radius: 11px; overflow: hidden; box-shadow: 0 0 0 3px var(--line); }
+  .scale i:nth-child(1) { background: #cfd8e0; } .scale i:nth-child(2) { background: #a9dcae; } .scale i:nth-child(3) { background: #9ccdf5; } .scale i:nth-child(4) { background: #ffcb85; } .scale i:nth-child(5) { background: linear-gradient(90deg, #ff9ad1, #ffd36b); }
+  .pin { position: absolute; top: -12px; left: 77%; width: 8px; height: 46px; border-radius: 4px; background: var(--line); }
+  .labs { display: grid; grid-template-columns: 1fr 1.3fr 1fr 1fr .7fr; margin-top: 8px; font: 800 11px/1 'Nunito'; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+  .pb { margin-top: 16px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #fff3c9; font: 800 15px/1.3 'Nunito'; color: #7a5200; }
+  .pb b { font: 800 22px/1 'Baloo 2'; color: #5a3d00; }
+  /* left: index unlock */
+  .unl { position: absolute; left: 60px; top: 340px; width: 300px; padding: 18px 20px; border-radius: 24px; background: rgba(255,255,255,.95); box-shadow: 0 0 0 3px var(--line), 0 6px 0 var(--line); display: flex; flex-direction: column; gap: 12px; }
+  .unl h4 { margin: 0; font: 800 24px/1 'Baloo 2'; } .unl .row { display: flex; align-items: center; gap: 12px; font: 800 15px/1.3 'Nunito'; color: var(--ink-2); }
+  .unl img { width: 54px; height: 54px; flex: none; object-fit: contain; } .unl .row b { display: block; color: var(--ink); font-size: 17px; }
+  .unl .meter i { width: 17%; background: linear-gradient(#ffe58a, #d08a1f); }
+  /* bottom buttons */
+  .acts { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); display: grid; grid-template-columns: 300px 300px; gap: 20px; z-index: 3; }
+  .acts .btn { height: 76px; font-size: 28px; }
+  .acts small { display: block; font: 800 15px/1 'Nunito'; -webkit-text-stroke: 0; color: rgba(255,255,255,.95); margin-top: 3px; }
+  .acts .btn { flex-direction: column; gap: 0; }
+</style></head>
+<body><div class="bg island blur"></div><div class="shade"></div>
+<div class="burst"></div><div class="glow"></div>
+<span class="spark" style="left:470px;top:200px">✦</span><span class="spark" style="left:1100px;top:170px;font-size:24px">✦</span><span class="spark" style="left:1080px;top:600px;font-size:28px">✦</span><span class="spark" style="left:500px;top:640px;font-size:20px">✦</span>
+<div class="rib"><span class="gt">LEGENDARY!</span></div>
+<div class="tcard"><div class="in">
+  <div class="top"><b>Golden Turtle</b><div class="gems"><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div class="scene"><span class="zone">〰 REEF</span><img src="../../../assets/art/icons/golden-turtle.png"></div>
+  <div class="stats"><div class="st"><small>Weight</small><b>212 kg</b></div><div class="st huge"><small>Size</small><b>Huge</b></div><div class="st"><small>Income</small><b>+320K/s</b></div></div>
+</div><div class="new gt">NEW!</div></div>
+<div class="unl"><h4>Index unlocked</h4>
+  <div class="row"><img src="../../../assets/art/icons/ui-index.png"><span><b>Legendary 1 / 6</b>Catch all 6 for a Trophy title</span></div>
+  <span class="meter"><i></i></span></div>
+<div class="weigh"><h4>Weigh-in</h4><p>Golden Turtles weigh 60–260 kg. Yours is a big one!</p>
+  <div class="scale"><i></i><i></i><i></i><i></i><i></i><span class="pin"></span></div>
+  <div class="labs"><span>Small</span><span>Normal</span><span>Big</span><span>Huge</span><span>Colos.</span></div>
+  <div class="pb">★<span><b>Personal best!</b><br>Beat 168 kg</span></div></div>
+<div class="acts"><span class="btn orange">Place in tank<small>Earns +320K coins/s</small></span><span class="btn green">Sell<small>64M coins</small></span></div>
+</body></html>

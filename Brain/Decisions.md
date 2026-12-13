@@ -1,0 +1,50 @@
+# Decisions
+
+Newest first. Each one has a date and a **Why**.
+
+- **2026-12-10: The Shop panel is one layer (`shop-panel.png`, frame and floor together), not border-over-wood.** It was regenerated from the board's own panel (isolated on magenta, contents removed) and matches the board: aspect within 1.2%, shape IoU 0.971, rim and floor colour within about 7 levels. The older `panel-border.png` and `panel-wood.png` were orange and thin, and stay only for screens not yet matched. Each screen's panel gets the same treatment when we reach it.
+  **Why:** the user asked for 1:1 with the board. A single layer regenerated from the board panel matched it. Splitting it into rim and floor made ChatGPT move the rim again, and the two-layer set never matched the board's colours.
+
+- **2026-12-10: UI work never regenerates fish or item icons.** The hotbar and every other page use the game's existing icons in `assets/art/icons/` (chibi fish, bamboo starter rod), even where a design board draws them differently. Only UI chrome (frames, planks, buttons, HUD icons) is regenerated to match the boards.
+  **Why:** the user said "do not regenerate the fish assets" and "we have the assets for that".
+
+- **2026-12-10: UI is rebuilt in React-Lua, from regenerated layers.** Every UI piece is its own ChatGPT generation (blank, no text), in `assets/art/ui/layers/`. Pieces are never cut out of the boards. The panel is two layers, a border with ropes over a wood interior. Pages are rebuilt with jsdotlua React 17 (Wally, `ReplicatedStorage.Packages`). See [[Generating UI layers]].
+  **Why:** cut pieces had seams, streaks and clipped outlines however they were patched, and the user asked to "regenerate assets first, layer by layer" and to "use react luau".
+
+- **2026-12-08: Mythic+ fish keep their original designs, redrawn in the house style.** They are premium through pose and elemental fins, with no emblems or gold filigree. 34 off-style icons were redrawn ([[Off-style assets]]).
+  **Why:** the user said "use the original design earlier, but make em better". A plain chibi version "feels like a normal fish", and the ornate one did "not fit the current style" ("why did u add like a emblem").
+
+- **2026-12-08: Draw results are a full-screen reveal, not a board card.** Night sky, a shooting star coloured by the best rarity, one-by-one reveals, then a row of tall cards. See [[Gacha reveal references]].
+  **Why:** the user said "remove the board here and just the draws" and to use Genshin as the reference.
+
+- **2026-12-08: Draws page added** (Spirits, Limited Rods, Limited Boards; see [[Draws]]). It replaces "no random eggs": the odds are on screen, pity is 60, duplicates refund pearls, and players flagged by PolicyService are blocked. Spirits keep their direct pearl price as the non-random route.
+  **Why:** the user asked for "another page for draws, that includes the spirits, limited rods and surf boards".
+- **2026-12-08: Type and icon sizes went up about 1.3× on pages and 1.5× on the HUD.** Theme.T is now caption 18 / label 21 / body 23 / title 30 / display 38 / hero 58. Panels fill 90% of the screen (was 84%).
+  **Why:** the user said font and icon sizes were "inconsistent and too small compared to the design board". Measured against the boards, HUD text was 1.5–1.8× too small.
+
+- **2026-12-07: Pages are built 1:1 from the section 4 Boardwalk boards** (page-ref-*.png). Shared parts live in Widgets: `pins`, `woodCard` (light rivet board), `tag` (cream name plank), `jar` (Aquarium glass tank), `band`, `ribbonBox`, board-style `badge`, and a `big` card. Tabs are 62 px planks; the tip strip is a light plank.
+  **Why:** the user said Studio "is not even the same" as the boards and asked for a 1:1 result, then "some pages still doesnt match the board".
+
+- **2026-12-07: Spirits ship with 7** (the board set), equip 1 (2 at Rebirth 3), bought directly with Pearls. No random eggs.
+  **Why:** the user said "spirits too, not many", and direct purchase avoids loot-box rules.
+
+- **2026-12-04 (draft): premium currency = Pearls,** replacing gems. Spent on cosmetics, convenience, timed boosts and rebirth perks, never on fish or rarities. See [[Pearls]].
+  **Why:** the user asked for a premium currency and what players buy with it; the existing rule bans selling fish or rarities.
+- **2026-12-04: user approved building the Boardwalk kit** ("yes").
+
+- **2026-12-04: HUD + all pages go Boardwalk** (weathered wood planks, rope, brass rivets, driftwood beige / sea teal / buoy red). The cast button has no "CAST" text: an icon-only button with the hook icon.
+  **Why:** the user picked reference A and said the label was confusing and the icon was wrong ("consider all pages").
+
+- **2026-12-04: HUD redesign starts with research.** It covers Roblox hits *and* games outside Roblox, with motion counted as part of the design. Codex generates reference images before any code changes.
+  **Why:** the user said the HUD "feels AI-ish" and asked for research first and for motion to be considered.
+- **2026-12-04: This vault is the project brain.** Research, decisions and lessons go here, not only in chat.
+  **Why:** the user asked for it.
+- **2026-11-30: One panel size scaled to fit** (1280×762 full, 660×502 small), with deeper padding at the corners.
+  **Why:** the old "compact" size made content spill onto the frame on short windows.
+- **2026-11-30: Daily and Rewards are separate screens with no tabs.** Rewards has its own HUD button.
+  **Why:** matches the board, and everything fits on one page.
+- **2026-11-30: Leaderboards open from in-world boards, not the Index.**
+  **Why:** the user asked "why is leaderboards in index".
+- **2026-11-29: Main HUD = concept F travel bar + concept E numbered hotbar.**
+  **Why:** the user picked G first, then switched to this.
+- **2026-11-29: The chibi sticker art style was chosen.** See [[Art style]].

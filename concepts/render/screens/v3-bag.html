@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bag</title><link rel="stylesheet" href="../lib/ui3.css">
+<style>
+  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 300px; gap: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; align-content: start; padding: 4px; }
+  .side { display: flex; flex-direction: column; gap: 14px; padding-top: 10px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .row2 .btn { height: 58px; }
+</style></head>
+<body><div class="bg island blur"></div><div id="ui"></div>
+<script type="module">
+import { panel, coin, I, rband, zone } from '../lib/ui3.js';
+const G = { common: 1, uncommon: 2, rare: 3, epic: 4 };
+const F = [['clownfish','Clownfish','common','normal','0.4 kg'],['goatfish','Goatfish','common','huge','0.9 kg'],['sardine','Sardine','common','small','0.1 kg'],
+  ['cod','Cod','common','big','3.2 kg'],['pufferfish','Pufferfish','uncommon','normal','1.1 kg'],['mandarinfish','Mandarinfish','uncommon','big','0.2 kg'],
+  ['lionfish','Lionfish','uncommon','normal','1.4 kg'],['hammerhead','Hammerhead','rare','huge','182 kg',1],['salmon','Salmon','rare','normal','6.8 kg'],
+  ['moray-eel','Moray Eel','uncommon','big','12 kg'],['blue-tang','Blue Tang','common','normal','0.5 kg'],['flounder','Flounder','common','normal','2.1 kg'],
+  ['seahorse','Seahorse','uncommon','colossal','0.03 kg'],['mackerel','Mackerel','common','big','0.8 kg'],['angelfish','Angelfish','common','normal','0.6 kg'],
+  ['butterflyfish','Butterflyfish','common','normal','0.3 kg'],['wrasse','Wrasse','common','small','0.2 kg'],['grouper','Grouper','uncommon','big','18 kg']];
+const tiles = F.map(([k, n, r, s, w, on]) => `<div class="btile ${r}${on ? ' on' : ''}">${rband(r)}<div class="a"><img src="${I(k)}">${zone(k)}${['big','huge','colossal'].includes(s) ? `<span class="size ${s}">${s}</span>` : ''}<span class="w">${w}</span></div>
+  <div class="n">${n}</div></div>`).join('');
+document.getElementById('ui').innerHTML = panel('Bag', 110, 120, 1380, 840, `
+  <div class="bar"><div class="tabs"><span class="tab on">Fish</span><span class="tab">Rods</span><span class="tab">Bait</span><span class="tab">Rides</span></div><span class="sp"></span>
+    <span style="font:800 18px/1 Nunito;color:var(--ink-2)">Space <b style="color:var(--ink)">18 / 40</b></span><span class="btn teal" style="height:52px;font-size:21px">Bulk sell</span></div>
+  <div class="main"><div class="grid">${tiles}</div>
+    <div class="side"><div class="dcard rare"><span class="flag">★ NEW PERSONAL BEST</span><div class="in"><h3>Hammerhead</h3>
+      <div class="art"><span class="size huge">Huge · 1.9×</span><img src="${I('hammerhead')}"></div><div class="gems"><i></i><i></i><i></i></div>
+      <span class="ln">Rare · <span class="z">Reef</span></span><span class="big">182 kg</span><span class="sub">Earns <b>+46K/s</b> in your tank</span></div></div>
+      <div class="row2"><span class="btn orange">Place</span><span class="btn green">${coin(1)}4.6M</span></div></div></div>`);
+</script></body></html>

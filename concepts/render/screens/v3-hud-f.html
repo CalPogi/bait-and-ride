@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>HUD F travel bar</title><link rel="stylesheet" href="../lib/ui3.css"><link rel="stylesheet" href="../lib/hud.css">
+<style>
+  /* F · Travel bar (after Grow a Garden): teleports on top, big cash, restock timer */
+  .tp { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); display: flex; gap: 12px; }
+  .t { height: 62px; padding: 0 20px 0 8px; border-radius: 18px; display: flex; align-items: center; gap: 8px; background: linear-gradient(var(--c1), var(--c2));
+    box-shadow: 0 0 0 3px var(--line), inset 0 4px 0 rgba(255,255,255,.4), inset 0 -5px 0 rgba(0,0,0,.15), 0 5px 0 var(--line); }
+  .t img { width: 50px; height: 50px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .t span { font-size: 26px; line-height: 1; -webkit-text-stroke: 6px var(--line); }
+  .t1 { --c1: #ffc163; --c2: #ff8a1f; } .t2 { --c1: #6fdcea; --c2: #149bb5; } .t3 { --c1: #7ee87f; --c2: #2f9e3f; } .t4 { --c1: #c9a9ff; --c2: #7a52d6; }
+  .cash { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); text-align: center; }
+  .cash b { font-size: 54px; line-height: 1; -webkit-text-stroke: 9px var(--line); color: #ffe15a; display: flex; align-items: center; gap: 10px; }
+  .cash b .coin { width: 50px; height: 50px; }
+  .cash small { display: block; margin-top: 2px; font-size: 20px; -webkit-text-stroke: 5px var(--line); color: #9ff59a; }
+  .bar2 { left: 50%; bottom: 20px; transform: translateX(-50%); border-radius: 24px; padding: 9px; display: flex; gap: 9px; align-items: center; }
+  .bar2 .slot { width: 76px; height: 76px; } .bar2 .slot img { width: 60px; height: 60px; } .bar2 .slot.rod { width: 90px; }
+  .menu { position: absolute; left: 22px; top: 250px; display: grid; gap: 14px; }
+  .menu .ib i { width: 70px; height: 70px; border-radius: 20px; } .menu .ib i img { width: 56px; height: 56px; } .menu .ib span { font-size: 17px; }
+  .stock { right: 24px; top: 104px; width: 296px; border-radius: 20px; padding: 12px 14px 18px; }
+  .stock h6 { margin: 0 0 8px; display: flex; justify-content: space-between; font: 900 12px/1 'Nunito'; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+  .stock h6 b { color: #c0563a; letter-spacing: 0; font-size: 15px; }
+  .row { display: flex; gap: 8px; } .row div { flex: 1; height: 64px; border-radius: 14px; display: grid; place-items: center; position: relative; background: #f1f8fb; box-shadow: inset 0 0 0 2px #d4e5ec; }
+  .row img { width: 48px; height: 48px; object-fit: contain; } .row i { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 2px 7px; border-radius: 999px; background: #fff; font: 900 13px/1 'Nunito'; font-style: normal; color: var(--ink); box-shadow: 0 0 0 2px var(--line); white-space: nowrap; }
+  .row .gone { opacity: .45; } .row .gone i { color: #c0563a; }
+  .wx2 { right: 24px; top: 300px; width: 296px; border-radius: 20px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; background: linear-gradient(120deg, #fff1c4, #ffd68a); }
+  .wx2 img { width: 54px; height: 54px; object-fit: contain; } .wx2 b { display: block; font: 800 19px/1 'Baloo 2'; } .wx2 span { font: 800 13.5px/1.2 'Nunito'; color: #7a5200; }
+  .cast { right: 40px; bottom: 150px; width: 170px; height: 170px; }
+</style></head>
+<body><div class="bg island"></div>
+<div class="tp">
+  <div class="t t1"><img src="../../../assets/art/icons/ui-shop.png"><span class="gt">Shop</span></div>
+  <div class="t t2"><img src="../../../assets/art/icons/pass-tank-slots.png"><span class="gt">Tank</span></div>
+  <div class="t t3"><img src="../../../assets/art/icons/coins-pouch.png"><span class="gt">Sell</span></div>
+  <div class="t t4"><img src="../../../assets/art/icons/ride-surfboard.png"><span class="gt">Surf</span></div>
+</div>
+<div class="menu">
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-bag.png"></i><span class="gt">Bag</span><b class="dot">3</b></div>
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-index.png"></i><span class="gt">Index</span></div>
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-quests.png"></i><span class="gt">Daily</span><b class="dot">!</b></div>
+  <div class="ib hot"><i><img src="../../../assets/art/icons/pass-vip.png"></i><span class="gt">Store</span></div>
+</div>
+<div class="box stock"><h6>Bait shop stock<b>Restock 2:14</b></h6>
+  <div class="row"><div><img src="../../../assets/art/icons/bait-spinner.png"><i>×6</i></div><div><img src="../../../assets/art/icons/bait-fly.png"><i>×3</i></div><div class="gone"><img src="../../../assets/art/icons/bait-jig.png"><i>Sold</i></div><div><img src="../../../assets/art/icons/bait-golden-lure.png"><i>×1</i></div></div></div>
+<div class="box wx2"><img src="../../../assets/art/icons/wx-golden-hour.png"><div><b>Golden Hour · 4:05</b><span>+50% coins, Gold mutation</span></div></div>
+<div class="cash"><b class="gt"><span class="coin"></span>12.48M</b><small class="gt">+38K/s from your tank</small></div>
+<div class="box bar2">
+  <div class="slot rod rare"><img src="../../../assets/art/icons/rod-carbon.png"><span class="rl gt">5.5 km</span></div><span class="sep" style="height:56px"></span>
+  <div class="slot common on"><img src="../../../assets/art/icons/bait-worm.png"><span class="nn gt">∞</span></div>
+  <div class="slot uncommon"><img src="../../../assets/art/icons/bait-spinner.png"><span class="nn gt">12</span></div>
+  <div class="slot rare"><img src="../../../assets/art/icons/bait-fly.png"><span class="nn gt">24</span></div>
+</div>
+<div class="cast"><span class="gt">CAST</span></div>
+</body></html>

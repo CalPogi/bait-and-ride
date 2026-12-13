@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>HUD focus modes</title><link rel="stylesheet" href="../lib/collection.css">
+<style>html,body{height:2000px}.g{display:grid;grid-template-columns:1fr 1fr;gap:22px 26px;align-items:start}.c img{width:100%;border-radius:16px;display:block;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.lab{display:flex;align-items:baseline;gap:12px;margin:0 0 8px}.lab b{font:800 24px/1 'Baloo 2';color:#ffd23a}.lab em{font:700 14.5px/1.3 'Nunito';color:var(--ink-2);font-style:normal}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}.notes .feat p{font-size:14.5px}</style></head>
+<body class="reef"><div class="sheet">
+<header><div><div class="eyebrow">Bait &amp; Ride · Main HUD</div><h1>Focus modes</h1><p class="sub">Casting and towing reuse the main HUD's pieces. Teleports, menu and stock fold away; the event card and cash stay put.</p></div><div class="count"><b>3 states</b><span>Desktop and phone</span></div></header><div class="rule"></div>
+<div class="g">
+<div class="c"><div class="lab"><b>Cast · charging</b><em>power only, no distance shown</em></div><img src="../out/v3-cast.png"></div>
+<div class="c"><div class="lab"><b>Phone</b></div><img src="../out/v3-cast-phone.png"></div>
+<div class="c"><div class="lab"><b>Cast · landed</b><em>the distance is revealed big</em></div><img src="../out/v3-cast-land.png"></div>
+<div class="c"><div class="lab"><b>Phone</b></div><img src="../out/v3-cast-land-phone.png"></div>
+<div class="c"><div class="lab"><b>Tow</b><em>fight bar, steering, ramp streak</em></div><img src="../out/v3-tow.png"></div>
+<div class="c"><div class="lab"><b>Phone</b><em>thumbstick and jump hidden while towed</em></div><img src="../out/v3-tow-phone.png"></div>
+</div>
+<div class="notes">
+<div class="feat"><div class="k">Power meter</div><h3>Power, not distance</h3><p>The bar only fills. Letting go in the gold zone gives a Perfect cast and ×1.5 distance. How far it went shows up only after the bobber lands.</p></div>
+<div class="feat"><div class="k">Exaggerated reach</div><h3>Casts go kilometres</h3><p>All distances are ×100. Rods reach 2.5 km (Bamboo) to 9 km (Leviathan). Rarity water runs from 0–1 km Common to 7.5–9 km Mythic, and Divine water starts past 9 km.</p></div>
+<div class="feat"><div class="k">Tow on phones</div><h3>Both thumbs steer</h3><p>While towed the player can't walk or jump, so Roblox's thumbstick and jump button are hidden. That frees the bottom corners for the Steer buttons.</p></div>
+</div></div></body></html>

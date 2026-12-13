@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Rebirth</title><link rel="stylesheet" href="../lib/ui3.css">
+<style>
+  .main { margin-top: 30px; flex: 1; min-height: 0; display: grid; grid-template-columns: 470px 1fr; gap: 22px; padding: 0 4px; }
+  .portal { position: relative; border-radius: 26px; overflow: hidden; padding: 20px 22px 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: #fff;
+    background: radial-gradient(circle at 50% 28%, rgba(255,214,120,.55), rgba(255,214,120,0) 34%), radial-gradient(circle at 50% 28%, #9b6cff 0, #5b2fc7 55%, #2c1270 100%); box-shadow: 0 0 0 3px var(--line), 0 6px 0 var(--line); }
+  .portal::before { content: ''; position: absolute; left: 50%; top: 150px; width: 620px; height: 620px; transform: translate(-50%, -50%);
+    background: repeating-conic-gradient(rgba(255,255,255,.10) 0 8deg, transparent 8deg 20deg); border-radius: 50%; }
+  .portal > * { position: relative; }
+  .emb { width: 156px; height: 156px; object-fit: contain; filter: drop-shadow(0 0 22px rgba(255,220,130,.8)); margin-top: -4px; }
+  .lvl { display: flex; align-items: center; gap: 16px; }
+  .lvl span { line-height: 1; -webkit-text-stroke: 8px var(--line); }
+  .lvl .now { color: #d9c9ff; font-size: 34px; } .lvl .arr { color: #ffd23a; font-size: 40px; } .lvl .next { font-size: 50px; }
+  .reqs { width: 100%; display: grid; gap: 9px; margin-top: 4px; }
+  .rq { display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; align-items: center; padding: 6px 12px 6px 8px; border-radius: 16px; background: rgba(20, 8, 60, .45); box-shadow: inset 0 0 0 2px rgba(255,255,255,.15); }
+  .rq img { width: 46px; height: 46px; object-fit: contain; } .rq b { display: block; font: 800 18px/1 'Nunito'; } .rq .meter { margin-top: 6px; height: 10px; display: block; background: rgba(255,255,255,.18); box-shadow: none; }
+  .rq .ok { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--green); font: 900 18px/1 'Nunito'; box-shadow: 0 0 0 2.5px var(--line); }
+  .rq .no { padding: 6px 9px; border-radius: 10px; background: #ffb04d; color: #4a2300; font: 900 14px/1 'Nunito'; box-shadow: 0 0 0 2.5px var(--line); }
+  .go { flex: none; margin-top: auto; width: 100%; height: 70px; font-size: 32px; background: linear-gradient(#ffd36b, #ffb000 55%, #d98900); filter: saturate(.35) brightness(.95); }
+  .hint { font: 800 15px/1 'Nunito'; color: #e5dcff; }
+  .right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .sh { display: flex; align-items: baseline; gap: 10px; margin: 0 0 -6px 4px; } .sh b { font: 800 26px/1 'Baloo 2'; color: var(--ink); } .sh span { font: 800 15px/1 'Nunito'; color: var(--ink-2); }
+  .gains { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .gn { border-radius: 20px; overflow: hidden; background: #fff; box-shadow: 0 0 0 3px var(--line), 0 5px 0 var(--line); }
+  .gn .t { height: 104px; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.4), transparent 60%), linear-gradient(160deg, #c9b2ff, #7b4fe0); }
+  .gn .t img { width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(0,0,0,.3)); }
+  .gn .d { padding: 10px 10px 12px; text-align: center; } .gn b { display: block; font: 800 21px/1 'Baloo 2'; color: #3f2290; } .gn span { display: block; margin-top: 5px; font: 800 13.5px/1.25 'Nunito'; color: var(--ink-2); }
+  .kr { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .bx { border-radius: 20px; background: #fff; box-shadow: 0 0 0 3px var(--line), 0 5px 0 var(--line); padding: 12px 14px; }
+  .bx h5 { margin: 0 0 10px; font: 900 13px/1 'Nunito'; letter-spacing: .14em; text-transform: uppercase; }
+  .keep h5 { color: var(--green-d); } .reset h5 { color: #c0563a; }
+  .icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .ic { display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; font: 800 13px/1.15 'Nunito'; color: var(--ink); }
+  .ic i { width: 62px; height: 62px; border-radius: 16px; display: grid; place-items: center; }
+  .keep .ic i { background: #e6f6e8; box-shadow: inset 0 0 0 2px #b9e0bd; } .reset .ic i { background: #fdeee6; box-shadow: inset 0 0 0 2px #f2c6b3; }
+  .ic img { width: 50px; height: 50px; object-fit: contain; }
+  .road { flex: 1; min-height: 0; border-radius: 20px; background: #fff; box-shadow: 0 0 0 3px var(--line), 0 5px 0 var(--line); padding: 12px 22px 14px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .road h5 { margin: 0; font: 900 13px/1 'Nunito'; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+  .path { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); }
+  .path::before { content: ''; position: absolute; left: 7%; right: 7%; top: 34px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #8a5cf0 0 34%, #e6dcc6 34%); box-shadow: 0 0 0 2px var(--line); }
+  .nd { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font: 800 13.5px/1.15 'Nunito'; color: var(--ink-2); }
+  .nd i { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; background: #f1eadb; box-shadow: 0 0 0 3px var(--line); }
+  .nd i img { width: 54px; height: 54px; object-fit: contain; } .nd b { font: 800 18px/1 'Baloo 2'; color: var(--ink); }
+  .nd.done i { background: linear-gradient(#d9c9ff, #9b6cff); } .nd.next i { background: linear-gradient(#fff3c9, #ffd36b); box-shadow: 0 0 0 3px var(--line), 0 0 0 8px rgba(255,210,58,.5); }
+  .nd.lock i img { filter: grayscale(.8); opacity: .55; }
+</style></head>
+<body><div class="bg island blur"></div><div id="ui"></div>
+<script type="module">
+import { panel, I } from '../lib/ui3.js';
+const rq = (k, t, w, end) => `<div class="rq"><img src="${I(k)}"><div><b>${t}</b><span class="meter"><i style="width:${w}%"></i></span></div>${end}</div>`;
+const gn = (k, a, b) => `<div class="gn"><div class="t"><img src="${I(k)}"></div><div class="d"><b>${a}</b><span>${b}</span></div></div>`;
+const ic = (k, t) => `<div class="ic"><i><img src="${I(k)}"></i>${t}</div>`;
+const nd = (cls, k, n, t) => `<div class="nd ${cls}"><i><img src="${I(k)}"></i><b>${n}</b>${t}</div>`;
+document.getElementById('ui').innerHTML = panel('Rebirth', 110, 120, 1380, 840, `<div class="main">
+  <div class="portal"><img class="emb" src="${I('ui-rebirth')}">
+    <div class="lvl"><span class="gt now">Rebirth 2</span><span class="gt arr">➜</span><span class="gt next">3</span></div>
+    <div class="reqs">${rq('coins','500M coins',100,'<span class="ok">✓</span>')}${rq('rod-trident','Own the Trident Rod',100,'<span class="ok">✓</span>')}${rq('ui-index','Index 30 species',77,'<span class="no">23/30</span>')}</div>
+    <span class="btn go">Rebirth</span><span class="hint">Catch 7 more species to unlock</span></div>
+  <div class="right">
+    <div class="sh"><b>You gain</b><span>forever</span></div>
+    <div class="gains">${gn('ui-slot-unlock','Slot 11','Unlocked to buy · 75M')}${gn('ui-multiplier','×1.75 coins','Up from ×1.5')}${gn('ui-rebirth-gem','+3 gems','For rebirth perks')}${gn('ui-trophy','Title','"Rebirth III"')}</div>
+    <div class="kr">
+      <div class="bx keep"><h5>✓ You keep</h5><div class="icons">${ic('pass-tank-slots','Tank fish')}${ic('ui-index','Index + stars')}${ic('pass-vip','Passes + skins')}${ic('ui-rebirth-gem','Gems')}</div></div>
+      <div class="bx reset"><h5>↺ Resets</h5><div class="icons">${ic('coins','Coins')}${ic('rod-carbon','Rods')}${ic('ride-surfboard','Rides')}${ic('bait-spinner','Bait')}</div></div></div>
+    <div class="road"><h5>Rebirth road</h5><div class="path">
+      ${nd('done','ui-slot-unlock','1','Slot 9')}${nd('done','ui-slot-unlock','2','Slot 10')}${nd('next','ui-slot-unlock','3','Slot 11')}
+      ${nd('lock','ui-slot-unlock','4','Slot 12')}${nd('lock','ui-lock','5','Deep Tank')}${nd('lock','phoenix-fish','10','Mythic tank')}</div></div>
+  </div></div>`);
+</script></body></html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Start here</title><link rel="stylesheet" href="../lib/collection.css">
+<style>
+  html, body { height: 740px; }
+  .map { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px; }
+  .map div { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.12); }
+  .map b { display: block; font: 800 17px/1.1 'Baloo 2'; color: #ffd23a; } .map span { font: 700 13px/1.3 'Nunito'; color: var(--ink-2); }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .col { border-radius: 18px; padding: 16px 18px 12px; background: var(--pearl); color: #26323f; box-shadow: 0 6px 14px rgba(0,0,0,.35); }
+  .col .k { font: 900 12px/1 'Nunito'; letter-spacing: .14em; text-transform: uppercase; color: var(--c); }
+  .col h3 { margin: 6px 0 10px; font: 800 24px/1 'Baloo 2'; }
+  .col ol { margin: 0; padding: 0; list-style: none; counter-reset: n; display: grid; gap: 9px; }
+  .col li { counter-increment: n; display: grid; grid-template-columns: 26px 1fr; gap: 8px; font: 700 14px/1.35 'Nunito'; color: #3d4a58; }
+  .col li::before { content: counter(n); width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: var(--c); color: #fff; font: 900 13px/1 'Nunito'; }
+  .col li b { color: #1f2b38; }
+  .a { --c: #2f86d6; } .b { --c: #7a52d6; } .c { --c: #d2553a; }
+</style></head>
+<body class="reef">
+<div class="sheet">
+  <header><div><div class="eyebrow">Bait &amp; Ride · Start here</div><h1>Final board</h1><p class="sub">Everything on this canvas is the version we're building. Superseded drafts were taken off the board.</p></div>
+    <div class="count"><b>35 boards · 5 sections</b><span>Gaps to close before Studio below</span></div></header>
+  <div class="rule"></div>
+  <div class="map">
+    <div><b>1 · Core loop</b><span>Cast, bite, tow, ramp jump, catch reveal, tank</span></div>
+    <div><b>2 · World</b><span>Harbor ring map, plaza hub, spawn, your plot</span></div>
+    <div><b>3 · Main HUD</b><span>Travel bar + hotbar, cast and tow modes</span></div>
+    <div><b>4 · UI screens</b><span>14 screens from claiming a plot to leaderboards</span></div>
+    <div><b>5 · Content</b><span>64 fish, 2 updates, gear, weather, Robux store</span></div>
+  </div>
+  <div class="cols">
+    <div class="col a"><div class="k">Screens still missing</div><h3>Design next</h3><ol>
+      <li><span><b>First-time tutorial.</b> Claim a plot, first cast, first sale, place a fish in the tank.</span></li>
+      <li><span><b>Settings.</b> Music, sound, graphics quality, hide other players' tows.</span></li>
+      <li><span><b>Tide Pass screen.</b> It's sold in the Store but has no screen.</span></li>
+      <li><span><b>Gem perks.</b> Rebirths give gems, but there's nothing to spend them on yet.</span></li>
+      <li><span><b>Server shout-outs.</b> "Pat caught a Mythic!" banner, event countdowns.</span></li>
+      <li><span><b>Travel to Fjord and Trench.</b> The travel bar only covers the home island.</span></li>
+    </ol></div>
+    <div class="col b"><div class="k">Systems to define</div><h3>Decide the rules</h3><ol>
+      <li><span><b>Economy sheet.</b> Prices, income per second, time to each rod, rebirth pacing.</span></li>
+      <li><span><b>9 km casts in a small map.</b> The bobber flies a short way; the counter shows game distance and the camera follows.</span></li>
+      <li><span><b>Offline earnings cap</b> for "While you were away".</span></li>
+      <li><span><b>Server size.</b> 8 plots per server; what a 9th player sees.</span></li>
+      <li><span><b>Mutations in the Index.</b> 8 slots per species and a badge for filling them.</span></li>
+      <li><span><b>3D fish.</b> Turning the chibi icons into models that grow with weight.</span></li>
+    </ol></div>
+    <div class="col c"><div class="k">Fixes and risks</div><h3>Check before launch</h3><ol>
+      <li><span><b>Ice Shrimp</b> (Update 1 bait) is a live animal. Swap it for a man-made lure.</span></li>
+      <li><span><b>Spawn view</b> still shows the old leaderboard names.</span></li>
+      <li><span><b>Rewards for likes and favorites</b> may break Roblox rules. The group reward is the safe one.</span></li>
+      <li><span><b>"Robux Spent" leaderboard</b> can push young players to spend. Consider dropping it.</span></li>
+      <li><span><b>Server decides</b> cast distance, catches and coins, so exploiters can't fake them.</span></li>
+      <li><span><b>Name check.</b> Make sure "Bait &amp; Ride" is free on Roblox.</span></li>
+    </ol></div>
+  </div>
+</div>
+</body></html>

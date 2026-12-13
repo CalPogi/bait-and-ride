@@ -1,0 +1,24 @@
+/* HUD G building blocks, shared by the main HUD and its focus modes (cast, tow).
+   Anchors never move between modes: currencies top-left, event top-centre, boosts top-right, action bottom. */
+.cur { position: absolute; left: 22px; top: 86px; display: grid; gap: 10px; }
+.cp { height: 50px; width: 236px; border-radius: 999px; display: flex; align-items: center; gap: 10px; padding: 0 6px; background: rgba(255,255,255,.95); box-shadow: 0 0 0 3px var(--line), 0 4px 0 var(--line); }
+.cp img, .cp .coin { width: 40px; height: 40px; object-fit: contain; } .cp b { flex: 1; font: 800 25px/1 'Baloo 2'; }
+.cp .plus { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#7ee87f, var(--green-d)); color: #fff; font: 900 24px/1 'Nunito'; box-shadow: 0 0 0 2.5px var(--line); }
+.sq { width: 104px; height: 96px; border-radius: 22px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(var(--c1), var(--c2));
+  box-shadow: 0 0 0 3px var(--line), inset 0 4px 0 rgba(255,255,255,.45), inset 0 -6px 0 rgba(0,0,0,.15), 0 5px 0 var(--line); }
+.sq img { width: 62px; height: 62px; object-fit: contain; margin-top: -6px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+.sq span { position: absolute; bottom: 4px; font-size: 18px; line-height: 1; -webkit-text-stroke: 5px var(--line); }
+.sq .dot { right: -8px; top: -8px; }
+.s1 { --c1: #ffc163; --c2: #ff8a1f; } .s2 { --c1: #6fdcea; --c2: #149bb5; } .s3 { --c1: #8fd3ff; --c2: #2f7bd6; } .s4 { --c1: #7ee87f; --c2: #2f9e3f; }
+.s5 { --c1: #ff9ad1; --c2: #e0457f; } .s6 { --c1: #c9a9ff; --c2: #7a52d6; } .s7 { --c1: #ffe58a; --c2: #f2a516; } .s8 { --c1: #e7eef3; --c2: #a7b6c2; }
+.boosts { position: absolute; right: 24px; top: 20px; display: grid; gap: 10px; justify-items: end; }
+.bo { height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 5px; border-radius: 999px; background: rgba(255,255,255,.95); box-shadow: 0 0 0 3px var(--line), 0 4px 0 var(--line); }
+.bo i { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; position: relative; background: #eef6fa; }
+.bo i::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; background: conic-gradient(var(--gold) 0 var(--p), #d7e4ea var(--p)); -webkit-mask: radial-gradient(circle, transparent 20px, #000 21px); }
+.bo img { width: 36px; height: 36px; object-fit: contain; } .bo b { font: 800 18px/1 'Baloo 2'; } .bo em { font: 900 16px/1 'Nunito'; font-style: normal; color: #c0563a; min-width: 46px; text-align: right; }
+.ev { left: 50%; top: 20px; transform: translateX(-50%); border-radius: 18px; padding: 8px 18px 8px 8px; display: flex; gap: 12px; align-items: center; background: linear-gradient(90deg, #4a0d1f, #9e0d18); color: #fff; }
+.ev img { width: 50px; height: 50px; object-fit: contain; } .ev b { display: block; font: 800 21px/1 'Baloo 2'; } .ev span { font: 800 14px/1 'Nunito'; color: #ffc2c2; }
+.ev em { font-style: normal; margin-left: 8px; padding: 6px 10px; border-radius: 10px; background: #fff; color: #9e0d18; font: 900 17px/1 'Nunito'; }
+.ev.mini { padding: 5px 12px 5px 5px; gap: 8px; } .ev.mini img { width: 36px; height: 36px; } .ev.mini b { font-size: 17px; } .ev.mini em { font-size: 14px; padding: 4px 8px; margin-left: 2px; }
+/* a single chunky Menu button stands in for the grid while a focus mode is on */
+.menu1 { position: absolute; left: 22px; top: 222px; }

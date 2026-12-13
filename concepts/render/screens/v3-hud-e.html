@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>HUD E hotbar</title><link rel="stylesheet" href="../lib/ui3.css"><link rel="stylesheet" href="../lib/hud.css">
+<style>
+  /* E · Hotbar first (after Fisch): numbered slots, catches land in the hotbar with their weight */
+  .money2 { right: 24px; top: 20px; border-radius: 999px; padding: 8px 20px 8px 10px; }
+  .wx { left: 50%; top: 20px; transform: translateX(-50%); border-radius: 999px; padding: 6px 16px 6px 6px; display: flex; align-items: center; gap: 10px; background: linear-gradient(90deg, #dff3ff, #fff); }
+  .wx img { width: 44px; height: 44px; object-fit: contain; } .wx b { font: 800 19px/1 'Baloo 2'; } .wx span { font: 800 14px/1 'Nunito'; color: var(--ink-2); }
+  .side { position: absolute; left: 22px; top: 230px; display: flex; flex-direction: column; gap: 14px; }
+  .side .rb { width: 66px; height: 66px; border-radius: 20px; } .side .rb img { width: 52px; height: 52px; }
+  .hot { left: 50%; bottom: 20px; transform: translateX(-50%); border-radius: 24px; padding: 10px; display: flex; gap: 8px; align-items: center; }
+  .hs { width: 80px; height: 80px; border-radius: 16px; position: relative; display: grid; place-items: center; background: #eef6fa; box-shadow: inset 0 0 0 3px #cfe1ea; }
+  .hs img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(0,0,0,.2)); }
+  .hs .k { position: absolute; left: 6px; top: 4px; font: 900 14px/1 'Nunito'; color: var(--ink-2); }
+  .hs .w { position: absolute; left: 4px; right: 4px; bottom: 4px; text-align: center; padding: 3px 0; border-radius: 7px; background: rgba(10,30,50,.75); color: #fff; font: 900 11.5px/1 'Nunito'; }
+  .hs .nn { position: absolute; right: 6px; bottom: 2px; font-size: 18px; -webkit-text-stroke: 5px var(--line); }
+  .hs.on { background: #fff7d6; box-shadow: 0 0 0 3px var(--line), 0 0 0 7px var(--gold), 0 0 0 9px var(--line); }
+  .hs.f { background: linear-gradient(#bff2ff, #57c3e2); box-shadow: inset 0 0 0 3px var(--s2); } .hs.f::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 16px 16px 0 0; background: var(--s); }
+  .hs.new::after { content: 'NEW'; position: absolute; top: -11px; left: 50%; transform: translateX(-50%); padding: 3px 7px; border-radius: 999px; background: var(--red); color: #fff; font: 900 11px/1 'Nunito'; box-shadow: 0 0 0 2px var(--line); }
+  .bagb { width: 92px; height: 80px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(#6fdcea, var(--teal-d)); box-shadow: 0 0 0 3px var(--line), inset 0 3px 0 rgba(255,255,255,.4); }
+  .bagb img { width: 48px; height: 48px; object-fit: contain; } .bagb span { font-size: 16px; line-height: 1; -webkit-text-stroke: 5px var(--line); }
+  .hint { left: 50%; bottom: 140px; transform: translateX(-50%); border-radius: 999px; padding: 10px 22px; font: 800 20px/1 'Baloo 2'; display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.85); }
+  .hint i { font-style: normal; padding: 4px 8px; border-radius: 8px; background: var(--ink); color: #fff; font: 900 14px/1 'Nunito'; }
+  .toast { right: 24px; bottom: 150px; border-radius: 18px; padding: 8px 16px 8px 8px; display: flex; align-items: center; gap: 12px; }
+  .toast img { width: 56px; height: 56px; object-fit: contain; } .toast b { display: block; font: 800 19px/1 'Baloo 2'; } .toast span { font: 800 14px/1 'Nunito'; color: var(--ink-2); }
+  .toast .u { color: #3f9a4a; }
+</style></head>
+<body><div class="bg island"></div>
+<div class="box money2 money"><span class="coin"></span>12.48M<small>+38K/s</small></div>
+<div class="box wx"><img src="../../../assets/art/icons/wx-rain.png"><div><b>Rain</b> <span>+15% bites · Wet mutation</span></div></div>
+<div class="side">
+  <div class="rb"><img src="../../../assets/art/icons/ui-shop.png"></div>
+  <div class="rb"><img src="../../../assets/art/icons/pass-tank-slots.png"></div>
+  <div class="rb"><img src="../../../assets/art/icons/ui-index.png"></div>
+  <div class="rb"><img src="../../../assets/art/icons/ui-quests.png"><b class="dot">!</b></div>
+  <div class="rb"><img src="../../../assets/art/icons/pass-vip.png"></div>
+</div>
+<div class="box hint">Tap &amp; hold anywhere to cast <i>LMB</i></div>
+<div class="box toast"><img src="../../../assets/art/icons/pufferfish.png"><div><b>Pufferfish · 1.1 kg</b><span><span class="u">Uncommon</span> · went to slot 5</span></div></div>
+<div class="box hot">
+  <div class="hs on"><span class="k">1</span><img src="../../../assets/art/icons/rod-carbon.png"><span class="w">5.5 km</span></div>
+  <div class="hs"><span class="k">2</span><img src="../../../assets/art/icons/bait-worm.png"><span class="nn gt">∞</span></div>
+  <div class="hs"><span class="k">3</span><img src="../../../assets/art/icons/bait-spinner.png"><span class="nn gt">12</span></div>
+  <div class="hs"><span class="k">4</span><img src="../../../assets/art/icons/bait-fly.png"><span class="nn gt">24</span></div>
+  <div class="hs f uncommon new"><span class="k">5</span><img src="../../../assets/art/icons/pufferfish.png"><span class="w">1.1 kg</span></div>
+  <div class="hs f rare"><span class="k">6</span><img src="../../../assets/art/icons/salmon.png"><span class="w">6.8 kg</span></div>
+  <div class="hs f common"><span class="k">7</span><img src="../../../assets/art/icons/cod.png"><span class="w">3.2 kg</span></div>
+  <div class="hs"><span class="k">8</span></div>
+  <div class="hs"><span class="k">9</span></div>
+  <div class="bagb"><img src="../../../assets/art/icons/ui-bag.png"><span class="gt">18/40</span></div>
+</div>
+</body></html>

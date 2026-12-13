@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Base Gear</title><link rel="stylesheet" href="../lib/collection.css"></head>
+<body>
+<script type="module">
+import { renderGear } from '../lib/gearboard.js';
+renderGear({
+  theme: 'reef', height: 1010, cols: 9,
+  eyebrow: 'Base game · Gear', title: 'Rods, Bait & Rides', countSub: 'Bought in shops, equipped from the Bag',
+  sections: [
+    { title: 'Rods', note: 'reach sets the best rarity you can catch', ah: 120, items: [
+      ['rod-bamboo', 'Bamboo', '2.5 km', 'common', 'free', 'Starter'],
+      ['rod-driftwood', 'Driftwood', '3 km · +5% luck', 'common', 'coins', '800K'],
+      ['rod-fiberglass', 'Fiberglass', '4 km · Rare', 'uncommon', 'coins', '2.5M'],
+      ['rod-coral', 'Coral', '4.7 km · +10% luck', 'uncommon', 'coins', '8M'],
+      ['rod-carbon', 'Carbon', '5.5 km · Epic', 'rare', 'coins', '25M'],
+      ['rod-pearl', 'Pearl', '6.5 km · shiny', 'rare', 'coins', '60M'],
+      ['rod-trident', 'Trident', '7.5 km · Legendary', 'epic', 'coins', '150M'],
+      ['rod-storm', 'Storm', '8.2 km · storm ×2', 'epic', 'coins', '400M'],
+      ['rod-leviathan', 'Leviathan', '9 km · Mythic', 'legendary', 'coins', '1B'] ] },
+    { title: 'Bait', note: 'man-made baits, used up each cast', cols: 10, ah: 110, items: [
+      ['bait-worm', 'Worm', 'No bonus', 'common', 'free', 'Free'],
+      ['bait-bread', 'Bread', '+5% luck', 'common', 'coins', '20K'],
+      ['bait-pellets', 'Pellets', '+10% luck', 'uncommon', 'coins', '50K'],
+      ['bait-spinner', 'Spinner', '+15% luck', 'uncommon', 'coins', '120K'],
+      ['bait-fly', 'Feather Fly', '+25% luck', 'rare', 'coins', '250K'],
+      ['bait-crankbait', 'Crankbait', '+30% luck', 'rare', 'coins', '500K'],
+      ['bait-popper', 'Popper', '+40% luck', 'epic', 'coins', '1M'],
+      ['bait-chum', 'Chum', '+weight', 'epic', 'coins', '1.8M'],
+      ['bait-jig', 'Glow Jig', '+50% night', 'epic', 'coins', '2.5M'],
+      ['bait-golden-lure', 'Golden', '+100%', 'legendary', 'coins', '5M'] ] },
+    { title: 'Rides', note: 'what the fish tows you on', cols: 8, ah: 120, items: [
+      ['ride-bodyboard', 'Bodyboard', 'Ramp ×1', 'common', 'free', 'Starter'],
+      ['ride-skimboard', 'Skimboard', 'Ramp ×1.25', 'common', 'coins', '600K'],
+      ['ride-surfboard', 'Surfboard', 'Ramp ×1.5', 'uncommon', 'coins', '1.5M'],
+      ['ride-paddleboard', 'Paddleboard', 'Ramp ×1.75', 'uncommon', 'coins', '3M'],
+      ['ride-wakeboard', 'Wakeboard', 'Ramp ×2', 'rare', 'coins', '5M'],
+      ['ride-water-skis', 'Water Skis', 'Ramp ×2.25', 'rare', 'coins', '12M'],
+      ['ride-jet-board', 'Jet Board', 'Ramp ×2.5', 'epic', 'coins', '25M'],
+      ['ride-hydrofoil', 'Hydrofoil', 'Ramp ×3', 'legendary', 'coins', '50M'] ] },
+  ],
+});
+</script>
+</body></html>

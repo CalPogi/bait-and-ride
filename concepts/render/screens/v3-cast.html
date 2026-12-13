@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Cast HUD</title><link rel="stylesheet" href="../lib/ui3.css"><link rel="stylesheet" href="../lib/hud.css"><link rel="stylesheet" href="../lib/hud-f.css">
+<style>
+  /* Cast focus mode: travel bar, menu and stock fold away; event card and cash stay; the power meter takes the hotbar's spot.
+     The meter shows power only. The distance is revealed after the cast lands. */
+  .wx2 { top: 20px; }
+  .cash { bottom: 178px; }
+  .power { left: 50%; bottom: 18px; transform: translateX(-50%); width: 820px; border-radius: 24px; padding: 12px 18px 12px; }
+  .ptop { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .ptop h4 { margin: 0 auto 0 4px; font: 800 26px/1 'Baloo 2'; } .pct { margin-left: 6px; font: 800 30px/1 'Baloo 2'; color: var(--ink); }
+  .eq { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 4px; border-radius: 999px; background: #eef6fa; box-shadow: inset 0 0 0 2px #d4e5ec; font: 800 15px/1 'Nunito'; color: var(--ink-2); }
+  .eq img { width: 38px; height: 38px; object-fit: contain; } .eq b { font: 800 17px/1 'Baloo 2'; color: var(--ink); }
+  .track { position: relative; height: 56px; border-radius: 18px; overflow: hidden; background: #1d3347; box-shadow: 0 0 0 3px var(--line), inset 0 4px 0 rgba(0,0,0,.3); }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 72%; border-radius: 0 14px 14px 0; background: linear-gradient(90deg, #5fd36b, #c8e84a 45%, #ffd23a 75%, #ff9a2e); box-shadow: inset 0 5px 0 rgba(255,255,255,.4), inset 0 -6px 0 rgba(0,0,0,.15); }
+  .perfect { position: absolute; top: 0; bottom: 0; left: 88%; width: 8%; display: grid; place-items: center; background: repeating-linear-gradient(135deg, #ffe15a 0 8px, #ffb000 8px 16px); box-shadow: inset 3px 0 0 var(--line), inset -3px 0 0 var(--line); }
+  .perfect span { color: #fff; font: 900 15px/1 'Nunito'; -webkit-text-stroke: 4px var(--line); paint-order: stroke fill; }
+  .mark { position: absolute; top: 4px; bottom: 4px; left: 72%; width: 12px; margin-left: -6px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 3px var(--line); }
+  .phint { margin-top: 9px; text-align: center; font: 800 14.5px/1 'Nunito'; color: var(--ink-2); } .phint b { color: #b77a00; }
+  .wait { display: flex; align-items: center; justify-content: center; gap: 14px; height: 56px; border-radius: 18px; background: #eef6fa; box-shadow: inset 0 0 0 2px #d4e5ec; font: 800 22px/1 'Baloo 2'; color: var(--ink); }
+  .wait i { width: 14px; height: 14px; border-radius: 50%; background: #2f86d6; box-shadow: 0 0 0 2px var(--line); } .wait i:nth-child(2) { opacity: .6; } .wait i:nth-child(3) { opacity: .3; }
+  .ring { position: absolute; right: 26px; bottom: 196px; width: 198px; height: 198px; border-radius: 50%; background: conic-gradient(#ffd23a 0 72%, rgba(27,58,84,.55) 72%); -webkit-mask: radial-gradient(circle, transparent 89px, #000 90px); filter: drop-shadow(0 0 2px var(--line)); }
+  .cast span { font-size: 30px; -webkit-text-stroke: 7px var(--line); }
+  .letgo { position: absolute; right: 30px; bottom: 160px; width: 190px; text-align: center; font-size: 19px; -webkit-text-stroke: 5px var(--line); }
+  .dist { position: absolute; left: 50%; top: 130px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .dist .gt { font-size: 120px; line-height: .9; color: #fff; -webkit-text-stroke: 14px var(--line); }
+  .dist .row2 { display: flex; gap: 10px; }
+  .dist .rp { padding: 9px 16px 8px; border-radius: 12px; background: linear-gradient(var(--s), var(--s2)); color: #fff; font: 900 18px/1 'Nunito'; letter-spacing: .14em; -webkit-text-stroke: 4px var(--line); paint-order: stroke fill; box-shadow: 0 0 0 3px var(--line), 0 4px 0 var(--line); }
+  .dist .pf { background: linear-gradient(#ffe58a, #f2a516); }
+  .dist .pb { padding: 8px 14px; border-radius: 12px; background: #fff; color: var(--ink); font: 800 16px/1 'Nunito'; box-shadow: 0 0 0 3px var(--line), 0 4px 0 var(--line); } .dist .pb b { color: #2a9a3c; }
+  /* state switch: body.land shows the landed state */
+  .land .charge, body:not(.land) .landed { display: none !important; }
+</style></head>
+<body><div class="bg island"></div>
+<div class="box wx2"><img src="../../../assets/art/icons/wx-golden-hour.png"><div><b>Golden Hour · 4:05</b><span>+50% coins, Gold mutation</span></div></div>
+<div class="cash"><b class="gt"><span class="coin"></span>12.48M</b><small class="gt">+38K/s from your tank</small></div>
+<div class="dist epic landed"><span class="gt">4,412 m</span><div class="row2"><span class="rp">EPIC WATER</span><span class="rp pf">PERFECT ×1.5</span><span class="pb">Best <b>4,980 m</b></span></div></div>
+<div class="box power">
+  <div class="ptop"><h4 class="charge">Power<span class="pct">72%</span></h4><h4 class="landed">Perfect cast<span class="pct" style="color:#2a9a3c">92%</span></h4>
+    <span class="eq"><img src="../../../assets/art/icons/rod-carbon.png"><b>Carbon Rod</b></span>
+    <span class="eq"><img src="../../../assets/art/icons/bait-fly.png"><b>Feather Fly ×24</b>+25% luck</span></div>
+  <div class="track charge"><div class="fill"></div><div class="perfect"><span>×1.5</span></div><div class="mark"></div></div>
+  <div class="phint charge">Hold to charge. Let go in the <b>gold zone</b> for a Perfect cast and ×1.5 distance.</div>
+  <div class="wait landed">Waiting for a bite <span style="display:flex;gap:6px"><i></i><i></i><i></i></span></div>
+  <div class="phint landed">Tap <b>Reel</b> to pull the line in and cast again.</div>
+</div>
+<div class="ring charge"></div><div class="cast"><span class="gt charge">RELEASE</span><span class="gt landed">REEL</span></div>
+<div class="letgo gt charge">Let go to cast!</div>
+</body></html>

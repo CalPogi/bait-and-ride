@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Update 2 · Abyssal Trench</title>
+<link rel="stylesheet" href="../lib/collection.css">
+<style>.row:not(.big) { --t: 112px; } .row:not(.big) .name { font-size: 12px; }</style>
+</head>
+<body>
+<script type="module">
+import { renderCollection } from '../lib/collection.js';
+const T = (k, n, t) => t ? [k, n, t] : [k, n];
+const ladder = on => `<div class="ladder">${['common','uncommon','rare','epic','legendary','mythic','divine','secret'].map(c => `<div class="${c}${on.includes(c) ? ' on' : ''}"></div>`).join('')}</div>`;
+renderCollection({
+  theme: 'abyss', height: 1060, cols: 7, sideWidth: 470,
+  eyebrow: 'Update 2 · Content drop', title: 'Abyssal Trench',
+  sub: 'Ride the bathysphere into the dark. 24 glowing deep-sea fish, new gear, and the rarest tier yet.',
+  countNoun: 'new fish', countSub: 'Adds the Secret rarity',
+  rows: [
+    { cls: 'common', word: 'Common', pips: 1, dist: 'Trench 0–10 m', items: [T('hatchetfish','Hatchetfish'),T('bristlemouth','Bristlemouth'),T('snailfish','Snailfish'),T('rattail','Rattail'),T('cusk-eel','Cusk Eel'),T('spookfish','Spookfish'),T('lanternshark','Lanternshark')] },
+    { cls: 'uncommon', word: 'Uncommon', pips: 2, dist: '1–2.5 km', items: [T('viperfish','Viperfish'),T('barreleye','Barreleye'),T('blobfish','Blobfish'),T('loosejaw','Loosejaw'),T('ghost-shark','Ghost Shark'),T('sabertooth-fish','Sabertooth')] },
+    { cls: 'rare', word: 'Rare', pips: 3, dist: '2.5–4 km', items: [T('gulper-eel','Gulper Eel'),T('black-dragonfish','Black Dragonfish'),T('tripod-fish','Tripod Fish'),T('sixgill-shark','Sixgill Shark')] },
+    { cls: 'epic', word: 'Epic', pips: 4, dist: '4–5.5 km', items: [T('fangtooth','Fangtooth'),T('goblin-shark','Goblin Shark'),T('frilled-shark','Frilled Shark')] },
+    { cls: 'top', word: 'Top tier', pips: 8, dist: 'Legendary+', big: true, items: [T('megamouth','Megamouth','legendary'),T('angler-king','Angler King','legendary'),T('abyssal-leviathan','Abyssal Leviathan','mythic'),T('void-fish','Void Fish','secret')] },
+  ],
+  side: [
+    `<div class="feat"><div class="k">New zone</div><h3>Abyssal Trench</h3><p>Take the bathysphere down from the harbor. It is pitch dark below, so the fish glow and your lure light shows what is biting.</p></div>`,
+    `<div class="feat"><div class="k">New rarity · 8th tier</div><h3>Secret</h3><p>Shown as ??? in the Index until caught. The Void Fish has no distance band: about 1 in 50,000 Trench bites, only at midnight.</p><span class="badge secret">Secret</span>${ladder(['common','uncommon','rare','epic','legendary','mythic','divine','secret'])}</div>`,
+    `<div class="feat"><div class="k">New gear</div><h3>Built for the deep</h3><ul>
+      <li><span><b>Lure Lamp</b> lights up bites in the dark</span></li>
+      <li><span><b>Pressure Line</b> lets you fish below 10 km</span></li>
+      <li><span><b>Bathysphere upgrades</b> for deeper, longer dives</span></li>
+      <li><span><b>Glow Tank</b> to show off bioluminescent catches</span></li></ul></div>`,
+    `<div class="feat"><div class="k">Live event</div><h3>Midnight Dive</h3><p>At midnight the trench goes fully dark. Glow bait doubles its luck, and it is the only time the Void Fish can bite.</p></div>`,
+  ],
+});
+</script>
+</body>
+</html>

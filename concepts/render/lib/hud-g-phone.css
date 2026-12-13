@@ -1,0 +1,7 @@
+/* Phone landscape (19.5:9) overrides for HUD G and its focus modes */
+html, body { height: 740px !important; } .bg { height: 740px !important; }
+.cur { left: 150px; top: 16px; grid-auto-flow: column; } .cp { width: auto; padding-right: 6px; } .cp b { min-width: 104px; } .cp:nth-child(2) b { min-width: 40px; }
+.menu1 { top: 92px; }
+.tz { position: absolute; left: 0; bottom: 0; width: 420px; height: 280px; background: rgba(255,255,255,.14); outline: 3px dashed rgba(255,255,255,.75); outline-offset: -10px; }
+.tz span { position: absolute; left: 24px; bottom: 22px; font: 900 15px/1 'Nunito'; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.tz.j { left: auto; right: 0; width: 230px; height: 190px; } .tz.j span { left: auto; right: 24px; }

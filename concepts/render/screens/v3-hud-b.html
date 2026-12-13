@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>HUD B dock</title><link rel="stylesheet" href="../lib/ui3.css"><link rel="stylesheet" href="../lib/hud.css">
+<style>
+  .top { left: 50%; top: 20px; transform: translateX(-50%); border-radius: 999px; padding: 10px 26px 10px 14px; display: flex; align-items: center; gap: 22px; }
+  .goal { display: flex; align-items: center; gap: 8px; font: 800 14px/1 'Nunito'; color: var(--ink-2); } .goal img { width: 30px; height: 30px; object-fit: contain; }
+  .goal .meter { width: 120px; height: 13px; } .goal .meter i { background: linear-gradient(#c9a9ff, #7a52d6); }
+  .dock { left: 50%; bottom: 0; transform: translateX(-50%); border-radius: 30px 30px 0 0; padding: 14px 26px 18px; display: flex; gap: 22px; align-items: flex-end; }
+  .bar2 { left: 50%; bottom: 150px; transform: translateX(-50%); border-radius: 24px; padding: 9px; display: flex; gap: 9px; align-items: center; background: rgba(255,255,255,.82); }
+  .bar2 .slot { width: 72px; height: 72px; } .bar2 .slot img { width: 58px; height: 58px; } .bar2 .slot.rod { width: 86px; }
+  .quest { right: 24px; top: 20px; border-radius: 20px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; width: 300px; }
+  .quest img { width: 40px; height: 40px; object-fit: contain; } .quest b { display: block; font: 800 17px/1.1 'Baloo 2'; } .quest .meter { height: 12px; margin-top: 6px; }
+  .quest em { font: 800 14px/1 'Nunito'; font-style: normal; color: var(--ink-2); }
+</style></head>
+<body><div class="bg island"></div>
+<div class="box top"><div class="money"><span class="coin"></span>12.48M<small>+38K/s</small></div><div class="goal"><img src="../../../assets/art/icons/rod-trident.png"><span class="meter"><i style="width:62%"></i></span>Trident</div></div>
+<div class="box quest"><img src="../../../assets/art/icons/ui-quests.png"><div style="flex:1"><b>Catch 3 Rare fish</b><span class="meter"><i style="width:33%"></i></span></div><em>1/3</em></div>
+<div class="box bar2">
+  <div class="slot rod rare"><img src="../../../assets/art/icons/rod-carbon.png"><span class="rl gt">5.5 km</span></div><span class="sep" style="height:56px"></span>
+  <div class="slot common on"><img src="../../../assets/art/icons/bait-worm.png"><span class="nn gt">∞</span></div>
+  <div class="slot uncommon"><img src="../../../assets/art/icons/bait-pellets.png"><span class="nn gt">38</span></div>
+  <div class="slot rare"><img src="../../../assets/art/icons/bait-fly.png"><span class="nn gt">24</span></div>
+  <div class="slot epic"><img src="../../../assets/art/icons/bait-jig.png"><span class="nn gt">3</span></div>
+</div>
+<div class="box dock">
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-shop.png"></i><span class="gt">Shop</span></div>
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-bag.png"></i><span class="gt">Bag</span><b class="dot">3</b></div>
+  <div class="ib"><i><img src="../../../assets/art/icons/pass-tank-slots.png"></i><span class="gt">Tank</span></div>
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-index.png"></i><span class="gt">Index</span></div>
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-quests.png"></i><span class="gt">Quests</span><b class="dot">!</b></div>
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-gift.png"></i><span class="gt">Gift</span><b class="dot">1</b></div>
+  <div class="ib hot"><i><img src="../../../assets/art/icons/pass-vip.png"></i><span class="gt">Store</span></div>
+</div>
+<div class="cast" style="right:34px;bottom:140px"><span class="gt">CAST</span></div>
+<div style="position:absolute;right:24px;top:110px;display:flex;flex-direction:column;gap:12px"><div class="rb"><img src="../../../assets/art/icons/ui-settings.png"></div><div class="rb"><img src="../../../assets/art/icons/ui-teleport.png"></div></div>
+</body></html>

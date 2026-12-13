@@ -1,0 +1,156 @@
+# Bait & Ride: progress
+
+Last updated 2026-12-13. Roblox fishing simulator: cast far for rarer fish, bait boosts luck, fish fill an aquarium for idle coins, and a hooked fish tows you on a ride over ramps.
+
+The design source of truth is the Obsidian vault in `Brain/`. Start at `Brain/00 Home.md`. Decisions, with the reason for each, are in `Brain/Decisions.md`.
+
+## Repo layout
+
+| Folder | What |
+|---|---|
+| `game/` | Rojo project (Luau): `src/shared`, `src/server`, `src/client`. Run `wally install` to restore `Packages/`. Lint with `stylua src; selene src`. |
+| `assets/art/icons/` | Game item icons: fish, rods, bait, rides, spirits, boosts, Draws, HUD icons. `_retired/` holds old versions. |
+| `assets/art/ui/` | UI art. `ui/layers/` holds the regenerated Boardwalk UI layers; files starting with `_` are checks and mocks, not game art. |
+| `assets/art/sheets/` | Generation sheets. `gen/` has the raw ChatGPT outputs; `board-cuts/` has board pieces cut onto magenta, used as references for regeneration. |
+| `assets/art/icon-asset-ids.json` | Roblox asset ids for uploaded icons. |
+| `Brain/_attachments/` | Design boards: `page-ref-*.png` (12 screens) and `hud-ref-*.png` (HUD directions). |
+| `concepts/` | HTML render kit (`render/`), its renders (`render/out/`) and review sheets (`checks/`). |
+| `tools/ui-match/` | PowerShell tools for regenerating and checking layers against the boards (list below), plus `page-prompts.json`. |
+| `tools/studio-tests/` | Small Luau scripts run in Studio over MCP. |
+
+**Left out on purpose:**
+- `assets/underwater-ui-pack/`: a third-party pack (40 MB), not ours to redistribute.
+- `game/Packages/`: restore it with Wally.
+- Local tool config, logs, and about 120 MB of throwaway measurement crops.
+
+## Finished
+
+**Game (code in `game/`, tested over the Roblox Studio MCP)**
+- Core loop: cast, bite, catch, tow ride, aquarium idle coins, plots, 112-fish Index, rebirths.
+- 14 screens built: Bag, Claim, Daily, Draws, Index, Leaderboards, Rebirth, Reveal, Rewards, Shop, Spirits, Store, Surf, Tank.
+- Data: rods, bait and rides in `src/shared/Data/Gear.luau`; fish in `Fish.luau`; spirits in `Spirits.luau`.
+
+**Art**
+- Chibi sticker style for all icons; 34 off-style Mythic+ icons were redrawn (`Brain/Design/Off-style assets.md`).
+- 7 spirits: `assets/art/icons/spirit-*.png`. Design in `Brain/Design/Spirits.md`.
+- Pearls, the premium currency: `assets/art/ui/pearl.png`. Design in `Brain/Design/Pearls.md`.
+- Draws (Pearl banners): `bw-ico-draws*.png`. Design in `Brain/Design/Draws.md`.
+- Boost and perk icons: `boost-luck.png`, `boost-weight.png`, `bw-ico-boost.png`, `pass-lucky-charm.png`, `ui-rebirth-gem.png`.
+- The Boardwalk UI kit was chosen as the look for the HUD and every page (`Brain/Design/Boardwalk UI kit.md`). There are design boards for 12 screens and the HUD.
+
+**Boardwalk HUD: approved**
+- Rebuilt from regenerated layers (`assets/art/ui/layers/hud-*.png`). The user approved it.
+- Mock: `assets/art/ui/layers/_mock-hud.png`, built by `tools/ui-match/mock-hud3.ps1`.
+- Deliberate deviations the user asked for:
+  - nav signs are bigger (240x100), with icon and word centred together
+  - item icons stay the game's own
+
+**Shop screen layers matched 1:1 to `Brain/_attachments/page-ref-shop.png`**
+
+| Layer | Proportions vs board | Shape overlap (IoU) | Notes |
+|---|---|---|---|
+| `shop-panel.png` (frame + floor, one layer) | +1.2% | 0.971 | Colour within about 7 levels |
+| `title-sign.png` (empty, with rope knots) | 0% | 0.975 | |
+| `title-wave.png` | +2% | 0.957 | |
+| `wallet-plank.png` | 2% | | |
+| `card-empty-glyph.png` | 1% | | |
+
+Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.png`.
+
+## In progress: rebuilding the Shop mock
+
+The mock can't be built yet: the remaining older Shop layers failed registration against the board, scoring below 0.5 where a good match is about 0.75. They must be regenerated first:
+- `tab-teal`, `tab-wood`
+- `pill-owned`, `pill-green`, `pill-grey`
+- `tip-plank`
+- `rib-common`, `rib-uncommon`, `rib-rare`, `rib-epic`, `rib-legendary`
+- `card-paper`, `card-empty`
+
+`close-button.png` registers well (0.75) but still needs its full check.
+
+Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -Win 14 -Pct 0.08`, in board pixels on the 1672x941 board:
+
+| Piece | x, y | w x h |
+|---|---|---|
+| tab-teal | 224, 146 | 260x92 |
+| tab-wood | 495, 158 | 234x82 |
+| pill (owned/green) | 216, 467 / 476, 467 | 230x63 |
+| pill-grey | 216, 750 | 229x64 |
+| tip-plank | 281, 828 | 1107x68 |
+| ribbons | x 204 / 465 / 721 / 969 / 1220, y 254 | about 250x52 |
+| card (with ribbon) | 204, 254 | 251x286 |
+| "more rods" card | 1218, 541 | 254x280 |
+| shop-panel | 131, 80 | 1399x844 |
+| title-sign (with knots) | 575, 3 | 509x170 |
+| title-wave | 739, 124 | 210x28 |
+| wallet-plank | 1097, 152 | 328x83 |
+| empty glyph | 1289, 582 | 117x67 |
+
+**Next steps**
+1. Send `assets/art/sheets/board-cuts/shopA-src.png` (tip plank, both tabs, three pills) and `shopB-src.png` (five ribbons, rod card, "more rods" card) to ChatGPT, using prompt C below.
+2. Split and key the results (`split-sheet.ps1`). Fit each one to its board box and check it with `fitcheck.ps1`, `panelfit.ps1` and `refcheck2.ps1`. Regenerate any piece that misses.
+3. Rebuild the Shop mock at 1672x941. Rewrite `tools/ui-match/mock-shop.ps1`, which still uses the old orange border:
+   - FredokaOne text
+   - the game's own rod data from `Gear.luau`, in the board's card format
+   - tip text: "Buy here, equip from your Bag…" (the Shop is buy-only)
+   - the anchor coin, the `bait-shrimp.png` tab icon and `check.png` in the Owned pill
+4. Compare the mock to the board with zoomed close-ups and send it to the user.
+
+## Left to do
+- **Other screens, same process:** Store, Bag, Tank, Index, Daily, Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
+- **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).
+- **Building the UI in the game:** after the user approves the matched layers, upload them, build the HUD and pages in React-Lua (jsdotlua React 17 via Wally), lint, test over the MCP, and update the vault.
+- **Not set up yet:** Roblox group id (`Config.GROUP_ID`); Robux pass and product ids in `Store.luau` (all 0); world map plots, shop stalls and leaderboard boards (parts tagged `OpensScreen`); auto-collect pass; receipt de-duplication.
+- **Open design questions** (`Brain/Open questions.md`):
+  - Screens: tutorial, Settings, Tide Pass, Fjord/Trench travel.
+  - Rules: economy sheet, offline-earnings cap, server size, mutation Index.
+  - Pearls research is still pending.
+
+## Rules the user set (apply to all art work)
+- **Regenerate, never cut or patch.** Every UI layer is its own ChatGPT generation, never cut out of a board.
+- **Prove 1:1 before calling something a match.** Attach the board crop, compare at the same size, and only call it a match when shape, proportions, colour and detail all agree. List any deliberate deviation.
+- **Keep the game's own fish and item icons.** Never regenerate fish, rods or bait for the UI; use `assets/art/icons/`.
+- **Shops are buy-only.** Equipping happens in the Bag.
+- **Mythic+ fish keep their designs**, redrawn in the house style.
+- **Testing goes through the Roblox Studio MCP only.**
+- **Don't add extra summary boards to the design canvas.**
+
+## Prompts and methods
+
+**The method that reaches 1:1** (details in `Brain/Workflow/Generating UI layers.md`):
+1. Cut the board piece onto #FF00FF magenta by its outline. Use `piece-iso.ps1` for small pieces and `frame-iso.ps1` for whole panels.
+2. Ask ChatGPT to edit that image in place.
+3. If the colour is off, do a second edit that changes colour only.
+4. Check the result fitted to the board piece's bounds: aspect within about 2% and IoU of 0.95 or more.
+
+**A. In-place edit** (used for the sign, wave and panel)
+> Edit the attached image. It is the exact `<piece>` from the design board, cut out on magenta. Keep its silhouette EXACTLY: same position on the canvas, same width, same HEIGHT, same ragged outline on all four sides, same `<ropes / rivets / details>` in the same places and sizes. Do not make it taller or shorter. Changes: (1) remove `<the text / icon>` and paint the same `<wood / fill>` in its place so it is EMPTY; (2) remove any stray scraps of background outside it; (3) smooth jagged pixel edges into crisp painted edges. Keep the colours and the dark brown outline exactly as they are. Background stays solid flat #FF00FF magenta. No shadow, no text.
+
+**B. Colour-only pass**
+> The shape is now perfect. Edit your last image and change ONLY the colours: keep every outline, edge, crack, knot, rivet and its position and size identical. Make it match the board: `<hex values sampled from the board>`. Background stays solid flat #FF00FF magenta.
+
+If an edit drifts, reattach the best earlier version and say "Edit THIS attached image".
+
+**C. Prepared for the next Shop step** (send with `shopA-src.png`, then again with `shopB-src.png`)
+> Edit the attached image. Each item is an exact piece from the design board, cut out on magenta. For every item keep its silhouette, size and position EXACTLY. Remove all text, icons, checkmarks, coins, padlocks, rods and the starfish, and paint the same fill (wood, teal, green, grey, ribbon colour, card paper) in their place so every piece is EMPTY. Keep rivets, outlines, the dashed border on the "more rods" card, and the colours exactly. Turn any scraps of pale floor or card paper around a piece into magenta. On the rod card also remove the rarity ribbon and the pastel brush stroke so only the blank paper card remains. Background stays solid flat #FF00FF magenta. No shadow, no new text.
+
+**Other prompt lists**
+- `tools/ui-match/page-prompts.json`: the prompts used to generate the 10 Boardwalk page boards (shared prefix plus one per page).
+- `Brain/Design/HUD reference prompts.md`: the prompts for the 3 HUD directions.
+
+## Tools (`tools/ui-match/`)
+- **Generation and keying:**
+  - `grab.ps1` saves a ChatGPT download.
+  - `split-sheet.ps1` splits and keys a magenta sheet.
+  - `magkey.ps1` / `key.ps1` key out magenta.
+- **Cutting board pieces:** `piece-iso.ps1`, `frame-iso.ps1`.
+- **Checks:**
+  - `refcheck2.ps1`: same-scale board vs layer vs overlay, with aspect and median colour.
+  - `fitcheck.ps1`: shape IoU with an edge overlay.
+  - `panelfit.ps1`: bounds-normalised IoU for big pieces.
+  - `register.ps1`: NCC position search.
+  - `compare-sheet.ps1`: zoomed close-ups.
+  - `grid.ps1`: measuring grid.
+- **Mocks:** `mock-hud3.ps1` (current HUD), `mock-shop.ps1` (old, needs the rewrite above).
+- **Studio push:** `push*.ps1`, `upload.ps1`.
+- **Path note:** the scripts were written for a temp scratchpad folder, so fix the paths at the top before reuse.

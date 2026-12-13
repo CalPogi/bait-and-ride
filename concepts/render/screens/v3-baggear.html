@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bag gear</title><link rel="stylesheet" href="../lib/ui3.css">
+<style>
+  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 300px; gap: 22px; }
+  .left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .load { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .lo { display: flex; align-items: center; gap: 12px; padding: 9px 14px 9px 9px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 3px var(--line), 0 4px 0 var(--line); }
+  .lo .a { width: 64px; height: 64px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(160deg, var(--s), var(--s2)); flex: none; }
+  .lo .a img { width: 56px; height: 56px; object-fit: contain; }
+  .lo small { display: block; font: 900 11px/1 'Nunito'; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); } .lo b { display: block; margin-top: 3px; font: 800 20px/1 'Baloo 2'; }
+  .lo span { display: block; margin-top: 3px; font: 800 13px/1 'Nunito'; color: var(--ink-2); }
+  .grid { --th: 300px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding: 4px; }
+  .side { display: flex; flex-direction: column; gap: 14px; padding-top: 10px; }
+  .side .btn { height: 58px; }
+</style></head>
+<body><div class="bg island blur"></div><div id="ui"></div>
+<script type="module">
+import { panel, I, rband } from '../lib/ui3.js';
+const lo = (c, k, a, b, d) => `<div class="lo ${c}"><div class="a"><img src="${I(k)}"></div><div><small>${a}</small><b>${b}</b><span>${d}</span></div></div>`;
+const R = [['rod-bamboo','Bamboo Rod','common','2.5 km',1],['rod-driftwood','Driftwood Rod','common','3 km',1],['rod-fiberglass','Fiberglass Rod','uncommon','4 km',2],
+  ['rod-coral','Coral Rod','uncommon','4.7 km',2,'sel'],['rod-carbon','Carbon Rod','rare','5.5 km',3,'eq']];
+const tiles = R.map(([k, n, r, m, g, st]) => `<div class="btile gear ${r}${st === 'sel' ? ' on' : ''}">${rband(r)}<div class="a"><img src="${I(k)}">${st === 'eq' ? '<span class="eq">EQUIPPED</span>' : ''}<span class="w">${m}</span></div>
+  <div class="n">${n}</div></div>`).join('');
+document.getElementById('ui').innerHTML = panel('Bag', 110, 120, 1380, 840, `
+  <div class="bar"><div class="tabs"><span class="tab">Fish</span><span class="tab on">Rods</span><span class="tab">Bait</span><span class="tab">Rides</span></div><span class="sp"></span>
+    <span style="font:800 18px/1 Nunito;color:var(--ink-2)">Owned <b style="color:var(--ink)">5 / 9</b></span><span class="btn orange" style="height:52px;font-size:21px">★ Equip best</span></div>
+  <div class="main"><div class="left">
+    <div class="load">${lo('rare','rod-carbon','Rod','Carbon Rod','Reach 5.5 km')}${lo('common','bait-worm','Bait','Worm','No bonus · ∞')}${lo('uncommon','ride-surfboard','Ride','Surfboard','Ramp coins ×1.5')}</div>
+    <div class="grid">${tiles}</div>
+    <div class="tip" style="margin:0"><span style="font:900 20px Nunito">✓</span><span>Equip anything you own here. <b>Equip best</b> picks your longest rod, luckiest bait and fastest ride.</span></div></div>
+    <div class="side"><div class="dcard gear uncommon"><div class="in"><h3>Coral Rod</h3>
+      <div class="art"><img src="${I('rod-coral')}"></div><div class="gems"><i></i><i></i></div>
+      <span class="ln">Uncommon · <span class="z" style="background:#dff3e4;color:#1d5e33">Rod</span></span><span class="big">4.7 km reach</span><span class="sub"><b>+10% luck</b> · 800 m less than Carbon</span></div></div>
+      <span class="btn teal">Equip</span></div></div>`);
+</script></body></html>

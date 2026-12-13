@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>HUD D status bar</title><link rel="stylesheet" href="../lib/ui3.css"><link rel="stylesheet" href="../lib/hud.css">
+<style>
+  .status { left: 230px; right: 24px; top: 18px; border-radius: 22px; padding: 10px 14px; display: flex; align-items: center; gap: 22px; }
+  .lv { display: flex; align-items: center; gap: 10px; }
+  .lv .badge { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#7fe3ff, #1f8fb5); box-shadow: 0 0 0 3px var(--line); font: 800 24px/1 'Baloo 2'; color: #fff; -webkit-text-stroke: 5px var(--line); paint-order: stroke fill; }
+  .lv b { display: block; font: 800 17px/1 'Baloo 2'; } .lv .meter { width: 170px; height: 13px; margin-top: 5px; } .lv .meter i { background: linear-gradient(#7fe3ff, #1f8fb5); }
+  .vs { width: 3px; height: 44px; border-radius: 2px; background: #d6e3ea; }
+  .stat { display: flex; align-items: center; gap: 8px; font: 800 16px/1 'Nunito'; color: var(--ink-2); } .stat img { width: 36px; height: 36px; object-fit: contain; } .stat b { font: 800 22px/1 'Baloo 2'; color: var(--ink); }
+  .rail { left: 22px; top: 150px; border-radius: 26px; padding: 14px 12px; display: flex; flex-direction: column; gap: 14px; background: rgba(255,255,255,.75); }
+  .events { position: absolute; right: 24px; top: 130px; width: 330px; display: flex; flex-direction: column; gap: 12px; }
+  .ev { position: relative; border-radius: 20px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+  .ev img { width: 56px; height: 56px; object-fit: contain; } .ev small { display: block; font: 900 11px/1 'Nunito'; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+  .ev b { display: block; margin-top: 4px; font: 800 20px/1.05 'Baloo 2'; } .ev em { display: block; margin-top: 4px; font: 800 14px/1 'Nunito'; font-style: normal; color: var(--ink-2); }
+  .ev .meter { height: 12px; margin-top: 6px; }
+  .ev.gold { background: linear-gradient(120deg, #fff4cc, #ffd27a); } .ev.gold em { color: #8a4a00; }
+  .bar2 { left: 50%; bottom: 22px; transform: translateX(-50%); border-radius: 26px; padding: 10px; display: flex; gap: 10px; align-items: center; }
+</style></head>
+<body><div class="bg island"></div>
+<div class="box status">
+  <div class="lv"><span class="badge">23</span><div><b>Angler Lv 23</b><span class="meter"><i style="width:58%"></i></span></div></div><span class="vs"></span>
+  <div class="money"><span class="coin"></span>12.48M<small>+38K/s</small></div><span class="vs"></span>
+  <div class="stat"><img src="../../../assets/art/icons/ui-index.png">Index <b>23/64</b></div><span class="vs"></span>
+  <div class="stat"><img src="../../../assets/art/icons/rod-trident.png">Next rod <b>62%</b></div>
+  <span style="flex:1"></span><div class="rb"><img src="../../../assets/art/icons/ui-gift.png"><b class="dot" style="top:-4px;right:-4px">1</b></div><div class="rb"><img src="../../../assets/art/icons/ui-settings.png"></div>
+</div>
+<div class="box rail">
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-shop.png"></i><span class="gt">Shop</span></div>
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-bag.png"></i><span class="gt">Bag</span><b class="dot">3</b></div>
+  <div class="ib"><i><img src="../../../assets/art/icons/pass-tank-slots.png"></i><span class="gt">Tank</span></div>
+  <div class="ib"><i><img src="../../../assets/art/icons/ui-quests.png"></i><span class="gt">Quests</span><b class="dot">!</b></div>
+  <div class="ib hot"><i><img src="../../../assets/art/icons/pass-vip.png"></i><span class="gt">Store</span></div>
+</div>
+<div class="events">
+  <div class="box ev gold" style="position:relative"><img src="../../../assets/art/icons/coins.png"><div style="flex:1"><small>Live event</small><b>Golden Hour</b><em>Golden Turtle bites · 4:05 left</em></div></div>
+  <div class="box ev" style="position:relative"><img src="../../../assets/art/icons/ui-quests.png"><div style="flex:1"><small>Daily bounty</small><b>Catch 3 Rare fish</b><span class="meter"><i style="width:33%"></i></span></div></div>
+  <div class="box ev" style="position:relative"><img src="../../../assets/art/icons/boost-luck.png"><div><small>Boost active</small><b>2× Luck</b><em>12:40 left</em></div></div>
+</div>
+<div class="box bar2">
+  <div class="slot rod rare"><img src="../../../assets/art/icons/rod-carbon.png"><span class="rl gt">5.5 km</span></div><span class="sep"></span>
+  <div class="slot common on"><span class="k gt">1</span><img src="../../../assets/art/icons/bait-worm.png"><span class="nn gt">∞</span></div>
+  <div class="slot uncommon"><span class="k gt">2</span><img src="../../../assets/art/icons/bait-pellets.png"><span class="nn gt">38</span></div>
+  <div class="slot rare"><span class="k gt">3</span><img src="../../../assets/art/icons/bait-fly.png"><span class="nn gt">24</span></div>
+  <div class="slot epic"><span class="k gt">4</span><img src="../../../assets/art/icons/bait-jig.png"><span class="nn gt">3</span></div>
+  <div class="slot legendary"><span class="k gt">5</span><img src="../../../assets/art/icons/bait-golden-lure.png"><span class="nn gt">0</span></div>
+</div>
+<div class="cast" style="right:34px;bottom:150px"><span class="gt">CAST</span></div>
+</body></html>

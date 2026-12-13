@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rod &amp; Bait · Bait</title>
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  .panel { left: 160px; top: 100px; width: 1280px; height: 812px; display: flex; flex-direction: column; gap: 30px; }
+  .grid { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 34px; min-height: 0; padding: 0 4px; }
+  .effect { display: flex; flex-direction: column; gap: 4px; min-height: 58px; }
+  .effect .t-body { font-size: 20px; }
+  .buy { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+  .buy .t-label { text-align: center; }
+  .card .btn { width: auto; }
+</style>
+</head>
+<body>
+<script src="../lib/fx.js"></script>
+<canvas id="bg" class="layer" width="1600" height="1000"></canvas>
+<div class="layer scrim"></div>
+
+<div class="layer ui">
+  <section class="frame-main panel" aria-label="Rod and Bait shop">
+    <header class="panel-head">
+      <h1 class="t-screen">Rod &amp; Bait</h1>
+      <nav class="tabs" aria-label="Shop sections">
+        <span class="tab pebble on">Bait</span>
+        <span class="tab pebble">Rods</span>
+      </nav>
+      <span class="spacer"></span>
+      <div class="coins pebble"><span class="coin"></span><span class="t-num">12,480</span></div>
+      <span class="close pebble" role="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" stroke="#06202b" stroke-width="7"/><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3.6"/></svg></span>
+    </header>
+
+    <div class="grid">
+      <article class="card r-common">
+        <div class="stage"><div class="model" data-model="worm"></div></div>
+        <span class="rarity t-tag">Common</span>
+        <h2 class="t-name">Worm</h2>
+        <div class="effect"><p class="t-body">No bonus</p><p class="t-body">Never runs out</p></div>
+        <div class="stat"><span class="t-label">Owned</span><b>∞</b></div>
+        <span class="grow"></span>
+        <div class="buy"><span class="t-label">Starter bait</span><span class="btn btn-state pebble">Always free</span></div>
+      </article>
+
+      <article class="card r-uncommon">
+        <div class="stage"><div class="model" data-model="shrimp"></div></div>
+        <span class="rarity t-tag">Uncommon</span>
+        <h2 class="t-name">Shrimp</h2>
+        <div class="effect"><p class="t-body">+10% rare luck</p></div>
+        <div class="stat"><span class="t-label">Owned</span><b>38</b></div>
+        <span class="grow"></span>
+        <div class="buy"><span class="t-label">Pack of 10</span><span class="btn btn-secondary pebble"><span class="coin sm"></span>500</span></div>
+      </article>
+
+      <article class="card r-rare selected">
+        <div class="stage">
+          <div class="model" data-model="squid" data-pad=".95"></div>
+          <span class="flag eq t-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>Equipped</span>
+        </div>
+        <span class="rarity t-tag">Rare</span>
+        <h2 class="t-name">Squid</h2>
+        <div class="effect"><p class="t-body">+25% rare luck</p><p class="t-body">Bigger fish</p></div>
+        <div class="stat"><span class="t-label">Owned</span><b>24</b></div>
+        <span class="grow"></span>
+        <div class="buy"><span class="t-label">Pack of 10</span><span class="btn btn-secondary pebble"><span class="coin sm"></span>2,500</span></div>
+      </article>
+
+      <article class="card r-epic">
+        <div class="stage">
+          <div class="model" data-model="glowLure"></div>
+          <span class="flag best t-tag">Best next</span>
+        </div>
+        <span class="rarity t-tag">Epic</span>
+        <h2 class="t-name">Glow Lure</h2>
+        <div class="effect"><p class="t-body">+50% rare luck</p><p class="t-body">Doubled at night</p></div>
+        <div class="stat"><span class="t-label">Owned</span><b>3</b></div>
+        <span class="grow"></span>
+        <div class="buy"><span class="t-label">Pack of 10</span><span class="btn btn-primary pebble"><span class="coin sm"></span>10,000</span></div>
+      </article>
+
+      <article class="card r-legendary">
+        <div class="stage"><div class="model" data-model="goldenBait" data-pad=".97"></div></div>
+        <span class="rarity t-tag">Legendary</span>
+        <h2 class="t-name">Golden Bait</h2>
+        <div class="effect"><p class="t-body">+100% rare luck</p><p class="t-body">Shiny chance</p></div>
+        <div class="stat"><span class="t-label">Owned</span><b>0</b></div>
+        <span class="grow"></span>
+        <div class="buy"><span class="t-label">Need 37,520 more</span><span class="btn btn-locked pebble"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="coin sm"></span>50,000</span></div>
+      </article>
+    </div>
+
+    <footer class="hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.5v.5"/></svg>
+      <p class="t-body">Bait is used up on every cast. <em>Your rod sets how far you cast, and farther water holds rarer catches.</em></p>
+    </footer>
+  </section>
+</div>
+
+<!-- corner decorations grow over the rim, never over content -->
+<div class="decor" data-model="coral" data-pad=".98" style="left: 58px; top: 22px; width: 150px; height: 160px"></div>
+<div class="decor" data-model="seaweed" data-pad=".98" style="left: 1392px; top: 600px; width: 200px; height: 390px"></div>
+
+<canvas id="icons" class="layer" width="1600" height="1000"></canvas>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<script type="module">
+  import { backdrop, mountIcons } from '../lib/kit3d.js';
+  await document.fonts.ready;
+  backdrop(document.getElementById('bg'), 'seabed');
+  mountIcons(document.getElementById('icons'));
+</script>
+</body>
+</html>

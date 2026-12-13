@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Surf Shack</title><link rel="stylesheet" href="../lib/ui3.css">
+<style>.grid { --art: 86px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 18px; flex: 1; min-height: 0; padding: 4px 6px 8px; }
+.card .body { padding: 9px 14px 20px; gap: 3px; } .card h3 { font-size: 21px; } .card .meta { font-size: 14px; } .card .btn, .card .owned { height: 48px; font-size: 20px; }</style></head>
+<body><div class="bg island blur"></div><div id="ui"></div>
+<script type="module">
+import { card, panel, coin, lock } from '../lib/ui3.js';
+const own = '<span class="owned">✓ Owned</span>', buy = p => `<span class="btn green">${coin(1)}${p}</span>`, lk = p => `<span class="btn locked">${lock}${p}</span>`;
+const R = [
+  ['common','ride-bodyboard','Bodyboard','Starter · ramp ×1', own],
+  ['common','ride-skimboard','Skimboard','Ramp ×1.25', own],
+  ['uncommon','ride-surfboard','Surfboard','Ramp ×1.5 · steering', own],
+  ['uncommon','ride-paddleboard','Paddleboard','Ramp ×1.75 · steady', buy('3M'), 'Next goal'],
+  ['rare','ride-wakeboard','Wakeboard','Ramp ×2 · tires fish', buy('5M')],
+  ['rare','ride-water-skis','Water Skis','Ramp ×2.25 · quick turns', buy('12M')],
+  ['epic','ride-jet-board','Jet Board','Ramp ×2.5 · keeps speed', lk('25M')],
+  ['legendary','ride-hydrofoil','Hydrofoil','Ramp ×3 · flies', lk('50M')],
+];
+const items = R.map(([t,i,n,m,b,p]) => card({ tier: t, icon: i, name: n, meta: m, btn: b, pill: p, pillCls: 'gold' })).join('');
+document.getElementById('ui').innerHTML = panel('Surf Shack', 110, 120, 1380, 840, `
+  <div class="bar"><div class="tabs"><span class="tab on">Rides</span><span class="tab">Skins</span></div><span class="sp"></span><div class="wallet">${coin()}12.48M</div></div>
+  <div class="grid">${items}</div>
+  <div class="tip">${coin()}<span>Buy rides here, <b>equip them from your Bag.</b> A fish tows you on your ride.</span></div>`);
+</script></body></html>

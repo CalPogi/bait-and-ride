@@ -1,0 +1,151 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head><body>
+<pre id="out">pending</pre>
+<script>
+// Cuts each 2x2 sheet into four transparent icons.
+// Magenta (#FF00FF) backgrounds are keyed out with soft edges; already-transparent sheets keep their alpha.
+// Stray specks are dropped by keeping only connected blobs above a size threshold, grouped by quadrant.
+const SHEETS = {
+  'fishgame-roster-01.png': ['crab', 'sea-star', 'hermit-crab', 'clownfish'],
+  'fishgame-roster-02.png': ['sea-snail', 'sea-urchin', 'sardine', 'blue-tang'],
+  'fishgame-roster-03.png': ['sea-cucumber', 'pearl-clam', 'goby', 'mackerel'],
+  'fishgame-roster-04.png': ['pufferfish', 'seahorse', 'moon-jelly', 'lobster'],
+  'fishgame-roster-05.png': ['octopus', 'moray-eel', 'stingray', 'lionfish'],
+  'fishgame-roster-06.png': ['sea-slug', 'cuttlefish', 'sea-turtle', 'hammerhead'],
+  'fishgame-roster-07.png': ['swordfish', 'manta-ray', 'dolphin', 'nautilus'],
+  'fishgame-roster-08.png': ['anglerfish', 'sea-otter', 'narwhal', 'orca'],
+  'fishgame-roster-09.png': ['giant-squid', 'king-crab', 'whale-shark', 'beluga'],
+  'fishgame-roster-10.png': ['kraken', 'sea-serpent', 'golden-turtle', 'blue-whale'],
+  'fishgame-bait-11.png': ['bait-worm', 'bait-shrimp', 'bait-squid', 'bait-glow-lure'],
+  'fishgame-items-12.png': ['bait-golden-lure', 'coins', 'treasure-chest', 'fishing-rod'],
+  'fishgame-roster-13.png': ['butterflyfish', 'damselfish', 'flounder', 'parrotfish'],
+  'fishgame-roster-14.png': ['cowfish', 'mandarinfish', 'mahi-mahi', 'barracuda'],
+  'fishgame-roster-15.png': ['oarfish', 'cod', 'red-snapper', 'angelfish'],
+  'fishgame-roster-16.png': ['triggerfish', 'wrasse', 'frogfish', 'lanternfish'],
+  'fishgame-roster-17.png': ['grouper', 'flying-fish', 'sailfish', 'bluefin-tuna'],
+  'fishgame-roster-18.png': ['sunfish', 'salmon', 'great-white', 'sawfish'],
+  'fishgame-roster-19.png': ['thresher-shark', 'tiger-shark', 'megalodon', 'coelacanth'],
+  'fishgame-roster-20.png': ['moorish-idol', 'goatfish', 'yellow-tang', 'pipefish'],
+  'fishgame-roster-21.png': ['polar-cod', 'arctic-char', 'capelin', 'lumpsucker'],
+  'fishgame-roster-22.png': ['snow-sculpin', 'ice-goby', 'silver-herring', 'icefish'],
+  'fishgame-roster-23.png': ['wolffish', 'halibut', 'rockfish', 'arctic-grayling'],
+  'fishgame-roster-24.png': ['ice-lanternfish', 'arctic-skate', 'lingcod', 'snow-grouper'],
+  'fishgame-roster-25.png': ['king-salmon', 'greenland-shark', 'glacier-sturgeon', 'frost-barracuda'],
+  'fishgame-roster-26.png': ['frost-marlin', 'crystal-swordfish', 'frost-wyrmfish', 'aurora-leviathan'],
+  'fishgame-roster-27.png': ['hatchetfish', 'snailfish', 'rattail', 'bristlemouth'],
+  'fishgame-roster-28.png': ['cusk-eel', 'lanternshark', 'spookfish', 'viperfish'],
+  'fishgame-roster-29.png': ['barreleye', 'blobfish', 'loosejaw', 'ghost-shark'],
+  'fishgame-roster-30.png': ['sabertooth-fish', 'gulper-eel', 'black-dragonfish', 'tripod-fish'],
+  'fishgame-roster-31.png': ['sixgill-shark', 'fangtooth', 'goblin-shark', 'frilled-shark'],
+  'fishgame-roster-32.png': ['megamouth', 'angler-king', 'abyssal-leviathan', 'void-fish'],
+  'fishgame-roster-33.png': ['phoenix-fish', 'crystal-marlin', 'storm-swordfish', 'sakura-bream'],
+  'fishgame-gear-34.png': ['rod-bamboo', 'rod-fiberglass', 'rod-carbon', 'rod-trident'],
+  'fishgame-gear-35.png': ['rod-leviathan', 'rod-aurora', 'rod-abyss', 'rod-golden'],
+  'fishgame-gear-36.png': ['bait-thermal', 'bait-ice-shrimp', 'bait-glow', 'bait-pressure'],
+  'fishgame-gear-37.png': ['ride-inner-tube', 'ride-surfboard', 'ride-wakeboard', 'ride-jet-ski'],
+  'fishgame-gear-38.png': ['ride-ice-sled', 'ride-mini-sub', 'skin-shark-board', 'skin-rainbow-board'],
+  'fishgame-store-39.png': ['pass-2x-coins', 'pass-auto-collect', 'pass-tank-slots', 'pass-lucky-charm'],
+  'fishgame-store-40.png': ['pass-vip', 'pass-fast-reel', 'boost-luck', 'boost-weight'],
+  'fishgame-store-41.png': ['pack-starter', 'tide-pass', 'coins-pouch', 'coins-chest'],
+  'fishgame-gear-42.png': ['ride-bodyboard', 'ride-hydrofoil', 'ride-manta-glider', 'ride-frost-board'],
+  'fishgame-gear-46.png': ['rod-driftwood', 'rod-coral', 'rod-pearl', 'rod-storm'],
+  'fishgame-gear-47.png': ['ride-skimboard', 'ride-paddleboard', 'ride-kayak', 'ride-banana-boat'],
+  'fishgame-gear-50.png': ['bait-bread', 'bait-pellets', 'bait-spinner', 'bait-fly'],
+  'fishgame-gear-51.png': ['bait-crankbait', 'bait-popper', 'bait-jig', 'bait-chum'],
+  '../ui/../sheets/fishgame-ui-49.png': ['ui-rebirth', 'ui-slot-unlock', 'ui-multiplier', 'ui-rebirth-gem'],
+  '../ui/../sheets/fishgame-ui-52.png': ['wx-sunny', 'wx-rain', 'wx-storm', 'wx-fog'],
+  '../ui/../sheets/fishgame-ui-53.png': ['wx-golden-hour', 'wx-blood-moon', 'wx-aurora', 'wx-meteor'],
+  '../ui/../sheets/fishgame-ui-54.png': ['soc-like', 'soc-group', 'soc-discord', 'soc-tiktok'],
+  'fishgame-gear-48.png': ['ride-water-skis', 'ride-jet-board', 'ride-kiteboard', 'ride-wakeskate'],
+  '../ui/fishgame-ui-43.png': ['ui-ribbon', 'ui-close', 'ui-settings', 'ui-lock'],
+  '../ui/fishgame-ui-44.png': ['ui-shop', 'ui-bag', 'ui-index', 'ui-quests'],
+  '../ui/fishgame-ui-45.png': ['ui-gift', 'ui-teleport', 'ui-trophy', 'ui-cast'],
+};
+// whole images: key out magenta only, keep full size (9-slice frames)
+const WHOLE = { '../ui/fishgame-ui-panel.png': 'ui-panel' };
+async function keyWhole(file) {
+  const img = await load('../../../assets/art/sheets/' + file);
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, W, H); const d = id.data;
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2]; const spill = Math.min(r, b) - gg;
+    if (spill > 150) { d[i + 3] = 0; continue; }
+    if (spill > 60) { d[i + 3] = Math.round(255 * (1 - (spill - 60) / 90)); d[i + 1] = Math.min(255, gg + (Math.min(r, b) - gg) * .85); } }
+  g.putImageData(id, 0, 0); return c.toDataURL('image/png');
+}
+const MAX = 512;
+const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+async function cut(file, names) {
+  const img = await load('../../../assets/art/sheets/' + file);
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, W, H); const d = id.data;
+  // is the background magenta? sample the corners
+  let mag = 0; for (const [x, y] of [[3, 3], [W - 4, 3], [3, H - 4], [W - 4, H - 4]]) { const i = (y * W + x) * 4; if (d[i] > 180 && d[i + 1] < 110 && d[i + 2] > 180 && d[i + 3] > 200) mag++; }
+  const keyed = mag >= 3;
+  if (keyed) {
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], gg = d[i + 1], b = d[i + 2];
+      const spill = Math.min(r, b) - gg;            // high for magenta, ~0 for white/neutral, negative for green
+      if (spill > 150) { d[i + 3] = 0; continue; }
+      if (spill > 60) {                             // anti-aliased fringe: fade out and pull the colour back to white
+        const a = 1 - (spill - 60) / 90; d[i + 3] = Math.round(255 * a);
+        d[i + 1] = Math.min(255, gg + (Math.min(r, b) - gg) * .85);
+      }
+    }
+  }
+  // connected components on solid pixels
+  const solid = new Uint8Array(W * H); for (let p = 0; p < W * H; p++) solid[p] = d[p * 4 + 3] > 120 ? 1 : 0;
+  const lab = new Int32Array(W * H); let n = 0; const comps = []; const stack = new Int32Array(W * H);
+  for (let p = 0; p < W * H; p++) {
+    if (!solid[p] || lab[p]) continue;
+    n++; let sp = 0; stack[sp++] = p; lab[p] = n; let area = 0, sx = 0, sy = 0, x0 = W, y0 = H, x1 = 0, y1 = 0;
+    while (sp) { const q = stack[--sp]; const x = q % W, y = (q / W) | 0; area++; sx += x; sy += y;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      const nb = [q - 1, q + 1, q - W, q + W];
+      for (const r of nb) { if (r < 0 || r >= W * H) continue; if ((r === q - 1 && x === 0) || (r === q + 1 && x === W - 1)) continue; if (solid[r] && !lab[r]) { lab[r] = n; stack[sp++] = r; } } }
+    comps.push({ id: n, area, cx: sx / area, cy: sy / area, x0, y0, x1, y1 });
+  }
+  const minArea = keyed ? 120 : 900;
+  const quad = cmp => (cmp.cx < W / 2 ? 0 : 1) + (cmp.cy < H / 2 ? 0 : 2);
+  // each quadrant's main blob = its largest; keep smaller blobs (sparkles) only if near that blob
+  const out = {};
+  for (let qd = 0; qd < 4; qd++) {
+    const mine = comps.filter(c => c.area >= minArea && quad(c) === qd).sort((a, b) => b.area - a.area);
+    if (!mine.length) continue;
+    const main = mine[0]; const keep = new Set([main.id]);
+    for (const c of mine.slice(1)) { const dx = Math.max(main.x0 - c.x1, 0, c.x0 - main.x1), dy = Math.max(main.y0 - c.y1, 0, c.y0 - main.y1);
+      if (Math.hypot(dx, dy) < 70) keep.add(c.id); }
+    let x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (const c of comps) if (keep.has(c.id)) { x0 = Math.min(x0, c.x0); y0 = Math.min(y0, c.y0); x1 = Math.max(x1, c.x1); y1 = Math.max(y1, c.y1); }
+    const pad = 6; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const o = new ImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = (y + y0) * W + (x + x0); const L = lab[p];
+      // keep pixels of kept blobs, plus soft fringe pixels touching them
+      let ok = L && keep.has(L);
+      if (!ok && !L && d[p * 4 + 3] > 0) { for (const r of [p - 1, p + 1, p - W, p + W]) if (lab[r] && keep.has(lab[r])) { ok = true; break; } }
+      if (!ok) continue;
+      const s = p * 4, t = (y * w + x) * 4; o.data[t] = d[s]; o.data[t + 1] = d[s + 1]; o.data[t + 2] = d[s + 2]; o.data[t + 3] = d[s + 3];
+    }
+    const k = Math.min(1, MAX / Math.max(w, h));
+    const a = document.createElement('canvas'); a.width = w; a.height = h; a.getContext('2d').putImageData(o, 0, 0);
+    const b = document.createElement('canvas'); b.width = Math.round(w * k); b.height = Math.round(h * k);
+    const bg = b.getContext('2d'); bg.imageSmoothingQuality = 'high'; bg.drawImage(a, 0, 0, b.width, b.height);
+    out[names[qd]] = b.toDataURL('image/png');
+  }
+  return out;
+}
+(async () => {
+  const all = {}; const log = [];
+  for (const [f, name] of Object.entries(WHOLE)) { try { all[name] = await keyWhole(f); log.push(f + ': whole'); } catch (e) { log.push(f + ': ERROR ' + e); } }
+  const only = new URLSearchParams(location.search).get('only');
+  for (const [f, names] of Object.entries(SHEETS)) {
+    if (only && !f.includes(only)) continue;
+    try { const r = await cut(f, names); Object.assign(all, r); log.push(f + ': ' + Object.keys(r).length); } catch (e) { log.push(f + ': ERROR ' + e); }
+  }
+  document.getElementById('out').textContent = JSON.stringify({ log, icons: all });
+})();
+</script></body></html>

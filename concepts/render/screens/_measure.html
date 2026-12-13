@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head><body>
+<pre id="out">pending</pre>
+<script>
+// Measures each pack PNG: opaque bounds (transparent margins) and frame border depth on each side,
+// so CSS border-image slices can be set without trimming the files.
+const names = ['Panel1','Panel2','Panel3','Panel4','Panel5','ButtonPanel','ButtonPanel2','BarBorder','BarPanel','HealthBar','HealthBarNoFill','ShopIcon','Arrow','Backbutton'];
+const load = n => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = `../../../assets/underwater-ui-pack/png/${n}.png`; });
+(async () => {
+  const out = {};
+  for (const n of names) {
+    const img = await load(n); const w = img.naturalWidth, h = img.naturalHeight;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data;
+    const A = (x, y) => d[(y * w + x) * 4 + 3];
+    const Lum = (x, y) => { const i = (y * w + x) * 4; return .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; };
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (A(x, y) > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const cx = (x0 + x1) >> 1, cy = (y0 + y1) >> 1, centre = Lum(cx, cy);
+    const settle = (get, from, to, step) => { // first run of 8 pixels close to the centre colour
+      for (let p = from; p !== to; p += step) { let ok = true; for (let k = 0; k < 8; k++) { const v = get(p + k * step); if (v === null || Math.abs(v - centre) > 14) { ok = false; break; } } if (ok) return p; }
+      return null;
+    };
+    const row = x => (A(x, cy) > 200 ? Lum(x, cy) : null), col = y => (A(cx, y) > 200 ? Lum(cx, y) : null);
+    const L = settle(row, x0, cx, 1), R = settle(row, x1, cx, -1), T = settle(col, y0, cy, 1), B = settle(col, y1, cy, -1);
+    out[n] = { w, h, bounds: [x0, y0, x1, y1], slice: { top: T, right: R === null ? null : w - 1 - R, bottom: B === null ? null : h - 1 - B, left: L }, centreLum: Math.round(centre) };
+  }
+  document.getElementById('out').textContent = JSON.stringify(out);
+})();
+</script></body></html>

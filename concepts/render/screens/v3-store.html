@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Store</title><link rel="stylesheet" href="../lib/ui3.css">
+<style>
+  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 18px; }
+  .card { --art: 84px; } .card .body { padding: 10px 14px 20px; gap: 4px; } .card .btn { height: 50px; font-size: 21px; } .card h3 { font-size: 21px; } .card .meta { font-size: 14px; }
+  .btn.rbx { background: linear-gradient(#7ee87f, var(--green) 55%, var(--green-d)); }
+  .feat { grid-row: span 2; } .feat.card { --art: 290px; } .feat h3 { font-size: 28px; }
+</style></head>
+<body><div class="bg island blur"></div><div id="ui"></div>
+<script type="module">
+import { panel, card, coin } from '../lib/ui3.js';
+const r = n => `<span class="btn rbx">R$ ${n}</span>`;
+const items = [
+  `<div class="feat card legendary"><div class="art"><span class="pill gold">Best seller</span><img src="../../../assets/art/icons/pass-vip.png"></div><div class="body"><span class="rar">Game pass</span><h3>VIP</h3><span class="meta">Golden Rod skin, gold name tag, VIP dock and +10% coins</span><span class="grow"></span>${r(499)}</div></div>`,
+  card({ tier: 'rare', icon: 'pass-2x-coins', name: '2× Coins', meta: 'Double every coin', btn: r(399) }),
+  card({ tier: 'uncommon', icon: 'pass-lucky-charm', name: 'Lucky Charm', meta: '+25% luck forever', btn: r(299) }),
+  card({ tier: 'epic', icon: 'pass-auto-collect', name: 'Auto-Collect', meta: 'Tank coins come to you', btn: r(199) }),
+  card({ tier: 'rare', icon: 'ui-bag', name: 'Bigger Bag', meta: '+40 Bag space, sell less often', btn: r(249) }),
+  card({ tier: 'uncommon', icon: 'pass-fast-reel', name: 'Fast Reel', meta: 'Shorter tows', btn: r(149) }),
+  card({ tier: 'mythic', icon: 'pack-starter', pill: 'One time', pillCls: 'gold', name: 'Starter Pack', meta: 'Carbon Rod, 10 Spinners, 2× coins 1 h', btn: r(99) }),
+].join('');
+document.getElementById('ui').innerHTML = panel('Store', 110, 120, 1380, 840, `
+  <div class="bar"><div class="tabs"><span class="tab on">Passes</span><span class="tab">Boosts</span><span class="tab">Coins</span></div><span class="sp"></span><span class="tab" style="background:#fff3c9;box-shadow:inset 0 0 0 3px #e9cf7a;color:#7a5200">Tide Pass</span></div>
+  <div class="main">${items}</div>
+  <div class="tip"><span class="coin"></span><span>Passes are forever. <b>Fish and rarities are never for sale</b>, and every gear item can be earned with coins.</span></div>`);
+</script></body></html>

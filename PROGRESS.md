@@ -197,7 +197,17 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - Cards are spaced from the measured frame: header ends at +62, cream +8..+302 down to +393, 14 px padding and 12 px gaps.
   - The banner's middle column sits inside the blue face (181..302), with rows 10 apart. Round pieces are cut with roomy manual boxes, because split-sheet's tight boxes flattened the nodes.
   - Content follows the game: steps in order group, discord and tiktok. Discord is claimed, so the chest shows 1 / 3. Group shows Soon because `GROUP_ID` is 0. The cards use the game's `bw-ico-chat` and `bw-ico-video` icons.
-- **Other screens, same process:** Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
+- **Rebirth mock built, waiting for the user's approval (2026-12-14):** `tools/ui-match/mock-rebirth.ps1` writes `ui/layers/_mock-rebirth.png`, `-vs-board` and `-blend`.
+  - New layers:
+    - left column: `rebirth-panel`, `req-row`, `pill-tan`, `bar-grey`, `bar-green`
+    - right column: `band-plank`, `gain-card-<teal|green|blue|purple>`, `keep-box`, `resets-box`
+    - road: `road-node-gold|brown`, `road-rope` (tiled), `road-tag-gold|brown`
+    - icons: `rb-*`, one set redrawn from the board's icons with a white rim
+  - Layout: left 193..613, right 627..1472, everything 162..851, with 12 px gaps.
+  - Labels in a row share one font size (`RowSize`): the size at which the longest label fits.
+  - Content follows the game: pearls instead of gems ("+3 pearls", "For spirits & draws", Pearls kept), x1.25 coins, and the road's Slot 9..12, Deep Tank and Mythic Tank. Nodes 5 and 10 are locked.
+  - `tools/ui-match/cut-boxes.ps1` cuts pieces from a generated sheet by hand-placed roomy boxes. Use it instead of `split-sheet` for round pieces or when the naming order would be wrong.
+- **Other screens, same process:** Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
 - **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).
 - **Building the UI in the game:** after the user approves the matched layers, upload them, build the HUD and pages in React-Lua (jsdotlua React 17 via Wally), lint, test over the MCP, and update the vault.
 - **Not set up yet:** Roblox group id (`Config.GROUP_ID`); Robux pass and product ids in `Store.luau` (all 0); world map plots, shop stalls and leaderboard boards (parts tagged `OpensScreen`); auto-collect pass; receipt de-duplication.

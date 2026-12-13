@@ -57,7 +57,13 @@ The design source of truth is the Obsidian vault in `Brain/`. Start at `Brain/00
 
 Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.png`.
 
-## In progress: rebuilding the Shop mock
+## Shop mock: built, waiting for the user's verdict (2026-12-13)
+
+**Status:** the user approved the pass-2 layers as they are ("looks fine to me"). They are now the live layers in `assets/art/ui/layers/`; the old versions are in `assets/art/icons/_retired/shop-layers-pass1/`. The Shop mock is rebuilt by `tools/ui-match/mock-shop.ps1`: one-layer panel, FredokaOne, game data from `Gear.luau` plus Catalog TIERS9, and repo-relative paths. Outputs: `ui/layers/_mock-shop.png`, `_mock-shop-vs-board.png` and `_mock-shop-blend.png` (a 50/50 blend; shapes show no doubled outlines). Placement comes from `register.ps1` where it agreed with the board grid. The tip plank and rod card scored under 0.3, so they are placed from the grid.
+
+**Next:** get the user's OK on the mock, then repeat the process for the next screen (see Left to do), or build the Shop in React-Lua.
+
+### History of this step
 
 **Update 2026-12-13 (pass 2, done on the second computer):** all 13 pieces below were regenerated from `shopA-src.png` / `shopB-src.png` with prompt C plus fix edits. The candidates are in `assets/art/ui/layers/_candidates-shop/`; the review sheet is `ui/layers/_review-shop-pass2.png`. They are **not yet copied over the live layers**.
 - **Shape:** every piece matches its board piece within about 1–3% in width and height. (tip-plank is about 3% taller.) The source cuts include floor scraps (under the pills and ribbons, and above the Bait tab), so measure with mid-row widths and mid-column heights, not bounding boxes. The Bait tab's top is flat on the board; the step in `shopA-src.png` is floor.
@@ -94,7 +100,7 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
 | wallet-plank | 1097, 152 | 328x83 |
 | empty glyph | 1289, 582 | 117x67 |
 
-**Next steps**
+**Next steps (done 2026-12-13)**
 1. Send `assets/art/sheets/board-cuts/shopA-src.png` (tip plank, both tabs, three pills) and `shopB-src.png` (five ribbons, rod card, "more rods" card) to ChatGPT, using prompt C below.
 2. Split and key the results (`split-sheet.ps1`). Fit each one to its board box and check it with `fitcheck.ps1`, `panelfit.ps1` and `refcheck2.ps1`. Regenerate any piece that misses.
 3. Rebuild the Shop mock at 1672x941. Rewrite `tools/ui-match/mock-shop.ps1`, which still uses the old orange border:

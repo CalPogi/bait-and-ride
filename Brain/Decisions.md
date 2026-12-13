@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-13: The Shop's pass-2 layers are accepted as they are,** including the small colour gaps on tab-teal, pill-green, rib-rare, rib-epic and card-paper. No code tinting. They replace the older layers (moved to `icons/_retired/shop-layers-pass1/`).
+  **Why:** the user saw the board-vs-layer review sheet and said "looks fine to me".
+
 - **2026-12-10: The Shop panel is one layer (`shop-panel.png`, frame and floor together), not border-over-wood.** It was regenerated from the board's own panel (isolated on magenta, contents removed) and matches the board: aspect within 1.2%, shape IoU 0.971, rim and floor colour within about 7 levels. The older `panel-border.png` and `panel-wood.png` were orange and thin, and stay only for screens not yet matched. Each screen's panel gets the same treatment when we reach it.
   **Why:** the user asked for 1:1 with the board. A single layer regenerated from the board panel matched it. Splitting it into rim and floor made ChatGPT move the rim again, and the two-layer set never matched the board's colours.
 

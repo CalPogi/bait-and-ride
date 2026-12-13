@@ -57,7 +57,7 @@ The design source of truth is the Obsidian vault in `Brain/`. Start at `Brain/00
 
 Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.png`.
 
-## Store screen: in progress (2026-12-13)
+## Store screen: approved (2026-12-13)
 
 **Board:** `Brain/_attachments/page-ref-store.png`. The Store has **four tabs** (Passes, Boosts, Coins, Pearls), because pearls are bought with Robux but never sold (see Decisions).
 
@@ -90,7 +90,7 @@ Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.
 1. ~~Render on Windows~~ Done 2026-12-13. All four tabs are rendered; the overview is `ui/layers/_mock-store-all-tabs.png`.
    - The Passes tab measured against the board: row 1 pills, names, descriptions and the hero text are within 0–2 px. Row 2 pills sit 3–6 px above the board's, because the board's rows are uneven; the even grid is kept.
    - One-line pin text ("POPULAR") now shrinks to fit the pin.
-2. ~~Ask about short tabs~~ The user chose one centred row (2026-12-13). Still to do: get the user's OK on the whole Store mock.
+2. ~~Ask about short tabs~~ The user chose one centred row (2026-12-13). The user approved the whole Store mock ("Approved", 2026-12-13).
 3. If they want it, generate pack icons for the four pearl packs in the house style.
 
 ## Shop mock: approved (2026-12-13)
@@ -155,7 +155,7 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
 4. Compare the mock to the board with zoomed close-ups and send it to the user.
 
 ## Left to do
-- **Other screens, same process:** Store, Bag, Tank, Index, Daily, Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
+- **Other screens, same process:** Bag, Tank, Index, Daily, Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
 - **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).
 - **Building the UI in the game:** after the user approves the matched layers, upload them, build the HUD and pages in React-Lua (jsdotlua React 17 via Wally), lint, test over the MCP, and update the vault.
 - **Not set up yet:** Roblox group id (`Config.GROUP_ID`); Robux pass and product ids in `Store.luau` (all 0); world map plots, shop stalls and leaderboard boards (parts tagged `OpensScreen`); auto-collect pass; receipt de-duplication.

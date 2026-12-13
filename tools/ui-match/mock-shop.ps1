@@ -1,4 +1,4 @@
-# Assembles the Shop page from the matched layers at the board's own pixel size (1672x941), using the
+﻿# Assembles the Shop page from the matched layers at the board's own pixel size (1672x941), using the
 # game's own rod data (Gear.luau + Catalog.luau TIERS9) and FredokaOne. Writes the mock, a side-by-side
 # pair with the board, and a 50/50 blend (doubled outlines = misplaced). Mock only: layers are not changed.
 #   mock-shop.ps1            (writes to assets/art/ui/layers/_mock-shop*.png)
@@ -32,6 +32,13 @@ function Text([string]$t, [float]$cx, [float]$cy, [float]$size, $fill, $stroke =
 function TextW([string]$t, [float]$size) { $p = New-Object System.Drawing.Drawing2D.GraphicsPath; $p.AddString($t, $ff, 0, $size, (New-Object System.Drawing.PointF 0,0), (New-Object System.Drawing.StringFormat)); $w = $p.GetBounds().Width; $p.Dispose(); $w }
 function PillUnit($icon, [float]$iw, [float]$ih, [string]$t, [float]$size, $stroke, [float]$cx, [float]$cy) {
   $tw = TextW $t $size; $x0 = $cx - ($iw + 12 + $tw) / 2; Fit $icon ($x0 + $iw / 2) $cy $iw $ih; Text $t ($x0 + $iw + 12) $cy $size $white $stroke 0 "left" }
+# Draws an image so its opaque bounds (alpha > 128) land exactly on the target rect; transparent padding is ignored.
+$script:ob = @{}
+function DrawOpaque($im, [float]$x, [float]$y, [float]$w, [float]$h) {
+  $key = $im.GetHashCode(); if (-not $script:ob.ContainsKey($key)) { $bm = [System.Drawing.Bitmap]$im; $x0 = $bm.Width; $y0 = $bm.Height; $x1 = -1; $y1 = -1
+    for ($j = 0; $j -lt $bm.Height; $j += 1) { for ($i = 0; $i -lt $bm.Width; $i += 2) { if ($bm.GetPixel($i, $j).A -gt 128) { if ($i -lt $x0) { $x0 = $i }; if ($i -gt $x1) { $x1 = $i }; if ($j -lt $y0) { $y0 = $j }; if ($j -gt $y1) { $y1 = $j } } } }
+    $script:ob[$key] = @($x0, $y0, ($x1 - $x0 + 1), ($y1 - $y0 + 1)) }
+  $o = $script:ob[$key]; $g.DrawImage($im, (New-Object System.Drawing.RectangleF $x, $y, $w, $h), (New-Object System.Drawing.RectangleF $o[0], $o[1], $o[2], $o[3]), [System.Drawing.GraphicsUnit]::Pixel) }
 function Draw($im, [float]$x, [float]$y, [float]$w, [float]$h) { $g.DrawImage($im, (New-Object System.Drawing.RectangleF $x, $y, $w, $h)) }
 function DrawW($im, [float]$x, [float]$y, [float]$w) { Draw $im $x $y $w ($w * $im.Height / $im.Width) }
 function Fit($im, [float]$cx, [float]$cy, [float]$bw, [float]$bh) { $k = [Math]::Min($bw / $im.Width, $bh / $im.Height); Draw $im ($cx - $im.Width * $k / 2) ($cy - $im.Height * $k / 2) ($im.Width * $k) ($im.Height * $k) }
@@ -47,7 +54,7 @@ Draw (Img "$L\shop-panel.png") 131 80 1399 844
 # --- title sign 575,3 509x170 + wave 739,124 210x28
 Draw (Img "$L\title-sign.png") 575 3 509 170; Draw (Img "$L\title-wave.png") 739 124 210 28
 Fit (Img "$I\bw-ico-shop.png") 680 100 96 96
-Text "Rod & Bait" 888 96 66 $white (C "#3e2818") 330
+Text "Rod & Bait" 893 96 67 $white (C "#3e2818") 330
 # --- close button
 Fit (Img "$L\close-button.png") 1480 120 128 128
 # --- tabs (registered): teal 232,149 252x90; wood 495,165 234x76
@@ -66,23 +73,25 @@ $rods = @( @("rod-bamboo","Bamboo Rod",2.5,0,0), @("rod-driftwood","Driftwood Ro
 $coins = 52240000
 function Short([double]$n) { if ($n -ge 1e9) { "{0:0.##}B" -f ($n / 1e9) } elseif ($n -ge 1e6) { "{0:0.##}M" -f ($n / 1e6) } elseif ($n -ge 1e3) { "{0:0.##}K" -f ($n / 1e3) } else { "$n" } }
 $swCol = @{ Common = C "#9a9a9a"; Uncommon = C "#6ebe3c"; Rare = C "#3c96dc"; Epic = C "#b45ad2"; Legendary = C "#f0b428" }
-$colX = @(204, 465, 721, 969, 1220); $rowY = @(254, 539); $cw = 251; $ch = 286
+# Measured on the board (2026-12-13): the columns are not evenly spaced and ribbons/pills narrow on columns 3-5.
+$colC = @(331, 587, 839, 1090, 1341); $ribW = @(246, 244, 237, 240, 240); $pillW = @(206, 203, 197, 200, 199)
+$rowY = @(254, 538); $ch = 286
 $paper = Img "$L\card-paper.png"; $sw = Img "$I\bw-swatch.png"; $lock = Img "$I\bw-ico-lock.png"; $check = Img "$L\check.png"
 $po = Img "$L\pill-owned.png"; $pg = Img "$L\pill-green.png"; $pgr = Img "$L\pill-grey.png"
-for ($k = 0; $k -lt 9; $k++) { $rod = $rods[$k]; $tier = $tiers[$k]; $x = $colX[$k % 5]; $y = $rowY[[Math]::Floor($k / 5)]; $mx = $x + $cw / 2
+for ($k = 0; $k -lt 9; $k++) { $rod = $rods[$k]; $tier = $tiers[$k]; $col = $k % 5; $mx = $colC[$col]; $cw = $ribW[$col] + 6; $x = $mx - $cw / 2; $y = $rowY[[Math]::Floor($k / 5)]
   Draw $paper $x $y $cw $ch
   Tinted $sw ($x + 34) ($y + 62) ($cw - 68) 92 $swCol[$tier] 0.33
-  $rib = Img "$L\rib-$($tier.ToLower()).png"; Draw $rib ($x + 1) $y 245 49; $rib.Dispose()
-  Text $tier ($mx - 4) ($y + 25) 25 $white (C "#3c3434") 170
+  $rib = Img "$L\rib-$($tier.ToLower()).png"; DrawOpaque $rib ($mx - $ribW[$col] / 2) $y $ribW[$col] 47; $rib.Dispose()
+  Text $tier $mx ($y + 24) 28 $white (C "#3c3434") ($ribW[$col] - 74)
   $ic = Img "$I\$($rod[0]).png"; Fit $ic $mx ($y + 100) 180 108; $ic.Dispose()
   Text $rod[1] $mx ($y + 164) 27 $ink $null 222
   $meta = "{0} km reach   |   {1}" -f $rod[2], $(if ($rod[3] -gt 0) { "+$($rod[3])% luck" } else { "starter" })
   Text $meta $mx ($y + 196) 17 $soft $null 222
-  $bw = 212; $bh = 56; $bx = $mx - $bw / 2 + 1; $by = $y + 239 - $bh / 2
+  $bw = $pillW[$col]; $bh = 45; $bx = $mx - $bw / 2; $by = $y + 218
   # pill content: icon, 12 px gap, text, centred on the pill as one unit (as on the board)
-  if ($rod[4] -eq 0) { Draw $po $bx $by $bw $bh; PillUnit $check 38 34 "Owned" 27 (C "#22400f") $mx ($by + 28) }
-  elseif ($coins -ge $rod[4]) { Draw $pg $bx $by $bw $bh; PillUnit $coin 40 40 (Short $rod[4]) 29 (C "#22400f") $mx ($by + 28) }
-  else { Draw $pgr $bx $by $bw $bh; PillUnit $lock 36 38 (Short $rod[4]) 29 (C "#3e3430") $mx ($by + 27) }
+  if ($rod[4] -eq 0) { DrawOpaque $po $bx $by $bw $bh; PillUnit $check 38 34 "Owned" 29 (C "#22400f") $mx ($by + 23) }
+  elseif ($coins -ge $rod[4]) { DrawOpaque $pg $bx $by $bw $bh; PillUnit $coin 40 40 (Short $rod[4]) 32 (C "#22400f") $mx ($by + 23) }
+  else { DrawOpaque $pgr $bx $by $bw $bh; PillUnit $lock 36 38 (Short $rod[4]) 32 (C "#3e3430") $mx ($by + 22) }
 }
 # --- "more rods" card (registered 1218,541 251x276) + glyph 1289,582 117x67
 Draw (Img "$L\card-empty.png") 1218 541 251 276; Draw (Img "$L\card-empty-glyph.png") 1289 582 117 67
@@ -102,3 +111,5 @@ $bl = New-Object System.Drawing.Bitmap $W, $H; $g3 = [System.Drawing.Graphics]::
 $cm = New-Object System.Drawing.Imaging.ColorMatrix; $cm.Matrix33 = 0.5; $ia = New-Object System.Drawing.Imaging.ImageAttributes; $ia.SetColorMatrix($cm)
 $g3.DrawImage($bmp, (New-Object System.Drawing.Rectangle 0, 0, $W, $H), 0, 0, $W, $H, [System.Drawing.GraphicsUnit]::Pixel, $ia); $g3.Dispose(); $bl.Save($BlendOut); $bl.Dispose()
 $r.Dispose(); $bmp.Dispose(); "ok $Out"
+
+

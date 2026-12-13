@@ -87,7 +87,9 @@ Check sheets: `ui/layers/_refcheck-shop.png` and `ui/layers/_compare-shop-panel.
 - Gaps: all four Pearls cards share the one `pearl.png` icon (no pack art for handful, pouch, chest or treasure); the single row leaves the lower half of the panel empty.
 
 **Next:**
-1. On Windows, run `tools/ui-match/mock-store.ps1 -All`, then check the Passes blend at row 2 and the pills, and look over the three new tabs (text fit, the "BEST VALUE" pin).
+1. ~~Render on Windows~~ Done 2026-12-13. All four tabs are rendered; the overview is `ui/layers/_mock-store-all-tabs.png`.
+   - The Passes tab measured against the board: row 1 pills, names, descriptions and the hero text are within 0–2 px. Row 2 pills sit 3–6 px above the board's, because the board's rows are uneven; the even grid is kept.
+   - One-line pin text ("POPULAR") now shrinks to fit the pin.
 2. Show the user the Passes mock with the board and the three tabs, and ask whether short tabs stay one centred row or get bigger cards.
 3. If they want it, generate pack icons for the four pearl packs in the house style.
 

@@ -2,6 +2,10 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-14: The aquarium is one tank that grows, not a row of 1-by-1 jar slots.** Early sizes are bought with coins; the biggest ones also need rebirths. The page shows one big painted tank with the placed fish swimming inside, a strip of small fish cards under it, and an "Upgrade tank" plank with the next size and its price. The tank on the player's plot is swapped for the bigger model at each upgrade, so other players see it.
+  First proposal for the sizes (numbers to tune): Fishbowl 3 fish (start), Small tank 5 (5K coins), Big tank 8 (250K), Reef tank 12 (Rebirth 1 + 25M), Deep tank 16 (Rebirth 3 + 100M), Ocean dome 24 (Rebirth 5 + 1B). This replaces the 8 base slots plus single rebirth slots in `Rebirth.slotUnlocks`.
+  **Why:** the user asked for "a better aquarium, starting with a small one but progressively getting bigger, not 1 by 1 slots", then chose coins-then-rebirth growth, the tank scene with a fish strip, and the same sizes in the world.
+
 - **2026-12-13: The Bag reuses the Shop panel (`shop-panel.png`),** drawn about 15% wider to fit the Bag board's shape, instead of the Bag board's own panel (regenerated as `sheets/gen/bagA-gen1.png`, kept but unused). The Bag also keeps the plain title sign and the Shop's tab size, and shows the game's five tabs (Fish, Rods, Bait, Rides, Spirits), where the board has four.
   The Bag has no grid tray behind the cards and no roped panel behind the detail column; both sit straight on the panel (user, 2026-12-13: "remove the board behind this and this").
   The mock shows the game's rarities rather than the board's: Butterflyfish is Common in `Fish.luau`, and the board labels it Uncommon. Header bars exist for all 8 rarities (`ui/layers/bar-<rarity>.png`).

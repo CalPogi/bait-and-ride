@@ -50,6 +50,14 @@ Every UI piece is generated whole in ChatGPT. Never cut, patch or flood-fill a p
   - **Lesson: board cuts carry floor scraps.** Bounding boxes of the cuts are inflated by bits of pale floor, under pills and ribbons and above the Bait tab. Measure width at the middle row and height at several columns instead, and check the board itself before calling a shape a miss.
   - **Lesson: hex-only colour passes don't converge.** Each colour-only edit overshot in a new direction. Attaching the board cut as a second image ("match the colours of the same piece in the second image") got closest.
   - **Lesson: ask for the ribbon *and* the button to go** when blanking the rod card. Otherwise ChatGPT keeps the grey ribbon.
+- **Shop mock spacing (2026-12-13, measured 1:1 against the board):**
+  - Text sizes on the 1672×941 board, in FredokaOne:
+    - card name 27, ribbon label 25, stat line 17 with "   |   " between parts
+    - pill text 29 (Owned 27), wallet 46, tabs 42 / 38, title 66
+  - Pill content is one unit, centred on the pill: icon, a 12 px gap, then the text. Fixed icon and text slots looked off-centre and jammed the check into "Owned".
+  - Centre text vertically on the cap height of "H", not on the string's own bounds. Otherwise names with a g or y ride 2 px high.
+  - Card rows sit at y 254 / 539 on x 204 / 465 / 721 / 969 / 1220. The ribbon is drawn at card x+1, 245×49.
+  - Check sheet: `ui/layers/_mock-shop-spacing-check.png` (board above, mock below).
 - **Shop rebuild status (2026-12-10, paused at the usage limit):**
   - **Matched 1:1 and installed:** shop-panel, title-sign, title-wave, wallet-plank, card-empty-glyph.
   - **Close button:** registers well (NCC 0.75), but has not had a full check yet.

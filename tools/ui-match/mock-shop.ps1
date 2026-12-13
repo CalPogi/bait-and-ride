@@ -23,10 +23,15 @@ function Text([string]$t, [float]$cx, [float]$cy, [float]$size, $fill, $stroke =
   do { $p = New-Object System.Drawing.Drawing2D.GraphicsPath; $p.AddString($t, $ff, 0, $size, (New-Object System.Drawing.PointF 0,0), $fmt); $r = $p.GetBounds()
        if ($maxW -gt 0 -and $r.Width -gt $maxW) { $size *= 0.95; $p.Dispose() } else { break } } while ($true)
   $x0 = if ($align -eq "left") { $cx - $r.X } else { $cx - $r.X - $r.Width / 2 }
-  $m = New-Object System.Drawing.Drawing2D.Matrix; $m.Translate($x0, $cy - $r.Y - $r.Height / 2); $p.Transform($m)
+  # vertical: centre on the cap height of "H" at this size, so lines with descenders (g, y, p) keep a shared baseline
+  $hp = New-Object System.Drawing.Drawing2D.GraphicsPath; $hp.AddString("H", $ff, 0, $size, (New-Object System.Drawing.PointF 0,0), $fmt); $hr = $hp.GetBounds(); $hp.Dispose()
+  $m = New-Object System.Drawing.Drawing2D.Matrix; $m.Translate($x0, $cy - $hr.Y - $hr.Height / 2); $p.Transform($m)
   if ($stroke) { $pen = New-Object System.Drawing.Pen $stroke, ($size * 0.175); $pen.LineJoin = 'Round'; $g.DrawPath($pen, $p); $pen.Dispose() }
   $g.FillPath((New-Object System.Drawing.SolidBrush $fill), $p); $p.Dispose()
 }
+function TextW([string]$t, [float]$size) { $p = New-Object System.Drawing.Drawing2D.GraphicsPath; $p.AddString($t, $ff, 0, $size, (New-Object System.Drawing.PointF 0,0), (New-Object System.Drawing.StringFormat)); $w = $p.GetBounds().Width; $p.Dispose(); $w }
+function PillUnit($icon, [float]$iw, [float]$ih, [string]$t, [float]$size, $stroke, [float]$cx, [float]$cy) {
+  $tw = TextW $t $size; $x0 = $cx - ($iw + 12 + $tw) / 2; Fit $icon ($x0 + $iw / 2) $cy $iw $ih; Text $t ($x0 + $iw + 12) $cy $size $white $stroke 0 "left" }
 function Draw($im, [float]$x, [float]$y, [float]$w, [float]$h) { $g.DrawImage($im, (New-Object System.Drawing.RectangleF $x, $y, $w, $h)) }
 function DrawW($im, [float]$x, [float]$y, [float]$w) { Draw $im $x $y $w ($w * $im.Height / $im.Width) }
 function Fit($im, [float]$cx, [float]$cy, [float]$bw, [float]$bh) { $k = [Math]::Min($bw / $im.Width, $bh / $im.Height); Draw $im ($cx - $im.Width * $k / 2) ($cy - $im.Height * $k / 2) ($im.Width * $k) ($im.Height * $k) }
@@ -42,17 +47,17 @@ Draw (Img "$L\shop-panel.png") 131 80 1399 844
 # --- title sign 575,3 509x170 + wave 739,124 210x28
 Draw (Img "$L\title-sign.png") 575 3 509 170; Draw (Img "$L\title-wave.png") 739 124 210 28
 Fit (Img "$I\bw-ico-shop.png") 680 100 96 96
-Text "Rod & Bait" 890 96 60 $white (C "#3e2818") 300
+Text "Rod & Bait" 888 96 66 $white (C "#3e2818") 330
 # --- close button
 Fit (Img "$L\close-button.png") 1480 120 128 128
 # --- tabs (registered): teal 232,149 252x90; wood 495,165 234x76
 Draw (Img "$L\tab-teal.png") 232 149 252 90; Fit (Img "$I\bw-ico-rod.png") 300 196 74 74
-Text "Rods" 392 197 44 $white (C "#04262c") 120
+Text "Rods" 392 197 42 $white (C "#04262c") 120
 Draw (Img "$L\tab-wood.png") 495 165 234 76; Fit (Img "$I\bait-shrimp.png") 566 202 66 60
-Text "Bait" 648 203 40 $white (C "#3e3430") 104
+Text "Bait" 648 203 38 $white (C "#3e3430") 104
 # --- wallet 1097,152 328x83
 Draw (Img "$L\wallet-plank.png") 1097 152 328 83; $coin = Img "$I\bw-ico-coin.png"; Fit $coin 1166 192 66 66
-Text "52.24M" 1306 191 50 $white (C "#2e1e16") 180
+Text "52.24M" 1303 191 46 $white (C "#2e1e16") 180
 # --- cards: board grid x 204/465/721/969/1220, y 254/541, 251x286. Tiers from Catalog.luau TIERS9, data from Gear.luau.
 $tiers = @("Common","Common","Uncommon","Uncommon","Rare","Rare","Epic","Epic","Legendary")
 $rods = @( @("rod-bamboo","Bamboo Rod",2.5,0,0), @("rod-driftwood","Driftwood Rod",3,5,800000), @("rod-fiberglass","Fiberglass Rod",4,5,2500000),
@@ -61,28 +66,29 @@ $rods = @( @("rod-bamboo","Bamboo Rod",2.5,0,0), @("rod-driftwood","Driftwood Ro
 $coins = 52240000
 function Short([double]$n) { if ($n -ge 1e9) { "{0:0.##}B" -f ($n / 1e9) } elseif ($n -ge 1e6) { "{0:0.##}M" -f ($n / 1e6) } elseif ($n -ge 1e3) { "{0:0.##}K" -f ($n / 1e3) } else { "$n" } }
 $swCol = @{ Common = C "#9a9a9a"; Uncommon = C "#6ebe3c"; Rare = C "#3c96dc"; Epic = C "#b45ad2"; Legendary = C "#f0b428" }
-$colX = @(204, 465, 721, 969, 1220); $rowY = @(254, 541); $cw = 251; $ch = 286
+$colX = @(204, 465, 721, 969, 1220); $rowY = @(254, 539); $cw = 251; $ch = 286
 $paper = Img "$L\card-paper.png"; $sw = Img "$I\bw-swatch.png"; $lock = Img "$I\bw-ico-lock.png"; $check = Img "$L\check.png"
 $po = Img "$L\pill-owned.png"; $pg = Img "$L\pill-green.png"; $pgr = Img "$L\pill-grey.png"
 for ($k = 0; $k -lt 9; $k++) { $rod = $rods[$k]; $tier = $tiers[$k]; $x = $colX[$k % 5]; $y = $rowY[[Math]::Floor($k / 5)]; $mx = $x + $cw / 2
   Draw $paper $x $y $cw $ch
   Tinted $sw ($x + 34) ($y + 62) ($cw - 68) 92 $swCol[$tier] 0.33
   $rib = Img "$L\rib-$($tier.ToLower()).png"; Draw $rib ($x + 1) $y 245 49; $rib.Dispose()
-  Text $tier ($mx - 4) ($y + 25) 27 $white (C "#3c3434") 170
-  $ic = Img "$I\$($rod[0]).png"; Fit $ic $mx ($y + 98) 178 100; $ic.Dispose()
-  Text $rod[1] $mx ($y + 164) 30 $ink $null 222
-  $meta = "{0} km reach  |  {1}" -f $rod[2], $(if ($rod[3] -gt 0) { "+$($rod[3])% luck" } else { "starter" })
+  Text $tier ($mx - 4) ($y + 25) 25 $white (C "#3c3434") 170
+  $ic = Img "$I\$($rod[0]).png"; Fit $ic $mx ($y + 100) 180 108; $ic.Dispose()
+  Text $rod[1] $mx ($y + 164) 27 $ink $null 222
+  $meta = "{0} km reach   |   {1}" -f $rod[2], $(if ($rod[3] -gt 0) { "+$($rod[3])% luck" } else { "starter" })
   Text $meta $mx ($y + 196) 17 $soft $null 222
   $bw = 212; $bh = 56; $bx = $mx - $bw / 2 + 1; $by = $y + 239 - $bh / 2
-  if ($rod[4] -eq 0) { Draw $po $bx $by $bw $bh; Fit $check ($mx - 58) ($by + 28) 38 34; Text "Owned" ($mx + 16) ($by + 28) 30 $white (C "#22400f") 120 }
-  elseif ($coins -ge $rod[4]) { Draw $pg $bx $by $bw $bh; Fit $coin ($mx - 48) ($by + 28) 40 40; Text (Short $rod[4]) ($mx + 22) ($by + 28) 32 $white (C "#22400f") 110 }
-  else { Draw $pgr $bx $by $bw $bh; Fit $lock ($mx - 48) ($by + 27) 36 38; Text (Short $rod[4]) ($mx + 22) ($by + 28) 32 $white (C "#3e3430") 110 }
+  # pill content: icon, 12 px gap, text, centred on the pill as one unit (as on the board)
+  if ($rod[4] -eq 0) { Draw $po $bx $by $bw $bh; PillUnit $check 38 34 "Owned" 27 (C "#22400f") $mx ($by + 28) }
+  elseif ($coins -ge $rod[4]) { Draw $pg $bx $by $bw $bh; PillUnit $coin 40 40 (Short $rod[4]) 29 (C "#22400f") $mx ($by + 28) }
+  else { Draw $pgr $bx $by $bw $bh; PillUnit $lock 36 38 (Short $rod[4]) 29 (C "#3e3430") $mx ($by + 27) }
 }
 # --- "more rods" card (registered 1218,541 251x276) + glyph 1289,582 117x67
 Draw (Img "$L\card-empty.png") 1218 541 251 276; Draw (Img "$L\card-empty-glyph.png") 1289 582 117 67
 foreach ($ln in @(@("More rods arrive", 677), @("with each", 706), @("update.", 735))) { Text $ln[0] 1345 $ln[1] 25 (C "#5a483c") $null 186 }
 # --- tip plank (grid: the registration score was too low to trust)
-DrawW (Img "$L\tip-plank.png") 283 829 1104; Fit (Img "$I\bw-starfish.png") 362 858 50 50
+DrawW (Img "$L\tip-plank.png") 283 829 1104; Fit (Img "$I\bw-starfish.png") 360 858 56 56
 Text "Tip:" 394 857 28 $white (C "#3e2a1e") 80 "left"
 Text "Buy here, equip from your Bag. Longer reach catches rarer fish!" 456 858 25 (C "#3e2a1e") $null 880 "left"
 $g.Dispose(); $bmp.Save($Out)

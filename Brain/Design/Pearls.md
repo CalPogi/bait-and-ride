@@ -5,6 +5,7 @@ Replaces the unused **gems** field (rebirth "+3 gems"). The ocean theme fits bet
 > Research pending: web search was rate-limited on 2026-12-04. Still to check: Roblox's developer-product and paid-random-item rules, and how Pet Sim 99 diamonds and Grow a Garden spend premium currency.
 
 ## Rules (from [[Design rules]])
+- **Pearls are bought, never sold.** Players buy them with Robux (the Store's Pearls tab) or earn them. There is no way to sell pearls or trade them back into coins.
 - **Fish and rarities are never sold**, for Robux or Pearls. Pearls buy *style, speed and convenience*, never a specific catch.
 - Everything that affects progression can also be earned with coins or free Pearls.
 - Paid random draws show their odds and are blocked where PolicyService restricts them (see [[Draws]], 2026-12-08).

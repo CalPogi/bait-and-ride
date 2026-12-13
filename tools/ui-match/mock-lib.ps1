@@ -34,6 +34,29 @@ function Fit($im, [float]$cx, [float]$cy, [float]$bw, [float]$bh) { $k = [Math]:
 # Fit by opaque bounds (ignores transparent padding), centred on cx,cy.
 function FitOpaque($im, [float]$cx, [float]$cy, [float]$bw, [float]$bh) { DrawOpaque $im -1e6 -1e6 1 1; $o = $script:ob[$im.GetHashCode()]
   $k = [Math]::Min($bw / $o[2], $bh / $o[3]); DrawOpaque $im ($cx - $o[2] * $k / 2) ($cy - $o[3] * $k / 2) ($o[2] * $k) ($o[3] * $k) }
+# Fish icons are stickers with a thick white rim; a silhouette must drop that rim. Clears near-white pixels that
+# connect to the transparent outside (flood fill), keeping the dark outline and body.
+if (-not ("SilMask1" -as [type])) { Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+using System; using System.Collections.Generic; using System.Drawing;
+public static class SilMask1 {
+  public static Bitmap Run(Bitmap src) {
+    int W = src.Width, H = src.Height; var o = new Bitmap(W, H); var seen = new bool[W, H]; var q = new Queue<int>();
+    Func<Color, bool> pass = c => c.A < 40 || (c.R > 200 && c.G > 200 && c.B > 200);
+    for (int x = 0; x < W; x++) foreach (int y in new[]{0, H - 1}) { seen[x, y] = true; q.Enqueue(y * W + x); }
+    for (int y = 0; y < H; y++) foreach (int x in new[]{0, W - 1}) { if (!seen[x, y]) { seen[x, y] = true; q.Enqueue(y * W + x); } }
+    while (q.Count > 0) { int p = q.Dequeue(), x = p % W, y = p / W;
+      foreach (var d in new[]{new[]{1,0}, new[]{-1,0}, new[]{0,1}, new[]{0,-1}}) { int nx = x + d[0], ny = y + d[1];
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[nx, ny]) continue; if (pass(src.GetPixel(nx, ny))) { seen[nx, ny] = true; q.Enqueue(ny * W + nx); } } }
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { var c = src.GetPixel(x, y); o.SetPixel(x, y, seen[x, y] ? Color.Transparent : c); }
+    return o; } }
+"@ }
+# Like FitOpaque, but drawn as a flat-colour silhouette at the given alpha (uncaught fish in the Index).
+function FitTinted($im, [float]$cx, [float]$cy, [float]$bw, [float]$bh, $c, [float]$alpha) { $im = [SilMask1]::Run([System.Drawing.Bitmap]$im); DrawOpaque $im -1e6 -1e6 1 1; $o = $script:ob[$im.GetHashCode()]
+  $k = [Math]::Min($bw / $o[2], $bh / $o[3]); $w = $o[2] * $k; $h = $o[3] * $k
+  $cm = New-Object System.Drawing.Imaging.ColorMatrix; $cm.Matrix00 = 0; $cm.Matrix11 = 0; $cm.Matrix22 = 0; $cm.Matrix33 = $alpha
+  $cm.Matrix40 = $c.R / 255; $cm.Matrix41 = $c.G / 255; $cm.Matrix42 = $c.B / 255; $cm.Matrix44 = 1
+  $ia = New-Object System.Drawing.Imaging.ImageAttributes; $ia.SetColorMatrix($cm)
+  $g.DrawImage($im, (New-Object System.Drawing.Rectangle ([int]($cx - $w / 2)), ([int]($cy - $h / 2)), ([int]$w), ([int]$h)), $o[0], $o[1], $o[2], $o[3], [System.Drawing.GraphicsUnit]::Pixel, $ia) }
 function Tinted($im, [float]$x, [float]$y, [float]$w, [float]$h, $c, [float]$alpha) {
   $cm = New-Object System.Drawing.Imaging.ColorMatrix; $cm.Matrix00 = 0; $cm.Matrix11 = 0; $cm.Matrix22 = 0; $cm.Matrix33 = $alpha
   $cm.Matrix40 = $c.R / 255; $cm.Matrix41 = $c.G / 255; $cm.Matrix42 = $c.B / 255; $cm.Matrix44 = 1

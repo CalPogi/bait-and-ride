@@ -167,7 +167,12 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - The six tank sizes are `icons/tank-1-fishbowl` through `tank-6-dome`. They are also the models to build for the player's plot.
   - Layout: header boards at the board's bounds. Below them, the left column is x 186-1072 (tank, then 5 fish cards of 166x226, 14 px apart) and the Next size board is x 1092-1482, both y 330-842.
   - **Game code still uses the old slots:** `Tank.luau` and `Rebirth.slotUnlocks` (8 base slots plus single rebirth slots) need changing to the tank sizes, and the plot needs the tank model swap.
-- **Other screens, same process:** Index, Daily, Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
+- **Index mock built, waiting for the user's approval (2026-12-14):** `tools/ui-match/mock-index.ps1` writes `ui/layers/_mock-index.png`, `-vs-board` and `-blend`.
+  - New layers: `plate-<rarity>` (all 8), `idx-tile-caught`, `idx-tile-empty`, `scroll-track` and `scroll-thumb`. Tab icons `icons/tab-base`, `tab-fjord` and `tab-trench` match the Bag's tab set.
+  - Same panel bounds as the Aquarium. Rows are a 210x118 plate plus 8 tiles of 118 (10 apart), 146 apart from y 278, with the scrollbar at x 1440.
+  - Uncaught fish are silhouettes of the game's own icons with the white sticker rim removed (`FitTinted` and `SilMask1` in `mock-lib.ps1`). Tinting the icon in the game (`ImageColor3`) would keep the rim and look like a blob, so the game needs these rim-free silhouettes too.
+  - Caught examples use the game's species (the board shows a crab, a starfish and a hermit crab, which the game doesn't have).
+- **Other screens, same process:** Daily, Rewards, Rebirth, Leaderboards, Claim, Surf, Reveal. Draws and Spirits have no board yet.
 - **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).
 - **Building the UI in the game:** after the user approves the matched layers, upload them, build the HUD and pages in React-Lua (jsdotlua React 17 via Wally), lint, test over the MCP, and update the vault.
 - **Not set up yet:** Roblox group id (`Config.GROUP_ID`); Robux pass and product ids in `Store.luau` (all 0); world map plots, shop stalls and leaderboard boards (parts tagged `OpensScreen`); auto-collect pass; receipt de-duplication.

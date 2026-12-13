@@ -2,7 +2,7 @@
 
 Newest first. Each one has a date and a **Why**.
 
-- **2026-12-13: Page tabs are all the same size** (246×84 on the 1672×941 board), active or not. Each has the icon and label centred together, at the same icon and text size. The board draws the active tab larger; this is a deliberate deviation. The Shop card grid is also even (244×276 cards, 8 px gaps) rather than copying the board's uneven columns.
+- **2026-12-13: Page tabs are all the same size** (246×80 at y 166 on the 1672×941 board, 5 px clear of the title sign), active or not. Each has the icon and label centred together, at the same icon and text size. The board draws the active tab larger; this is a deliberate deviation. The Shop card grid is also even (244×276 cards, 8 px gaps) rather than copying the board's uneven columns.
   **Why:** the user said "not the same size" about the Rods/Bait tabs and flagged uneven card spacing.
 
 - **2026-12-13: The Shop's pass-2 layers are accepted as they are,** including the small colour gaps on tab-teal, pill-green, rib-rare, rib-epic and card-paper. No code tinting. They replace the older layers (moved to `icons/_retired/shop-layers-pass1/`).

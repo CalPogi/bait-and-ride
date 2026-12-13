@@ -62,9 +62,9 @@ Draw (Img "$L\title-wave.png") ($tcx - 105) 124 210 28
 # --- close button
 Fit (Img "$L\close-button.png") 1480 120 128 128
 # --- tabs (registered): teal 232,149 252x90; wood 495,165 234x76
-# Both tabs share one size (user, 2026-12-13: "not the same size"): opaque 246x84 at y 152, 14 px apart.
+# Both tabs share one size (user, 2026-12-13: "not the same size"): opaque 246x80 at y 166, clear of the title sign (its bottom edge reaches y 160 over the Bait tab), 14 px apart.
 # Icon (66x62 box) + 12 px gap + label (40) is centred on each tab as one unit.
-$tabW = 246; $tabH = 84; $tabY = 152; $tabX = @(234, (234 + $tabW + 14))
+$tabW = 246; $tabH = 80; $tabY = 166; $tabX = @(234, (234 + $tabW + 14))
 DrawOpaque (Img "$L\tab-teal.png") $tabX[0] $tabY $tabW $tabH; $null = PillUnit (Img "$I\bw-ico-rod.png") 66 62 "Rods" 40 (C "#04262c") ($tabX[0] + $tabW / 2) ($tabY + $tabH / 2)
 DrawOpaque (Img "$L\tab-wood.png") $tabX[1] $tabY $tabW $tabH; $null = PillUnit (Img "$I\bait-shrimp.png") 66 62 "Bait" 40 (C "#3e3430") ($tabX[1] + $tabW / 2) ($tabY + $tabH / 2)
 # --- wallet 1097,152 328x83
@@ -121,5 +121,6 @@ $bl = New-Object System.Drawing.Bitmap $W, $H; $g3 = [System.Drawing.Graphics]::
 $cm = New-Object System.Drawing.Imaging.ColorMatrix; $cm.Matrix33 = 0.5; $ia = New-Object System.Drawing.Imaging.ImageAttributes; $ia.SetColorMatrix($cm)
 $g3.DrawImage($bmp, (New-Object System.Drawing.Rectangle 0, 0, $W, $H), 0, 0, $W, $H, [System.Drawing.GraphicsUnit]::Pixel, $ia); $g3.Dispose(); $bl.Save($BlendOut); $bl.Dispose()
 $r.Dispose(); $bmp.Dispose(); "ok $Out"
+
 
 

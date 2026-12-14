@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-14: Leaderboards show the Top 100, not the top 10.** Each board (Heaviest Catch, Robux Spent, Richest Tank) is a scrolling list of 100, and the note reads "Top 100 across all servers, updates every 2 minutes." The game code (`client/Screens/Leaderboards.luau`, `server/Systems/Leaderboards.luau`) still keeps and shows 10 and needs updating to match.
+  **Why:** the user asked for it ("should be top 100") while reviewing the Leaderboards mock.
+
 - **2026-12-14: The aquarium is one tank that grows, not a row of 1-by-1 jar slots.** Early sizes are bought with coins; the biggest ones also need rebirths. The page shows one big painted tank with the placed fish swimming inside, a strip of small fish cards under it, and an "Upgrade tank" plank with the next size and its price. The tank on the player's plot is swapped for the bigger model at each upgrade, so other players see it.
   First proposal for the sizes (numbers to tune): Fishbowl 3 fish (start), Small tank 5 (5K coins), Big tank 8 (250K), Reef tank 12 (Rebirth 1 + 25M), Deep tank 16 (Rebirth 3 + 100M), Ocean dome 24 (Rebirth 5 + 1B). This replaces the 8 base slots plus single rebirth slots in `Rebirth.slotUnlocks`.
   **Why:** the user asked for "a better aquarium, starting with a small one but progressively getting bigger, not 1 by 1 slots", then chose coins-then-rebirth growth, the tank scene with a fish strip, and the same sizes in the world.
@@ -72,10 +75,3 @@ Newest first. Each one has a date and a **Why**.
 - **2026-11-29: Main HUD = concept F travel bar + concept E numbered hotbar.**
   **Why:** the user picked G first, then switched to this.
 - **2026-11-29: The chibi sticker art style was chosen.** See [[Art style]].
-
-## 2026-12-14: Leaderboards show the Top 100
-Each board (Heaviest Catch, Robux Spent, Richest Tank) lists the top 100 in a scrolling list, not the top 10, and the
-note reads "Top 100 across all servers, updates every 2 minutes."
-**Why:** the user asked for it while reviewing the Leaderboards mock.
-The game code (`client/Screens/Leaderboards.luau`, `server/Systems/Leaderboards.luau`) still keeps and shows 10 and
-needs updating to match.

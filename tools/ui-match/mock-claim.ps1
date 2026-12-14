@@ -13,6 +13,8 @@ $bmp = New-Object System.Drawing.Bitmap $W, $H; $g = [System.Drawing.Graphics]::
 $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
 $bgb = New-Object System.Drawing.Drawing2D.LinearGradientBrush((New-Object System.Drawing.Point 0,0), (New-Object System.Drawing.Point 0,$H), (C "#4696c8"), (C "#195f8c"))
 $g.FillRectangle($bgb, 0, 0, $W, $H)
+# board's golden light behind the pop-up
+Shine 832 507 790 545
 $white = [System.Drawing.Color]::White; $ink = C "#2a140a"; $brown = C "#4a2110"
 function Lyr($n) { Img "$L\$n.png" }
 function IconH($img, $cx, $cy, $h, $maxW) { $w = $h * $img.Width / $img.Height; if ($w -gt $maxW) { $h = $h * $maxW / $w; $w = $maxW }; FitOpaque $img $cx $cy $w $h }
@@ -23,7 +25,7 @@ function RowSize($texts, $size, $maxW) { foreach ($t in $texts) { $w = TextW $t 
 # y 88..923 -> board y 211..816. Hanging sign bottom is at y 238, so content runs y 250..804 inside that.
 # One padding 14 inside the frame (cards x 377.5..1283.5), one gap 12 between blocks.
 $fcx = 830.5
-function Spark($cx, $cy, $w) { $s = Lyr "cl-spark"; Draw $s ($cx - $w / 2) ($cy - $w * $s.Height / $s.Width / 2) $w ($w * $s.Height / $s.Width) }
+function Spark($cx, $cy, $w) { Glint $cx $cy $w }
 Spark 457 140 46; Spark 1208 148 50; Spark 292 445 54; Spark 1385 432 66
 DrawOpaque (Lyr "cl-frame") 310 147 1044 721
 Draw (Lyr "close-button") 1228 107 148 144

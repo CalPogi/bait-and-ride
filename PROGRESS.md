@@ -219,6 +219,7 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - Surf: big shop panel. Toolbar 186..248, cards 4x2 of 310.75x279 from y 260, hint plank on the bottom frame (842..888) like the board.
     Follows the game: ramp multipliers x1..x3 (board shows x1.25 on all) and the longer hint text. Not in the game yet: the Skins tab, ride rarities and the locked state (taken from the board).
   - Reveal: own pop-up frame (`rv-frame`), tilted photo card with the repo's clownfish. Stat rows from y 316, labels from x 887 (maxW 158), coin 56.
+  - Claim and Reveal have the boards' golden light behind the pop-up: `Shine` (glow + 18 rays, brightest on the frame edge, gone ~250 px past it) and `Glint` sparkles (`cl-spark` with a warm halo), both in `mock-lib.ps1`.
 - **Other screens:** Draws and Spirits have no board yet.
 - **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).
 - **Building the UI in the game:** after the user approves the matched layers, upload them, build the HUD and pages in React-Lua (jsdotlua React 17 via Wally), lint, test over the MCP, and update the vault.

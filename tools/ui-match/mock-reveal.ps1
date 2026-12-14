@@ -13,6 +13,8 @@ $bmp = New-Object System.Drawing.Bitmap $W, $H; $g = [System.Drawing.Graphics]::
 $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
 $bgb = New-Object System.Drawing.Drawing2D.LinearGradientBrush((New-Object System.Drawing.Point 0,0), (New-Object System.Drawing.Point 0,$H), (C "#4696c8"), (C "#195f8c"))
 $g.FillRectangle($bgb, 0, 0, $W, $H)
+# board's golden light behind the pop-up (centre of the frame; brightest ring near the frame edge) and its five sparkles
+Shine 835 470 830 508
 $white = [System.Drawing.Color]::White; $ink = C "#1c1410"; $brown = C "#3e2818"; $dot = [char]0xB7
 function Lyr($n) { Img "$L\$n.png" }
 function IconH($img, $cx, $cy, $h, $maxW) { $w = $h * $img.Width / $img.Height; if ($w -gt $maxW) { $h = $h * $maxW / $w; $w = $maxW }; FitOpaque $img $cx $cy $w $h }
@@ -29,6 +31,7 @@ $title = if ($isNew) { "New species!" } else { "$rarity!" }
 # --- frame. Layer 1526x937, measured: outer ring ~ 70 px, inner wood x 73..1451, y 74..871 (layer px).
 # Drawn at the board's bounds x 288..1381, y 178..849 (scale 0.716): inner wood x 340..1327, y 231..803. Pad 14 -> content x 354..1313.
 DrawOpaque (Lyr "rv-frame") 288 178 1093 671
+Glint 465 135 40; Glint 1210 125 40; Glint 262 448 52; Glint 1412 393 34; Glint 1420 515 54
 # --- hanging sign (ropes run off the top): board bounds x 532..1148, y 0..273; face text centred at x 835, wave under it
 DrawOpaque (Lyr "rv-sign") 532 0 616 273
 Text $title 836 191 66 $white $brown 520

@@ -76,3 +76,28 @@ function TextRot([string]$t, [float]$cx, [float]$cy, [float]$size, $fill, $strok
 function Wrap([string]$t, [float]$size, [float]$maxW) { $lines = @(); $cur = ""
   foreach ($w in $t.Split(' ')) { $try = if ($cur) { "$cur $w" } else { $w }; if ($cur -and (TextW $try $size) -gt $maxW) { $lines += $cur; $cur = $w } else { $cur = $try } }
   if ($cur) { $lines += $cur }; return ,$lines }
+
+# Shine: the boards' golden pop-up light. A soft glow plus n rays fanning out from (cx, cy), drawn on the background
+# before the pop-up. The light fades to nothing at the ellipse rx/ry; its brightest ring is at fraction $ring of the radius
+# (put that on the frame edge, so the light fades out ~250 px past the frame, as on the boards).
+function ShineBrush($el, [float]$cx, [float]$cy, [int]$a1, [int]$a2, [float]$ring) {
+  $b = New-Object System.Drawing.Drawing2D.PathGradientBrush($el); $b.CenterPoint = New-Object System.Drawing.PointF $cx, $cy
+  $cb = New-Object System.Drawing.Drawing2D.ColorBlend 3
+  $cb.Colors = [System.Drawing.Color[]]@([System.Drawing.Color]::FromArgb(0, 255, 200, 60), [System.Drawing.Color]::FromArgb($a1, 255, 205, 70), [System.Drawing.Color]::FromArgb($a2, 255, 236, 150))
+  $cb.Positions = [single[]]@(0, (1 - $ring), 1); $b.InterpolationColors = $cb; $b }
+function Shine([float]$cx, [float]$cy, [float]$rx, [float]$ry, [float]$ring = 0.66, [int]$n = 18) {
+  $el = New-Object System.Drawing.Drawing2D.GraphicsPath; $el.AddEllipse($cx - $rx, $cy - $ry, 2 * $rx, 2 * $ry)
+  $g.FillPath((ShineBrush $el $cx $cy 150 200 $ring), $el)
+  $wp = New-Object System.Drawing.Drawing2D.GraphicsPath; $h = [math]::PI / $n * 0.42; $far = 2 * $rx
+  for ($i = 0; $i -lt $n; $i++) { $a = 2 * [math]::PI * $i / $n + 0.1
+    $wp.AddPolygon([System.Drawing.PointF[]]@((New-Object System.Drawing.PointF $cx, $cy),
+      (New-Object System.Drawing.PointF ($cx + $far * [math]::Cos($a - $h)), ($cy + $far * [math]::Sin($a - $h))),
+      (New-Object System.Drawing.PointF ($cx + $far * [math]::Cos($a + $h)), ($cy + $far * [math]::Sin($a + $h))))) }
+  $st = $g.Save(); $g.SetClip($wp); $g.FillPath((ShineBrush $el $cx $cy 170 235 $ring), $el); $g.Restore($st) }
+# Glint: the boards' painted sparkle (cl-spark, w wide) with a soft warm halo behind it.
+function Glint([float]$cx, [float]$cy, [float]$w) {
+  $r = $w * 0.85; $el = New-Object System.Drawing.Drawing2D.GraphicsPath; $el.AddEllipse($cx - $r, $cy - $r, 2 * $r, 2 * $r)
+  $b = New-Object System.Drawing.Drawing2D.PathGradientBrush($el); $b.CenterColor = [System.Drawing.Color]::FromArgb(150, 255, 245, 200)
+  $b.SurroundColors = [System.Drawing.Color[]]@([System.Drawing.Color]::FromArgb(0, 255, 230, 150)); $g.FillPath($b, $el)
+  $s = Img "$PSScriptRoot\..\..\assets\art\ui\layers\cl-spark.png"; $sh = $w * $s.Height / $s.Width
+  $g.DrawImage($s, (New-Object System.Drawing.RectangleF -ArgumentList ([single]($cx - $w / 2)), ([single]($cy - $sh / 2)), ([single]$w), ([single]$sh))) }

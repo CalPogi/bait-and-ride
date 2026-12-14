@@ -30,7 +30,7 @@ Fit (Lyr "close-button") 1494 128 128 128
 # starts 12 below it: note plank 185..233 | 12 gap | three columns 417 wide, 14 apart: header plank 245..323 over the
 # list box 305..851, low enough to cover the box's ~18 px top frame. Rows: 331..833, ten of 50.2.
 DrawCapped (Lyr "lb-note") 439 185 790 48
-Text "Top 10 across all servers, updates every 2 minutes." 834 209 25 $ink $null 700
+Text "Top 100 across all servers, updates every 2 minutes." 834 209 25 $ink $null 700
 
 $boards = @(
   @{ head = "lb-head-gold"; icon = "lb-trophy"; title = "Heaviest Catch"; stroke = "#7a4a00"; heads = @(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
@@ -40,9 +40,9 @@ $boards = @(
   @{ head = "lb-head-teal"; icon = "lb-bowl"; title = "Richest Tank"; stroke = "#0b4a52"; heads = @("vip", 1, 3, 0, 4, 5, 6, 9, 2, 7)
      rows = @(@("TankEmperor", "2.1M/s"), @("AquaPalace", "1.9M/s"), @("ReefEstate", "1.7M/s"), @("GlassOcean", "1.6M/s"), @("CoralManor", "1.5M/s"), @("Marinarium", "1.4M/s"), @("You", "1.3M/s"), @("SeaGallery", "1.2M/s"), @("FishCollector", "1.1M/s"), @("AquaVault", "1M/s")) })
 # one size for all names and one for all values, across the three boards
-# name space: from x+126 to the pill (x+283) less an 8 px gap = 149
-$nameSize = RowSize ($boards | ForEach-Object { $_.rows | Where-Object { $_[0] -ne "You" } | ForEach-Object { $_[0] } }) 24 149
-$valSize = RowSize ($boards | ForEach-Object { $_.rows | ForEach-Object { $_[1] } }) 22 96
+# name space: from x+126 to the pill (x+269) less an 8 px gap = 135
+$nameSize = RowSize ($boards | ForEach-Object { $_.rows | Where-Object { $_[0] -ne "You" } | ForEach-Object { $_[0] } }) 24 135
+$valSize = RowSize ($boards | ForEach-Object { $_.rows | ForEach-Object { $_[1] } }) 22 84
 $titleSize = RowSize ($boards | ForEach-Object { $_.title }) 34 250
 $div = New-Object System.Drawing.Pen ((C "#e2cfa8")), 2
 
@@ -52,18 +52,21 @@ for ($b = 0; $b -lt 3; $b++) { $d = $boards[$b]; $bx = 193 + $b * 431
   DrawOpaque (Lyr $d.head) $bx 245 417 78
   $ic = Lyr $d.icon; $iw = 56 * $ic.Width / $ic.Height; $tw = TextW $d.title $titleSize; $x0 = $bx + 208.5 - ($iw + 10 + $tw) / 2
   FitOpaque $ic ($x0 + $iw / 2) 287 $iw 56; Text $d.title ($x0 + $iw + 10) 288 $titleSize $white (C $d.stroke) 0 "left"
-  # medal 48 (to x+70) | 6 gap | head 42 (x+76..x+120) | 6 gap | name | 8 gap | value pill 108x34, 8 px from the frame.
+  # medal 48 (to x+70) | 6 gap | head 42 (x+76..x+120) | 6 gap | name | 8 gap | value pill 96x34 (to x+365) |
+  # 6 gap | scrollbar 26 (x+371..x+397), same proportions as the Index scrollbar. Top 100: the list scrolls, the thumb is 10/100 of the track.
   for ($r = 0; $r -lt 10; $r++) { $q = $d.rows[$r]; $cy = 331 + ($r + 0.5) * 50.2; $me = ($q[0] -eq "You")
-    if ($me) { DrawCapped (Lyr "lb-row-you") ($bx + 20) ($cy - 24) 377 48 }
-    elseif ($r -lt 9 -and $d.rows[$r + 1][0] -ne "You") { $g.DrawLine($div, $bx + 70, $cy + 25.1, $bx + 391, $cy + 25.1) }
+    if ($me) { DrawCapped (Lyr "lb-row-you") ($bx + 20) ($cy - 24) 347 48 }
+    elseif ($r -lt 9 -and $d.rows[$r + 1][0] -ne "You") { $g.DrawLine($div, $bx + 70, $cy + 25.1, $bx + 365, $cy + 25.1) }
     $mx = $bx + 46
     if ($r -lt 3) { $m = Lyr "lb-medal-$($r + 1)"; $mh = 50; $mw = $mh * $m.Width / $m.Height; FitOpaque $m $mx ($cy - $mh * 0.446 + $mh / 2) $mw $mh
       Text "$($r + 1)" $mx $cy 25 $white $brown }
     else { FitOpaque (Lyr "lb-medal-n") $mx $cy 42 42; Text "$($r + 1)" $mx ($cy + 1) $(if ($r -eq 9) { 20 } else { 23 }) $ink $null }
     $hd = $d.heads[$r]; IconH (Lyr "lb-head-$hd") ($bx + 98) $cy 42 44
     if ($me) { Text "You" ($bx + 126) $cy 28 $white (C "#2f6a12") 0 "left" } else { Text $q[0] ($bx + 126) $cy $nameSize $ink $null 0 "left" }
-    DrawCapped (Lyr $(if ($me) { "lb-pill-you" } else { "lb-pill" })) ($bx + 283) ($cy - 17) 108 34
-    Text $q[1] ($bx + 337) $cy $valSize $ink $null 0 } }
+    DrawCapped (Lyr $(if ($me) { "lb-pill-you" } else { "lb-pill" })) ($bx + 269) ($cy - 17) 96 34
+    Text $q[1] ($bx + 317) $cy $valSize $ink $null 0 } }
+# scrollbars: track over the ten rows, thumb at the top (10 of 100 rows shown)
+for ($b = 0; $b -lt 3; $b++) { $sx = 193 + $b * 431 + 371; DrawOpaque (Lyr "scroll-track") $sx 333 26 498; DrawOpaque (Lyr "scroll-thumb") ($sx + 4.5) 360 17 60 }
 $g.Dispose(); $bmp.Save($Out)
 
 $rf = Img $ref

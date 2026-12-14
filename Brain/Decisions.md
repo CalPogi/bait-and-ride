@@ -72,3 +72,10 @@ Newest first. Each one has a date and a **Why**.
 - **2026-11-29: Main HUD = concept F travel bar + concept E numbered hotbar.**
   **Why:** the user picked G first, then switched to this.
 - **2026-11-29: The chibi sticker art style was chosen.** See [[Art style]].
+
+## 2026-12-14: Leaderboards show the Top 100
+Each board (Heaviest Catch, Robux Spent, Richest Tank) lists the top 100 in a scrolling list, not the top 10, and the
+note reads "Top 100 across all servers, updates every 2 minutes."
+**Why:** the user asked for it while reviewing the Leaderboards mock.
+The game code (`client/Screens/Leaderboards.luau`, `server/Systems/Leaderboards.luau`) still keeps and shows 10 and
+needs updating to match.

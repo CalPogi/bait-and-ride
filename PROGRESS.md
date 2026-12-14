@@ -213,6 +213,7 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - Layout: the title sign hangs down to y 173, so the page starts 12 px below it. Note plank 185..233, then three 417-wide columns 14 apart. Header planks 245..323 cover the list boxes' top frame (boxes 305..851). Rows are 50.2 px, from 331.
   - Row spacing: medal | 6 | head | 6 | name | 8 | value pill. Names, values and titles each share one size across all three boards.
   - Values use the game's formats: "812 kg" (whole kg from 100 up), "R$ 45,200" and "2.1M/s".
+  - Top 100 (user decision, see Decisions): the note says Top 100, and each list scrolls with a 26 px scrollbar (Index art) after the value pills.
 - **Other screens, same process:** Claim, Surf, Reveal. Draws and Spirits have no board yet.
 - **Rebirth-perk icons:** none exist yet (Pearls.md: +5% coins, +1 bait-stock pack, faster tow…).
 - **Building the UI in the game:** after the user approves the matched layers, upload them, build the HUD and pages in React-Lua (jsdotlua React 17 via Wally), lint, test over the MCP, and update the vault.

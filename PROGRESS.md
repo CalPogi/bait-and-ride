@@ -208,13 +208,13 @@ Board boxes measured with `tools/ui-match/piece-iso.ps1 -DarkT 320 -FillT 330 -W
   - Labels in a row share one font size (`RowSize`): the size at which the longest label fits.
   - Content follows the game: pearls instead of gems ("+3 pearls", "For spirits & draws", Pearls kept), x1.25 coins, and the road's Slot 9..12, Deep Tank and Mythic Tank. Nodes 5 and 10 are locked.
   - `tools/ui-match/cut-boxes.ps1` cuts pieces from a generated sheet by hand-placed roomy boxes. Use it instead of `split-sheet` for round pieces or when the naming order would be wrong.
-- **Leaderboards mock built, waiting for the user's approval (2026-12-14):** `tools/ui-match/mock-leaderboards.ps1` writes `ui/layers/_mock-leaderboards.png`, `-vs-board` and `-blend`.
+- **Leaderboards approved by the user (2026-12-15):** `tools/ui-match/mock-leaderboards.ps1` writes `ui/layers/_mock-leaderboards.png`, `-vs-board` and `-blend`.
   - New layers: `lb-note`, `lb-head-gold|pink|teal`, `lb-box`, `lb-row-you`, `lb-pill`, `lb-pill-you`, `lb-medal-1|2|3|n`. Icons: `lb-trophy`, `lb-crown`, `lb-bowl`. Painted heads `lb-head-0..9` and `lb-head-vip` stand in for the game's Roblox headshots.
   - Layout: the title sign hangs down to y 173, so the page starts 12 px below it. Note plank 185..233, then three 417-wide columns 14 apart. Header planks 245..323 cover the list boxes' top frame (boxes 305..851). Rows are 50.2 px, from 331.
   - Row spacing: medal | 6 | head | 6 | name | 8 | value pill. Names, values and titles each share one size across all three boards.
   - Values use the game's formats: "812 kg" (whole kg from 100 up), "R$ 45,200" and "2.1M/s".
   - Top 100 (user decision, see Decisions): the note says Top 100, and each list scrolls with a 26 px scrollbar (Index art) after the value pills.
-- **Claim, Surf and Reveal mocks built, waiting for the user's approval (2026-12-15).** Built by three Sonnet agents in parallel from one brief, then reviewed and fixed. Scripts `tools/ui-match/mock-claim.ps1`, `mock-surf.ps1`, `mock-reveal.ps1`; layers `cl-*`, `sf-*`, `rv-*`.
+- **Claim, Surf and Reveal approved by the user (2026-12-15).** Built by three Sonnet agents in parallel from one brief, then reviewed and fixed. Scripts `tools/ui-match/mock-claim.ps1`, `mock-surf.ps1`, `mock-reveal.ps1`; layers `cl-*`, `sf-*`, `rv-*`.
   - Claim: own pop-up frame (`cl-frame`) and sign. Perk icons drawn at one height of 178, labels rivet to rivet (maxW 196).
   - Surf: big shop panel. Toolbar 186..248, cards 4x2 of 310.75x279 from y 260, hint plank on the bottom frame (842..888) like the board.
     Follows the game: ramp multipliers x1..x3 (board shows x1.25 on all) and the longer hint text. Not in the game yet: the Skins tab, ride rarities and the locked state (taken from the board).

@@ -2,6 +2,12 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-17: The HUD uses its mock's art, with the game's own layout.** Signs, slots, hotbar, bag plank, hook button, clock, Store icon and alert badge come from the mock's layers. Different from the mock on purpose: the hook is centred and replaces the hotbar at the throwing line, and Draws and pearls stay. Weather other than sunny keeps its own icon.
+  **Why:** the audit found the HUD used none of its mock's layers; the user approved swapping the pictures only.
+
+- **2026-12-17: A red "!" only shows when there is something to collect.** Daily: the day's reward, a finished bounty or the bounty chest. Rewards: the group reward (off until `Config.GROUP_ID` is set). Rebirth: every requirement met. Index, Draws and Store never show one.
+  **Why:** the badges were built but nothing ever switched them on.
+
 - **2026-12-17: Every board hangs from the very top of the screen,** so the title sign's ropes run off the edge as on the mocks (`Ui/Router.luau`). The free space sits below the board.
   **Why:** the user flagged ropes ending in mid-air ("ropes?") when the board was placed under Roblox's top bar.
 
@@ -14,7 +20,7 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-15: The hook button only shows at the throwing line, in the hotbar's place.** The line is any part tagged `CastZone` (`shared/CastZone.luau`); the server checks it too. A place with no tagged parts allows casting anywhere. Both the hook and the hotbar are centred at the bottom.
   **Why:** the user said the hook "should only appear if the player is near to the throwing line, and the inventory would go invisible and the hook will replace it".
 
-- **2026-12-15: Screens are drawn from the approved mocks' own layers, at the mocks' numbers.** A screen with `canvas = true` draws on a 1672x941 board with `Ui/Canvas.luau`, which has the same helpers as `tools/ui-match/mock-lib.ps1`. Done: Claim, Shop, Surf, Store, Bag, Index, Rebirth, Daily, Rewards, Reveal. Not yet: the HUD (none of its 12 mock layers), Tank, Leaderboards.
+- **2026-12-15: Screens are drawn from the approved mocks' own layers, at the mocks' numbers.** A screen with `canvas = true` draws on a 1672x941 board with `Ui/Canvas.luau`, which has the same helpers as `tools/ui-match/mock-lib.ps1`. Done: Claim, Shop, Surf, Store, Bag, Index, Rebirth, Daily, Rewards, Reveal. The HUD followed on 2026-12-17. Not yet: Tank, Leaderboards.
   **Why:** the user asked to "check if ure even really using the assets in the mockups"; the game used 1 of about 220.
 
 - **2026-12-14: Leaderboards show the Top 100, not the top 10.** Each board (Heaviest Catch, Robux Spent, Richest Tank) is a scrolling list of 100, and the note reads "Top 100 across all servers, updates every 2 minutes." The game code (`client/Screens/Leaderboards.luau`, `server/Systems/Leaderboards.luau`) still keeps and shows 10 and needs updating to match.

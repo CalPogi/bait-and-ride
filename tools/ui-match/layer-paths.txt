@@ -306,3 +306,17 @@ assets/art/ui/layers/bar-legendary.png
 assets/art/ui/layers/bar-mythic.png
 assets/art/ui/layers/bar-divine.png
 assets/art/ui/layers/bar-secret.png
+assets/art/ui/layers/badge-red.png
+assets/art/ui/layers/hud-bag-plank.png
+assets/art/ui/layers/hud-cast-face.png
+assets/art/ui/layers/hud-cast-ring.png
+assets/art/ui/layers/hud-clock.png
+assets/art/ui/layers/hud-hook.png
+assets/art/ui/layers/hud-hotbar.png
+assets/art/ui/layers/hud-ico-sell.png
+assets/art/ui/layers/hud-ico-shop.png
+assets/art/ui/layers/hud-ico-tank.png
+assets/art/ui/layers/hud-nav-sign.png
+assets/art/ui/layers/hud-slot-selected.png
+assets/art/ui/layers/hud-slot.png
+assets/art/ui/layers/hud-weather.png

@@ -4312,6 +4312,202 @@
               ]
     },
     {
+        "name":  "badge-red",
+        "path":  "assets/art/ui/layers/badge-red.png",
+        "w":  218,
+        "h":  216,
+        "srcW":  218,
+        "srcH":  216,
+        "o":  [
+                  0,
+                  0,
+                  218,
+                  215
+              ]
+    },
+    {
+        "name":  "hud-bag-plank",
+        "path":  "assets/art/ui/layers/hud-bag-plank.png",
+        "w":  272,
+        "h":  256,
+        "srcW":  272,
+        "srcH":  256,
+        "o":  [
+                  0,
+                  0,
+                  272,
+                  256
+              ]
+    },
+    {
+        "name":  "hud-cast-face",
+        "path":  "assets/art/ui/layers/hud-cast-face.png",
+        "w":  367,
+        "h":  366,
+        "srcW":  367,
+        "srcH":  366,
+        "o":  [
+                  0,
+                  0,
+                  367,
+                  365
+              ]
+    },
+    {
+        "name":  "hud-cast-ring",
+        "path":  "assets/art/ui/layers-1024/hud-cast-ring.png",
+        "w":  1009,
+        "h":  1024,
+        "srcW":  1159,
+        "srcH":  1176,
+        "o":  [
+                  1,
+                  0,
+                  1008,
+                  1024
+              ]
+    },
+    {
+        "name":  "hud-clock",
+        "path":  "assets/art/ui/layers/hud-clock.png",
+        "w":  278,
+        "h":  282,
+        "srcW":  278,
+        "srcH":  282,
+        "o":  [
+                  0,
+                  0,
+                  277,
+                  282
+              ]
+    },
+    {
+        "name":  "hud-hook",
+        "path":  "assets/art/ui/layers/hud-hook.png",
+        "w":  693,
+        "h":  826,
+        "srcW":  693,
+        "srcH":  826,
+        "o":  [
+                  0,
+                  0,
+                  693,
+                  826
+              ]
+    },
+    {
+        "name":  "hud-hotbar",
+        "path":  "assets/art/ui/layers/hud-hotbar.png",
+        "w":  595,
+        "h":  166,
+        "srcW":  595,
+        "srcH":  166,
+        "o":  [
+                  1,
+                  0,
+                  594,
+                  166
+              ]
+    },
+    {
+        "name":  "hud-ico-sell",
+        "path":  "assets/art/ui/layers/hud-ico-sell.png",
+        "w":  285,
+        "h":  257,
+        "srcW":  285,
+        "srcH":  257,
+        "o":  [
+                  1,
+                  0,
+                  284,
+                  257
+              ]
+    },
+    {
+        "name":  "hud-ico-shop",
+        "path":  "assets/art/ui/layers/hud-ico-shop.png",
+        "w":  299,
+        "h":  240,
+        "srcW":  299,
+        "srcH":  240,
+        "o":  [
+                  0,
+                  0,
+                  299,
+                  240
+              ]
+    },
+    {
+        "name":  "hud-ico-tank",
+        "path":  "assets/art/ui/layers/hud-ico-tank.png",
+        "w":  312,
+        "h":  242,
+        "srcW":  312,
+        "srcH":  242,
+        "o":  [
+                  0,
+                  0,
+                  312,
+                  242
+              ]
+    },
+    {
+        "name":  "hud-nav-sign",
+        "path":  "assets/art/ui/layers-1024/hud-nav-sign.png",
+        "w":  1024,
+        "h":  541,
+        "srcW":  1441,
+        "srcH":  762,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  541
+              ]
+    },
+    {
+        "name":  "hud-slot-selected",
+        "path":  "assets/art/ui/layers/hud-slot-selected.png",
+        "w":  183,
+        "h":  183,
+        "srcW":  183,
+        "srcH":  183,
+        "o":  [
+                  0,
+                  0,
+                  183,
+                  182
+              ]
+    },
+    {
+        "name":  "hud-slot",
+        "path":  "assets/art/ui/layers/hud-slot.png",
+        "w":  180,
+        "h":  183,
+        "srcW":  180,
+        "srcH":  183,
+        "o":  [
+                  0,
+                  0,
+                  180,
+                  182
+              ]
+    },
+    {
+        "name":  "hud-weather",
+        "path":  "assets/art/ui/layers/hud-weather.png",
+        "w":  298,
+        "h":  250,
+        "srcW":  298,
+        "srcH":  250,
+        "o":  [
+                  0,
+                  1,
+                  298,
+                  249
+              ]
+    },
+    {
         "name":  "fx-glint",
         "path":  "assets/art/ui/fx/fx-glint.png",
         "w":  170,

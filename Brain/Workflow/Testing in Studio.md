@@ -27,3 +27,8 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - FredokaOne and Gotham have no "✓" glyph. Use `Kit.check`.
 - UIGridLayout can't centre a partial last row. Build rows instead.
 - ClipsDescendants ignores UICorner, so round the inner bands themselves.
+
+## Clicking and phone sizes
+- `user_mouse_input` counts y from below Roblox's top bar: subtract 58 from the y seen in a screenshot.
+- For a phone, set the device in Edit mode with `StudioDeviceSimulatorService:SetDeviceAsync`, then start Play. Call `StopSimulationAsync` afterwards.
+- With no `CastZone` part in the place, a click on the hotbar's spot casts. Add a temporary client-side one far away to test the hotbar.

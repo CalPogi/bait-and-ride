@@ -27,7 +27,7 @@ The design source of truth is the Obsidian vault in `Brain/`. Start at `Brain/00
 
 **Game (code in `game/`, tested over the Roblox Studio MCP)**
 - Core loop: cast, bite, catch, tow ride, aquarium idle coins, plots, 112-fish Index, rebirths.
-- **10 screens rebuilt from the approved mocks (2026-12-17):** Claim, Shop, Surf, Store, Bag, Index, Rebirth, Daily, Rewards, Reveal. They draw the mocks' own uploaded layers through `Ui/Canvas.luau`, and each was compared with its mock in Studio. Still on the older art: the HUD, Tank, Leaderboards, Draws, Spirits.
+- **10 screens rebuilt from the approved mocks (2026-12-17):** Claim, Shop, Surf, Store, Bag, Index, Rebirth, Daily, Rewards, Reveal. They draw the mocks' own uploaded layers through `Ui/Canvas.luau`, and each was compared with its mock in Studio. The HUD uses its mock's art too, and its red "!" alerts work (checked on desktop and on a simulated iPhone 17 Pro). Still on the older art: Tank, Leaderboards, Draws, Spirits, and the panels shown while casting and towing.
 - The map needs parts tagged `CastZone` along the water's edge before the hook/hotbar swap takes effect.
 - 14 screens built: Bag, Claim, Daily, Draws, Index, Leaderboards, Rebirth, Reveal, Rewards, Shop, Spirits, Store, Surf, Tank.
 - Data: rods, bait and rides in `src/shared/Data/Gear.luau`; fish in `Fish.luau`; spirits in `Spirits.luau`.

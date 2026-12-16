@@ -265,16 +265,19 @@ local function threePiece(
 end
 
 -- DrawCapped: a bar whose square end caps (as wide as the art is tall) keep their shape while the
--- middle stretches to width w. Opaque bounds only, like the mock.
+-- middle stretches to width w. Opaque bounds only, like the mock. leftCap / rightCap (uploaded px) override
+-- the cap widths, for art whose ends are wider than tall (a sign with rope knots: mock Cap3 / SliceH).
 function Canvas.capped(
 	s: Surface,
 	name: string,
 	x: number,
 	y: number,
 	w: number,
-	h: number
+	h: number,
+	leftCap: number?,
+	rightCap: number?
 ): ImageLabel
-	return threePiece(s, name, x, y, w, h, false, false)
+	return threePiece(s, name, x, y, w, h, false, false, leftCap, rightCap)
 end
 
 -- A card whose top and bottom source rows keep their scale while the middle stretches to height h

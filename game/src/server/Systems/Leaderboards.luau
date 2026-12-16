@@ -56,9 +56,11 @@ local function cacheNames(userIds: { number })
 		for _, info in infos do
 			names[info.Id] = info.Username
 		end
-	end
-	for _, id in missing do
-		names[id] = names[id] or "Player"
+		-- ids the call did not return are gone (deleted accounts): cache the fallback. On a failed
+		-- call they stay uncached, so the next refresh retries.
+		for _, id in missing do
+			names[id] = names[id] or "Player"
+		end
 	end
 end
 
@@ -84,7 +86,7 @@ local function refresh()
 				cacheNames(ids)
 				for i, entry in page do
 					table.insert(rows, {
-						name = names[ids[i]],
+						name = names[ids[i]] or "Player",
 						userId = ids[i],
 						score = entry.value / board.scale,
 					})

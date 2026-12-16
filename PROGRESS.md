@@ -25,13 +25,12 @@ The design source of truth is the Obsidian vault in `Brain/`. Start at `Brain/00
 ## Finished
 - **Core loop:** cast, bite, catch, tow ride, aquarium idle coins, plots, 112-fish Index, rebirths.
 - **14 screens:** Bag, Claim, Daily, Draws, Index, Leaderboards, Rebirth, Reveal, Rewards, Shop, Spirits, Store, Surf, Tank.
-- **On their approved mockup art** (drawn from uploaded layers through `Ui/Canvas.luau`, each compared with its mockup in Studio): Bag, Claim, Daily, Index, Rebirth, Reveal, Rewards, Shop, Store, Surf, and the HUD with working red "!" alerts.
-- **Approved mockups not in the game yet:** Tank and Leaderboards.
+- **On their approved mockup art** (drawn from uploaded layers through `Ui/Canvas.luau`, each compared with its mockup in Studio): Bag, Claim, Daily, Index, Leaderboards, Rebirth, Reveal, Rewards, Shop, Store, Surf, and the HUD with working red "!" alerts.
+- **Approved mockup not in the game yet:** Tank.
 - **Data:** rods, bait and rides in `src/shared/Data/Gear.luau`; fish in `Fish.luau`; spirits in `Spirits.luau`.
 
 ## Left to do
 - **Map:** tag parts along the water's edge with `CastZone`. Until then players can cast anywhere and always see the hook, never the hotbar.
-- **Leaderboards:** merge the Top 100 pull request, then draw the screen from its mockup (`mock-leaderboards.ps1`).
 - **Tank:** `Tank.luau` and `Rebirth.slotUnlocks` still use the old slots. Change them to the six growing tank sizes (`icons/tank-1-fishbowl` to `tank-6-dome`, see Decisions), swap the tank model on the plot, then draw the screen from its mockup (`mock-tank.ps1`).
 - **No mockup yet:** Draws, Spirits, and the panels shown while casting and being towed.
 - **Phones:** Roblox's movement stick slightly overlaps the Rebirth and Store buttons.

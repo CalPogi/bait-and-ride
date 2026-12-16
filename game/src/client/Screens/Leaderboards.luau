@@ -1,6 +1,6 @@
 --!strict
 -- Leaderboards (board 4.14): Heaviest Catch, Robux Spent, Richest Tank. Data comes from the server
--- as JSON in the ReplicatedStorage attribute "Leaderboards" (refreshed every 2 minutes).
+-- as JSON in the ReplicatedStorage attribute "Leaderboards" (top 100 each, refreshed every 2 minutes).
 -- Opened from the leaderboard boards at the spawn plaza (parts tagged "Leaderboard"), see WorldPrompts.
 
 local HttpService = game:GetService("HttpService")
@@ -60,6 +60,7 @@ local MEDALS = {
 	{ "f6b98a", "c8662a" },
 }
 local ROW_H = 40
+local TOP = 100
 
 -- Rank medal: gold / silver / bronze for the top three, a cream disc after that.
 local function medal(rank: number, parent: Instance)
@@ -97,7 +98,7 @@ end
 
 function Screen.build(ctx)
 	local body = ctx.body
-	local note = W.tag("Top 10 across all servers, updates every 2 minutes.", 40, {
+	local note = W.tag("Top 100 across all servers, updates every 2 minutes.", 40, {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(660, 40),
@@ -121,7 +122,9 @@ function Screen.build(ctx)
 
 	local function render(_p: Profile?)
 		local raw = ReplicatedStorage:GetAttribute("Leaderboards")
-		if typeof(raw) ~= "string" or raw == last and _p == nil then
+		-- Only rebuild when the data changes: 300 rows are too many to redo on every profile
+		-- change, and a rebuild would reset the scroll position.
+		if typeof(raw) ~= "string" or raw == last then
 			return
 		end
 		last = raw
@@ -168,14 +171,22 @@ function Screen.build(ctx)
 			}, { Kit.list(Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center) })
 			Kit.icon(board.icon, 46, { LayoutOrder = 1, ZIndex = 4, Parent = hr })
 			Kit.title(board.title, T.title, nil, { LayoutOrder = 2, ZIndex = 4, Parent = hr })
-			local rows = Kit.make("Frame", {
+			local rows = Kit.make("ScrollingFrame", {
 				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
 				Position = UDim2.fromOffset(8, 38),
 				Size = UDim2.new(1, -16, 1, -46),
+				CanvasSize = UDim2.new(),
+				AutomaticCanvasSize = Enum.AutomaticSize.Y,
+				ScrollBarThickness = 8,
+				ScrollBarImageColor3 = Theme.LINE,
+				ScrollingDirection = Enum.ScrollingDirection.Y,
+				VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
 				ZIndex = 2,
 				Parent = box,
 			}, {
 				Kit.list(Enum.FillDirection.Vertical, 2),
+				Kit.make("UIPadding", { PaddingRight = UDim.new(0, 6) }),
 			})
 			local entries = data[board.id] or {}
 			if #entries == 0 then
@@ -186,8 +197,9 @@ function Screen.build(ctx)
 					Parent = rows,
 				})
 			end
+			local shown = math.min(#entries, TOP)
 			for i, e in entries do
-				if i > 10 then
+				if i > TOP then
 					break
 				end
 				local isMe = e.userId == me
@@ -209,7 +221,7 @@ function Screen.build(ctx)
 						Parent = r,
 					})
 					Kit.stroke(2.5, Color3.fromHex("3f8a2a")).Parent = r
-				elseif i < 10 then
+				elseif i < shown then
 					Kit.make("Frame", {
 						BackgroundColor3 = Color3.fromHex("e2cfa8"),
 						BorderSizePixel = 0,

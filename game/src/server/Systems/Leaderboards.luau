@@ -1,6 +1,6 @@
 --!strict
 -- Global leaderboards (board 4.14): Heaviest Catch, Robux Spent, Richest Tank.
--- Players' scores are written to OrderedDataStores every few minutes; the top 10 of each board is
+-- Players' scores are written to OrderedDataStores every 2 minutes; the top 100 of each board is
 -- published to clients as JSON in the ReplicatedStorage attribute "Leaderboards".
 -- Without DataStore access (Studio API off) it shows the players in this server instead.
 
@@ -8,11 +8,14 @@ local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserService = game:GetService("UserService")
 
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local PlayerData = require(script.Parent.PlayerData)
 
+-- 3 boards x 1 GetSortedAsync per 2 minutes, well under the 5 + 2/player per minute budget.
 local REFRESH = 120
+local TOP = 100 -- one page; 100 is GetSortedAsync's max page size
 local BOARDS = {
 	{ id = "heaviest", store = "LB_Heaviest_v1", scale = 100 }, -- kg × 100
 	{ id = "robux", store = "LB_Robux_v1", scale = 1 },
@@ -37,13 +40,26 @@ local function scoreOf(boardId: string, player: Player): number
 	return Economy.tankIncomeTotal(profile)
 end
 
-local function nameOf(userId: number): string
-	if names[userId] then
-		return names[userId]
+-- Usernames for the given ids, in one batched web call for the ones not cached yet.
+local function cacheNames(userIds: { number })
+	local missing = {}
+	for _, id in userIds do
+		if not names[id] then
+			table.insert(missing, id)
+		end
 	end
-	local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, userId)
-	names[userId] = if ok then name else "Player"
-	return names[userId]
+	if #missing == 0 then
+		return
+	end
+	local ok, infos = pcall(UserService.GetUserInfosByUserIdsAsync, UserService, missing)
+	if ok then
+		for _, info in infos do
+			names[info.Id] = info.Username
+		end
+	end
+	for _, id in missing do
+		names[id] = names[id] or "Player"
+	end
 end
 
 local function refresh()
@@ -58,13 +74,18 @@ local function refresh()
 					pcall(store.SetAsync, store, tostring(player.UserId), score)
 				end
 			end
-			local ok, pages = pcall(store.GetSortedAsync, store, false, 10)
+			local ok, pages = pcall(store.GetSortedAsync, store, false, TOP)
 			if ok then
-				for _, entry in (pages :: DataStorePages):GetCurrentPage() do
-					local userId = tonumber(entry.key) or 0
+				local page = (pages :: DataStorePages):GetCurrentPage()
+				local ids = {}
+				for i, entry in page do
+					ids[i] = tonumber(entry.key) or 0
+				end
+				cacheNames(ids)
+				for i, entry in page do
 					table.insert(rows, {
-						name = nameOf(userId),
-						userId = userId,
+						name = names[ids[i]],
+						userId = ids[i],
 						score = entry.value / board.scale,
 					})
 				end

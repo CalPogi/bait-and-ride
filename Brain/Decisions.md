@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-17: The repo keeps finished art, approved mockups and design boards, not the raw material.** Generation sheets, board cut-outs, concept renders, check pictures, retired icons and one-off scripts were deleted (about 700 MB). Committed ones can be restored from `7294ea7`.
+  **Why:** the user asked to "clean the project, everything that is not needed", and approved the list.
+
 - **2026-12-17: The HUD uses its mock's art, with the game's own layout.** Signs, slots, hotbar, bag plank, hook button, clock, Store icon and alert badge come from the mock's layers. Different from the mock on purpose: the hook is centred and replaces the hotbar at the throwing line, and Draws and pearls stay. Weather other than sunny keeps its own icon.
   **Why:** the audit found the HUD used none of its mock's layers; the user approved swapping the pictures only.
 
@@ -30,10 +33,10 @@ Newest first. Each one has a date and a **Why**.
   First proposal for the sizes (numbers to tune): Fishbowl 3 fish (start), Small tank 5 (5K coins), Big tank 8 (250K), Reef tank 12 (Rebirth 1 + 25M), Deep tank 16 (Rebirth 3 + 100M), Ocean dome 24 (Rebirth 5 + 1B). This replaces the 8 base slots plus single rebirth slots in `Rebirth.slotUnlocks`.
   **Why:** the user asked for "a better aquarium, starting with a small one but progressively getting bigger, not 1 by 1 slots", then chose coins-then-rebirth growth, the tank scene with a fish strip, and the same sizes in the world.
 
-- **2026-12-13: The Bag reuses the Shop panel (`shop-panel.png`),** drawn about 15% wider to fit the Bag board's shape, instead of the Bag board's own panel (regenerated as `sheets/gen/bagA-gen1.png`, kept but unused). The Bag also keeps the plain title sign and the Shop's tab size, and shows the game's five tabs (Fish, Rods, Bait, Rides, Spirits), where the board has four.
+- **2026-12-13: The Bag reuses the Shop panel (`shop-panel.png`),** drawn about 15% wider to fit the Bag board's shape, instead of the Bag board's own panel. The Bag also keeps the plain title sign and the Shop's tab size, and shows the game's five tabs (Fish, Rods, Bait, Rides, Spirits), where the board has four.
   The Bag has no grid tray behind the cards and no roped panel behind the detail column; both sit straight on the panel (user, 2026-12-13: "remove the board behind this and this").
   The mock shows the game's rarities rather than the board's: Butterflyfish is Common in `Fish.luau`, and the board labels it Uncommon. Header bars exist for all 8 rarities (`ui/layers/bar-<rarity>.png`).
-  **Why:** the user chose "Reuse Shop panel" after seeing both side by side (`ui/layers/_compare-bag-panel.png`); the pages stay consistent.
+  **Why:** the user chose "Reuse Shop panel" after seeing both side by side; the pages stay consistent.
 
 - **2026-12-13: Store tabs other than Passes have no hero card.** Their items sit in one centred row of the same 282×286 cards, in the middle of the grid area, as the game's Store screen already centres short tabs.
   **Why:** the user chose "Keep one row" after seeing all four tabs. The board draws only the Passes tab, and only VIP has hero art; keeping the card size the same keeps the page steady when switching tabs.
@@ -47,7 +50,7 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-13: Page tabs are all the same size** (246×80 at y 166 on the 1672×941 board, 5 px clear of the title sign), active or not. Each has the icon and label centred together, at the same icon and text size. The board draws the active tab larger; this is a deliberate deviation. The Shop card grid is also even (244×276 cards, 8 px gaps) rather than copying the board's uneven columns.
   **Why:** the user said "not the same size" about the Rods/Bait tabs and flagged uneven card spacing.
 
-- **2026-12-13: The Shop's pass-2 layers are accepted as they are,** including the small colour gaps on tab-teal, pill-green, rib-rare, rib-epic and card-paper. No code tinting. They replace the older layers (moved to `icons/_retired/shop-layers-pass1/`).
+- **2026-12-13: The Shop's pass-2 layers are accepted as they are,** including the small colour gaps on tab-teal, pill-green, rib-rare, rib-epic and card-paper. No code tinting. They replace the older layers.
   **Why:** the user saw the board-vs-layer review sheet and said "looks fine to me".
 
 - **2026-12-10: The Shop panel is one layer (`shop-panel.png`, frame and floor together), not border-over-wood.** It was regenerated from the board's own panel (isolated on magenta, contents removed) and matches the board: aspect within 1.2%, shape IoU 0.971, rim and floor colour within about 7 levels. The older `panel-border.png` and `panel-wood.png` were orange and thin, and stay only for screens not yet matched. Each screen's panel gets the same treatment when we reach it.

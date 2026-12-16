@@ -1,7 +1,7 @@
 # Pushes local .luau files into the open Studio place (Edit mode) by setting ModuleScript.Source,
 # for when Rojo isn't connected. Maps game/src paths the same way default.project.json does.
 param([string[]]$Files)
-$root = "C:\Users\Bren\Desktop\Game Dev\game\src"
+$root = [IO.Path]::GetFullPath("$PSScriptRoot\..\..\game\src")
 $map = @{ "shared" = 'game:GetService("ReplicatedStorage").Shared'; "server" = 'game:GetService("ServerScriptService").Server'; "client" = 'game:GetService("StarterPlayer").StarterPlayerScripts.Client' }
 $lines = @('local out = {}')
 foreach ($f in $Files) {

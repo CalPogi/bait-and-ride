@@ -13,5 +13,5 @@
 
 ## Project layout
 - `game/`: Rojo project (Luau). Lint with `stylua src; selene src` before pushing.
-- `assets/`: generated art and asset ids. `concepts/`: renders and the HTML render kit.
+- `assets/`: generated art and asset ids. `concepts/`: early studies and the icon sheet cutter.
 - Testing is through the Roblox Studio MCP only; see `Brain/Workflow/Testing in Studio.md`.

@@ -2,7 +2,7 @@
 
 Roblox fishing simulator: cast kilometres out, get towed on a board by whatever bites, fill your tank for idle coins, rebirth to unlock more tank slots.
 
-Design reference: the "Bait & Ride Concepts" canvas on claude.ai, and `../concepts/` (renders, icons in `../assets/art/icons`).
+Design reference: the "Bait & Ride Concepts" canvas on claude.ai, and the mockups in `../assets/art/ui/layers/_mock-*.png` (icons in `../assets/art/icons`).
 
 ## Development
 

@@ -2,7 +2,7 @@
 
 An audit on 2026-12-08 of all 238 live icons in `assets/art/icons` and the 20 files in `assets/art/ui`, checked against [[Art style]]. The user asked to "check for other assets that isnt similar style to our style", then said "fix em all".
 
-**Status: fixed on 2026-12-08.** Old art is kept in `assets/art/icons/_retired/old-style/`.
+**Status: fixed on 2026-12-08.** The old art was deleted in the 2026-12-17 clean-up (it is still in Git history, commit `7294ea7`).
 
 Before: ![[off-style-audit-2026-12-08.png]]
 After: ![[off-style-fixed-2026-12-08.png]]
@@ -23,9 +23,7 @@ After: ![[off-style-fixed-2026-12-08.png]]
    - Rebirth now uses `bw-ico-trophy` and `bw-ico-rebirth`.
 
 ## Left as is on purpose
-- These icons are unused in game but still registered: `skin-*`, `fishing-rod`, `ride-wakeskate`, and `ui-gift`, `ui-index`, `ui-multiplier`, `ui-quests`, `ui-rebirth-gem`, `ui-settings`, `ui-shop`, `ui-teleport`. The raw sheets `assets/art/ui/fishgame-ui-43/44/45` and `fishgame-ui-panel` also stay.
-  - **Why:** the old concept renders in `concepts/render/` and `cut-sheets.html` load them by path.
-- `ui-panel`, `ui-ribbon`, `ui-close` and `ui-cast` are still in code, but only as fallbacks for when the `bw-*` art is missing.
-- `ui-cast` is still on the Claim page's "Private dock" row.
+- `bw-ico-chat`, `bw-ico-video`, `skin-*`, `fishing-rod`, `ride-wakeskate`, `ui-cast` and other icons no screen draws were taken out of the game's icon list (`Ui/Icons.luau`) on 2026-12-17. Their pictures stay in `assets/art/icons/` and their ids in `icon-asset-ids.json`; add a line to `Icons.luau` to use one again.
+- The raw sheets `assets/art/ui/fishgame-ui-43/44/45` and `fishgame-ui-panel` stay, because `cut-sheets.html` loads them by path.
 
 Related: [[Art style]], [[Asset pipeline]], [[Draws]]

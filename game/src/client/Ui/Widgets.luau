@@ -184,22 +184,6 @@ function Widgets.owned(text: string, width: number?, height: number?): Frame
 	return f
 end
 
--- Round badge with a check (done steps, claimed days).
-function Widgets.checkBadge(size: number, bg: Color3, props: { [string]: any }?): Frame
-	local p: { [string]: any } = { BackgroundColor3 = bg, Size = UDim2.fromOffset(size, size) }
-	for k, v in props or {} do
-		p[k] = v
-	end
-	local f = Kit.make("Frame", p, { Kit.round(), Kit.stroke(2, Theme.PAPER) })
-	Kit.check(math.floor(size * 0.62), Theme.PAPER, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		ZIndex = (p.ZIndex or 1) + 1,
-		Parent = f,
-	})
-	return f
-end
-
 -- Small rounded pill (counts, tags, "NEW").
 function Widgets.pill(text: string, bg: Color3, fg: Color3, props: { [string]: any }?): TextLabel
 	local p: { [string]: any } = {
@@ -483,38 +467,6 @@ function Widgets.ribbonTag(text: string, width: number, rot: number): ImageLabel
 	return img
 end
 
--- Coloured art band across the top of a rounded card, rounded on top and square at the bottom.
--- One gradient frame runs `radius` px past the band and a plain strip in the card colour hides
--- that overhang, so the gradient never has a seam (a separate square-off patch with its own
--- gradient left a visible step). Content placed below the band needs ZIndex ≥ 3.
--- `height` may be a number (px) or a UDim (scale + offset) for bands that scale with the card.
-function Widgets.artTop(
-	card: GuiObject,
-	height: number | UDim,
-	radius: number,
-	colors: ColorSequence
-): Frame
-	local h: UDim = if typeof(height) == "number" then UDim.new(0, height) else height
-	local art = Kit.make("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		Size = UDim2.new(UDim.new(1, 0), UDim.new(h.Scale, h.Offset + radius)),
-		Parent = card,
-	}, {
-		Kit.corner(radius),
-		Kit.make("UIGradient", { Rotation = 110, Color = colors }),
-	})
-	Kit.make("Frame", {
-		BackgroundColor3 = card.BackgroundColor3,
-		BorderSizePixel = 0,
-		Position = UDim2.new(UDim.new(0, 0), h),
-		Size = UDim2.new(1, 0, 0, radius),
-		ZIndex = 2,
-		Parent = card,
-	})
-	return art
-end
-
 -- Compact shop card (board 4.8 – 4.11): rarity-coloured art band, name, one or two lines of meta,
 -- a full-width action at the bottom. Two rows of these fit a panel without scrolling.
 Widgets.CARD = Vector2.new(200, 200) -- minimum cell; grids stretch the width to fill each row
@@ -548,35 +500,6 @@ function Widgets.dashed(f: GuiObject, color: Color3, dash: number?, inset: numbe
 	end
 end
 
--- Board "more … arrive with each update" cell: dashed outline, a faded fish and two lines.
-function Widgets.soonCard(text: string): Frame
-	local f = Kit.make("Frame", { BackgroundColor3 = Color3.fromHex("f7ecd6") }, {
-		Kit.corner(S.radius + 2),
-	})
-	Widgets.dashed(f, Color3.fromHex("b7a27e"))
-	Kit.icon("bw-ico-fish", 90, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.3),
-		ImageColor3 = Color3.fromHex("000000"),
-		ImageTransparency = 0.72,
-		ZIndex = 2,
-		Parent = f,
-	})
-	Kit.text(text, T.body, {
-		Font = Theme.DISPLAY,
-		TextColor3 = Color3.fromHex("6d5a3e"),
-		TextWrapped = true,
-		AutomaticSize = Enum.AutomaticSize.None,
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, -28, 0.42, 0),
-		TextYAlignment = Enum.TextYAlignment.Top,
-		ZIndex = 2,
-		Parent = f,
-	})
-	return f
-end
-
 -- Make a button / chip fill the card's action slot.
 function Widgets.fill(obj: GuiObject, parent: Instance)
 	obj.AutomaticSize = Enum.AutomaticSize.None
@@ -602,53 +525,6 @@ function Widgets.band(text: string, style: string?, height: number?): Frame
 		Parent = f,
 	})
 	return f
-end
-
--- Cream box with a coloured ribbon header pinned across its top (gain cards, keep/resets, chest…).
--- Returns the box and the content frame under the ribbon.
-function Widgets.ribbonBox(title: string, color: Color3, ribbonH: number?): (Frame, Frame)
-	local rh = ribbonH or 30
-	local box = Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromHex("fff6e2"),
-	}, { Kit.corner(S.radiusSm + 2), Kit.stroke(S.stroke) })
-	local ribbon = Kit.make("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Position = UDim2.fromOffset(4, 4),
-		Size = UDim2.new(1, -8, 0, rh),
-		ZIndex = 2,
-		Parent = box,
-	}, {
-		Kit.corner(6),
-		Kit.stroke(2),
-		Kit.make("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(color, color:Lerp(Color3.new(0, 0, 0), 0.22)),
-		}),
-	})
-	for _, x in { 0, 1 } do
-		Kit.make("Frame", {
-			BackgroundColor3 = Color3.fromHex("f2c14e"),
-			AnchorPoint = Vector2.new(x, 0.5),
-			Position = UDim2.new(x, if x == 0 then 6 else -6, 0.5, 0),
-			Size = UDim2.fromOffset(9, 9),
-			ZIndex = 3,
-			Parent = ribbon,
-		}, { Kit.round(), Kit.stroke(1.5, Color3.fromHex("9a6a12")) })
-	end
-	Kit.title(title, if rh >= 34 then T.title - 4 else T.label, nil, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		ZIndex = 3,
-		Parent = ribbon,
-	})
-	local content = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, rh + 6),
-		Size = UDim2.new(1, 0, 1, -(rh + 6)),
-		ZIndex = 2,
-		Parent = box,
-	})
-	return box, content
 end
 
 -- Brass rivets in a frame's corners (board 4 header cards, tags).

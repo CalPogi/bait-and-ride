@@ -1,6 +1,6 @@
 # Builds push-all.luau: sets Source for every game/src .luau file in the open place (Edit mode),
 # creating folders/ModuleScripts that don't exist yet. Mirrors default.project.json.
-$root = "C:\Users\Bren\Desktop\Game Dev\game\src"
+$root = [IO.Path]::GetFullPath("$PSScriptRoot\..\..\game\src")
 $map = @{ "shared" = 'game:GetService("ReplicatedStorage")'; "server" = 'game:GetService("ServerScriptService")'; "client" = 'game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts")' }
 $top = @{ "shared" = "Shared"; "server" = "Server"; "client" = "Client" }
 $eq = "=" * 8

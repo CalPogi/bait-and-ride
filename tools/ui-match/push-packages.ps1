@@ -1,7 +1,7 @@
 # Builds pkg-N.luau chunks that recreate game/Packages (Wally) under ReplicatedStorage.Packages
 # in the open place (Edit mode). Rojo rules: dir with init.lua -> ModuleScript, other dir -> Folder,
 # x.lua -> ModuleScript x. Run the chunks in order (chunk 1 clears the old folder).
-$root = "C:\Users\Bren\Desktop\Game Dev\game\Packages"
+$root = [IO.Path]::GetFullPath("$PSScriptRoot\..\..\game\Packages")
 $eq = "=" * 12
 $head = @(
  'local RS = game:GetService("ReplicatedStorage")',

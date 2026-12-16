@@ -28,10 +28,6 @@ function Actions.power(): number
 	return math.clamp((os.clock() - chargeStart) / Config.CAST_CHARGE_TIME, 0, 1)
 end
 
-function Actions.isCharging(): boolean
-	return charging
-end
-
 function Actions.press()
 	local phase = State.phase
 	-- A cast starts only at the throwing line (the server checks this too).

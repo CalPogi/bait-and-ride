@@ -2,8 +2,8 @@
 # Text is FredokaOne rendered white with a dark outline (pen = 0.175 em), sized per group from registration.
 param([string]$Out, [string]$PairOut, [string]$BlendOut, [double]$RingW = 355, [double]$RingCx = 1488.5, [double]$RingCy = 720)
 Add-Type -AssemblyName System.Drawing
-$L = "C:\Users\Bren\Desktop\Game Dev\assets\art\ui\layers"; $I = "C:\Users\Bren\Desktop\Game Dev\assets\art\icons"
-$ref = "C:\Users\Bren\Desktop\Game Dev\Brain\_attachments\hud-ref-a2-boardwalk.png"
+$L = "$PSScriptRoot\..\..\assets\art\ui\layers"; $I = "$PSScriptRoot\..\..\assets\art\icons"
+$ref = "$PSScriptRoot\..\..\Brain\_attachments\hud-ref-a2-boardwalk.png"
 $pfc = New-Object System.Drawing.Text.PrivateFontCollection; $pfc.AddFontFile((Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions" -Recurse -Filter "FredokaOne-Regular.ttf" | Select-Object -First 1).FullName); $ff = $pfc.Families[0]
 $cache = @{}; function Img($p) { if (-not $cache[$p]) { $cache[$p] = [System.Drawing.Image]::FromFile($p) }; $cache[$p] }
 $W = 1672; $H = 941

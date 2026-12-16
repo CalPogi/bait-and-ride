@@ -4,6 +4,7 @@
 -- client/Screens; each returns { title, size?, build(ctx) -> { render?, tick?, refresh? } }.
 -- A screen is rebuilt every time it opens, so it never shows stale state.
 
+local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -37,6 +38,9 @@ export type ScreenModule = {
 	-- true: the content area is the whole panel (0,0 – 1280×762), for screens laid out in panel
 	-- units measured off their board (see Brain/Design/Shop board spec.md).
 	fullPanel: boolean?,
+	-- true: no Router frame, sign or close button. ctx.body is a 1672×941 canvas in board px (the size of
+	-- the page-ref boards and the ui-match mocks); the screen draws everything with Ui/Canvas.
+	canvas: boolean?,
 	build: (ctx: Ctx) -> Screen,
 }
 
@@ -95,7 +99,11 @@ local TITLE_ICONS: { [string]: string } = {
 local content: Frame
 local blur: BlurEffect
 local frameImg: ImageLabel? = nil
-local current: { name: string, screen: Screen, size: string }? = nil
+local current: { name: string, screen: Screen, size: string, canvas: boolean }? = nil
+-- Canvas screens: one board-sized frame, scaled to fit the window (see ScreenModule.canvas).
+local CANVAS = Vector2.new(1672, 941)
+local canvasHost: Frame
+local canvasScale: UIScale
 local lastTick = 0
 
 -- Title text as big as the board's, shrunk only when icon + text would overrun the sign plank.
@@ -133,6 +141,15 @@ local function layout()
 		return
 	end
 	local size = gui.AbsoluteSize
+	if current.canvas then
+		-- The board hangs from the very top of the screen, so the title sign's ropes run off the edge
+		-- like on the mocks (their cut ends sit up to 3 px down the canvas). Roblox's buttons stay clear
+		-- of it, top-left; the size still leaves a strip as high as the top bar free below.
+		local top = GuiService.TopbarInset.Height
+		canvasScale.Scale = math.min(size.X / CANVAS.X, (size.Y - top) / CANVAS.Y)
+		canvasHost.Position = UDim2.new(0.5, 0, 0, (CANVAS.Y / 2 - 5) * canvasScale.Scale)
+		return
+	end
 	local design = SIZES[current.size]
 	local fit = if isCompact() then 0.97 else 0.9
 	-- Scale is set by the full panel so small dialogs use the same text and button sizes.
@@ -173,6 +190,16 @@ local function ensureGui()
 		Parent = dim,
 	})
 	scaleObj = Kit.make("UIScale", { Parent = host })
+	canvasHost = Kit.make("Frame", {
+		Name = "Canvas",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(CANVAS.X, CANVAS.Y),
+		Visible = false,
+		Parent = dim,
+	})
+	canvasScale = Kit.make("UIScale", { Parent = canvasHost })
 	local frameArt = Icons["bw-panel"] or Icons["ui-panel"]
 	if frameArt then
 		local img = Kit.make("ImageLabel", {
@@ -317,8 +344,26 @@ local function ensureGui()
 		overlay.Name = "TestOverlay"
 		overlay.OnInvoke = function(board: string, transparency: number?)
 			local old = host:FindFirstChild("BoardOverlay")
+				or canvasHost:FindFirstChild("BoardOverlay")
 			if old then
 				old:Destroy()
+			end
+			-- canvas screens: the board (or any uploaded layer, e.g. a mock) covers the canvas 1:1
+			if current and current.canvas then
+				local cid = Icons["page-ref-" .. board] or Icons[board]
+				if not cid then
+					return false
+				end
+				local img = Kit.make("ImageLabel", {
+					Image = cid,
+					ImageTransparency = transparency or 0.5,
+					BackgroundTransparency = 1,
+					Size = UDim2.fromOffset(CANVAS.X, CANVAS.Y),
+					ZIndex = 1000,
+					Parent = canvasHost,
+				})
+				img.Name = "BoardOverlay"
+				return true
 			end
 			local spec = BOARD_FRAMES[board]
 			local id = Icons["page-ref-" .. board]
@@ -393,6 +438,14 @@ function Router.open(name: string, args: any?)
 	for _, c in content:GetChildren() do
 		c:Destroy()
 	end
+	for _, c in canvasHost:GetChildren() do
+		if c ~= canvasScale then
+			c:Destroy()
+		end
+	end
+	local isCanvas = mod.canvas == true
+	host.Visible = not isCanvas
+	canvasHost.Visible = isCanvas
 	local size = mod.size or "full"
 	if mod.fullPanel then
 		content.Position = UDim2.fromOffset(0, 0)
@@ -408,7 +461,7 @@ function Router.open(name: string, args: any?)
 	titleIcon.Visible = iconId ~= nil and Icons[iconId] ~= nil
 	fitTitle()
 	local ctx: Ctx = {
-		body = content,
+		body = if isCanvas then canvasHost else content,
 		compact = false, -- every panel uses the one design size now
 		args = args,
 		close = Router.close,
@@ -423,7 +476,12 @@ function Router.open(name: string, args: any?)
 		warn(`[Router] {name} failed to build: {screen}`)
 		return
 	end
-	current = { name = name, screen = screen :: Screen, size = size }
+	current = {
+		name = name,
+		screen = screen :: Screen,
+		size = size,
+		canvas = isCanvas,
+	}
 	layout()
 	local wasOpen = dim.Visible
 	dim.Visible = true
@@ -433,11 +491,10 @@ function Router.open(name: string, args: any?)
 	end
 	TweenService:Create(blur, Theme.SLIDE, { Size = 14 }):Play()
 	if not wasOpen then
-		scaleObj.Scale *= 0.85
-		layout()
-		local target = scaleObj.Scale
-		scaleObj.Scale = target * 0.85
-		TweenService:Create(scaleObj, Theme.POP, { Scale = target }):Play()
+		local so = if isCanvas then canvasScale else scaleObj
+		local target = so.Scale
+		so.Scale = target * 0.85
+		TweenService:Create(so, Theme.POP, { Scale = target }):Play()
 	end
 	local profile = State.profile
 	if profile and (screen :: Screen).render then
@@ -453,6 +510,11 @@ function Router.close()
 	dim.Visible = false
 	for _, c in content:GetChildren() do
 		c:Destroy()
+	end
+	for _, c in canvasHost:GetChildren() do
+		if c ~= canvasScale then
+			c:Destroy()
+		end
 	end
 	local h = hud()
 	if h then

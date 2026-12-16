@@ -1,8 +1,11 @@
 --!strict
 -- Bag (board 4.2 fish, 4.3 bulk sell, 4.4 gear). Tabs: Fish | Rods | Bait | Rides | Spirits.
--- Fish: badge grid + detail card (Place / Sell). Bulk sell: filter panel, tiles show what goes.
--- Gear tabs: owned gear (limited Draws gear included), detail card with Equip, and Equip best.
--- Spirits: owned spirits, slot strip, Equip / Unequip. All equipping happens here; shops only sell.
+-- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-bag.ps1, in board px.
+-- Fish: card grid + detail column (Place / Sell). Bulk sell: filter column, cards show what goes.
+-- Gear tabs: owned gear (limited Draws gear included), detail column with Equip, and Equip best.
+-- Spirits: owned spirits, Equip / Unequip. All equipping happens here; shops only sell.
+-- The frame, tabs and header are drawn once; the card grid (a scrolling area) and the detail
+-- column are redrawn from the profile on every render.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,17 +18,32 @@ local Economy = require(ReplicatedStorage.Shared.Economy)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local Kit = require(script.Parent.Parent.Ui.Kit)
-local Theme = require(script.Parent.Parent.Ui.Theme)
-local W = require(script.Parent.Parent.Ui.Widgets)
+local Canvas = require(script.Parent.Parent.Ui.Canvas)
+local Layers = require(script.Parent.Parent.Ui.Layers)
 local Actions = require(script.Parent.Parent.Actions)
 
 type Profile = Types.PlayerProfile
 type FishItem = Types.FishItem
+type Surface = Canvas.Surface
 
-local T, S = Theme.T, Theme.S
-local DETAIL_W = 300
-local GAP = 16
+local WHITE = Color3.new(1, 1, 1)
+local INK = "2a211c"
+local OUTL = "3c3434"
+local TEAL_INK = "04262c"
+local WOOD_INK = "3e3430"
+local GREEN_INK = "22400f"
+local TABS = {
+	{ "Fish", "tab-fish" },
+	{ "Rods", "tab-rods" },
+	{ "Bait", "tab-bait" },
+	{ "Rides", "tab-rides" },
+	{ "Spirits", "tab-spirits" },
+}
+-- Detail column: x 1091-1524 (board px).
+local DX, DW = 1091, 433
+local DC = DX + DW / 2
+-- Card grid: a scrolling area (x 125-1089, y 300-836) holding 5-across cards at the mock's pitch.
+local GRID_X, GRID_Y, GRID_W, GRID_H = 125, 300, 964, 536
 
 local EPIC_PLUS = { "Epic", "Legendary", "Mythic", "Divine", "Secret" }
 
@@ -60,9 +78,14 @@ local function gearTier(kind: string, i: number, item: any?): string
 		"Legendary",
 	}
 	if kind == "Rides" then
-		tiers = { "Common", "Common", "Uncommon", "Uncommon", "Rare", "Rare", "Epic", "Legendary" }
+		tiers =
+			{ "Common", "Uncommon", "Rare", "Epic", "Legendary", "Legendary", "Mythic", "Mythic" }
 	end
 	return tiers[i] or "Common"
+end
+
+local function kindKey(kind: string): string
+	return if kind == "Rods" then "rod" elseif kind == "Bait" then "bait" else "ride"
 end
 
 local function isBest(p: Profile, item: FishItem): boolean
@@ -70,12 +93,173 @@ local function isBest(p: Profile, item: FishItem): boolean
 	return entry ~= nil and entry.count > 1 and item.weightKg >= entry.bestKg
 end
 
+local function sortedBag(p: Profile): { FishItem }
+	local list = table.clone(p.bag)
+	table.sort(list, function(a, b)
+		return (tonumber(a.uid) or 0) > (tonumber(b.uid) or 0)
+	end)
+	return list
+end
+
+local function equippedId(p: Profile, kind: string): string
+	return if kind == "Rods" then p.rodId elseif kind == "Bait" then p.baitId else p.rideId
+end
+
+local function owns(p: Profile, kind: string, item: any): boolean
+	if kind == "Rods" then
+		return p.ownedRods[item.id] == true
+	elseif kind == "Rides" then
+		return p.ownedRides[item.id] == true
+	end
+	return item.infinite == true or (p.bait[item.id] or 0) > 0
+end
+
+local function statLine(kind: string, item: any, p: Profile): string
+	if kind == "Rods" then
+		return `Reach {Format.distance(item.reachKm * 1000)}`
+			.. (if item.luck > 0 then ` · +{math.floor(item.luck * 100)}% luck` else "")
+	elseif kind == "Bait" then
+		local count = if item.infinite then "∞" else tostring(p.bait[item.id] or 0)
+		return `{count} left`
+			.. (
+				if item.luck > 0 then ` · +{math.floor(item.luck * 100)}% luck` else " · no bonus"
+			)
+	end
+	return `Ramps pay ×{item.rampMult} coins`
+end
+
+local function bestOf(p: Profile, kind: string): any?
+	local best: any = nil
+	for _, item in gearList(kind) do
+		if owns(p, kind, item) then
+			local score = if kind == "Rods"
+				then item.reachKm * 10 + item.luck
+				elseif kind == "Bait" then item.luck
+				else item.rampMult
+			if not best or score > best.score then
+				best = { item = item, score = score }
+			end
+		end
+	end
+	return best and best.item
+end
+
+-- Mid-bar colours of the painted rarity bars (assets/art/ui/layers/bar-<rarity>.png), the same hues as the
+-- Shop's swatches. Only bar-common and bar-uncommon are uploaded so far; for the others the grey art is
+-- multiplied by the tint that lands on this hue (as bright as a multiply can go). Once Layers.luau lists
+-- bar-rare / -epic / -legendary / -mythic / -divine / -secret, barLayer picks them and nothing is tinted.
+-- ponytail: tint is a dim stand-in (Legendary reads brownish); upload the bars to drop it.
+local BAR_RGB: { [string]: { number } } = {
+	Uncommon = { 100, 194, 37 },
+	Rare = { 65, 152, 224 },
+	Epic = { 178, 97, 223 },
+	Legendary = { 246, 184, 34 },
+	Mythic = { 243, 106, 163 },
+	Divine = { 71, 218, 248 },
+	Secret = { 88, 57, 126 },
+}
+local BAR_BASE = { 159, 149, 136 } -- bar-common
+local PLATE_BASE = { 153, 152, 150 } -- plate-grey
+
+local function tierTint(tier: string, base: { number }): Color3?
+	local c = BAR_RGB[tier]
+	if not c then
+		return nil
+	end
+	local r, g, b = c[1] / base[1], c[2] / base[2], c[3] / base[3]
+	local m = math.max(r, g, b)
+	return Color3.new(r / m, g / m, b / m)
+end
+
+-- The card's rarity bar: its own painted layer when uploaded, else bar-common tinted.
+local function drawBar(s: Surface, tier: string, x: number, y: number)
+	local own = "bar-" .. string.lower(tier)
+	if tier == "Common" or Layers[own] then
+		return Canvas.opaque(s, own, x, y, 164, 43)
+	end
+	local bar = Canvas.opaque(s, "bar-common", x, y, 164, 43)
+	local tint = tierTint(tier, BAR_BASE)
+	if tint then
+		bar.ImageColor3 = tint
+	end
+	return bar
+end
+
+type Card = {
+	tier: string,
+	icon: string,
+	name: string,
+	zone: string?, -- fish: the white zone chip
+	equipped: boolean?, -- gear: green chip in the zone chip's place
+	corner: string?, -- the dark chip at the foot (weight, reach, count)
+}
+
+-- One 170×244 card at (x, y): the mock's per-card draw calls.
+local function drawCard(s: Surface, x: number, y: number, c: Card)
+	local mx = x + 85
+	Canvas.opaque(s, "fish-card", x, y, 170, 244)
+	drawBar(s, c.tier, x + 3, y + 5)
+	Canvas.text(s, string.upper(c.tier), mx, y + 27, 22, WHITE, OUTL, 150)
+	Canvas.fitOpaque(s, c.icon, mx, y + 119, 160, 84)
+	if c.zone then
+		local w = math.max(60, Canvas.textW(c.zone, 18) + 24)
+		local chip = if w > 60 then Canvas.capped else Canvas.opaque
+		chip(s, "chip-white", mx - w / 2, y + 51, w, 26)
+		Canvas.text(s, c.zone, mx, y + 64, 18, INK)
+	elseif c.equipped then
+		Canvas.capped(s, "chip-claimed", mx - 48, y + 50, 96, 24)
+		Canvas.text(s, "EQUIPPED", mx, y + 62, 15, WHITE, GREEN_INK, 86)
+	end
+	if c.corner then
+		Canvas.opaque(s, "chip-weight", x + 6, y + 165, 90, 32)
+		Canvas.text(s, c.corner, x + 51, y + 181, 20, WHITE, nil, 80)
+	end
+	Canvas.text(s, c.name, mx, y + 218, 22, INK, nil, 158)
+end
+
+-- Detail column, top to bottom: name plate, water picture with the item, a dark chip, the info plank.
+local function drawDetail(
+	s: Surface,
+	plate: string,
+	tier: string,
+	icon: string,
+	chipText: string,
+	info: string
+)
+	local pl = Canvas.opaque(s, "plate-grey", DC - 150, 315, 300, 50)
+	pl.ImageColor3 = tierTint(tier, PLATE_BASE) or WHITE
+	Canvas.text(s, plate, DC, 340, 30, WHITE, OUTL, 260)
+	Canvas.opaque(s, "picture-water", DX, 377, DW, 260)
+	Canvas.fitOpaque(s, icon, DC, 500, 330, 175)
+	local w = math.max(142, Canvas.textW(chipText, 30) + 36)
+	local chip = if w > 142 then Canvas.capped else Canvas.opaque
+	chip(s, "chip-weight", DX + 13, 579, w, 46)
+	Canvas.text(s, chipText, DX + 13 + w / 2, 602, 30, WHITE, nil, w - 17)
+	Canvas.opaque(s, "stat-plank", DX, 649, DW, 52)
+	Canvas.text(s, info, DC, 675, 27, INK, nil, 340)
+end
+
+-- A full-width button along the foot of the detail column (same row as the Place / Sell pair).
+local function wideButton(
+	s: Surface,
+	layer: string,
+	label: string,
+	stroke: string,
+	onClick: (() -> ())?
+)
+	Canvas.capped(s, layer, DX, 713, DW, 106)
+	Canvas.text(s, label, DC, 766, 44, WHITE, stroke, 380)
+	if onClick then
+		Canvas.button(s, DX, 713, DW, 106, onClick)
+	end
+end
+
 local Screen = {}
 Screen.title = "Bag"
-Screen.padTop = 62 -- tab row on the left starts right under the top beam (board 4.8)
+Screen.canvas = true
 
 function Screen.build(ctx)
-	local body = ctx.body
+	local s = Canvas.on(ctx.body)
 	local tab = if ctx.args and ctx.args.tab then ctx.args.tab else "Fish"
 	local bulk = ctx.args ~= nil and ctx.args.bulk == true
 	local selected: string? = nil -- fish uid or gear id
@@ -85,206 +269,111 @@ function Screen.build(ctx)
 		sizes = { Small = true, Normal = true, Big = true } :: { [string]: boolean },
 		keepBest = true,
 	}
-
-	-- Top bar -------------------------------------------------------------------------
-	local bar = Kit.make(
-		"Frame",
-		{ BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, W.TAB_H), Parent = body }
-	)
 	local render: (Profile) -> ()
-	-- Five tabs plus Space and the action button: compact tabs so the row fits the panel.
-	local tabsRow, selectTab = W.tabs({ "Fish", "Rods", "Bait", "Rides", "Spirits" }, function(name)
-		tab, selected, bulk = name, nil, false
-		if profile then
-			render(profile)
-		end
-	end, { compact = true })
-	tabsRow.Parent = bar
-	selectTab(tab)
-	local right = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		AutomaticSize = Enum.AutomaticSize.X,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromOffset(0, W.TAB_H),
-		Parent = bar,
-	}, { Kit.list(Enum.FillDirection.Horizontal, 14) })
-	-- Divider, then "Space / 5 / 40" on two lines (board 4.2).
-	Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromHex("a8794c"),
-		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(3, 48),
-		LayoutOrder = 0,
-		Parent = right,
-	}, { Kit.round() })
-	local spaceText =
-		Kit.title("", T.body, nil, { LineHeight = 0.95, LayoutOrder = 1, Parent = right })
-	local actionBtn = W.button("Bulk sell", "teal", 164, Theme.S.btnHero)
-	actionBtn.LayoutOrder = 2
-	actionBtn.Parent = right
+	local lastScroll = 0 -- card grid scroll, kept across re-renders so picking a card doesn't jump
 
-	-- Body: grid (left) + detail / filter (right) ----------------------------------------
-	local main = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, W.TAB_H + 12),
-		Size = UDim2.new(1, 0, 1, -(W.TAB_H + 12)),
-		Parent = body,
-	})
-	-- Recessed tray the cards sit in (board 4.2).
-	local tray = Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromHex("ecd6ad"),
-		Size = UDim2.new(1, -(DETAIL_W + GAP), 1, 0),
-		Parent = main,
-	}, { Kit.corner(S.radiusSm + 2), Kit.stroke(S.stroke, Color3.fromHex("b98c5e")) })
-	local gridHost = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(2, 2),
-		Size = UDim2.new(1, -4, 1, -4),
-		Parent = tray,
-	})
-	local side = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0, DETAIL_W, 1, 0),
-		Parent = main,
-	})
+	-- panel, title sign, close button ------------------------------------------------------
+	Canvas.opaque(s, "shop-panel", 62, 99, 1545, 812)
+	Canvas.img(s, "title-sign", 833 - 254.5, 3, 509, 170)
+	Canvas.pill(s, "bw-ico-bag", 84, 84, "Bag", 62, "3e2818", 833, 96, 12)
+	local tcx = 833 + (84 + 12) / 2 -- centre of the title text beside the 84 px icon
+	Canvas.img(s, "title-wave", tcx - 80, 126, 160, 24)
+	Canvas.fit(s, "close-button", 1553, 137, 128, 128)
+	Canvas.button(s, 1489, 73, 128, 128, ctx.close)
 
-	local function clear(f: Instance)
-		for _, c in f:GetChildren() do
-			c:Destroy()
-		end
+	-- five tabs (board's tab span x 145-1121, 14 px apart); the teal one is shown on the open tab
+	local tabTeal: { [string]: ImageLabel } = {}
+	local tabLabel: { [string]: TextLabel } = {}
+	for i, t in TABS do
+		local name, icon = t[1], t[2]
+		local tx = 145 + (i - 1) * 198
+		Canvas.capped(s, "tab-wood", tx, 189, 184, 80)
+		tabTeal[name] = Canvas.capped(s, "tab-teal", tx, 189, 184, 80)
+		tabLabel[name] = Canvas.pill(s, icon, 50, 50, name, 32, WOOD_INK, tx + 92, 229, 8)
+		Canvas.button(s, tx, 189, 184, 80, function()
+			tab, selected, bulk, lastScroll = name, nil, false, 0
+			if profile then
+				render(profile)
+			end
+		end)
 	end
 
-	local function emptyNote(text: string)
-		Kit.text(text, T.body, {
-			TextColor3 = Theme.INK2,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.45),
-			Parent = gridHost,
-		})
-	end
+	-- divider, Space counter, action button (Bulk sell / Done / Get more / Equip best)
+	local divider = Instance.new("Frame")
+	divider.BackgroundColor3 = Color3.fromHex("7a5a3c")
+	divider.BorderSizePixel = 0
+	divider.Position = UDim2.fromOffset(1149, 196)
+	divider.Size = UDim2.fromOffset(4, 68)
+	divider.ZIndex = 2
+	divider.Parent = ctx.body
+	Canvas.text(s, "Space", 1236, 207, 30, WHITE, OUTL)
+	local spaceVal = Canvas.text(s, "0 / 0", 1236, 244, 32, WHITE, OUTL)
+	local actTeal = Canvas.opaque(s, "btn-teal", 1318, 192, 206, 72)
+	local actOrange = Canvas.opaque(s, "rv-btn-orange", 1318, 192, 206, 72)
+	local actLabel = Canvas.text(s, "Bulk sell", 1421, 228, 32, WHITE, TEAL_INK, 170)
+	local actStroke = actLabel:FindFirstChildOfClass("UIStroke") :: UIStroke
+	local actionFn: (() -> ())? = nil
+	Canvas.button(s, 1318, 192, 206, 72, function()
+		if actionFn then
+			actionFn()
+		end
+	end)
 
-	-- Detail panel (board 4.2): rivet board, rarity pill across the top, framed art, one cream info
-	-- tag, big buttons along the foot.
-	local INFO_H = 40
-	local BTN_H = 70
-	local function detailCard(
-		pillText: string,
-		tier: string,
-		icon: string,
-		water: boolean
-	): (Frame, Frame, Frame)
-		local card = W.woodCard({ Size = UDim2.fromScale(1, 1), Parent = side })
-		local colors = W.tierColors(tier)
-		local pill = Kit.make("Frame", {
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 12),
-			Size = UDim2.new(1, -48, 0, 38),
-			ZIndex = 3,
-			Parent = card,
-		}, {
-			Kit.round(),
-			Kit.stroke(S.stroke),
-			Kit.make("UIGradient", {
-				Rotation = 90,
-				Color = ColorSequence.new(colors[1], colors[1]:Lerp(colors[2], 0.6)),
-			}),
-		})
-		Kit.title(pillText, T.body, nil, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			ZIndex = 4,
-			Parent = pill,
-		})
-		-- Art takes whatever height the info tag and buttons leave, so there's no dead gap.
-		local top = 60
-		local art = Kit.make("Frame", {
-			Position = UDim2.fromOffset(12, top),
-			Size = UDim2.new(1, -24, 1, -(top + 10 + INFO_H + 12 + BTN_H + 14)),
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			ClipsDescendants = true,
-			ZIndex = 2,
-			Parent = card,
-		}, {
-			Kit.corner(S.radiusSm),
-			Kit.stroke(S.stroke),
-			Kit.make("UIGradient", {
-				Rotation = if water then 90 else 110,
-				Color = if water
-					then ColorSequence.new(Color3.fromHex("63cbe0"), Color3.fromHex("1f8fb0"))
-					else ColorSequence.new(colors[1], colors[2]),
-			}),
-		})
-		if water then
-			for k = 0, 3 do
-				Kit.make("Frame", {
-					BackgroundColor3 = if k % 2 == 1
-						then Color3.fromHex("e58fb8")
-						else Color3.fromHex("6cc28a"),
-					BackgroundTransparency = 0.25,
-					AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.new(1, -18 - k * 11, 1, 8),
-					Size = UDim2.fromOffset(9, 46 - k * 7),
-					Rotation = 12 - k * 8,
-					ZIndex = 2,
-					Parent = art,
-				}, { Kit.round() })
+	-- Card grid: a ScrollingFrame (long bags scroll) -----------------------------------------
+	local dyn: Frame? = nil
+	local scrollFrame: ScrollingFrame? = nil
+
+	type Entry = { id: string, card: Card, ring: Color3?, mark: string? }
+	local function drawCards(d: Surface, entries: { Entry }, onPick: ((string) -> ())?)
+		local _, host = Canvas.group(d, GRID_X, GRID_Y, GRID_W, GRID_H, { ClipsDescendants = true })
+		local sf = Instance.new("ScrollingFrame")
+		sf.BackgroundTransparency = 1
+		sf.BorderSizePixel = 0
+		sf.Size = UDim2.fromScale(1, 1)
+		sf.ScrollBarThickness = 0 -- the painted track and thumb below stand in for it
+		sf.ScrollingDirection = Enum.ScrollingDirection.Y
+		-- last row's bottom (card + ring) plus a little air; two rows exactly fill the area
+		sf.CanvasSize = UDim2.fromOffset(0, math.ceil(#entries / 5) * 260 + 16)
+		sf.CanvasPosition = Vector2.new(0, lastScroll)
+		sf.Parent = host
+		scrollFrame = sf
+		-- painted scroll-track / scroll-thumb (as the Index) in the gap between grid and detail column
+		local canvasH = math.ceil(#entries / 5) * 260 + 16
+		if canvasH > GRID_H then
+			local trackY, trackH = 315, 520
+			Canvas.opaque(d, "scroll-track", 1072, trackY, 18, trackH)
+			local thumbH = math.max(60, trackH * GRID_H / canvasH)
+			local thumb = Canvas.opaque(d, "scroll-thumb", 1075, trackY + 4, 12, thumbH)
+			local function place()
+				local range = math.max(canvasH - GRID_H, 1)
+				local f = math.clamp(sf.CanvasPosition.Y / range, 0, 1)
+				thumb.Position =
+					UDim2.fromOffset(1075, trackY + 4 + f * (trackH - 8 - thumbH) - d.oy)
+			end
+			sf:GetPropertyChangedSignal("CanvasPosition"):Connect(place)
+			place()
+		end
+		local sc = Canvas.on(sf, GRID_X, GRID_Y)
+		for i, e in entries do
+			local x = 145 + ((i - 1) % 5) * 186
+			local y = 315 + ((i - 1) // 5) * 260
+			drawCard(sc, x, y, e.card)
+			if e.ring then
+				Canvas.opaque(sc, "select-ring", x - 14, y - 9, 199, 262).ImageColor3 = e.ring
+			end
+			if e.mark then
+				Canvas.opaque(sc, "chip-white", x + 104, y + 167, 60, 26)
+				Canvas.text(sc, e.mark, x + 134, y + 180, 16, INK)
+			end
+			if onPick then
+				Canvas.button(sc, x, y, 170, 244, function()
+					onPick(e.id)
+				end)
 			end
 		end
-		local pic = Kit.icon(icon, 184, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.48),
-			Size = UDim2.fromScale(0.84, 0.84),
-			ZIndex = 3,
-			Parent = art,
-		})
-		Kit.make("UIAspectRatioConstraint", { Parent = pic })
-		local info = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 12, 1, -(14 + BTN_H + 12)),
-			Size = UDim2.new(1, -24, 0, INFO_H),
-			ZIndex = 2,
-			Parent = card,
-		})
-		local buttons = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 12, 1, -14),
-			Size = UDim2.new(1, -24, 0, BTN_H),
-			ZIndex = 2,
-			Parent = card,
-		}, {
-			Kit.make("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, 10),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
-		})
-		return art, info, buttons
-	end
-
-	-- The one cream info tag under the art ("Earns +1K/s in your tank").
-	local function infoTag(info: Frame, text: string)
-		local tag = W.tag(text, INFO_H, { Size = UDim2.fromScale(1, 1), Parent = info })
-		local l = tag:FindFirstChild("Label") :: TextLabel
-		l.RichText = true
-		l.TextSize = T.label
 	end
 
 	-- Fish -------------------------------------------------------------------------------------
-	local function sortedBag(p: Profile): { FishItem }
-		local list = table.clone(p.bag)
-		table.sort(list, function(a, b)
-			return (tonumber(a.uid) or 0) > (tonumber(b.uid) or 0)
-		end)
-		return list
-	end
-
 	local function sells(p: Profile, item: FishItem): boolean
 		local rarity = Fish.byId[item.speciesId].rarity
 		local rarityOn = filter.rarities[rarity]
@@ -294,223 +383,106 @@ function Screen.build(ctx)
 			and not (filter.keepBest and isBest(p, item))
 	end
 
-	local function renderFishSide(p: Profile)
-		clear(side)
-		local item: FishItem? = nil
-		for _, f in p.bag do
-			if f.uid == selected then
-				item = f
-			end
-		end
-		if not item then
-			if p.bag[1] then
-				item = sortedBag(p)[1]
-				selected = item.uid
-			else
-				return
-			end
-		end
-		local it = item :: FishItem
+	local function renderFishSide(p: Profile, d: Surface, it: FishItem)
 		local species = Fish.byId[it.speciesId]
-		local art, info, buttons = detailCard(
-			`{string.upper(species.rarity)} · {species.zone}`,
+		drawDetail(
+			d,
+			`{string.upper(species.rarity)}  ·  {species.zone}`,
 			species.rarity,
 			it.speciesId,
-			true
+			Format.weight(it.weightKg),
+			`Earns +{Format.short(Economy.tankIncome(p, it))}/s in your tank`
 		)
-		W.pill(Format.weight(it.weightKg), Color3.fromRGB(28, 40, 52), Theme.PAPER, {
-			Font = Theme.DISPLAY,
-			TextSize = T.title - 2,
-			Size = UDim2.fromOffset(0, 36),
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 8, 1, -8),
-			ZIndex = 4,
-			Parent = art,
-		})
-		local tags = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(8, 8),
-			Size = UDim2.new(1, -16, 0, 24),
-			ZIndex = 4,
-			Parent = art,
-		}, { Kit.list(Enum.FillDirection.Horizontal, 6) })
+		-- size / mutation / best tags along the top of the picture
+		local tags: { { any } } = {}
 		if it.sizeId ~= "Normal" then
-			W.pill(
-				string.upper(it.sizeId),
-				Theme.GOLD,
-				Color3.fromHex("4a3200"),
-				{ LayoutOrder = 1, ZIndex = 4, Parent = tags }
-			)
+			table.insert(tags, { string.upper(it.sizeId), Color3.fromHex("ffd23a") })
 		end
 		if it.mutation then
-			W.pill(
-				string.upper(it.mutation),
-				Color3.fromHex("6c47bd"),
-				Theme.PAPER,
-				{ LayoutOrder = 2, ZIndex = 4, Parent = tags }
-			)
+			table.insert(tags, { string.upper(it.mutation), Color3.fromHex("c8a8ff") })
 		end
 		if isBest(p, it) then
-			W.pill(
-				"★ BEST",
-				Theme.PAPER,
-				Color3.fromHex("b77a00"),
-				{ LayoutOrder = 3, ZIndex = 4, Parent = tags }
-			)
+			table.insert(tags, { "BEST", WHITE })
 		end
-		infoTag(
-			info,
-			`Earns <font color="#2a8a38">+{Format.short(Economy.tankIncome(p, it))}/s</font> in your tank`
-		)
-		local half = math.floor((DETAIL_W - 24 - 10) / 2)
-		local place = W.button("Place", "orange", half, BTN_H)
-		place.LayoutOrder = 1
-		place.Parent = buttons
-		local placeLabel = place:FindFirstChild("Label", true) :: TextLabel
-		placeLabel.TextSize = T.title + 4
-		Kit.pressable(place, function()
+		local tx = DX + 13
+		for _, t in tags do
+			local w = Canvas.textW(t[1], 20) + 30
+			Canvas.capped(d, "chip-white", tx, 389, w, 30).ImageColor3 = t[2]
+			Canvas.text(d, t[1], tx + w / 2, 404, 20, INK, nil, w - 10)
+			tx += w + 8
+		end
+		Canvas.opaque(d, "btn-orange", DX, 713, 210, 106)
+		Canvas.text(d, "Place", DX + 105, 766, 44, WHITE, "5a2a08", 170)
+		Canvas.button(d, DX, 713, 210, 106, function()
 			Actions.send(Remotes.PlaceFish, it.uid)
 			selected = nil
 		end)
-		-- Sell: "Sell" over coin + price, as on the board.
-		local sell = W.button("", "green", half, BTN_H)
-		sell.LayoutOrder = 2
-		sell.Parent = buttons
-		local sellContent = sell:FindFirstChildOfClass("Frame") :: Frame
-		sellContent.Visible = false
-		local stack = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			ZIndex = 2,
-			Parent = sell,
-		}, { Kit.list(Enum.FillDirection.Vertical, -2, Enum.HorizontalAlignment.Center) })
-		local list = stack:FindFirstChildOfClass("UIListLayout") :: UIListLayout
-		list.VerticalAlignment = Enum.VerticalAlignment.Center
-		Kit.title("Sell", T.title - 2, nil, { LayoutOrder = 1, ZIndex = 2, Parent = stack })
-		local priceRow = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			AutomaticSize = Enum.AutomaticSize.XY,
-			Size = UDim2.fromOffset(0, 0),
-			LayoutOrder = 2,
-			ZIndex = 2,
-			Parent = stack,
-		}, { Kit.list(Enum.FillDirection.Horizontal, 4) })
-		Kit.icon("bw-ico-coin", 26, { LayoutOrder = 1, ZIndex = 2, Parent = priceRow })
-		Kit.title(Format.short(Economy.sellValue(p, it)), T.title - 2, nil, {
-			LayoutOrder = 2,
-			ZIndex = 2,
-			Parent = priceRow,
-		})
-		Kit.pressable(sell, function()
+		Canvas.opaque(d, "btn-green", DX + 223, 713, 210, 106)
+		Canvas.text(d, "Sell", DX + 328, 744, 36, WHITE, GREEN_INK, 170)
+		Canvas.pill(
+			d,
+			"bw-ico-coin",
+			40,
+			40,
+			Format.short(Economy.sellValue(p, it)),
+			36,
+			GREEN_INK,
+			DX + 328,
+			788,
+			6
+		)
+		Canvas.button(d, DX + 223, 713, 210, 106, function()
 			Actions.send(Remotes.SellFish, { it.uid })
 			selected = nil
 		end)
 	end
 
-	local function chip(
-		parent: Instance,
-		text: string,
-		on: boolean,
-		color: Color3?,
-		onClick: () -> ()
-	)
-		local b = Kit.make("TextButton", {
-			Text = text,
-			Font = Theme.BODY_HEAVY,
-			TextSize = T.caption,
-			TextColor3 = if on then Theme.INK else Color3.fromHex("8a8170"),
-			BackgroundColor3 = if on then Theme.PAPER else Color3.fromHex("f1eadb"),
-			AutoButtonColor = false,
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.fromOffset(0, 28),
-			Parent = parent,
-		}, {
-			Kit.corner(10),
-			Kit.stroke(if on then 2.5 else 2, if on then Theme.LINE else Color3.fromHex("e0d6c1")),
-			Kit.make("UIPadding", {
-				PaddingLeft = UDim.new(0, if color then 24 else 12),
-				PaddingRight = UDim.new(0, 12),
-			}),
-		})
-		-- Rarity colour as a dot inside the padding (a bar on the edge collided with the border).
-		if color then
-			Kit.make("Frame", {
-				BackgroundColor3 = color,
-				AnchorPoint = Vector2.new(0, 0.5),
-				Size = UDim2.fromOffset(10, 10),
-				Position = UDim2.new(0, -16, 0.5, 0),
-				Parent = b,
-			}, { Kit.round() })
+	-- Bulk sell: filter column in the detail column's place (chips two across, on the Place / Sell grid).
+	local function renderFilter(p: Profile, d: Surface)
+		local function heading(text: string, y: number)
+			Canvas.opaque(d, "plate-grey", DC - 150, y, 300, 46)
+			Canvas.text(d, text, DC, y + 25, 30, WHITE, OUTL, 260)
 		end
-		b.Activated:Connect(onClick)
-		return b
-	end
-
-	local function chipRow(parent: Instance, order: number): Frame
-		return Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			LayoutOrder = order,
-			Parent = parent,
-		}, {
-			Kit.make("UIGridLayout", {
-				CellSize = UDim2.fromOffset(108, 28),
-				CellPadding = UDim2.fromOffset(8, 8),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
-		})
-	end
-
-	local function renderFilter(p: Profile)
-		clear(side)
-		local card =
-			Kit.card({ Size = UDim2.fromScale(1, 1), Radius = S.radius + 2, Parent = side })
-		Kit.pad(S.pad).Parent = card
-		local col = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 1, -56),
-			Parent = card,
-		}, { Kit.list(Enum.FillDirection.Vertical, 8) })
-		Kit.text(
-			"SELL THESE RARITIES",
-			T.caption - 2,
-			{ Font = Theme.BODY_HEAVY, TextColor3 = Theme.INK2, LayoutOrder = 2, Parent = col }
-		)
-		local rRow = chipRow(col, 3)
+		local function chip(text: string, on: boolean, i: number, y: number, onClick: () -> ())
+			local x = DX + (i % 2) * 223
+			local cy = y + (i // 2) * 54
+			Canvas.capped(d, if on then "btn-pill-teal" else "btn-pill-grey", x, cy, 210, 46)
+			Canvas.text(
+				d,
+				text,
+				x + 105,
+				cy + 23,
+				26,
+				WHITE,
+				if on then TEAL_INK else WOOD_INK,
+				180
+			)
+			Canvas.button(d, x, cy, 210, 46, onClick)
+		end
+		heading("SELL THESE RARITIES", 315)
 		for i, key in { "Common", "Uncommon", "Rare", "EpicPlus" } do
-			local label = if key == "EpicPlus" then "Epic+" else key
-			local c = chip(
-				rRow,
-				label,
+			chip(
+				if key == "EpicPlus" then "Epic+" else key,
 				filter.rarities[key] == true,
-				W.tierColors(if key == "EpicPlus" then "Epic" else key)[1],
+				i - 1,
+				369,
 				function()
 					filter.rarities[key] = not filter.rarities[key]
 					render(p)
 				end
 			)
-			c.LayoutOrder = i
 		end
-		Kit.text(
-			"SELL THESE SIZES",
-			T.caption - 2,
-			{ Font = Theme.BODY_HEAVY, TextColor3 = Theme.INK2, LayoutOrder = 4, Parent = col }
-		)
-		local sRow = chipRow(col, 5)
+		heading("SELL THESE SIZES", 483)
 		for i, size in Sizes.list do
-			local c = chip(sRow, size.id, filter.sizes[size.id] == true, nil, function()
+			chip(size.id, filter.sizes[size.id] == true, i - 1, 539, function()
 				filter.sizes[size.id] = not filter.sizes[size.id]
 				render(p)
 			end)
-			c.LayoutOrder = i
 		end
-		local keepRow = chipRow(col, 6)
-		local k = chip(keepRow, "Keep bests", filter.keepBest, nil, function()
+		chip("Keep bests", filter.keepBest, #Sizes.list, 539, function()
 			filter.keepBest = not filter.keepBest
 			render(p)
 		end)
-		k.Size = UDim2.fromOffset(140, 28)
 		local count, total = 0, 0
 		for _, item in p.bag do
 			if sells(p, item) then
@@ -518,35 +490,33 @@ function Screen.build(ctx)
 				total += Economy.sellValue(p, item)
 			end
 		end
-		local buttons = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.new(1, 0, 0, 48),
-			Parent = card,
-		}, {
-			Kit.make("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				Padding = UDim.new(0, 8),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
-		})
-		local cancel = W.button("Cancel", "grey", 92, Theme.S.btn)
-		cancel.Parent = buttons
-		Kit.pressable(cancel, function()
+		-- btn-grey is flat art (4.4:1): drawn 84 tall so its rivets stay round in the 210 wide slot
+		Canvas.capped(d, "btn-grey", DX, 724, 210, 84)
+		Canvas.text(d, "Cancel", DX + 105, 766, 40, WHITE, WOOD_INK, 170)
+		Canvas.button(d, DX, 713, 210, 106, function()
 			bulk = false
 			render(p)
 		end)
-		local go = W.button(
-			if count > 0 then `Sell {count} · {Format.short(total)}` else "Nothing to sell",
-			if count > 0 then "green" else "locked",
-			136,
-			Theme.S.btn
-		)
-		go.LayoutOrder = 2
-		go.Parent = buttons
-		Kit.pressable(go, function()
+		if count > 0 then
+			Canvas.opaque(d, "btn-green", DX + 223, 713, 210, 106)
+			Canvas.text(d, `Sell {count}`, DX + 328, 744, 36, WHITE, GREEN_INK, 170)
+			Canvas.pill(
+				d,
+				"bw-ico-coin",
+				40,
+				40,
+				Format.short(total),
+				36,
+				GREEN_INK,
+				DX + 328,
+				788,
+				6
+			)
+		else
+			Canvas.capped(d, "btn-grey", DX + 223, 724, 210, 84)
+			Canvas.text(d, "Nothing to sell", DX + 328, 766, 30, WHITE, WOOD_INK, 170)
+		end
+		Canvas.button(d, DX + 223, 713, 210, 106, function()
 			if count == 0 then
 				return
 			end
@@ -575,216 +545,103 @@ function Screen.build(ctx)
 		end)
 	end
 
-	local function renderFish(p: Profile)
-		clear(gridHost)
+	local function renderFish(p: Profile, d: Surface)
 		if #p.bag == 0 then
-			clear(side)
-			emptyNote("Your Bag is empty. Cast to catch some fish!")
+			Canvas.text(
+				d,
+				"Your Bag is empty. Cast to catch some fish!",
+				600,
+				560,
+				36,
+				"4a2110",
+				nil,
+				880
+			)
 			return
 		end
-		-- Default to the newest fish so the gold ring and the detail card always agree.
-		local stillThere = false
-		for _, f in p.bag do
+		local list = sortedBag(p)
+		-- Default to the newest fish so the gold ring and the detail column always agree.
+		local picked: FishItem? = nil
+		for _, f in list do
 			if f.uid == selected then
-				stillThere = true
+				picked = f
 			end
 		end
-		if not stillThere then
-			selected = sortedBag(p)[1].uid
-		end
-		local grid = W.grid(Vector2.new(132, 206), 12)
-		grid.Parent = gridHost
-		for i, item in sortedBag(p) do
+		local it = picked or list[1]
+		selected = it.uid
+		local entries: { Entry } = {}
+		for _, item in list do
 			local species = Fish.byId[item.speciesId]
-			local tile = W.badge({
-				tier = species.rarity,
-				icon = item.speciesId,
-				name = species.name,
-				corner = Format.weight(item.weightKg),
-				zone = species.zone,
-				size = if item.sizeId == "Big"
-						or item.sizeId == "Huge"
-						or item.sizeId == "Colossal"
-					then item.sizeId
-					else nil,
-			})
-			tile.LayoutOrder = i
-			tile.Parent = grid
+			local e: Entry = {
+				id = item.uid,
+				card = {
+					tier = species.rarity,
+					icon = item.speciesId,
+					name = species.name,
+					zone = species.zone,
+					corner = Format.weight(item.weightKg),
+				},
+			}
 			if bulk then
-				local going = sells(p, item)
-				local ring = tile:FindFirstChild("Ring") :: UIStroke
-				ring.Color = if going then Color3.fromHex("ff9a2e") else Theme.LINE
-				ring.Thickness = if going then 5 else S.stroke
-				if not going then
-					W.pill(if isBest(p, item) then "BEST" else "KEEP", Theme.PAPER, Theme.INK2, {
-						AnchorPoint = Vector2.new(1, 1),
-						Position = UDim2.new(1, -4, 1, -34),
-						ZIndex = 4,
-						Parent = tile,
-					})
+				if sells(p, item) then
+					e.ring = Color3.fromHex("ff9a2e")
+				else
+					e.mark = if isBest(p, item) then "BEST" else "KEEP"
 				end
-			else
-				W.setSelected(tile, item.uid == selected)
-				tile.Activated:Connect(function()
-					selected = item.uid
-					render(p)
-				end)
+			elseif item.uid == selected then
+				e.ring = WHITE
 			end
+			table.insert(entries, e)
 		end
+		drawCards(
+			d,
+			entries,
+			if bulk
+				then nil
+				else function(id: string)
+					selected = id
+					render(p)
+				end
+		)
 		if bulk then
-			renderFilter(p)
+			renderFilter(p, d)
 		else
-			renderFishSide(p)
+			renderFishSide(p, d, it)
 		end
 	end
 
 	-- Gear -------------------------------------------------------------------------------------
-	local function equippedId(p: Profile, kind: string): string
-		return if kind == "Rods" then p.rodId elseif kind == "Bait" then p.baitId else p.rideId
-	end
-
-	local function owns(p: Profile, kind: string, item: any): boolean
-		if kind == "Rods" then
-			return p.ownedRods[item.id] == true
-		elseif kind == "Rides" then
-			return p.ownedRides[item.id] == true
-		end
-		return item.infinite == true or (p.bait[item.id] or 0) > 0
-	end
-
-	local function statLine(kind: string, item: any, p: Profile): string
-		if kind == "Rods" then
-			return `Reach {Format.distance(item.reachKm * 1000)}`
-				.. (if item.luck > 0 then ` · +{math.floor(item.luck * 100)}% luck` else "")
-		elseif kind == "Bait" then
-			local count = if item.infinite then "∞" else tostring(p.bait[item.id] or 0)
-			return `{count} left`
-				.. (
-					if item.luck > 0
-						then ` · +{math.floor(item.luck * 100)}% luck`
-						else " · no bonus"
-				)
-		end
-		return `Ramps pay ×{item.rampMult} coins`
-	end
-
-	local function bestOf(p: Profile, kind: string): any?
-		local best: any = nil
-		for _, item in gearList(kind) do
-			if owns(p, kind, item) then
-				local score = if kind == "Rods"
-					then item.reachKm * 10 + item.luck
-					elseif kind == "Bait" then item.luck
-					else item.rampMult
-				if not best or score > best.score then
-					best = { item = item, score = score }
-				end
-			end
-		end
-		return best and best.item
-	end
-
-	local function renderGear(p: Profile, kind: string)
-		clear(gridHost)
-		clear(side)
-		-- What's equipped right now (board 4.3): rod, bait and ride side by side.
-		local STRIP_H = 72
-		local strip = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, -12, 0, STRIP_H),
-			Position = UDim2.fromOffset(8, 6),
-			Parent = gridHost,
-		}, {
-			Kit.make("UIGridLayout", {
-				CellSize = UDim2.new(1 / 3, -8, 1, 0),
-				CellPadding = UDim2.fromOffset(12, 0),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
-		})
-		for i, k in { "Rods", "Bait", "Rides" } do
-			local id = equippedId(p, k)
-			local item: any = nil
-			for _, g in gearList(k) do
-				if g.id == id then
-					item = g
-				end
-			end
-			local on = k == kind
-			local c = Kit.card({ LayoutOrder = i, Parent = strip, Radius = S.radius })
-			c.BackgroundColor3 = if on then Color3.fromHex("eafaff") else Theme.PAPER
-			if on then
-				(c:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = Theme.TEAL2
-			end
-			Kit.icon(id, 52, {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 10, 0.5, 0),
-				Parent = c,
-			})
-			Kit.text(
-				if k == "Rods" then "ROD" elseif k == "Bait" then "BAIT" else "RIDE",
-				T.caption - 4,
-				{
-					Font = Theme.BODY_HEAVY,
-					TextColor3 = Theme.INK2,
-					Position = UDim2.fromOffset(70, 10),
-					Parent = c,
-				}
-			)
-			Kit.text(if item then item.name else "—", T.label, {
-				Font = Theme.DISPLAY,
-				TextTruncate = Enum.TextTruncate.AtEnd,
-				Position = UDim2.fromOffset(70, 24),
-				Parent = c,
-			})
-			if item then
-				Kit.text(statLine(k, item, p), T.caption - 4, {
-					TextColor3 = Theme.INK2,
-					Position = UDim2.fromOffset(70, 46),
-					Parent = c,
-				})
-			end
-		end
-		local grid = W.grid(Vector2.new(132, 206), 12)
-		grid.Position = UDim2.fromOffset(0, STRIP_H + 12)
-		grid.Size = UDim2.new(1, 0, 1, -(STRIP_H + 12))
-		grid.Parent = gridHost
+	local function renderGear(p: Profile, d: Surface, kind: string)
 		local list = gearList(kind)
 		local current = equippedId(p, kind)
 		if not selected then
 			selected = current
 		end
+		local entries: { Entry } = {}
 		for i, item in list do
 			if owns(p, kind, item) then
-				local tile = W.badge({
-					tier = gearTier(kind, i, item),
-					icon = item.id,
-					name = item.name,
-					gear = true,
-					corner = if kind == "Rods"
-						then Format.distance(item.reachKm * 1000)
-						elseif kind == "Bait" then (if item.infinite
-							then "∞"
-							else "×" .. tostring(p.bait[item.id] or 0))
-						else "×" .. item.rampMult,
+				table.insert(entries, {
+					id = item.id,
+					ring = if item.id == selected then WHITE else nil,
+					card = {
+						tier = gearTier(kind, i, item),
+						icon = item.id,
+						name = item.name,
+						equipped = item.id == current,
+						corner = if kind == "Rods"
+							then Format.distance(item.reachKm * 1000)
+							elseif kind == "Bait" then (if item.infinite
+								then "∞"
+								else "×" .. tostring(p.bait[item.id] or 0))
+							else "×" .. item.rampMult,
+					},
 				})
-				tile.LayoutOrder = i
-				tile.Parent = grid
-				W.setSelected(tile, item.id == selected)
-				if item.id == current then
-					W.pill("EQUIPPED", Theme.GOLD, Color3.fromHex("4a3200"), {
-						TextSize = T.caption - 4,
-						Size = UDim2.fromOffset(0, 18),
-						Position = UDim2.fromOffset(10, 38),
-						ZIndex = 4,
-						Parent = tile,
-					})
-				end
-				tile.Activated:Connect(function()
-					selected = item.id
-					render(p)
-				end)
 			end
 		end
+		drawCards(d, entries, function(id: string)
+			selected = id
+			render(p)
+		end)
 		local sel: any = nil
 		for i, item in list do
 			if item.id == selected then
@@ -795,206 +652,149 @@ function Screen.build(ctx)
 			return
 		end
 		local kindWord = if kind == "Rods" then "ROD" elseif kind == "Bait" then "BAIT" else "RIDE"
-		local art, info, buttons = detailCard(sel.item.name, sel.tier, sel.item.id, false)
-		W.pill(`{string.upper(sel.tier)} · {kindWord}`, Color3.fromRGB(28, 40, 52), Theme.PAPER, {
-			Font = Theme.DISPLAY,
-			TextSize = T.label,
-			Size = UDim2.fromOffset(0, 30),
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 8, 1, -8),
-			ZIndex = 4,
-			Parent = art,
-		})
-		infoTag(info, statLine(kind, sel.item, p))
-		local full = DETAIL_W - 24
+		drawDetail(
+			d,
+			sel.item.name,
+			sel.tier,
+			sel.item.id,
+			`{string.upper(sel.tier)} · {kindWord}`,
+			statLine(kind, sel.item, p)
+		)
 		if sel.item.id == current then
-			local o = W.owned("Equipped", full, BTN_H - 10)
-			o.Parent = buttons
+			wideButton(d, "pill-owned", "Equipped", GREEN_INK, nil)
 		else
-			local eq = W.button("Equip", "teal", full, BTN_H - 6)
-			eq.Parent = buttons
-			local eqLabel = eq:FindFirstChild("Label", true) :: TextLabel
-			eqLabel.TextSize = T.title + 2
-			local kindKey = if kind == "Rods"
-				then "rod"
-				elseif kind == "Bait" then "bait"
-				else "ride"
-			Kit.pressable(eq, function()
-				Actions.send(Remotes.Equip, kindKey, sel.item.id)
+			wideButton(d, "btn-teal", "Equip", TEAL_INK, function()
+				Actions.send(Remotes.Equip, kindKey(kind), sel.item.id)
 			end)
 		end
 	end
 
 	-- Spirits ------------------------------------------------------------------------------------
 	-- Bought on the Spirits page or won in Draws; equipped here. Slots: 1, or 2 from Rebirth 3.
-	local function renderSpirits(p: Profile)
-		clear(gridHost)
-		clear(side)
+	local function renderSpirits(p: Profile, d: Surface)
 		local slots = Spirits.slots(p.rebirths)
 		local equipped = p.spiritsEquipped or {}
-		-- Slot strip: what's equipped in each slot, the locked 2nd slot says how to open it.
-		local STRIP_H = 72
-		local strip = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, -12, 0, STRIP_H),
-			Position = UDim2.fromOffset(8, 6),
-			Parent = gridHost,
-		}, {
-			Kit.make("UIGridLayout", {
-				CellSize = UDim2.new(0.5, -6, 1, 0),
-				CellPadding = UDim2.fromOffset(12, 0),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
-		})
-		for slot = 1, 2 do
-			local id = equipped[slot]
-			local spirit = id and Spirits.byId[id]
-			local open = slot <= slots
-			local c = Kit.card({ LayoutOrder = slot, Parent = strip, Radius = S.radius })
-			c.BackgroundColor3 = if open then Theme.PAPER else Color3.fromHex("ece4d4")
-			Kit.icon(
-				if spirit then spirit.id elseif open then "spirit-bubble-wisp" else "bw-ico-lock",
-				52,
-				{
-					AnchorPoint = Vector2.new(0, 0.5),
-					Position = UDim2.new(0, 10, 0.5, 0),
-					ImageTransparency = if spirit or not open then 0 else 0.7,
-					Parent = c,
-				}
-			)
-			Kit.text(`SPIRIT SLOT {slot}`, T.caption - 4, {
-				Font = Theme.BODY_HEAVY,
-				TextColor3 = Theme.INK2,
-				Position = UDim2.fromOffset(70, 10),
-				Parent = c,
-			})
-			Kit.text(if spirit then spirit.name elseif open then "Empty" else "Locked", T.label, {
-				Font = Theme.DISPLAY,
-				TextTruncate = Enum.TextTruncate.AtEnd,
-				Position = UDim2.fromOffset(70, 24),
-				Parent = c,
-			})
-			Kit.text(
-				if spirit
-					then spirit.text
-					elseif open then "Pick a spirit below"
-					else `Opens at Rebirth {Spirits.SECOND_SLOT_REBIRTH}`,
-				T.caption - 4,
-				{ TextColor3 = Theme.INK2, Position = UDim2.fromOffset(70, 46), Parent = c }
-			)
-		end
 		local owned = {}
-		for _, s in Spirits.list do
-			if p.spirits[s.id] then
-				table.insert(owned, s)
+		for _, sp in Spirits.list do
+			if p.spirits[sp.id] then
+				table.insert(owned, sp)
 			end
 		end
 		if #owned == 0 then
-			Kit.text("No spirits yet. Win them in Draws\nor buy them with Pearls.", T.body, {
-				TextColor3 = Theme.INK2,
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.55),
-				Parent = gridHost,
-			})
+			Canvas.text(d, "No spirits yet. Win them in Draws", 600, 530, 36, "4a2110", nil, 880)
+			Canvas.text(d, "or buy them with Pearls.", 600, 580, 36, "4a2110", nil, 880)
 			return
 		end
-		local grid = W.grid(Vector2.new(132, 206), 12)
-		grid.Position = UDim2.fromOffset(0, STRIP_H + 12)
-		grid.Size = UDim2.new(1, 0, 1, -(STRIP_H + 12))
-		grid.Parent = gridHost
 		if not selected or not p.spirits[selected] then
 			selected = equipped[1] or owned[1].id
 		end
-		for i, s in owned do
-			local tile = W.badge({
-				tier = s.rarity,
-				icon = s.id,
-				name = s.name,
-				gear = true,
+		local entries: { Entry } = {}
+		for _, sp in owned do
+			table.insert(entries, {
+				id = sp.id,
+				ring = if sp.id == selected then WHITE else nil,
+				card = {
+					tier = sp.rarity,
+					icon = sp.id,
+					name = sp.name,
+					equipped = table.find(equipped, sp.id) ~= nil,
+				},
 			})
-			tile.LayoutOrder = i
-			tile.Parent = grid
-			W.setSelected(tile, s.id == selected)
-			if table.find(equipped, s.id) then
-				W.pill("EQUIPPED", Theme.GOLD, Color3.fromHex("4a3200"), {
-					TextSize = T.caption - 4,
-					Size = UDim2.fromOffset(0, 18),
-					Position = UDim2.fromOffset(10, 38),
-					ZIndex = 4,
-					Parent = tile,
-				})
-			end
-			tile.Activated:Connect(function()
-				selected = s.id
-				render(p)
-			end)
 		end
+		drawCards(d, entries, function(id: string)
+			selected = id
+			render(p)
+		end)
 		local sel = Spirits.byId[selected :: string]
 		if not sel then
 			return
 		end
-		local art, info, buttons = detailCard(sel.name, sel.rarity, sel.id, false)
-		W.pill(`{string.upper(sel.rarity)} · SPIRIT`, Color3.fromRGB(28, 40, 52), Theme.PAPER, {
-			Font = Theme.DISPLAY,
-			TextSize = T.label,
-			Size = UDim2.fromOffset(0, 30),
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 8, 1, -8),
-			ZIndex = 4,
-			Parent = art,
-		})
-		infoTag(info, sel.text)
-		local full = DETAIL_W - 24
+		drawDetail(
+			d,
+			sel.name,
+			sel.rarity,
+			sel.id,
+			`{string.upper(sel.rarity)} · SPIRIT`,
+			sel.text
+		)
+		if slots < 2 then
+			-- on the wood under the card grid, not on the picture
+			Canvas.text(
+				d,
+				`2nd slot opens at Rebirth {Spirits.SECOND_SLOT_REBIRTH}`,
+				617,
+				849,
+				22,
+				"4a2110",
+				nil,
+				900
+			)
+		end
 		local isOn = table.find(equipped, sel.id) ~= nil
 		local word = if isOn then "Unequip" elseif #equipped >= slots then "Swap in" else "Equip"
-		local b = W.button(word, if isOn then "grey" else "teal", full, BTN_H - 6)
-		b.Parent = buttons
-		local label = b:FindFirstChild("Label", true) :: TextLabel
-		label.TextSize = T.title + 2
-		Kit.pressable(b, function()
-			Actions.send(Remotes.EquipSpirit, sel.id)
-		end)
+		wideButton(
+			d,
+			if isOn then "btn-grey" else "btn-teal",
+			word,
+			if isOn then WOOD_INK else TEAL_INK,
+			function()
+				Actions.send(Remotes.EquipSpirit, sel.id)
+			end
+		)
 	end
 
 	-- Render ---------------------------------------------------------------------------------------
-	local actionConn: RBXScriptConnection? = nil
 	render = function(p: Profile)
 		profile = p
-		spaceText.Text = "Space\n" .. `{#p.bag} / {Economy.bagSize(p)}`
-		if actionConn then
-			actionConn:Disconnect()
+		Canvas.setText(spaceVal, `{#p.bag} / {Economy.bagSize(p)}`)
+		for name, teal in tabTeal do
+			local on = name == tab
+			teal.Visible = on
+			local st = tabLabel[name]:FindFirstChildOfClass("UIStroke") :: UIStroke
+			st.Color = Color3.fromHex(if on then TEAL_INK else WOOD_INK)
 		end
+
+		local word, orange = "Equip best", true
 		if tab == "Fish" then
-			W.setButton(
-				actionBtn,
-				if bulk then "Done" else "Bulk sell",
-				if bulk then "orange" else "teal"
-			)
-			actionConn = actionBtn.Activated:Connect(function()
+			word, orange = if bulk then "Done" else "Bulk sell", bulk
+			actionFn = function()
 				bulk = not bulk
 				render(p)
-			end)
-			renderFish(p)
+			end
 		elseif tab == "Spirits" then
-			W.setButton(actionBtn, "Get more", "orange")
-			actionConn = actionBtn.Activated:Connect(function()
+			word = "Get more"
+			actionFn = function()
 				ctx.open("Draws", { tab = "Spirits" })
-			end)
-			renderSpirits(p)
+			end
 		else
-			W.setButton(actionBtn, "★ Equip best", "orange")
-			actionConn = actionBtn.Activated:Connect(function()
+			actionFn = function()
 				local best = bestOf(p, tab)
 				if best and best.id ~= equippedId(p, tab) then
-					local kindKey = if tab == "Rods"
-						then "rod"
-						elseif tab == "Bait" then "bait"
-						else "ride"
-					Actions.send(Remotes.Equip, kindKey, best.id)
+					Actions.send(Remotes.Equip, kindKey(tab), best.id)
 					selected = best.id
 				end
-			end)
-			renderGear(p, tab)
+			end
+		end
+		Canvas.setText(actLabel, word)
+		actTeal.Visible = not orange
+		actOrange.Visible = orange
+		actStroke.Color = Color3.fromHex(if orange then "5a2a08" else TEAL_INK)
+
+		if scrollFrame then
+			lastScroll = scrollFrame.CanvasPosition.Y
+			scrollFrame = nil
+		end
+		if dyn then
+			dyn:Destroy()
+		end
+		local d, frame = Canvas.group(s, 0, 290, 1672, 651)
+		dyn = frame
+		if tab == "Fish" then
+			renderFish(p, d)
+		elseif tab == "Spirits" then
+			renderSpirits(p, d)
+		else
+			renderGear(p, d, tab)
 		end
 	end
 

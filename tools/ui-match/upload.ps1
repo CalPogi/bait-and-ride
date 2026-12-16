@@ -1,17 +1,22 @@
-# Uploads icon PNGs to Roblox through Studio's MCP server (open_cloud_invoke Ã¢â€ â€™ Assets API),
-# then polls each operation for the asset id. Results are merged into icon-ids.json.
-param([string[]]$Names, [int]$Limit = 0, [string]$AssetType = "Image", [string]$Dir = "C:\Users\Bren\Desktop\Game Dev\assets\art\icons")
-$studio = "6637a5e7-168c-4a1b-a98d-0ba319d4843f"
+# Uploads PNGs to Roblox through Studio's MCP server (open_cloud_invoke -> Assets API), then polls each
+# operation for the asset id. Results are merged into -OutFile (names already in it are skipped).
+#   upload.ps1 -Dir <folder of pngs>                    (icons; ids -> icon-ids.json)
+#   upload.ps1 -Manifest assets/art/ui/layers-manifest.json -OutFile assets/art/ui/layer-asset-ids.json
+#       (ui-match layers; skips names that already have an id in Ui/Icons.luau)
+param([string[]]$Names, [int]$Limit = 0, [string]$AssetType = "Image", [string]$Dir, [string]$Manifest, [string]$OutFile,
+  [string]$Studio = "a28466ff-e2a5-4b4a-b285-ecfd2416fb54")
+$studio = $Studio
 $userId = "7036320780"
-$iconDir = $Dir
-$outFile = Join-Path $PSScriptRoot "icon-ids.json"
+$root = (Resolve-Path "$PSScriptRoot\..\..").Path
+$outFile = if ($OutFile) { [IO.Path]::GetFullPath((Join-Path $root $OutFile)) } else { Join-Path $PSScriptRoot "icon-ids.json" }
 $log = Join-Path $PSScriptRoot "upload.log"
 function Write-Log([string]$s) { Add-Content -Path $log -Value ((Get-Date -Format "HH:mm:ss") + " " + $s.Substring(0, [Math]::Min(600, $s.Length))) }
 
 $ids = @{}
 if (Test-Path $outFile) { (Get-Content $outFile -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $ids[$_.Name] = $_.Value } }
 
-$exePath = Join-Path $env:LOCALAPPDATA "Roblox\Versions\version-8d7a1009c17e4ff8\StudioMCP.exe"
+# the StudioMCP.exe next to the running Studio
+$exePath = Join-Path (Split-Path (Get-Process RobloxStudioBeta | Select-Object -First 1).Path) "StudioMCP.exe"
 $psi = New-Object System.Diagnostics.ProcessStartInfo $exePath
 $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
 $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
@@ -48,15 +53,20 @@ $null = Read-Response 1 15
 Send @{ jsonrpc = "2.0"; method = "notifications/initialized" }
 Start-Sleep -Seconds 8
 
-$files = Get-ChildItem $iconDir -Filter *.png | Sort-Object Name
+if ($Manifest) {
+	$known = [regex]::Matches([IO.File]::ReadAllText("$root\game\src\client\Ui\Icons.luau"), '\["([^"]+)"\]\s*=') | ForEach-Object { $_.Groups[1].Value }
+	$files = (Get-Content (Join-Path $root $Manifest) -Raw | ConvertFrom-Json) | Where-Object { $known -notcontains $_.name } |
+		ForEach-Object { [pscustomobject]@{ BaseName = $_.name; FullName = (Join-Path $root $_.path) } }
+} else { $files = Get-ChildItem $Dir -Filter *.png | Sort-Object Name }
 if ($Names) { $files = $files | Where-Object { $Names -contains $_.BaseName } }
-$files = $files | Where-Object { -not $ids.ContainsKey($_.BaseName) }
+$files = @($files | Where-Object { -not $ids.ContainsKey($_.BaseName) })
+"to upload: $($files.Count)"
 if ($Limit -gt 0) { $files = $files | Select-Object -First $Limit }
 
 $ops = @{}
 foreach ($f in $files) {
 	$name = $f.BaseName
-	$body = @{ request = @{ assetType = $AssetType; displayName = "BaitRide_$name"; description = "Bait & Ride icon: $name"; creationContext = @{ creator = @{ userId = $userId } } } } | ConvertTo-Json -Depth 10 -Compress
+	$body = @{ request = @{ assetType = $AssetType; displayName = "BaitRide_$name"; description = "Bait & Ride UI: $name"; creationContext = @{ creator = @{ userId = $userId } } } } | ConvertTo-Json -Depth 10 -Compress
 	$r = Call-Tool "open_cloud_invoke" @{ method = "POST"; endpoint = "/assets/v1/assets"; body = $body; files = @(@{ name = "fileContent"; path = ($f.FullName -replace "\\", "/"); contentType = "image/png" }); scopes = @("asset:read", "asset:write"); studio_id = $studio } 90
 	Write-Log "POST $name -> $r"
 	$m = [regex]::Match($r, '"operationId"\s*:\s*"([^"]+)"')
@@ -73,9 +83,9 @@ for ($round = 0; $round -lt 12 -and $ops.Count -gt 0; $round++) {
 		if ($a.Success) { $ids[$name] = $a.Groups[1].Value; $ops.Remove($name); "done $name = $($a.Groups[1].Value)"; Write-Log "OP $name -> $($a.Groups[1].Value)" }
 		elseif ($r -match '"done"\s*:\s*true') { Write-Log "OP $name done without id: $r"; "NOID $name : $($r.Substring(0, [Math]::Min(300, $r.Length)))"; $ops.Remove($name) }
 	}
-	$ids | ConvertTo-Json | Set-Content -Path $outFile -Encoding utf8
+	[IO.File]::WriteAllText($outFile, ($ids | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
 }
 foreach ($name in $ops.Keys) { "PENDING $name (operation $($ops[$name]))" }
-$ids | ConvertTo-Json | Set-Content -Path $outFile -Encoding utf8
+[IO.File]::WriteAllText($outFile, ($ids | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
 "total ids: $($ids.Count)"
 try { $p.Kill() } catch {}

@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
+local CastZone = require(ReplicatedStorage.Shared.CastZone)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
 local Rarities = require(ReplicatedStorage.Shared.Data.Rarities)
@@ -155,6 +156,10 @@ local function onCastStart(player: Player)
 	local profile = PlayerData.get(player)
 	local s = stateOf(player)
 	if not profile or s.phase ~= "Idle" then
+		return
+	end
+	-- Only from the throwing line (the HUD shows Cast only there; the server re-checks, with lag slack).
+	if not CastZone.playerNear(player, CastZone.MARGIN + CastZone.SERVER_SLACK) then
 		return
 	end
 	if #profile.bag >= Economy.bagSize(profile) then

@@ -1,12 +1,14 @@
 # Minimal stdio MCP client for Roblox Studio's MCP server.
 # Usage: mcp.ps1 -Requests <json file with an array of {method, params}> [-Timeout 60] [-Warmup 6]
 # Logs all traffic to mcp-raw.log and answers server-to-client requests so the server never waits on us.
-param([string]$Requests, [int]$Timeout = 60, [int]$Warmup = 6)
+# -ImageDir: images a tool returns (screen_capture) are saved there, named after its capture_id.
+param([string]$Requests, [int]$Timeout = 60, [int]$Warmup = 6, [string]$ImageDir)
 
 $log = Join-Path $PSScriptRoot "mcp-raw.log"
 function Write-Log([string]$s) { Add-Content -Path $log -Value ((Get-Date -Format "HH:mm:ss.fff") + " " + $s.Substring(0, [Math]::Min(500, $s.Length))) }
 
-$exePath = Join-Path $env:LOCALAPPDATA "Roblox\Versions\version-8d7a1009c17e4ff8\StudioMCP.exe"
+# the StudioMCP.exe next to the running Studio
+$exePath = Join-Path (Split-Path (Get-Process RobloxStudioBeta | Select-Object -First 1).Path) "StudioMCP.exe"
 $psi = New-Object System.Diagnostics.ProcessStartInfo $exePath
 $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
 $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
@@ -15,6 +17,8 @@ $errTask = $p.StandardError.ReadToEndAsync()
 
 function Send($obj) {
 	$j = $obj | ConvertTo-Json -Depth 20 -Compress
+	# stdin is not UTF-8 in PowerShell 5.1, so send non-ASCII escaped
+	$j = [regex]::Replace($j, "[^\x00-\x7F]", { param($m) "\u{0:x4}" -f [int][char]$m.Value })
 	Write-Log (">> " + $j)
 	$p.StandardInput.WriteLine($j); $p.StandardInput.Flush()
 }
@@ -49,7 +53,7 @@ $null = Read-Response 1 15
 Send @{ jsonrpc = "2.0"; method = "notifications/initialized" }
 Start-Sleep -Seconds $Warmup
 
-$reqs = Get-Content $Requests -Raw | ConvertFrom-Json
+$reqs = [IO.File]::ReadAllText($Requests) | ConvertFrom-Json  # UTF-8
 $id = 10
 foreach ($r in $reqs) {
 	$id++
@@ -59,7 +63,7 @@ foreach ($r in $reqs) {
 	"=== $($r.method) $(if ($r.params.name) { $r.params.name })"
 	if ($null -eq $res) { "(no response within $Timeout s)" }
 	elseif ($res.error) { "ERROR: " + ($res.error | ConvertTo-Json -Depth 10 -Compress) }
-	elseif ($res.result.content) { foreach ($c in $res.result.content) { $c.text } }
+	elseif ($res.result.content) { foreach ($c in $res.result.content) { if ($c.type -eq "image" -and $ImageDir) { New-Item -ItemType Directory -Force $ImageDir | Out-Null; $file = Join-Path $ImageDir ($r.params.arguments.capture_id + "." + ($c.mimeType -replace "image/", "")); [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String($c.data)); "saved $file" } else { $c.text } } }
 	else { $res.result | ConvertTo-Json -Depth 10 }
 }
 try { $p.Kill() } catch {}

@@ -1,6 +1,8 @@
 --!strict
--- Rewards (board 4.13): Community Chest (group + Discord code + TikTok code), social cards and the
--- code box. Likes/favorites are only prompted, never rewarded (Roblox doesn't allow paying for them).
+-- Rewards (board 4.13): Community Chest, four social cards and the code box.
+-- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-rewards.ps1, in board px. The art is drawn
+-- once; the chest steps, count and the card buttons are redrawn from the profile. Likes/favorites are only
+-- prompted, never rewarded (Roblox doesn't allow paying for them).
 
 local AvatarEditorService = game:GetService("AvatarEditorService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,367 +11,175 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local Kit = require(script.Parent.Parent.Ui.Kit)
-local Theme = require(script.Parent.Parent.Ui.Theme)
-local W = require(script.Parent.Parent.Ui.Widgets)
+local Canvas = require(script.Parent.Parent.Ui.Canvas)
 local Actions = require(script.Parent.Parent.Actions)
 
 type Profile = Types.PlayerProfile
 
-local T, S = Theme.T, Theme.S
-local STEPS = { "group", "discord", "tiktok" }
-local BANNER_H = 150
-local CODE_H = 76
-local GAP = 12
-
 local Screen = {}
 Screen.title = "Rewards"
+Screen.canvas = true
 
--- Chest progress on a rope: green check nodes for finished steps, an empty wooden node otherwise.
-local function track(parent: Instance, done: { boolean })
-	local n = #done
-	local holder = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(20, 78),
-		Size = UDim2.new(0.82, 0, 0, 44),
-		ZIndex = 2,
-		Parent = parent,
-	})
-	Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromHex("e2c48e"),
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 20, 0.5, 0),
-		Size = UDim2.new(1, -40, 0, 9),
-		ZIndex = 2,
-		Parent = holder,
-	}, { Kit.round(), Kit.stroke(2) })
-	for i, d in done do
-		local x = (i - 1) / math.max(n - 1, 1)
-		local node = Kit.make("Frame", {
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			AnchorPoint = Vector2.new(x, 0.5),
-			Position = UDim2.fromScale(x, 0.5),
-			Size = UDim2.fromOffset(44, 44),
-			ZIndex = 3,
-			Parent = holder,
-		}, {
-			Kit.round(),
-			Kit.stroke(3),
-			Kit.make("UIGradient", {
-				Rotation = 90,
-				Color = if d
-					then ColorSequence.new(Color3.fromHex("8ee86f"), Color3.fromHex("2f9a3c"))
-					else ColorSequence.new(Color3.fromHex("c9a27a"), Color3.fromHex("7d5a3a")),
-			}),
-		})
-		if d then
-			Kit.check(26, Theme.PAPER, {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				ZIndex = 4,
-				Parent = node,
-			})
-		end
-	end
-end
+local WHITE = Color3.new(1, 1, 1)
+local INK = "2a211c"
+local BROWN = "3e2818"
+local GOLD = "ffe27a"
+local NAVY = "0d2f52"
+local CHIP: { [string]: string } = { teal = "0b4a52", grey = "3a3a3a", lime = "2f5a12" }
+
+-- colour, ribbon stroke, title, tag, picture, prize icon, prize text
+local CARDS = {
+	{ "green", "1f5a12", "Like + Favorite", "IN GAME", "rw-like", "", "Helps the game grow." },
+	{ "purple", "3a1a63", "Join the Group", "ROBLOX", "rw-group", "rw-lure", "Golden Lure ×2" },
+	{ "blue", "0e3a73", "Join our Discord", "DISCORD", "rw-discord", "rw-lure", "Golden Lure ×3" },
+	{ "pink", "6a1240", "Follow on TikTok", "TIKTOK", "rw-tiktok", "rw-clover", "2× Luck 30 min" },
+}
 
 function Screen.build(ctx)
-	local body = ctx.body
-	-- Code bar on a plank strip (persistent so typed text survives re-renders).
-	local codeBar = W.tag("", CODE_H, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.new(1, -120, 0, CODE_H),
-		Parent = body,
-	})
-	local codeLabel = codeBar:FindFirstChild("Label") :: TextLabel
-	codeLabel:Destroy()
-	Kit.icon("bw-ico-ticket", 64, {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 22, 0.5, 0),
-		Rotation = -12,
-		ZIndex = 2,
-		Parent = codeBar,
-	})
-	local box = Kit.make("TextBox", {
-		Text = "",
-		PlaceholderText = "ENTER A CODE",
-		PlaceholderColor3 = Color3.fromHex("a99c80"),
-		Font = Theme.DISPLAY,
-		TextSize = T.title,
-		TextColor3 = Theme.INK,
-		ClearTextOnFocus = false,
-		BackgroundColor3 = Color3.fromHex("f3e8d0"),
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 104, 0.5, 0),
-		Size = UDim2.new(1, -104 - 250, 0, S.btn),
-		ZIndex = 2,
-		Parent = codeBar,
-	}, {
-		Kit.corner(12),
-		Kit.stroke(3, Color3.fromHex("c9ad83")),
-	})
-	local redeem = W.button("Redeem", "green", 220, S.btnHero)
-	redeem.AnchorPoint = Vector2.new(1, 0.5)
-	redeem.Position = UDim2.new(1, -18, 0.5, 0)
-	redeem.ZIndex = 2
-	redeem.Parent = codeBar
-	local rl = redeem:FindFirstChild("Label", true) :: TextLabel
-	rl.TextSize = T.title + 2
-	Kit.pressable(redeem, function()
+	local s = Canvas.on(ctx.body)
+
+	-- panel, title, close
+	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
+	Canvas.img(s, "title-sign", 834 - 254.5, 3, 509, 170)
+	Canvas.pill(s, "rw-gift", 82, 86, "Rewards", 62, BROWN, 834, 96, 14)
+	Canvas.img(s, "title-wave", 834 + (82 + 14) / 2 - 80, 126, 160, 24) -- under the text's centre
+	Canvas.fit(s, "close-button", 1494, 128, 128, 128)
+	Canvas.button(s, 1430, 64, 128, 128, ctx.close)
+
+	-- Community Chest banner: title | steps line, prizes, rope track | chest with the n / 3 pill
+	Canvas.capped(s, "chest-banner", 193, 162, 1279, 160)
+	Canvas.text(s, "Community", 383, 217, 44, WHITE, NAVY, 300)
+	Canvas.text(s, "Chest", 383, 267, 44, WHITE, NAVY, 300)
+	local _, rule = Canvas.group(s, 560, 184, 4, 116) -- the mock's round-capped line (186..298 plus 2 px caps)
+	rule.BackgroundTransparency = 0
+	rule.BackgroundColor3 = Color3.fromHex("e8f4ff")
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = rule
+	local trH = 44
+	local trW = trH * 882 / 120
+	local trX = 588
+	Canvas.opaque(s, "rope-track", trX, 281 - trH / 2, trW, trH)
+	Canvas.fitOpaque(s, "rw-chest", 1330, 218, 160, 112)
+	Canvas.opaque(s, "pill-slate", 1264, 266, 132, 44)
+
+	-- four social cards, 310×400, 13 apart from x 193
+	for c, k in CARDS do
+		local cx0, cy0 = 193 + (c - 1) * 323, 336
+		local mx = cx0 + 155
+		Canvas.opaque(s, `social-card-{k[1]}`, cx0, cy0, 310, 400)
+		-- maxW 200 not the mock's 196: "Join our Discord" is 195.9 wide after one shrink step, so a hair wider
+		-- measure in Roblox (advance vs ink) made it shrink a second time, ~8% smaller than the mock
+		Canvas.text(s, k[3], mx, cy0 + 31, 26, WHITE, k[2], 200)
+		Canvas.opaque(s, "tag-dark", mx - 64, cy0 + 66, 128, 32)
+		Canvas.text(s, k[4], mx, cy0 + 82, 17, WHITE, nil, 108)
+		Canvas.fitOpaque(s, k[5], mx, cy0 + 184.5, 266, 140)
+		local pi = k[6]
+		if pi ~= "" then
+			local pw = 32 * Canvas.aspect(pi)
+			local x0 = mx - (pw + 8 + Canvas.textW(k[7], 24)) / 2
+			Canvas.fitOpaque(s, pi, x0 + pw / 2, cy0 + 276, pw, 32)
+			Canvas.text(s, k[7], x0 + pw + 8, cy0 + 276, 24, INK, nil, 0, "left")
+		else
+			Canvas.text(s, k[7], mx, cy0 + 276, 23, INK, nil, 266)
+		end
+	end
+
+	-- code bar: ticket, field (a real TextBox on top of the art), Redeem
+	Canvas.capped(s, "code-plank", 193, 750, 1279, 101)
+	Canvas.fitOpaque(s, "rw-ticket", 316, 800, 104, 74)
+	Canvas.capped(s, "code-field", 382, 771, 697, 58)
+	local _, field = Canvas.group(s, 382, 771, 697, 58)
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.fromScale(1, 1)
+	box.BackgroundTransparency = 1
+	box.Text = ""
+	box.PlaceholderText = "ENTER A CODE"
+	box.PlaceholderColor3 = Color3.fromHex("a39584")
+	box.Font = Enum.Font.FredokaOne
+	box.TextSize = 36 -- the mock's 30 em, ×1.21 like Canvas.text
+	box.TextColor3 = Color3.fromHex(INK)
+	box.ClearTextOnFocus = false
+	box.Parent = field
+	Canvas.opaque(s, "btn-redeem", 1095, 762, 300, 76)
+	Canvas.pill(
+		s,
+		"rw-check",
+		36 * Canvas.aspect("rw-check"),
+		36,
+		"Redeem",
+		34,
+		"1f4a10",
+		1245,
+		800,
+		12
+	)
+	Canvas.button(s, 1095, 762, 300, 76, function()
 		if box.Text ~= "" then
 			Actions.send(Remotes.RedeemCode, box.Text)
 			box.Text = ""
 		end
 	end)
 
-	local top = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 1, -(CODE_H + GAP)),
-		Parent = body,
-	})
+	-- the parts that follow the profile (after the TextBox, so its text survives a redraw)
+	local dyn, dynFrame = Canvas.group(s, 0, 0, 1672, 941)
 
 	local function render(p: Profile)
-		top:ClearAllChildren()
-		local doneList = {}
+		dynFrame:ClearAllChildren()
+		-- steps in game order: group, discord, tiktok
+		local steps = { p.social.group, p.social.discord, p.social.tiktok }
 		local done = 0
-		for i, s in STEPS do
-			doneList[i] = p.social[s] == true
-			if doneList[i] then
+		for _, d in steps do
+			if d then
 				done += 1
 			end
 		end
-		-- Community chest: blue painted board.
-		local banner = Kit.make("Frame", {
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			Size = UDim2.new(1, 0, 0, BANNER_H),
-			Parent = top,
-		}, {
-			Kit.corner(S.radiusSm + 2),
-			Kit.stroke(S.stroke),
-			Kit.make("UIGradient", {
-				Rotation = 90,
-				Color = ColorSequence.new(Color3.fromHex("3f9be0"), Color3.fromHex("1d63b0")),
-			}),
-		})
-		W.pins(banner, 10, 10)
-		Kit.title("Community\nChest", 46, nil, {
-			LineHeight = 0.9,
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 34, 0.5, 0),
-			ZIndex = 2,
-			Parent = banner,
-		})
-		Kit.make("Frame", {
-			BackgroundColor3 = Theme.PAPER,
-			BackgroundTransparency = 0.3,
-			BorderSizePixel = 0,
-			Position = UDim2.fromOffset(262, 18),
-			Size = UDim2.new(0, 3, 1, -36),
-			ZIndex = 2,
-			Parent = banner,
-		})
-		local info = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(284, 12),
-			Size = UDim2.new(1, -284 - 220, 1, -24),
-			ZIndex = 2,
-			Parent = banner,
-		})
 		if p.social.chest then
-			Kit.title("Opened. Thanks for being part of the crew!", T.title, nil, {
-				Position = UDim2.fromOffset(0, 8),
-				ZIndex = 2,
-				Parent = info,
-			})
+			Canvas.text(dyn, "Opened!", 588, 193, 26, WHITE, NAVY, 0, "left")
+			Canvas.text(
+				dyn,
+				"Thanks for being part of the crew!",
+				588,
+				232,
+				29,
+				GOLD,
+				NAVY,
+				640,
+				"left"
+			)
 		else
-			Kit.title("Do all 3 to open it:", T.title - 2, nil, { ZIndex = 2, Parent = info })
-			local prizes = Kit.make("Frame", {
-				BackgroundTransparency = 1,
-				AutomaticSize = Enum.AutomaticSize.XY,
-				Size = UDim2.fromOffset(0, 0),
-				Position = UDim2.fromOffset(0, 34),
-				ZIndex = 2,
-				Parent = info,
-			}, { Kit.list(Enum.FillDirection.Horizontal, 8) })
-			Kit.icon("bait-jig", 40, { LayoutOrder = 1, ZIndex = 2, Parent = prizes })
-			Kit.title(
-				"Glow Jig x10",
-				T.title - 2,
-				Theme.GOLD,
-				{ LayoutOrder = 2, ZIndex = 2, Parent = prizes }
-			)
-			Kit.title("and", T.label + 1, nil, { LayoutOrder = 3, ZIndex = 2, Parent = prizes })
-			Kit.icon("bw-ico-coin", 34, { LayoutOrder = 4, ZIndex = 2, Parent = prizes })
-			Kit.title(
-				"10M coins",
-				T.title - 2,
-				Theme.GOLD,
-				{ LayoutOrder = 5, ZIndex = 2, Parent = prizes }
-			)
+			Canvas.text(dyn, "Do all 3 to open it:", 588, 193, 26, WHITE, NAVY, 0, "left")
+			local jw = 34 * Canvas.aspect("rw-jig")
+			local px = 588
+			Canvas.fitOpaque(dyn, "rw-jig", px + jw / 2, 232, jw, 34)
+			px += jw + 8
+			Canvas.text(dyn, "Glow Jig ×10", px, 232, 29, GOLD, NAVY, 0, "left")
+			px += Canvas.textW("Glow Jig ×10", 29) + 12
+			Canvas.text(dyn, "and", px, 232, 23, WHITE, NAVY, 0, "left")
+			px += Canvas.textW("and", 23) + 12
+			Canvas.fitOpaque(dyn, "rw-coin", px + 15, 232, 30, 30)
+			px += 38
+			Canvas.text(dyn, "10M coins", px, 232, 29, GOLD, NAVY, 0, "left")
 		end
-		track(info, doneList)
-		Kit.icon("treasure-chest", 112, {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -60, 0, 2),
-			ZIndex = 2,
-			Parent = banner,
-		})
-		local count = Kit.make("Frame", {
-			BackgroundColor3 = Color3.fromHex("2d3a46"),
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(1, -116, 1, -12),
-			Size = UDim2.fromOffset(120, 36),
-			ZIndex = 3,
-			Parent = banner,
-		}, { Kit.round(), Kit.stroke(2.5, Theme.PAPER) })
-		Kit.title(`{done} / 3`, T.title - 2, nil, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			ZIndex = 4,
-			Parent = count,
-		})
-
-		-- Cards
-		local cards = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, BANNER_H + GAP),
-			Size = UDim2.new(1, 0, 1, -(BANNER_H + GAP)),
-			Parent = top,
-		}, {
-			Kit.make("UIGridLayout", {
-				CellSize = UDim2.new(0.25, -12, 1, 0),
-				CellPadding = UDim2.fromOffset(16, 0),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
-		})
-		local function card(
-			order: number,
-			hex: string,
-			icon: string,
-			tag: string,
-			title: string,
-			prize: string,
-			prizeIcon: string?,
-			action: (Frame) -> ()
-		)
-			local color = Color3.fromHex(hex)
-			local c = Kit.make("Frame", {
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				LayoutOrder = order,
-				Parent = cards,
-			}, {
-				Kit.corner(S.radiusSm + 2),
-				Kit.stroke(S.stroke),
-				Kit.make("UIGradient", {
-					Rotation = 90,
-					Color = ColorSequence.new(Color3.fromHex("fffaf0"), Color3.fromHex("f1e1c0")),
-				}),
-			})
-			local rib = Kit.make("Frame", {
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				Position = UDim2.fromOffset(4, 4),
-				Size = UDim2.new(1, -8, 0, 40),
-				ZIndex = 2,
-				Parent = c,
-			}, {
-				Kit.corner(8),
-				Kit.stroke(2.5),
-				Kit.make("UIGradient", {
-					Rotation = 90,
-					Color = ColorSequence.new(
-						color:Lerp(Color3.new(1, 1, 1), 0.12),
-						color:Lerp(Color3.new(0, 0, 0), 0.2)
-					),
-				}),
-			})
-			W.pins(rib, 7, 8)
-			Kit.title(title, T.body + 1, nil, {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				ZIndex = 3,
-				Parent = rib,
-			})
-			W.pill(tag, Color3.fromHex("5a5552"), Theme.PAPER, {
-				Font = Theme.DISPLAY,
-				TextSize = T.label - 1,
-				Size = UDim2.fromOffset(0, 26),
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 50),
-				ZIndex = 3,
-				Parent = c,
-			})
-			-- Picture on a soft colour swatch.
-			Kit.make("Frame", {
-				BackgroundColor3 = color,
-				BackgroundTransparency = 0.7,
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5, 0, 0, 140),
-				Size = UDim2.new(0.74, 0, 0, 92),
-				Rotation = -8,
-				ZIndex = 2,
-				Parent = c,
-			}, { Kit.corner(40) })
-			Kit.icon(icon, 116, {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5, 0, 0, 140),
-				ZIndex = 3,
-				Parent = c,
-			})
-			local prizeRow = Kit.make("Frame", {
-				BackgroundTransparency = 1,
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 1, -(S.btn + 22)),
-				Size = UDim2.new(1, -12, 0, 36),
-				ZIndex = 3,
-				Parent = c,
-			}, { Kit.list(Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Center) })
-			if prizeIcon then
-				Kit.icon(prizeIcon, 34, { LayoutOrder = 1, ZIndex = 3, Parent = prizeRow })
+		-- node centres measured on rope-track (882 wide: 60.5, 438.5, 819.5); the done node covers the empty one
+		local fr = { 0.0686, 0.4972, 0.9291 }
+		for i, d in steps do
+			if d then
+				Canvas.fitOpaque(dyn, "node-done", trX + trW * fr[i], 281, trH * 1.02, trH * 1.02)
 			end
-			Kit.text(prize, T.body, {
-				Font = Theme.DISPLAY,
-				TextColor3 = Theme.INK,
-				LayoutOrder = 2,
-				ZIndex = 3,
-				Parent = prizeRow,
-			})
-			local slot = Kit.make("Frame", {
-				BackgroundTransparency = 1,
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 1, -12),
-				Size = UDim2.new(1, -24, 0, S.btn + 4),
-				ZIndex = 3,
-				Parent = c,
-			})
-			action(slot)
 		end
-		local function fullButton(
-			slot: Frame,
-			text: string,
-			style: string,
-			iconId: string?,
-			onClick: () -> ()
-		)
-			local btn = W.button(text, style, nil, S.btn + 4, iconId)
-			W.fill(btn, slot)
-			local l = btn:FindFirstChild("Label", true) :: TextLabel
-			l.TextSize = T.title - 2
-			Kit.pressable(btn, onClick)
-		end
-		local function claimedChip(slot: Frame)
-			W.fill(W.owned("Claimed", nil, S.btn + 4), slot)
-		end
-		card(
-			1,
-			"5cbf4a",
-			"soc-like",
-			"IN GAME",
-			"Like + Favorite",
-			"Helps the game grow.",
-			nil,
-			function(slot)
-				fullButton(slot, "Favorite", "teal", nil, function()
+		Canvas.text(dyn, `{done} / 3`, 1330, 288, 26, WHITE)
+
+		-- card buttons: Favorite | Claim / Soon / Claimed | Enter code / Claimed | Enter code / Claimed
+		for c = 1, #CARDS do
+			local cx0, cy0 = 193 + (c - 1) * 323, 336
+			local style, label, icon = "teal", "Enter code", "rw-code"
+			local act: (() -> ())? = function()
+				box:CaptureFocus()
+			end
+			if c == 1 then
+				label, icon = "Favorite", "rw-star"
+				act = function()
 					pcall(function()
 						AvatarEditorService:PromptSetFavorite(
 							game.PlaceId,
@@ -377,69 +187,36 @@ function Screen.build(ctx)
 							true
 						)
 					end)
-				end)
-			end
-		)
-		card(
-			2,
-			"9a6ae0",
-			"soc-group",
-			"ROBLOX",
-			"Join the Group",
-			"Golden Lure x2",
-			"bait-golden-lure",
-			function(slot)
-				if p.social.group then
-					claimedChip(slot)
+				end
+			elseif steps[c - 1] then
+				style, label, icon, act = "lime", "Claimed", "rw-check", nil
+			elseif c == 2 then
+				if Config.GROUP_ID == 0 then
+					style, label, icon, act = "grey", "Soon", "rw-lock", nil
 				else
-					fullButton(
-						slot,
-						if Config.GROUP_ID == 0 then "Soon" else "Claim",
-						if Config.GROUP_ID == 0 then "locked" else "green",
-						if Config.GROUP_ID == 0 then "bw-ico-lock" else nil,
-						function()
-							Actions.send(Remotes.ClaimSocial, "group")
-						end
-					)
+					label, icon = "Claim", "rw-gift"
+					act = function()
+						Actions.send(Remotes.ClaimSocial, "group")
+					end
 				end
 			end
-		)
-		card(
-			3,
-			"3d93e0",
-			"bw-ico-chat",
-			"DISCORD",
-			"Join our Discord",
-			"Golden Lure x3",
-			"bait-golden-lure",
-			function(slot)
-				if p.social.discord then
-					claimedChip(slot)
-				else
-					fullButton(slot, "Enter code", "teal", nil, function()
-						box:CaptureFocus()
-					end)
-				end
+			Canvas.opaque(dyn, `btn-pill-{style}`, cx0 + 22, cy0 + 305, 266, 74)
+			Canvas.pill(
+				dyn,
+				icon,
+				32 * Canvas.aspect(icon),
+				32,
+				label,
+				29,
+				CHIP[style],
+				cx0 + 155,
+				cy0 + 340,
+				10
+			)
+			if act then
+				Canvas.button(dyn, cx0 + 22, cy0 + 305, 266, 74, act)
 			end
-		)
-		card(
-			4,
-			"ec6fa8",
-			"bw-ico-video",
-			"TIKTOK",
-			"Follow on TikTok",
-			"2x Luck 30 min",
-			"boost-luck",
-			function(slot)
-				if p.social.tiktok then
-					claimedChip(slot)
-				else
-					fullButton(slot, "Enter code", "teal", nil, function()
-						box:CaptureFocus()
-					end)
-				end
-			end
-		)
+		end
 	end
 
 	return { render = render }

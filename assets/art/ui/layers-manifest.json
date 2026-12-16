@@ -1,0 +1,4356 @@
+[
+    {
+        "name":  "angelfish",
+        "path":  "assets/art/icons/angelfish.png",
+        "w":  512,
+        "h":  462,
+        "srcW":  512,
+        "srcH":  462,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  452
+              ]
+    },
+    {
+        "name":  "bait-bread",
+        "path":  "assets/art/icons/bait-bread.png",
+        "w":  512,
+        "h":  508,
+        "srcW":  512,
+        "srcH":  508,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  498
+              ]
+    },
+    {
+        "name":  "bait-fly",
+        "path":  "assets/art/icons/bait-fly.png",
+        "w":  512,
+        "h":  468,
+        "srcW":  512,
+        "srcH":  468,
+        "o":  [
+                  5,
+                  6,
+                  502,
+                  457
+              ]
+    },
+    {
+        "name":  "bait-golden-lure",
+        "path":  "assets/art/icons/bait-golden-lure.png",
+        "w":  512,
+        "h":  503,
+        "srcW":  512,
+        "srcH":  503,
+        "o":  [
+                  6,
+                  5,
+                  501,
+                  493
+              ]
+    },
+    {
+        "name":  "bait-shrimp",
+        "path":  "assets/art/icons/bait-shrimp.png",
+        "w":  512,
+        "h":  496,
+        "srcW":  512,
+        "srcH":  496,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  486
+              ]
+    },
+    {
+        "name":  "bait-spinner",
+        "path":  "assets/art/icons/bait-spinner.png",
+        "w":  439,
+        "h":  512,
+        "srcW":  439,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  429,
+                  502
+              ]
+    },
+    {
+        "name":  "barracuda",
+        "path":  "assets/art/icons/barracuda.png",
+        "w":  512,
+        "h":  298,
+        "srcW":  512,
+        "srcH":  298,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  288
+              ]
+    },
+    {
+        "name":  "bluefin-tuna",
+        "path":  "assets/art/icons/bluefin-tuna.png",
+        "w":  512,
+        "h":  356,
+        "srcW":  512,
+        "srcH":  356,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  346
+              ]
+    },
+    {
+        "name":  "blue-tang",
+        "path":  "assets/art/icons/blue-tang.png",
+        "w":  512,
+        "h":  441,
+        "srcW":  512,
+        "srcH":  441,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  431
+              ]
+    },
+    {
+        "name":  "boost-luck",
+        "path":  "assets/art/icons/boost-luck.png",
+        "w":  480,
+        "h":  512,
+        "srcW":  480,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  470,
+                  502
+              ]
+    },
+    {
+        "name":  "boost-weight",
+        "path":  "assets/art/icons/boost-weight.png",
+        "w":  472,
+        "h":  512,
+        "srcW":  472,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  462,
+                  502
+              ]
+    },
+    {
+        "name":  "butterflyfish",
+        "path":  "assets/art/icons/butterflyfish.png",
+        "w":  512,
+        "h":  432,
+        "srcW":  512,
+        "srcH":  432,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  422
+              ]
+    },
+    {
+        "name":  "bw-ico-bag",
+        "path":  "assets/art/icons/bw-ico-bag.png",
+        "w":  336,
+        "h":  317,
+        "srcW":  336,
+        "srcH":  317,
+        "o":  [
+                  4,
+                  5,
+                  328,
+                  308
+              ]
+    },
+    {
+        "name":  "bw-ico-boost",
+        "path":  "assets/art/icons/bw-ico-boost.png",
+        "w":  234,
+        "h":  292,
+        "srcW":  234,
+        "srcH":  292,
+        "o":  [
+                  4,
+                  4,
+                  225,
+                  284
+              ]
+    },
+    {
+        "name":  "bw-ico-bounties",
+        "path":  "assets/art/icons/bw-ico-bounties.png",
+        "w":  439,
+        "h":  553,
+        "srcW":  439,
+        "srcH":  553,
+        "o":  [
+                  0,
+                  0,
+                  439,
+                  553
+              ]
+    },
+    {
+        "name":  "bw-ico-coin",
+        "path":  "assets/art/icons/bw-ico-coin.png",
+        "w":  298,
+        "h":  310,
+        "srcW":  298,
+        "srcH":  310,
+        "o":  [
+                  4,
+                  4,
+                  290,
+                  302
+              ]
+    },
+    {
+        "name":  "bw-ico-coins",
+        "path":  "assets/art/icons/bw-ico-coins.png",
+        "w":  317,
+        "h":  267,
+        "srcW":  317,
+        "srcH":  267,
+        "o":  [
+                  4,
+                  4,
+                  309,
+                  259
+              ]
+    },
+    {
+        "name":  "bw-ico-daily",
+        "path":  "assets/art/icons/bw-ico-daily.png",
+        "w":  292,
+        "h":  290,
+        "srcW":  292,
+        "srcH":  290,
+        "o":  [
+                  5,
+                  4,
+                  283,
+                  282
+              ]
+    },
+    {
+        "name":  "bw-ico-index",
+        "path":  "assets/art/icons/bw-ico-index.png",
+        "w":  345,
+        "h":  279,
+        "srcW":  345,
+        "srcH":  279,
+        "o":  [
+                  4,
+                  4,
+                  337,
+                  271
+              ]
+    },
+    {
+        "name":  "bw-ico-lock",
+        "path":  "assets/art/icons/bw-ico-lock.png",
+        "w":  359,
+        "h":  433,
+        "srcW":  359,
+        "srcH":  433,
+        "o":  [
+                  4,
+                  4,
+                  351,
+                  424
+              ]
+    },
+    {
+        "name":  "bw-ico-rod",
+        "path":  "assets/art/icons/bw-ico-rod.png",
+        "w":  313,
+        "h":  288,
+        "srcW":  313,
+        "srcH":  288,
+        "o":  [
+                  4,
+                  4,
+                  305,
+                  280
+              ]
+    },
+    {
+        "name":  "bw-ico-shop",
+        "path":  "assets/art/icons/bw-ico-shop.png",
+        "w":  336,
+        "h":  287,
+        "srcW":  336,
+        "srcH":  287,
+        "o":  [
+                  4,
+                  4,
+                  328,
+                  278
+              ]
+    },
+    {
+        "name":  "bw-ico-ticket",
+        "path":  "assets/art/icons/bw-ico-ticket.png",
+        "w":  332,
+        "h":  273,
+        "srcW":  332,
+        "srcH":  273,
+        "o":  [
+                  4,
+                  4,
+                  323,
+                  264
+              ]
+    },
+    {
+        "name":  "bw-starfish",
+        "path":  "assets/art/icons/bw-starfish.png",
+        "w":  367,
+        "h":  342,
+        "srcW":  367,
+        "srcH":  342,
+        "o":  [
+                  4,
+                  4,
+                  359,
+                  334
+              ]
+    },
+    {
+        "name":  "bw-swatch",
+        "path":  "assets/art/icons/bw-swatch.png",
+        "w":  448,
+        "h":  320,
+        "srcW":  448,
+        "srcH":  320,
+        "o":  [
+                  4,
+                  6,
+                  440,
+                  310
+              ]
+    },
+    {
+        "name":  "clownfish",
+        "path":  "assets/art/icons/clownfish.png",
+        "w":  512,
+        "h":  444,
+        "srcW":  512,
+        "srcH":  444,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  434
+              ]
+    },
+    {
+        "name":  "coins",
+        "path":  "assets/art/icons/coins.png",
+        "w":  512,
+        "h":  448,
+        "srcW":  512,
+        "srcH":  448,
+        "o":  [
+                  6,
+                  6,
+                  500,
+                  436
+              ]
+    },
+    {
+        "name":  "coins-pouch",
+        "path":  "assets/art/icons/coins-pouch.png",
+        "w":  512,
+        "h":  492,
+        "srcW":  512,
+        "srcH":  492,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  482
+              ]
+    },
+    {
+        "name":  "damselfish",
+        "path":  "assets/art/icons/damselfish.png",
+        "w":  512,
+        "h":  419,
+        "srcW":  512,
+        "srcH":  419,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  409
+              ]
+    },
+    {
+        "name":  "frogfish",
+        "path":  "assets/art/icons/frogfish.png",
+        "w":  512,
+        "h":  423,
+        "srcW":  512,
+        "srcH":  423,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  413
+              ]
+    },
+    {
+        "name":  "giant-squid",
+        "path":  "assets/art/icons/giant-squid.png",
+        "w":  490,
+        "h":  512,
+        "srcW":  490,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  480,
+                  502
+              ]
+    },
+    {
+        "name":  "golden-turtle",
+        "path":  "assets/art/icons/golden-turtle.png",
+        "w":  512,
+        "h":  428,
+        "srcW":  512,
+        "srcH":  428,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  418
+              ]
+    },
+    {
+        "name":  "great-white",
+        "path":  "assets/art/icons/great-white.png",
+        "w":  512,
+        "h":  392,
+        "srcW":  512,
+        "srcH":  392,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  382
+              ]
+    },
+    {
+        "name":  "grouper",
+        "path":  "assets/art/icons/grouper.png",
+        "w":  512,
+        "h":  350,
+        "srcW":  512,
+        "srcH":  350,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  340
+              ]
+    },
+    {
+        "name":  "lionfish",
+        "path":  "assets/art/icons/lionfish.png",
+        "w":  512,
+        "h":  472,
+        "srcW":  512,
+        "srcH":  472,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  462
+              ]
+    },
+    {
+        "name":  "mahi-mahi",
+        "path":  "assets/art/icons/mahi-mahi.png",
+        "w":  512,
+        "h":  377,
+        "srcW":  512,
+        "srcH":  377,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  367
+              ]
+    },
+    {
+        "name":  "mandarinfish",
+        "path":  "assets/art/icons/mandarinfish.png",
+        "w":  512,
+        "h":  420,
+        "srcW":  512,
+        "srcH":  420,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  410
+              ]
+    },
+    {
+        "name":  "manta-ray",
+        "path":  "assets/art/icons/manta-ray.png",
+        "w":  512,
+        "h":  377,
+        "srcW":  512,
+        "srcH":  377,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  367
+              ]
+    },
+    {
+        "name":  "moorish-idol",
+        "path":  "assets/art/icons/moorish-idol.png",
+        "w":  512,
+        "h":  456,
+        "srcW":  512,
+        "srcH":  456,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  446
+              ]
+    },
+    {
+        "name":  "moray-eel",
+        "path":  "assets/art/icons/moray-eel.png",
+        "w":  507,
+        "h":  512,
+        "srcW":  507,
+        "srcH":  512,
+        "o":  [
+                  6,
+                  6,
+                  496,
+                  501
+              ]
+    },
+    {
+        "name":  "narwhal",
+        "path":  "assets/art/icons/narwhal.png",
+        "w":  512,
+        "h":  510,
+        "srcW":  512,
+        "srcH":  510,
+        "o":  [
+                  6,
+                  5,
+                  501,
+                  500
+              ]
+    },
+    {
+        "name":  "oarfish",
+        "path":  "assets/art/icons/oarfish.png",
+        "w":  508,
+        "h":  512,
+        "srcW":  508,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  498,
+                  502
+              ]
+    },
+    {
+        "name":  "pack-starter",
+        "path":  "assets/art/icons/pack-starter.png",
+        "w":  493,
+        "h":  512,
+        "srcW":  493,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  483,
+                  502
+              ]
+    },
+    {
+        "name":  "pass-2x-coins",
+        "path":  "assets/art/icons/pass-2x-coins.png",
+        "w":  512,
+        "h":  505,
+        "srcW":  512,
+        "srcH":  505,
+        "o":  [
+                  6,
+                  5,
+                  500,
+                  494
+              ]
+    },
+    {
+        "name":  "pass-auto-collect",
+        "path":  "assets/art/icons/pass-auto-collect.png",
+        "w":  512,
+        "h":  482,
+        "srcW":  512,
+        "srcH":  482,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  472
+              ]
+    },
+    {
+        "name":  "pass-fast-reel",
+        "path":  "assets/art/icons/pass-fast-reel.png",
+        "w":  512,
+        "h":  501,
+        "srcW":  512,
+        "srcH":  501,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  491
+              ]
+    },
+    {
+        "name":  "pass-lucky-charm",
+        "path":  "assets/art/icons/pass-lucky-charm.png",
+        "w":  512,
+        "h":  510,
+        "srcW":  512,
+        "srcH":  510,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  500
+              ]
+    },
+    {
+        "name":  "pass-vip",
+        "path":  "assets/art/icons/pass-vip.png",
+        "w":  512,
+        "h":  489,
+        "srcW":  512,
+        "srcH":  489,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  479
+              ]
+    },
+    {
+        "name":  "pipefish",
+        "path":  "assets/art/icons/pipefish.png",
+        "w":  512,
+        "h":  392,
+        "srcW":  512,
+        "srcH":  392,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  382
+              ]
+    },
+    {
+        "name":  "pufferfish",
+        "path":  "assets/art/icons/pufferfish.png",
+        "w":  512,
+        "h":  412,
+        "srcW":  512,
+        "srcH":  412,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  402
+              ]
+    },
+    {
+        "name":  "red-snapper",
+        "path":  "assets/art/icons/red-snapper.png",
+        "w":  512,
+        "h":  401,
+        "srcW":  512,
+        "srcH":  401,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  391
+              ]
+    },
+    {
+        "name":  "ride-surfboard",
+        "path":  "assets/art/icons/ride-surfboard.png",
+        "w":  512,
+        "h":  486,
+        "srcW":  512,
+        "srcH":  486,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  476
+              ]
+    },
+    {
+        "name":  "rod-bamboo",
+        "path":  "assets/art/icons/rod-bamboo.png",
+        "w":  511,
+        "h":  512,
+        "srcW":  511,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  501,
+                  502
+              ]
+    },
+    {
+        "name":  "rod-carbon",
+        "path":  "assets/art/icons/rod-carbon.png",
+        "w":  504,
+        "h":  512,
+        "srcW":  504,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  494,
+                  502
+              ]
+    },
+    {
+        "name":  "rod-coral",
+        "path":  "assets/art/icons/rod-coral.png",
+        "w":  512,
+        "h":  500,
+        "srcW":  512,
+        "srcH":  500,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  490
+              ]
+    },
+    {
+        "name":  "rod-driftwood",
+        "path":  "assets/art/icons/rod-driftwood.png",
+        "w":  510,
+        "h":  512,
+        "srcW":  510,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  500,
+                  502
+              ]
+    },
+    {
+        "name":  "rod-fiberglass",
+        "path":  "assets/art/icons/rod-fiberglass.png",
+        "w":  512,
+        "h":  508,
+        "srcW":  512,
+        "srcH":  508,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  498
+              ]
+    },
+    {
+        "name":  "rod-leviathan",
+        "path":  "assets/art/icons/rod-leviathan.png",
+        "w":  512,
+        "h":  509,
+        "srcW":  512,
+        "srcH":  509,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  499
+              ]
+    },
+    {
+        "name":  "rod-pearl",
+        "path":  "assets/art/icons/rod-pearl.png",
+        "w":  496,
+        "h":  512,
+        "srcW":  496,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  486,
+                  502
+              ]
+    },
+    {
+        "name":  "rod-storm",
+        "path":  "assets/art/icons/rod-storm.png",
+        "w":  505,
+        "h":  512,
+        "srcW":  505,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  495,
+                  502
+              ]
+    },
+    {
+        "name":  "rod-trident",
+        "path":  "assets/art/icons/rod-trident.png",
+        "w":  510,
+        "h":  512,
+        "srcW":  510,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  500,
+                  502
+              ]
+    },
+    {
+        "name":  "sailfish",
+        "path":  "assets/art/icons/sailfish.png",
+        "w":  512,
+        "h":  483,
+        "srcW":  512,
+        "srcH":  483,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  473
+              ]
+    },
+    {
+        "name":  "salmon",
+        "path":  "assets/art/icons/salmon.png",
+        "w":  512,
+        "h":  302,
+        "srcW":  512,
+        "srcH":  302,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  292
+              ]
+    },
+    {
+        "name":  "sawfish",
+        "path":  "assets/art/icons/sawfish.png",
+        "w":  512,
+        "h":  394,
+        "srcW":  512,
+        "srcH":  394,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  384
+              ]
+    },
+    {
+        "name":  "seahorse",
+        "path":  "assets/art/icons/seahorse.png",
+        "w":  375,
+        "h":  512,
+        "srcW":  375,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  365,
+                  502
+              ]
+    },
+    {
+        "name":  "sunfish",
+        "path":  "assets/art/icons/sunfish.png",
+        "w":  429,
+        "h":  512,
+        "srcW":  429,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  419,
+                  502
+              ]
+    },
+    {
+        "name":  "swordfish",
+        "path":  "assets/art/icons/swordfish.png",
+        "w":  512,
+        "h":  459,
+        "srcW":  512,
+        "srcH":  459,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  449
+              ]
+    },
+    {
+        "name":  "tab-bait",
+        "path":  "assets/art/icons/tab-bait.png",
+        "w":  253,
+        "h":  234,
+        "srcW":  253,
+        "srcH":  234,
+        "o":  [
+                  0,
+                  0,
+                  253,
+                  234
+              ]
+    },
+    {
+        "name":  "tab-base",
+        "path":  "assets/art/icons/tab-base.png",
+        "w":  310,
+        "h":  305,
+        "srcW":  310,
+        "srcH":  305,
+        "o":  [
+                  0,
+                  0,
+                  310,
+                  305
+              ]
+    },
+    {
+        "name":  "tab-fish",
+        "path":  "assets/art/icons/tab-fish.png",
+        "w":  253,
+        "h":  202,
+        "srcW":  253,
+        "srcH":  202,
+        "o":  [
+                  0,
+                  0,
+                  253,
+                  202
+              ]
+    },
+    {
+        "name":  "tab-fjord",
+        "path":  "assets/art/icons/tab-fjord.png",
+        "w":  348,
+        "h":  274,
+        "srcW":  348,
+        "srcH":  274,
+        "o":  [
+                  0,
+                  0,
+                  348,
+                  274
+              ]
+    },
+    {
+        "name":  "tab-rides",
+        "path":  "assets/art/icons/tab-rides.png",
+        "w":  236,
+        "h":  238,
+        "srcW":  236,
+        "srcH":  238,
+        "o":  [
+                  0,
+                  0,
+                  236,
+                  238
+              ]
+    },
+    {
+        "name":  "tab-rods",
+        "path":  "assets/art/icons/tab-rods.png",
+        "w":  253,
+        "h":  235,
+        "srcW":  253,
+        "srcH":  235,
+        "o":  [
+                  0,
+                  0,
+                  253,
+                  235
+              ]
+    },
+    {
+        "name":  "tab-spirits",
+        "path":  "assets/art/icons/tab-spirits.png",
+        "w":  225,
+        "h":  208,
+        "srcW":  225,
+        "srcH":  208,
+        "o":  [
+                  0,
+                  0,
+                  225,
+                  208
+              ]
+    },
+    {
+        "name":  "tab-trench",
+        "path":  "assets/art/icons/tab-trench.png",
+        "w":  306,
+        "h":  295,
+        "srcW":  306,
+        "srcH":  295,
+        "o":  [
+                  0,
+                  0,
+                  306,
+                  295
+              ]
+    },
+    {
+        "name":  "thresher-shark",
+        "path":  "assets/art/icons/thresher-shark.png",
+        "w":  512,
+        "h":  422,
+        "srcW":  512,
+        "srcH":  422,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  412
+              ]
+    },
+    {
+        "name":  "tiger-shark",
+        "path":  "assets/art/icons/tiger-shark.png",
+        "w":  512,
+        "h":  333,
+        "srcW":  512,
+        "srcH":  333,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  323
+              ]
+    },
+    {
+        "name":  "treasure-chest",
+        "path":  "assets/art/icons/treasure-chest.png",
+        "w":  483,
+        "h":  512,
+        "srcW":  483,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  473,
+                  502
+              ]
+    },
+    {
+        "name":  "ui-bag",
+        "path":  "assets/art/icons/ui-bag.png",
+        "w":  483,
+        "h":  512,
+        "srcW":  483,
+        "srcH":  512,
+        "o":  [
+                  5,
+                  5,
+                  473,
+                  502
+              ]
+    },
+    {
+        "name":  "ui-clock",
+        "path":  "assets/art/icons/ui-clock.png",
+        "w":  486,
+        "h":  504,
+        "srcW":  486,
+        "srcH":  504,
+        "o":  [
+                  0,
+                  0,
+                  486,
+                  504
+              ]
+    },
+    {
+        "name":  "whale-shark",
+        "path":  "assets/art/icons/whale-shark.png",
+        "w":  512,
+        "h":  411,
+        "srcW":  512,
+        "srcH":  411,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  401
+              ]
+    },
+    {
+        "name":  "wrasse",
+        "path":  "assets/art/icons/wrasse.png",
+        "w":  512,
+        "h":  309,
+        "srcW":  512,
+        "srcH":  309,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  298
+              ]
+    },
+    {
+        "name":  "yellow-tang",
+        "path":  "assets/art/icons/yellow-tang.png",
+        "w":  512,
+        "h":  432,
+        "srcW":  512,
+        "srcH":  432,
+        "o":  [
+                  5,
+                  5,
+                  502,
+                  422
+              ]
+    },
+    {
+        "name":  "arrow-next",
+        "path":  "assets/art/ui/layers/arrow-next.png",
+        "w":  89,
+        "h":  127,
+        "srcW":  89,
+        "srcH":  127,
+        "o":  [
+                  0,
+                  0,
+                  89,
+                  127
+              ]
+    },
+    {
+        "name":  "band-plank",
+        "path":  "assets/art/ui/layers-1024/band-plank.png",
+        "w":  1024,
+        "h":  74,
+        "srcW":  1511,
+        "srcH":  109,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  74
+              ]
+    },
+    {
+        "name":  "bar-common",
+        "path":  "assets/art/ui/layers/bar-common.png",
+        "w":  344,
+        "h":  98,
+        "srcW":  344,
+        "srcH":  98,
+        "o":  [
+                  0,
+                  0,
+                  344,
+                  98
+              ]
+    },
+    {
+        "name":  "bar-dark",
+        "path":  "assets/art/ui/layers/bar-dark.png",
+        "w":  742,
+        "h":  91,
+        "srcW":  742,
+        "srcH":  91,
+        "o":  [
+                  0,
+                  0,
+                  742,
+                  91
+              ]
+    },
+    {
+        "name":  "bar-fill",
+        "path":  "assets/art/ui/layers/bar-fill.png",
+        "w":  360,
+        "h":  104,
+        "srcW":  360,
+        "srcH":  104,
+        "o":  [
+                  0,
+                  1,
+                  359,
+                  103
+              ]
+    },
+    {
+        "name":  "bar-green",
+        "path":  "assets/art/ui/layers/bar-green.png",
+        "w":  433,
+        "h":  45,
+        "srcW":  433,
+        "srcH":  45,
+        "o":  [
+                  0,
+                  0,
+                  433,
+                  44
+              ]
+    },
+    {
+        "name":  "bar-grey",
+        "path":  "assets/art/ui/layers/bar-grey.png",
+        "w":  433,
+        "h":  45,
+        "srcW":  433,
+        "srcH":  45,
+        "o":  [
+                  0,
+                  1,
+                  433,
+                  43
+              ]
+    },
+    {
+        "name":  "bar-track",
+        "path":  "assets/art/ui/layers/bar-track.png",
+        "w":  411,
+        "h":  110,
+        "srcW":  411,
+        "srcH":  110,
+        "o":  [
+                  0,
+                  0,
+                  410,
+                  110
+              ]
+    },
+    {
+        "name":  "bar-uncommon",
+        "path":  "assets/art/ui/layers/bar-uncommon.png",
+        "w":  344,
+        "h":  98,
+        "srcW":  344,
+        "srcH":  98,
+        "o":  [
+                  0,
+                  0,
+                  344,
+                  98
+              ]
+    },
+    {
+        "name":  "board-bounties",
+        "path":  "assets/art/ui/layers/board-bounties.png",
+        "w":  815,
+        "h":  488,
+        "srcW":  815,
+        "srcH":  488,
+        "o":  [
+                  0,
+                  0,
+                  815,
+                  488
+              ]
+    },
+    {
+        "name":  "board-chest",
+        "path":  "assets/art/ui/layers/board-chest.png",
+        "w":  563,
+        "h":  488,
+        "srcW":  563,
+        "srcH":  488,
+        "o":  [
+                  0,
+                  0,
+                  563,
+                  488
+              ]
+    },
+    {
+        "name":  "bounty-chest-pic",
+        "path":  "assets/art/ui/layers/bounty-chest-pic.png",
+        "w":  463,
+        "h":  207,
+        "srcW":  463,
+        "srcH":  207,
+        "o":  [
+                  0,
+                  0,
+                  463,
+                  207
+              ]
+    },
+    {
+        "name":  "bounty-row",
+        "path":  "assets/art/ui/layers/bounty-row.png",
+        "w":  802,
+        "h":  133,
+        "srcW":  802,
+        "srcH":  133,
+        "o":  [
+                  0,
+                  0,
+                  802,
+                  133
+              ]
+    },
+    {
+        "name":  "btn-green",
+        "path":  "assets/art/ui/layers/btn-green.png",
+        "w":  401,
+        "h":  211,
+        "srcW":  401,
+        "srcH":  211,
+        "o":  [
+                  0,
+                  0,
+                  401,
+                  211
+              ]
+    },
+    {
+        "name":  "btn-grey",
+        "path":  "assets/art/ui/layers/btn-grey.png",
+        "w":  427,
+        "h":  96,
+        "srcW":  427,
+        "srcH":  96,
+        "o":  [
+                  0,
+                  0,
+                  427,
+                  96
+              ]
+    },
+    {
+        "name":  "btn-orange",
+        "path":  "assets/art/ui/layers/btn-orange.png",
+        "w":  401,
+        "h":  211,
+        "srcW":  401,
+        "srcH":  211,
+        "o":  [
+                  0,
+                  0,
+                  401,
+                  211
+              ]
+    },
+    {
+        "name":  "btn-pill-grey",
+        "path":  "assets/art/ui/layers/btn-pill-grey.png",
+        "w":  351,
+        "h":  85,
+        "srcW":  351,
+        "srcH":  85,
+        "o":  [
+                  0,
+                  0,
+                  351,
+                  85
+              ]
+    },
+    {
+        "name":  "btn-pill-lime",
+        "path":  "assets/art/ui/layers/btn-pill-lime.png",
+        "w":  350,
+        "h":  85,
+        "srcW":  350,
+        "srcH":  85,
+        "o":  [
+                  0,
+                  0,
+                  350,
+                  85
+              ]
+    },
+    {
+        "name":  "btn-pill-teal",
+        "path":  "assets/art/ui/layers/btn-pill-teal.png",
+        "w":  350,
+        "h":  85,
+        "srcW":  350,
+        "srcH":  85,
+        "o":  [
+                  0,
+                  0,
+                  350,
+                  85
+              ]
+    },
+    {
+        "name":  "btn-redeem",
+        "path":  "assets/art/ui/layers/btn-redeem.png",
+        "w":  614,
+        "h":  155,
+        "srcW":  614,
+        "srcH":  155,
+        "o":  [
+                  0,
+                  0,
+                  614,
+                  155
+              ]
+    },
+    {
+        "name":  "btn-teal",
+        "path":  "assets/art/ui/layers/btn-teal.png",
+        "w":  390,
+        "h":  139,
+        "srcW":  390,
+        "srcH":  139,
+        "o":  [
+                  0,
+                  0,
+                  390,
+                  139
+              ]
+    },
+    {
+        "name":  "card-empty",
+        "path":  "assets/art/ui/layers/card-empty.png",
+        "w":  501,
+        "h":  552,
+        "srcW":  501,
+        "srcH":  552,
+        "o":  [
+                  0,
+                  0,
+                  501,
+                  552
+              ]
+    },
+    {
+        "name":  "card-empty-glyph",
+        "path":  "assets/art/ui/layers/card-empty-glyph.png",
+        "w":  443,
+        "h":  250,
+        "srcW":  443,
+        "srcH":  250,
+        "o":  [
+                  0,
+                  1,
+                  443,
+                  249
+              ]
+    },
+    {
+        "name":  "card-mythic",
+        "path":  "assets/art/ui/layers/card-mythic.png",
+        "w":  432,
+        "h":  420,
+        "srcW":  432,
+        "srcH":  420,
+        "o":  [
+                  0,
+                  0,
+                  432,
+                  420
+              ]
+    },
+    {
+        "name":  "card-paper",
+        "path":  "assets/art/ui/layers/card-paper.png",
+        "w":  502,
+        "h":  560,
+        "srcW":  502,
+        "srcH":  560,
+        "o":  [
+                  0,
+                  0,
+                  502,
+                  560
+              ]
+    },
+    {
+        "name":  "check",
+        "path":  "assets/art/ui/layers/check.png",
+        "w":  237,
+        "h":  196,
+        "srcW":  237,
+        "srcH":  196,
+        "o":  [
+                  1,
+                  0,
+                  236,
+                  196
+              ]
+    },
+    {
+        "name":  "chest-banner",
+        "path":  "assets/art/ui/layers-1024/chest-banner.png",
+        "w":  1024,
+        "h":  143,
+        "srcW":  1495,
+        "srcH":  209,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  143
+              ]
+    },
+    {
+        "name":  "chip-claimed",
+        "path":  "assets/art/ui/layers/chip-claimed.png",
+        "w":  192,
+        "h":  55,
+        "srcW":  192,
+        "srcH":  55,
+        "o":  [
+                  0,
+                  0,
+                  192,
+                  55
+              ]
+    },
+    {
+        "name":  "chip-weight",
+        "path":  "assets/art/ui/layers/chip-weight.png",
+        "w":  227,
+        "h":  79,
+        "srcW":  227,
+        "srcH":  79,
+        "o":  [
+                  0,
+                  0,
+                  227,
+                  79
+              ]
+    },
+    {
+        "name":  "chip-white",
+        "path":  "assets/art/ui/layers/chip-white.png",
+        "w":  179,
+        "h":  73,
+        "srcW":  179,
+        "srcH":  73,
+        "o":  [
+                  0,
+                  0,
+                  179,
+                  73
+              ]
+    },
+    {
+        "name":  "cl-bag",
+        "path":  "assets/art/ui/layers/cl-bag.png",
+        "w":  478,
+        "h":  385,
+        "srcW":  478,
+        "srcH":  385,
+        "o":  [
+                  0,
+                  0,
+                  478,
+                  385
+              ]
+    },
+    {
+        "name":  "cl-bowl",
+        "path":  "assets/art/ui/layers/cl-bowl.png",
+        "w":  454,
+        "h":  400,
+        "srcW":  454,
+        "srcH":  400,
+        "o":  [
+                  0,
+                  0,
+                  454,
+                  400
+              ]
+    },
+    {
+        "name":  "cl-btn",
+        "path":  "assets/art/ui/layers/cl-btn.png",
+        "w":  829,
+        "h":  179,
+        "srcW":  829,
+        "srcH":  179,
+        "o":  [
+                  0,
+                  1,
+                  829,
+                  178
+              ]
+    },
+    {
+        "name":  "cl-card",
+        "path":  "assets/art/ui/layers/cl-card.png",
+        "w":  426,
+        "h":  393,
+        "srcW":  426,
+        "srcH":  393,
+        "o":  [
+                  0,
+                  0,
+                  425,
+                  392
+              ]
+    },
+    {
+        "name":  "cl-dock",
+        "path":  "assets/art/ui/layers/cl-dock.png",
+        "w":  515,
+        "h":  400,
+        "srcW":  515,
+        "srcH":  400,
+        "o":  [
+                  0,
+                  0,
+                  514,
+                  399
+              ]
+    },
+    {
+        "name":  "cl-frame",
+        "path":  "assets/art/ui/layers-1024/cl-frame.png",
+        "w":  1024,
+        "h":  702,
+        "srcW":  1449,
+        "srcH":  994,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  702
+              ]
+    },
+    {
+        "name":  "cl-map",
+        "path":  "assets/art/ui/layers/cl-map.png",
+        "w":  402,
+        "h":  289,
+        "srcW":  402,
+        "srcH":  289,
+        "o":  [
+                  1,
+                  0,
+                  401,
+                  289
+              ]
+    },
+    {
+        "name":  "close-button",
+        "path":  "assets/art/ui/layers/close-button.png",
+        "w":  431,
+        "h":  420,
+        "srcW":  431,
+        "srcH":  420,
+        "o":  [
+                  0,
+                  0,
+                  431,
+                  420
+              ]
+    },
+    {
+        "name":  "cl-palm",
+        "path":  "assets/art/ui/layers/cl-palm.png",
+        "w":  425,
+        "h":  366,
+        "srcW":  425,
+        "srcH":  366,
+        "o":  [
+                  0,
+                  0,
+                  425,
+                  366
+              ]
+    },
+    {
+        "name":  "cl-sign",
+        "path":  "assets/art/ui/layers/cl-sign.png",
+        "w":  949,
+        "h":  353,
+        "srcW":  949,
+        "srcH":  353,
+        "o":  [
+                  0,
+                  0,
+                  949,
+                  353
+              ]
+    },
+    {
+        "name":  "cl-spark",
+        "path":  "assets/art/ui/layers/cl-spark.png",
+        "w":  158,
+        "h":  168,
+        "srcW":  158,
+        "srcH":  168,
+        "o":  [
+                  0,
+                  0,
+                  158,
+                  167
+              ]
+    },
+    {
+        "name":  "cl-splash-l",
+        "path":  "assets/art/ui/layers/cl-splash-l.png",
+        "w":  169,
+        "h":  169,
+        "srcW":  169,
+        "srcH":  169,
+        "o":  [
+                  0,
+                  0,
+                  169,
+                  169
+              ]
+    },
+    {
+        "name":  "cl-splash-r",
+        "path":  "assets/art/ui/layers/cl-splash-r.png",
+        "w":  171,
+        "h":  169,
+        "srcW":  171,
+        "srcH":  169,
+        "o":  [
+                  0,
+                  0,
+                  171,
+                  169
+              ]
+    },
+    {
+        "name":  "cl-sub",
+        "path":  "assets/art/ui/layers/cl-sub.png",
+        "w":  920,
+        "h":  81,
+        "srcW":  920,
+        "srcH":  81,
+        "o":  [
+                  0,
+                  0,
+                  920,
+                  81
+              ]
+    },
+    {
+        "name":  "code-field",
+        "path":  "assets/art/ui/layers/code-field.png",
+        "w":  846,
+        "h":  131,
+        "srcW":  846,
+        "srcH":  131,
+        "o":  [
+                  0,
+                  0,
+                  846,
+                  131
+              ]
+    },
+    {
+        "name":  "code-plank",
+        "path":  "assets/art/ui/layers-1024/code-plank.png",
+        "w":  1024,
+        "h":  105,
+        "srcW":  1505,
+        "srcH":  154,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  105
+              ]
+    },
+    {
+        "name":  "day-card-blue",
+        "path":  "assets/art/ui/layers/day-card-blue.png",
+        "w":  195,
+        "h":  300,
+        "srcW":  195,
+        "srcH":  300,
+        "o":  [
+                  0,
+                  0,
+                  195,
+                  300
+              ]
+    },
+    {
+        "name":  "day-card-day7",
+        "path":  "assets/art/ui/layers/day-card-day7.png",
+        "w":  312,
+        "h":  323,
+        "srcW":  312,
+        "srcH":  323,
+        "o":  [
+                  0,
+                  0,
+                  312,
+                  323
+              ]
+    },
+    {
+        "name":  "day-card-green",
+        "path":  "assets/art/ui/layers/day-card-green.png",
+        "w":  195,
+        "h":  300,
+        "srcW":  195,
+        "srcH":  300,
+        "o":  [
+                  0,
+                  0,
+                  195,
+                  300
+              ]
+    },
+    {
+        "name":  "day-card-grey",
+        "path":  "assets/art/ui/layers/day-card-grey.png",
+        "w":  195,
+        "h":  300,
+        "srcW":  195,
+        "srcH":  300,
+        "o":  [
+                  0,
+                  0,
+                  195,
+                  300
+              ]
+    },
+    {
+        "name":  "day-card-pink",
+        "path":  "assets/art/ui/layers/day-card-pink.png",
+        "w":  196,
+        "h":  300,
+        "srcW":  196,
+        "srcH":  300,
+        "o":  [
+                  0,
+                  0,
+                  196,
+                  300
+              ]
+    },
+    {
+        "name":  "day-card-purple",
+        "path":  "assets/art/ui/layers/day-card-purple.png",
+        "w":  195,
+        "h":  300,
+        "srcW":  195,
+        "srcH":  300,
+        "o":  [
+                  0,
+                  0,
+                  195,
+                  300
+              ]
+    },
+    {
+        "name":  "done-plank",
+        "path":  "assets/art/ui/layers/done-plank.png",
+        "w":  425,
+        "h":  83,
+        "srcW":  425,
+        "srcH":  83,
+        "o":  [
+                  0,
+                  0,
+                  425,
+                  83
+              ]
+    },
+    {
+        "name":  "fish-card",
+        "path":  "assets/art/ui/layers-1024/fish-card.png",
+        "w":  737,
+        "h":  1024,
+        "srcW":  833,
+        "srcH":  1157,
+        "o":  [
+                  0,
+                  0,
+                  737,
+                  1024
+              ]
+    },
+    {
+        "name":  "gain-card-blue",
+        "path":  "assets/art/ui/layers/gain-card-blue.png",
+        "w":  303,
+        "h":  293,
+        "srcW":  303,
+        "srcH":  293,
+        "o":  [
+                  0,
+                  0,
+                  303,
+                  293
+              ]
+    },
+    {
+        "name":  "gain-card-green",
+        "path":  "assets/art/ui/layers/gain-card-green.png",
+        "w":  305,
+        "h":  293,
+        "srcW":  305,
+        "srcH":  293,
+        "o":  [
+                  0,
+                  0,
+                  305,
+                  293
+              ]
+    },
+    {
+        "name":  "gain-card-purple",
+        "path":  "assets/art/ui/layers/gain-card-purple.png",
+        "w":  310,
+        "h":  293,
+        "srcW":  310,
+        "srcH":  293,
+        "o":  [
+                  0,
+                  0,
+                  310,
+                  293
+              ]
+    },
+    {
+        "name":  "gain-card-teal",
+        "path":  "assets/art/ui/layers/gain-card-teal.png",
+        "w":  302,
+        "h":  293,
+        "srcW":  302,
+        "srcH":  293,
+        "o":  [
+                  0,
+                  0,
+                  302,
+                  293
+              ]
+    },
+    {
+        "name":  "gamepass-plank",
+        "path":  "assets/art/ui/layers/gamepass-plank.png",
+        "w":  437,
+        "h":  81,
+        "srcW":  437,
+        "srcH":  81,
+        "o":  [
+                  0,
+                  0,
+                  437,
+                  81
+              ]
+    },
+    {
+        "name":  "head-card",
+        "path":  "assets/art/ui/layers-1024/head-card.png",
+        "w":  1024,
+        "h":  197,
+        "srcW":  1029,
+        "srcH":  198,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  197
+              ]
+    },
+    {
+        "name":  "hud-store",
+        "path":  "assets/art/ui/layers/hud-store.png",
+        "w":  293,
+        "h":  229,
+        "srcW":  293,
+        "srcH":  229,
+        "o":  [
+                  1,
+                  1,
+                  292,
+                  228
+              ]
+    },
+    {
+        "name":  "idx-tile-caught",
+        "path":  "assets/art/ui/layers/idx-tile-caught.png",
+        "w":  255,
+        "h":  250,
+        "srcW":  255,
+        "srcH":  250,
+        "o":  [
+                  0,
+                  0,
+                  255,
+                  250
+              ]
+    },
+    {
+        "name":  "idx-tile-empty",
+        "path":  "assets/art/ui/layers/idx-tile-empty.png",
+        "w":  228,
+        "h":  249,
+        "srcW":  228,
+        "srcH":  249,
+        "o":  [
+                  0,
+                  0,
+                  228,
+                  249
+              ]
+    },
+    {
+        "name":  "keep-box",
+        "path":  "assets/art/ui/layers/keep-box.png",
+        "w":  716,
+        "h":  319,
+        "srcW":  716,
+        "srcH":  319,
+        "o":  [
+                  0,
+                  1,
+                  716,
+                  318
+              ]
+    },
+    {
+        "name":  "lb-bowl",
+        "path":  "assets/art/ui/layers/lb-bowl.png",
+        "w":  243,
+        "h":  200,
+        "srcW":  243,
+        "srcH":  200,
+        "o":  [
+                  1,
+                  0,
+                  242,
+                  200
+              ]
+    },
+    {
+        "name":  "lb-box",
+        "path":  "assets/art/ui/layers/lb-box.png",
+        "w":  495,
+        "h":  628,
+        "srcW":  495,
+        "srcH":  628,
+        "o":  [
+                  0,
+                  0,
+                  495,
+                  628
+              ]
+    },
+    {
+        "name":  "lb-crown",
+        "path":  "assets/art/ui/layers/lb-crown.png",
+        "w":  239,
+        "h":  187,
+        "srcW":  239,
+        "srcH":  187,
+        "o":  [
+                  0,
+                  1,
+                  239,
+                  186
+              ]
+    },
+    {
+        "name":  "lb-head-0",
+        "path":  "assets/art/ui/layers/lb-head-0.png",
+        "w":  183,
+        "h":  163,
+        "srcW":  183,
+        "srcH":  163,
+        "o":  [
+                  0,
+                  0,
+                  183,
+                  162
+              ]
+    },
+    {
+        "name":  "lb-head-1",
+        "path":  "assets/art/ui/layers/lb-head-1.png",
+        "w":  183,
+        "h":  161,
+        "srcW":  183,
+        "srcH":  161,
+        "o":  [
+                  0,
+                  0,
+                  183,
+                  161
+              ]
+    },
+    {
+        "name":  "lb-head-2",
+        "path":  "assets/art/ui/layers/lb-head-2.png",
+        "w":  183,
+        "h":  166,
+        "srcW":  183,
+        "srcH":  166,
+        "o":  [
+                  0,
+                  1,
+                  183,
+                  165
+              ]
+    },
+    {
+        "name":  "lb-head-3",
+        "path":  "assets/art/ui/layers/lb-head-3.png",
+        "w":  189,
+        "h":  163,
+        "srcW":  189,
+        "srcH":  163,
+        "o":  [
+                  0,
+                  0,
+                  189,
+                  163
+              ]
+    },
+    {
+        "name":  "lb-head-4",
+        "path":  "assets/art/ui/layers/lb-head-4.png",
+        "w":  180,
+        "h":  160,
+        "srcW":  180,
+        "srcH":  160,
+        "o":  [
+                  0,
+                  0,
+                  179,
+                  160
+              ]
+    },
+    {
+        "name":  "lb-head-5",
+        "path":  "assets/art/ui/layers/lb-head-5.png",
+        "w":  185,
+        "h":  165,
+        "srcW":  185,
+        "srcH":  165,
+        "o":  [
+                  0,
+                  0,
+                  185,
+                  165
+              ]
+    },
+    {
+        "name":  "lb-head-6",
+        "path":  "assets/art/ui/layers/lb-head-6.png",
+        "w":  187,
+        "h":  164,
+        "srcW":  187,
+        "srcH":  164,
+        "o":  [
+                  0,
+                  0,
+                  187,
+                  164
+              ]
+    },
+    {
+        "name":  "lb-head-7",
+        "path":  "assets/art/ui/layers/lb-head-7.png",
+        "w":  183,
+        "h":  162,
+        "srcW":  183,
+        "srcH":  162,
+        "o":  [
+                  0,
+                  1,
+                  183,
+                  161
+              ]
+    },
+    {
+        "name":  "lb-head-8",
+        "path":  "assets/art/ui/layers/lb-head-8.png",
+        "w":  184,
+        "h":  155,
+        "srcW":  184,
+        "srcH":  155,
+        "o":  [
+                  0,
+                  0,
+                  184,
+                  155
+              ]
+    },
+    {
+        "name":  "lb-head-9",
+        "path":  "assets/art/ui/layers/lb-head-9.png",
+        "w":  187,
+        "h":  158,
+        "srcW":  187,
+        "srcH":  158,
+        "o":  [
+                  0,
+                  1,
+                  187,
+                  157
+              ]
+    },
+    {
+        "name":  "lb-head-gold",
+        "path":  "assets/art/ui/layers/lb-head-gold.png",
+        "w":  498,
+        "h":  93,
+        "srcW":  498,
+        "srcH":  93,
+        "o":  [
+                  1,
+                  0,
+                  496,
+                  92
+              ]
+    },
+    {
+        "name":  "lb-head-pink",
+        "path":  "assets/art/ui/layers/lb-head-pink.png",
+        "w":  507,
+        "h":  92,
+        "srcW":  507,
+        "srcH":  92,
+        "o":  [
+                  1,
+                  0,
+                  506,
+                  92
+              ]
+    },
+    {
+        "name":  "lb-head-teal",
+        "path":  "assets/art/ui/layers/lb-head-teal.png",
+        "w":  498,
+        "h":  93,
+        "srcW":  498,
+        "srcH":  93,
+        "o":  [
+                  1,
+                  0,
+                  497,
+                  92
+              ]
+    },
+    {
+        "name":  "lb-head-vip",
+        "path":  "assets/art/ui/layers/lb-head-vip.png",
+        "w":  196,
+        "h":  182,
+        "srcW":  196,
+        "srcH":  182,
+        "o":  [
+                  0,
+                  0,
+                  196,
+                  182
+              ]
+    },
+    {
+        "name":  "lb-medal-1",
+        "path":  "assets/art/ui/layers/lb-medal-1.png",
+        "w":  159,
+        "h":  177,
+        "srcW":  159,
+        "srcH":  177,
+        "o":  [
+                  1,
+                  0,
+                  158,
+                  177
+              ]
+    },
+    {
+        "name":  "lb-medal-2",
+        "path":  "assets/art/ui/layers/lb-medal-2.png",
+        "w":  160,
+        "h":  177,
+        "srcW":  160,
+        "srcH":  177,
+        "o":  [
+                  0,
+                  0,
+                  159,
+                  177
+              ]
+    },
+    {
+        "name":  "lb-medal-3",
+        "path":  "assets/art/ui/layers/lb-medal-3.png",
+        "w":  159,
+        "h":  178,
+        "srcW":  159,
+        "srcH":  178,
+        "o":  [
+                  0,
+                  0,
+                  159,
+                  177
+              ]
+    },
+    {
+        "name":  "lb-medal-n",
+        "path":  "assets/art/ui/layers/lb-medal-n.png",
+        "w":  161,
+        "h":  163,
+        "srcW":  161,
+        "srcH":  163,
+        "o":  [
+                  0,
+                  0,
+                  160,
+                  163
+              ]
+    },
+    {
+        "name":  "lb-note",
+        "path":  "assets/art/ui/layers-1024/lb-note.png",
+        "w":  1024,
+        "h":  65,
+        "srcW":  1275,
+        "srcH":  81,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  65
+              ]
+    },
+    {
+        "name":  "lb-pill",
+        "path":  "assets/art/ui/layers/lb-pill.png",
+        "w":  307,
+        "h":  98,
+        "srcW":  307,
+        "srcH":  98,
+        "o":  [
+                  1,
+                  1,
+                  306,
+                  96
+              ]
+    },
+    {
+        "name":  "lb-pill-you",
+        "path":  "assets/art/ui/layers/lb-pill-you.png",
+        "w":  297,
+        "h":  98,
+        "srcW":  297,
+        "srcH":  98,
+        "o":  [
+                  0,
+                  0,
+                  297,
+                  98
+              ]
+    },
+    {
+        "name":  "lb-row-you",
+        "path":  "assets/art/ui/layers/lb-row-you.png",
+        "w":  699,
+        "h":  101,
+        "srcW":  699,
+        "srcH":  101,
+        "o":  [
+                  0,
+                  0,
+                  699,
+                  101
+              ]
+    },
+    {
+        "name":  "lb-trophy",
+        "path":  "assets/art/ui/layers/lb-trophy.png",
+        "w":  211,
+        "h":  187,
+        "srcW":  211,
+        "srcH":  187,
+        "o":  [
+                  0,
+                  0,
+                  211,
+                  187
+              ]
+    },
+    {
+        "name":  "node-done",
+        "path":  "assets/art/ui/layers/node-done.png",
+        "w":  116,
+        "h":  115,
+        "srcW":  116,
+        "srcH":  115,
+        "o":  [
+                  1,
+                  0,
+                  115,
+                  115
+              ]
+    },
+    {
+        "name":  "picture-water",
+        "path":  "assets/art/ui/layers/picture-water.png",
+        "w":  647,
+        "h":  401,
+        "srcW":  647,
+        "srcH":  401,
+        "o":  [
+                  0,
+                  0,
+                  647,
+                  401
+              ]
+    },
+    {
+        "name":  "pill-green",
+        "path":  "assets/art/ui/layers/pill-green.png",
+        "w":  418,
+        "h":  112,
+        "srcW":  418,
+        "srcH":  112,
+        "o":  [
+                  0,
+                  0,
+                  417,
+                  111
+              ]
+    },
+    {
+        "name":  "pill-green-rivet",
+        "path":  "assets/art/ui/layers/pill-green-rivet.png",
+        "w":  385,
+        "h":  89,
+        "srcW":  385,
+        "srcH":  89,
+        "o":  [
+                  0,
+                  0,
+                  385,
+                  89
+              ]
+    },
+    {
+        "name":  "pill-grey",
+        "path":  "assets/art/ui/layers/pill-grey.png",
+        "w":  424,
+        "h":  111,
+        "srcW":  424,
+        "srcH":  111,
+        "o":  [
+                  1,
+                  0,
+                  423,
+                  111
+              ]
+    },
+    {
+        "name":  "pill-owned",
+        "path":  "assets/art/ui/layers/pill-owned.png",
+        "w":  421,
+        "h":  111,
+        "srcW":  421,
+        "srcH":  111,
+        "o":  [
+                  1,
+                  0,
+                  420,
+                  111
+              ]
+    },
+    {
+        "name":  "pill-slate",
+        "path":  "assets/art/ui/layers/pill-slate.png",
+        "w":  276,
+        "h":  99,
+        "srcW":  276,
+        "srcH":  99,
+        "o":  [
+                  0,
+                  0,
+                  276,
+                  99
+              ]
+    },
+    {
+        "name":  "pill-tan",
+        "path":  "assets/art/ui/layers/pill-tan.png",
+        "w":  268,
+        "h":  106,
+        "srcW":  268,
+        "srcH":  106,
+        "o":  [
+                  0,
+                  1,
+                  268,
+                  105
+              ]
+    },
+    {
+        "name":  "pill-timer",
+        "path":  "assets/art/ui/layers/pill-timer.png",
+        "w":  332,
+        "h":  134,
+        "srcW":  332,
+        "srcH":  134,
+        "o":  [
+                  0,
+                  0,
+                  332,
+                  134
+              ]
+    },
+    {
+        "name":  "pin-best",
+        "path":  "assets/art/ui/layers/pin-best.png",
+        "w":  301,
+        "h":  210,
+        "srcW":  301,
+        "srcH":  210,
+        "o":  [
+                  0,
+                  0,
+                  301,
+                  210
+              ]
+    },
+    {
+        "name":  "pin-one",
+        "path":  "assets/art/ui/layers/pin-one.png",
+        "w":  175,
+        "h":  124,
+        "srcW":  175,
+        "srcH":  124,
+        "o":  [
+                  0,
+                  0,
+                  175,
+                  124
+              ]
+    },
+    {
+        "name":  "plate-common",
+        "path":  "assets/art/ui/layers/plate-common.png",
+        "w":  337,
+        "h":  183,
+        "srcW":  337,
+        "srcH":  183,
+        "o":  [
+                  0,
+                  0,
+                  337,
+                  183
+              ]
+    },
+    {
+        "name":  "plate-epic",
+        "path":  "assets/art/ui/layers/plate-epic.png",
+        "w":  337,
+        "h":  183,
+        "srcW":  337,
+        "srcH":  183,
+        "o":  [
+                  0,
+                  0,
+                  337,
+                  183
+              ]
+    },
+    {
+        "name":  "plate-grey",
+        "path":  "assets/art/ui/layers/plate-grey.png",
+        "w":  559,
+        "h":  118,
+        "srcW":  559,
+        "srcH":  118,
+        "o":  [
+                  0,
+                  0,
+                  559,
+                  118
+              ]
+    },
+    {
+        "name":  "plate-rare",
+        "path":  "assets/art/ui/layers/plate-rare.png",
+        "w":  337,
+        "h":  183,
+        "srcW":  337,
+        "srcH":  183,
+        "o":  [
+                  0,
+                  0,
+                  337,
+                  183
+              ]
+    },
+    {
+        "name":  "plate-uncommon",
+        "path":  "assets/art/ui/layers/plate-uncommon.png",
+        "w":  337,
+        "h":  183,
+        "srcW":  337,
+        "srcH":  183,
+        "o":  [
+                  0,
+                  0,
+                  337,
+                  183
+              ]
+    },
+    {
+        "name":  "rb-book",
+        "path":  "assets/art/ui/layers/rb-book.png",
+        "w":  148,
+        "h":  155,
+        "srcW":  148,
+        "srcH":  155,
+        "o":  [
+                  0,
+                  0,
+                  148,
+                  155
+              ]
+    },
+    {
+        "name":  "rb-coin",
+        "path":  "assets/art/ui/layers/rb-coin.png",
+        "w":  139,
+        "h":  141,
+        "srcW":  139,
+        "srcH":  141,
+        "o":  [
+                  0,
+                  0,
+                  139,
+                  141
+              ]
+    },
+    {
+        "name":  "rb-coins",
+        "path":  "assets/art/ui/layers/rb-coins.png",
+        "w":  193,
+        "h":  161,
+        "srcW":  193,
+        "srcH":  161,
+        "o":  [
+                  0,
+                  0,
+                  193,
+                  161
+              ]
+    },
+    {
+        "name":  "rb-coin-stack",
+        "path":  "assets/art/ui/layers/rb-coin-stack.png",
+        "w":  159,
+        "h":  147,
+        "srcW":  159,
+        "srcH":  147,
+        "o":  [
+                  1,
+                  0,
+                  158,
+                  147
+              ]
+    },
+    {
+        "name":  "rb-crown",
+        "path":  "assets/art/ui/layers/rb-crown.png",
+        "w":  208,
+        "h":  164,
+        "srcW":  208,
+        "srcH":  164,
+        "o":  [
+                  0,
+                  0,
+                  208,
+                  164
+              ]
+    },
+    {
+        "name":  "rb-fish",
+        "path":  "assets/art/ui/layers/rb-fish.png",
+        "w":  180,
+        "h":  133,
+        "srcW":  180,
+        "srcH":  133,
+        "o":  [
+                  0,
+                  1,
+                  180,
+                  132
+              ]
+    },
+    {
+        "name":  "rb-fish-blue",
+        "path":  "assets/art/ui/layers/rb-fish-blue.png",
+        "w":  161,
+        "h":  124,
+        "srcW":  161,
+        "srcH":  124,
+        "o":  [
+                  0,
+                  0,
+                  161,
+                  124
+              ]
+    },
+    {
+        "name":  "rb-jetski",
+        "path":  "assets/art/ui/layers/rb-jetski.png",
+        "w":  189,
+        "h":  144,
+        "srcW":  189,
+        "srcH":  144,
+        "o":  [
+                  0,
+                  0,
+                  189,
+                  144
+              ]
+    },
+    {
+        "name":  "rb-rod",
+        "path":  "assets/art/ui/layers/rb-rod.png",
+        "w":  171,
+        "h":  148,
+        "srcW":  171,
+        "srcH":  148,
+        "o":  [
+                  0,
+                  0,
+                  171,
+                  148
+              ]
+    },
+    {
+        "name":  "rb-shell",
+        "path":  "assets/art/ui/layers/rb-shell.png",
+        "w":  196,
+        "h":  171,
+        "srcW":  196,
+        "srcH":  171,
+        "o":  [
+                  0,
+                  0,
+                  196,
+                  171
+              ]
+    },
+    {
+        "name":  "rb-shrimp",
+        "path":  "assets/art/ui/layers/rb-shrimp.png",
+        "w":  161,
+        "h":  147,
+        "srcW":  161,
+        "srcH":  147,
+        "o":  [
+                  0,
+                  0,
+                  161,
+                  147
+              ]
+    },
+    {
+        "name":  "rb-swirl",
+        "path":  "assets/art/ui/layers/rb-swirl.png",
+        "w":  360,
+        "h":  234,
+        "srcW":  360,
+        "srcH":  234,
+        "o":  [
+                  0,
+                  0,
+                  360,
+                  234
+              ]
+    },
+    {
+        "name":  "rb-tank",
+        "path":  "assets/art/ui/layers/rb-tank.png",
+        "w":  233,
+        "h":  167,
+        "srcW":  233,
+        "srcH":  167,
+        "o":  [
+                  0,
+                  1,
+                  233,
+                  165
+              ]
+    },
+    {
+        "name":  "rb-ticket",
+        "path":  "assets/art/ui/layers/rb-ticket.png",
+        "w":  172,
+        "h":  148,
+        "srcW":  172,
+        "srcH":  148,
+        "o":  [
+                  0,
+                  0,
+                  172,
+                  148
+              ]
+    },
+    {
+        "name":  "rb-trident",
+        "path":  "assets/art/ui/layers/rb-trident.png",
+        "w":  145,
+        "h":  151,
+        "srcW":  145,
+        "srcH":  151,
+        "o":  [
+                  0,
+                  0,
+                  145,
+                  151
+              ]
+    },
+    {
+        "name":  "rebirth-panel",
+        "path":  "assets/art/ui/layers/rebirth-panel.png",
+        "w":  593,
+        "h":  969,
+        "srcW":  593,
+        "srcH":  969,
+        "o":  [
+                  0,
+                  0,
+                  592,
+                  969
+              ]
+    },
+    {
+        "name":  "req-row",
+        "path":  "assets/art/ui/layers/req-row.png",
+        "w":  752,
+        "h":  145,
+        "srcW":  752,
+        "srcH":  145,
+        "o":  [
+                  1,
+                  1,
+                  751,
+                  144
+              ]
+    },
+    {
+        "name":  "reward-tile",
+        "path":  "assets/art/ui/layers/reward-tile.png",
+        "w":  197,
+        "h":  161,
+        "srcW":  197,
+        "srcH":  161,
+        "o":  [
+                  0,
+                  0,
+                  197,
+                  161
+              ]
+    },
+    {
+        "name":  "rib-common",
+        "path":  "assets/art/ui/layers/rib-common.png",
+        "w":  475,
+        "h":  95,
+        "srcW":  475,
+        "srcH":  95,
+        "o":  [
+                  0,
+                  1,
+                  475,
+                  94
+              ]
+    },
+    {
+        "name":  "rib-epic",
+        "path":  "assets/art/ui/layers/rib-epic.png",
+        "w":  456,
+        "h":  92,
+        "srcW":  456,
+        "srcH":  92,
+        "o":  [
+                  0,
+                  0,
+                  456,
+                  92
+              ]
+    },
+    {
+        "name":  "rib-legendary",
+        "path":  "assets/art/ui/layers/rib-legendary.png",
+        "w":  461,
+        "h":  93,
+        "srcW":  461,
+        "srcH":  93,
+        "o":  [
+                  0,
+                  0,
+                  460,
+                  93
+              ]
+    },
+    {
+        "name":  "rib-mythic",
+        "path":  "assets/art/ui/layers/rib-mythic.png",
+        "w":  535,
+        "h":  73,
+        "srcW":  535,
+        "srcH":  73,
+        "o":  [
+                  0,
+                  0,
+                  535,
+                  73
+              ]
+    },
+    {
+        "name":  "rib-rare",
+        "path":  "assets/art/ui/layers/rib-rare.png",
+        "w":  452,
+        "h":  96,
+        "srcW":  452,
+        "srcH":  96,
+        "o":  [
+                  0,
+                  0,
+                  452,
+                  96
+              ]
+    },
+    {
+        "name":  "rib-uncommon",
+        "path":  "assets/art/ui/layers/rib-uncommon.png",
+        "w":  470,
+        "h":  95,
+        "srcW":  470,
+        "srcH":  95,
+        "o":  [
+                  0,
+                  1,
+                  470,
+                  94
+              ]
+    },
+    {
+        "name":  "road-node-brown",
+        "path":  "assets/art/ui/layers/road-node-brown.png",
+        "w":  167,
+        "h":  167,
+        "srcW":  167,
+        "srcH":  167,
+        "o":  [
+                  0,
+                  0,
+                  167,
+                  167
+              ]
+    },
+    {
+        "name":  "road-node-gold",
+        "path":  "assets/art/ui/layers/road-node-gold.png",
+        "w":  168,
+        "h":  167,
+        "srcW":  168,
+        "srcH":  167,
+        "o":  [
+                  0,
+                  0,
+                  168,
+                  167
+              ]
+    },
+    {
+        "name":  "road-rope",
+        "path":  "assets/art/ui/layers/road-rope.png",
+        "w":  187,
+        "h":  42,
+        "srcW":  187,
+        "srcH":  42,
+        "o":  [
+                  1,
+                  0,
+                  186,
+                  42
+              ]
+    },
+    {
+        "name":  "road-tag-brown",
+        "path":  "assets/art/ui/layers/road-tag-brown.png",
+        "w":  263,
+        "h":  139,
+        "srcW":  263,
+        "srcH":  139,
+        "o":  [
+                  0,
+                  1,
+                  263,
+                  138
+              ]
+    },
+    {
+        "name":  "road-tag-gold",
+        "path":  "assets/art/ui/layers/road-tag-gold.png",
+        "w":  304,
+        "h":  148,
+        "srcW":  304,
+        "srcH":  148,
+        "o":  [
+                  0,
+                  1,
+                  304,
+                  147
+              ]
+    },
+    {
+        "name":  "rope-track",
+        "path":  "assets/art/ui/layers/rope-track.png",
+        "w":  882,
+        "h":  120,
+        "srcW":  882,
+        "srcH":  120,
+        "o":  [
+                  0,
+                  0,
+                  881,
+                  120
+              ]
+    },
+    {
+        "name":  "rv-btn-cream",
+        "path":  "assets/art/ui/layers/rv-btn-cream.png",
+        "w":  429,
+        "h":  152,
+        "srcW":  429,
+        "srcH":  152,
+        "o":  [
+                  0,
+                  0,
+                  429,
+                  152
+              ]
+    },
+    {
+        "name":  "rv-btn-green",
+        "path":  "assets/art/ui/layers/rv-btn-green.png",
+        "w":  426,
+        "h":  152,
+        "srcW":  426,
+        "srcH":  152,
+        "o":  [
+                  0,
+                  0,
+                  426,
+                  152
+              ]
+    },
+    {
+        "name":  "rv-btn-orange",
+        "path":  "assets/art/ui/layers/rv-btn-orange.png",
+        "w":  440,
+        "h":  152,
+        "srcW":  440,
+        "srcH":  152,
+        "o":  [
+                  0,
+                  0,
+                  440,
+                  152
+              ]
+    },
+    {
+        "name":  "rv-card",
+        "path":  "assets/art/ui/layers/rv-card.png",
+        "w":  542,
+        "h":  522,
+        "srcW":  542,
+        "srcH":  522,
+        "o":  [
+                  1,
+                  0,
+                  541,
+                  522
+              ]
+    },
+    {
+        "name":  "rv-frame",
+        "path":  "assets/art/ui/layers-1024/rv-frame.png",
+        "w":  1024,
+        "h":  629,
+        "srcW":  1526,
+        "srcH":  937,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  629
+              ]
+    },
+    {
+        "name":  "rv-huge",
+        "path":  "assets/art/ui/layers/rv-huge.png",
+        "w":  430,
+        "h":  242,
+        "srcW":  430,
+        "srcH":  242,
+        "o":  [
+                  0,
+                  1,
+                  430,
+                  241
+              ]
+    },
+    {
+        "name":  "rv-ico-coin",
+        "path":  "assets/art/ui/layers/rv-ico-coin.png",
+        "w":  301,
+        "h":  302,
+        "srcW":  301,
+        "srcH":  302,
+        "o":  [
+                  0,
+                  1,
+                  301,
+                  301
+              ]
+    },
+    {
+        "name":  "rv-ico-dna",
+        "path":  "assets/art/ui/layers/rv-ico-dna.png",
+        "w":  312,
+        "h":  303,
+        "srcW":  312,
+        "srcH":  303,
+        "o":  [
+                  1,
+                  0,
+                  311,
+                  303
+              ]
+    },
+    {
+        "name":  "rv-ico-scale",
+        "path":  "assets/art/ui/layers/rv-ico-scale.png",
+        "w":  294,
+        "h":  282,
+        "srcW":  294,
+        "srcH":  282,
+        "o":  [
+                  1,
+                  0,
+                  293,
+                  282
+              ]
+    },
+    {
+        "name":  "rv-ico-stack",
+        "path":  "assets/art/ui/layers/rv-ico-stack.png",
+        "w":  327,
+        "h":  270,
+        "srcW":  327,
+        "srcH":  270,
+        "o":  [
+                  0,
+                  0,
+                  327,
+                  270
+              ]
+    },
+    {
+        "name":  "rv-new",
+        "path":  "assets/art/ui/layers/rv-new.png",
+        "w":  400,
+        "h":  208,
+        "srcW":  400,
+        "srcH":  208,
+        "o":  [
+                  0,
+                  1,
+                  400,
+                  207
+              ]
+    },
+    {
+        "name":  "rv-plank",
+        "path":  "assets/art/ui/layers/rv-plank.png",
+        "w":  530,
+        "h":  165,
+        "srcW":  530,
+        "srcH":  165,
+        "o":  [
+                  0,
+                  0,
+                  529,
+                  165
+              ]
+    },
+    {
+        "name":  "rv-plaque",
+        "path":  "assets/art/ui/layers/rv-plaque.png",
+        "w":  533,
+        "h":  168,
+        "srcW":  533,
+        "srcH":  168,
+        "o":  [
+                  0,
+                  1,
+                  532,
+                  167
+              ]
+    },
+    {
+        "name":  "rv-sign",
+        "path":  "assets/art/ui/layers/rv-sign.png",
+        "w":  985,
+        "h":  437,
+        "srcW":  985,
+        "srcH":  437,
+        "o":  [
+                  0,
+                  0,
+                  985,
+                  436
+              ]
+    },
+    {
+        "name":  "rv-water",
+        "path":  "assets/art/ui/layers/rv-water.png",
+        "w":  511,
+        "h":  369,
+        "srcW":  511,
+        "srcH":  369,
+        "o":  [
+                  0,
+                  0,
+                  511,
+                  369
+              ]
+    },
+    {
+        "name":  "rw-check",
+        "path":  "assets/art/ui/layers/rw-check.png",
+        "w":  128,
+        "h":  103,
+        "srcW":  128,
+        "srcH":  103,
+        "o":  [
+                  0,
+                  0,
+                  128,
+                  103
+              ]
+    },
+    {
+        "name":  "rw-chest",
+        "path":  "assets/art/ui/layers/rw-chest.png",
+        "w":  289,
+        "h":  223,
+        "srcW":  289,
+        "srcH":  223,
+        "o":  [
+                  0,
+                  0,
+                  289,
+                  223
+              ]
+    },
+    {
+        "name":  "rw-clover",
+        "path":  "assets/art/ui/layers/rw-clover.png",
+        "w":  147,
+        "h":  149,
+        "srcW":  147,
+        "srcH":  149,
+        "o":  [
+                  0,
+                  0,
+                  147,
+                  149
+              ]
+    },
+    {
+        "name":  "rw-code",
+        "path":  "assets/art/ui/layers/rw-code.png",
+        "w":  157,
+        "h":  113,
+        "srcW":  157,
+        "srcH":  113,
+        "o":  [
+                  0,
+                  0,
+                  157,
+                  112
+              ]
+    },
+    {
+        "name":  "rw-coin",
+        "path":  "assets/art/ui/layers/rw-coin.png",
+        "w":  140,
+        "h":  139,
+        "srcW":  140,
+        "srcH":  139,
+        "o":  [
+                  1,
+                  0,
+                  139,
+                  139
+              ]
+    },
+    {
+        "name":  "rw-discord",
+        "path":  "assets/art/ui/layers/rw-discord.png",
+        "w":  302,
+        "h":  207,
+        "srcW":  302,
+        "srcH":  207,
+        "o":  [
+                  0,
+                  0,
+                  301,
+                  207
+              ]
+    },
+    {
+        "name":  "rw-gift",
+        "path":  "assets/art/ui/layers/rw-gift.png",
+        "w":  187,
+        "h":  199,
+        "srcW":  187,
+        "srcH":  199,
+        "o":  [
+                  0,
+                  0,
+                  186,
+                  199
+              ]
+    },
+    {
+        "name":  "rw-group",
+        "path":  "assets/art/ui/layers/rw-group.png",
+        "w":  330,
+        "h":  207,
+        "srcW":  330,
+        "srcH":  207,
+        "o":  [
+                  0,
+                  1,
+                  330,
+                  206
+              ]
+    },
+    {
+        "name":  "rw-jig",
+        "path":  "assets/art/ui/layers/rw-jig.png",
+        "w":  201,
+        "h":  155,
+        "srcW":  201,
+        "srcH":  155,
+        "o":  [
+                  0,
+                  0,
+                  201,
+                  154
+              ]
+    },
+    {
+        "name":  "rw-like",
+        "path":  "assets/art/ui/layers/rw-like.png",
+        "w":  306,
+        "h":  208,
+        "srcW":  306,
+        "srcH":  208,
+        "o":  [
+                  0,
+                  0,
+                  306,
+                  208
+              ]
+    },
+    {
+        "name":  "rw-lock",
+        "path":  "assets/art/ui/layers/rw-lock.png",
+        "w":  118,
+        "h":  132,
+        "srcW":  118,
+        "srcH":  132,
+        "o":  [
+                  0,
+                  0,
+                  118,
+                  132
+              ]
+    },
+    {
+        "name":  "rw-lure",
+        "path":  "assets/art/ui/layers/rw-lure.png",
+        "w":  190,
+        "h":  140,
+        "srcW":  190,
+        "srcH":  140,
+        "o":  [
+                  0,
+                  1,
+                  190,
+                  139
+              ]
+    },
+    {
+        "name":  "rw-star",
+        "path":  "assets/art/ui/layers/rw-star.png",
+        "w":  139,
+        "h":  132,
+        "srcW":  139,
+        "srcH":  132,
+        "o":  [
+                  0,
+                  0,
+                  139,
+                  132
+              ]
+    },
+    {
+        "name":  "rw-ticket",
+        "path":  "assets/art/ui/layers/rw-ticket.png",
+        "w":  272,
+        "h":  190,
+        "srcW":  272,
+        "srcH":  190,
+        "o":  [
+                  0,
+                  0,
+                  272,
+                  189
+              ]
+    },
+    {
+        "name":  "rw-tiktok",
+        "path":  "assets/art/ui/layers/rw-tiktok.png",
+        "w":  252,
+        "h":  226,
+        "srcW":  252,
+        "srcH":  226,
+        "o":  [
+                  0,
+                  0,
+                  252,
+                  226
+              ]
+    },
+    {
+        "name":  "scroll-thumb",
+        "path":  "assets/art/ui/layers/scroll-thumb.png",
+        "w":  36,
+        "h":  149,
+        "srcW":  36,
+        "srcH":  149,
+        "o":  [
+                  0,
+                  0,
+                  36,
+                  149
+              ]
+    },
+    {
+        "name":  "scroll-track",
+        "path":  "assets/art/ui/layers/scroll-track.png",
+        "w":  61,
+        "h":  801,
+        "srcW":  61,
+        "srcH":  801,
+        "o":  [
+                  0,
+                  0,
+                  61,
+                  801
+              ]
+    },
+    {
+        "name":  "select-ring",
+        "path":  "assets/art/ui/layers/select-ring.png",
+        "w":  365,
+        "h":  482,
+        "srcW":  365,
+        "srcH":  482,
+        "o":  [
+                  0,
+                  0,
+                  365,
+                  482
+              ]
+    },
+    {
+        "name":  "sf-btn-buy",
+        "path":  "assets/art/ui/layers/sf-btn-buy.png",
+        "w":  519,
+        "h":  121,
+        "srcW":  519,
+        "srcH":  121,
+        "o":  [
+                  0,
+                  0,
+                  519,
+                  121
+              ]
+    },
+    {
+        "name":  "sf-btn-locked",
+        "path":  "assets/art/ui/layers/sf-btn-locked.png",
+        "w":  522,
+        "h":  119,
+        "srcW":  522,
+        "srcH":  119,
+        "o":  [
+                  0,
+                  1,
+                  522,
+                  118
+              ]
+    },
+    {
+        "name":  "sf-btn-owned",
+        "path":  "assets/art/ui/layers/sf-btn-owned.png",
+        "w":  529,
+        "h":  122,
+        "srcW":  529,
+        "srcH":  122,
+        "o":  [
+                  0,
+                  0,
+                  529,
+                  122
+              ]
+    },
+    {
+        "name":  "sf-card-blue",
+        "path":  "assets/art/ui/layers/sf-card-blue.png",
+        "w":  454,
+        "h":  439,
+        "srcW":  454,
+        "srcH":  439,
+        "o":  [
+                  1,
+                  0,
+                  453,
+                  439
+              ]
+    },
+    {
+        "name":  "sf-card-gold",
+        "path":  "assets/art/ui/layers/sf-card-gold.png",
+        "w":  457,
+        "h":  440,
+        "srcW":  457,
+        "srcH":  440,
+        "o":  [
+                  0,
+                  0,
+                  457,
+                  440
+              ]
+    },
+    {
+        "name":  "sf-card-green",
+        "path":  "assets/art/ui/layers/sf-card-green.png",
+        "w":  452,
+        "h":  440,
+        "srcW":  452,
+        "srcH":  440,
+        "o":  [
+                  0,
+                  0,
+                  452,
+                  439
+              ]
+    },
+    {
+        "name":  "sf-card-grey",
+        "path":  "assets/art/ui/layers/sf-card-grey.png",
+        "w":  460,
+        "h":  439,
+        "srcW":  460,
+        "srcH":  439,
+        "o":  [
+                  0,
+                  0,
+                  460,
+                  439
+              ]
+    },
+    {
+        "name":  "sf-card-pink",
+        "path":  "assets/art/ui/layers/sf-card-pink.png",
+        "w":  455,
+        "h":  440,
+        "srcW":  455,
+        "srcH":  440,
+        "o":  [
+                  0,
+                  0,
+                  455,
+                  440
+              ]
+    },
+    {
+        "name":  "sf-card-purple",
+        "path":  "assets/art/ui/layers/sf-card-purple.png",
+        "w":  461,
+        "h":  440,
+        "srcW":  461,
+        "srcH":  440,
+        "o":  [
+                  0,
+                  0,
+                  461,
+                  440
+              ]
+    },
+    {
+        "name":  "sf-coin-plank",
+        "path":  "assets/art/ui/layers/sf-coin-plank.png",
+        "w":  666,
+        "h":  178,
+        "srcW":  666,
+        "srcH":  178,
+        "o":  [
+                  1,
+                  0,
+                  665,
+                  178
+              ]
+    },
+    {
+        "name":  "sf-hint",
+        "path":  "assets/art/ui/layers-1024/sf-hint.png",
+        "w":  1024,
+        "h":  78,
+        "srcW":  1297,
+        "srcH":  99,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  78
+              ]
+    },
+    {
+        "name":  "sf-ic-board",
+        "path":  "assets/art/ui/layers/sf-ic-board.png",
+        "w":  188,
+        "h":  236,
+        "srcW":  188,
+        "srcH":  236,
+        "o":  [
+                  0,
+                  0,
+                  188,
+                  236
+              ]
+    },
+    {
+        "name":  "sf-ic-check",
+        "path":  "assets/art/ui/layers/sf-ic-check.png",
+        "w":  201,
+        "h":  167,
+        "srcW":  201,
+        "srcH":  167,
+        "o":  [
+                  0,
+                  1,
+                  201,
+                  166
+              ]
+    },
+    {
+        "name":  "sf-ic-coin",
+        "path":  "assets/art/ui/layers/sf-ic-coin.png",
+        "w":  211,
+        "h":  210,
+        "srcW":  211,
+        "srcH":  210,
+        "o":  [
+                  0,
+                  0,
+                  211,
+                  210
+              ]
+    },
+    {
+        "name":  "sf-ic-lock",
+        "path":  "assets/art/ui/layers/sf-ic-lock.png",
+        "w":  173,
+        "h":  200,
+        "srcW":  173,
+        "srcH":  200,
+        "o":  [
+                  0,
+                  1,
+                  173,
+                  199
+              ]
+    },
+    {
+        "name":  "sf-ic-ring",
+        "path":  "assets/art/ui/layers/sf-ic-ring.png",
+        "w":  214,
+        "h":  204,
+        "srcW":  214,
+        "srcH":  204,
+        "o":  [
+                  0,
+                  0,
+                  214,
+                  203
+              ]
+    },
+    {
+        "name":  "sf-ic-star",
+        "path":  "assets/art/ui/layers/sf-ic-star.png",
+        "w":  219,
+        "h":  193,
+        "srcW":  219,
+        "srcH":  193,
+        "o":  [
+                  0,
+                  0,
+                  219,
+                  193
+              ]
+    },
+    {
+        "name":  "sf-ride-body",
+        "path":  "assets/art/ui/layers/sf-ride-body.png",
+        "w":  420,
+        "h":  231,
+        "srcW":  420,
+        "srcH":  231,
+        "o":  [
+                  0,
+                  0,
+                  420,
+                  231
+              ]
+    },
+    {
+        "name":  "sf-ride-hydro",
+        "path":  "assets/art/ui/layers/sf-ride-hydro.png",
+        "w":  460,
+        "h":  226,
+        "srcW":  460,
+        "srcH":  226,
+        "o":  [
+                  0,
+                  0,
+                  460,
+                  226
+              ]
+    },
+    {
+        "name":  "sf-ride-jet",
+        "path":  "assets/art/ui/layers/sf-ride-jet.png",
+        "w":  448,
+        "h":  198,
+        "srcW":  448,
+        "srcH":  198,
+        "o":  [
+                  1,
+                  0,
+                  447,
+                  198
+              ]
+    },
+    {
+        "name":  "sf-ride-padd",
+        "path":  "assets/art/ui/layers/sf-ride-padd.png",
+        "w":  439,
+        "h":  245,
+        "srcW":  439,
+        "srcH":  245,
+        "o":  [
+                  0,
+                  0,
+                  439,
+                  245
+              ]
+    },
+    {
+        "name":  "sf-ride-skim",
+        "path":  "assets/art/ui/layers/sf-ride-skim.png",
+        "w":  445,
+        "h":  226,
+        "srcW":  445,
+        "srcH":  226,
+        "o":  [
+                  0,
+                  0,
+                  445,
+                  226
+              ]
+    },
+    {
+        "name":  "sf-ride-skis",
+        "path":  "assets/art/ui/layers/sf-ride-skis.png",
+        "w":  480,
+        "h":  226,
+        "srcW":  480,
+        "srcH":  226,
+        "o":  [
+                  0,
+                  1,
+                  480,
+                  225
+              ]
+    },
+    {
+        "name":  "sf-ride-surf",
+        "path":  "assets/art/ui/layers/sf-ride-surf.png",
+        "w":  445,
+        "h":  228,
+        "srcW":  445,
+        "srcH":  228,
+        "o":  [
+                  0,
+                  0,
+                  445,
+                  228
+              ]
+    },
+    {
+        "name":  "sf-ride-wake",
+        "path":  "assets/art/ui/layers/sf-ride-wake.png",
+        "w":  459,
+        "h":  224,
+        "srcW":  459,
+        "srcH":  224,
+        "o":  [
+                  0,
+                  0,
+                  458,
+                  224
+              ]
+    },
+    {
+        "name":  "sf-tab-teal",
+        "path":  "assets/art/ui/layers/sf-tab-teal.png",
+        "w":  512,
+        "h":  187,
+        "srcW":  512,
+        "srcH":  187,
+        "o":  [
+                  0,
+                  0,
+                  512,
+                  187
+              ]
+    },
+    {
+        "name":  "sf-tab-wood",
+        "path":  "assets/art/ui/layers/sf-tab-wood.png",
+        "w":  496,
+        "h":  158,
+        "srcW":  496,
+        "srcH":  158,
+        "o":  [
+                  0,
+                  0,
+                  496,
+                  158
+              ]
+    },
+    {
+        "name":  "shop-panel",
+        "path":  "assets/art/ui/layers-1024/shop-panel.png",
+        "w":  1024,
+        "h":  610,
+        "srcW":  1499,
+        "srcH":  893,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  610
+              ]
+    },
+    {
+        "name":  "sign-plank",
+        "path":  "assets/art/ui/layers/sign-plank.png",
+        "w":  469,
+        "h":  87,
+        "srcW":  469,
+        "srcH":  87,
+        "o":  [
+                  0,
+                  0,
+                  469,
+                  87
+              ]
+    },
+    {
+        "name":  "social-card-blue",
+        "path":  "assets/art/ui/layers/social-card-blue.png",
+        "w":  363,
+        "h":  465,
+        "srcW":  363,
+        "srcH":  465,
+        "o":  [
+                  0,
+                  0,
+                  363,
+                  465
+              ]
+    },
+    {
+        "name":  "social-card-green",
+        "path":  "assets/art/ui/layers/social-card-green.png",
+        "w":  362,
+        "h":  465,
+        "srcW":  362,
+        "srcH":  465,
+        "o":  [
+                  0,
+                  0,
+                  362,
+                  465
+              ]
+    },
+    {
+        "name":  "social-card-pink",
+        "path":  "assets/art/ui/layers/social-card-pink.png",
+        "w":  361,
+        "h":  465,
+        "srcW":  361,
+        "srcH":  465,
+        "o":  [
+                  0,
+                  0,
+                  361,
+                  465
+              ]
+    },
+    {
+        "name":  "social-card-purple",
+        "path":  "assets/art/ui/layers/social-card-purple.png",
+        "w":  363,
+        "h":  465,
+        "srcW":  363,
+        "srcH":  465,
+        "o":  [
+                  0,
+                  0,
+                  363,
+                  465
+              ]
+    },
+    {
+        "name":  "stat-plank",
+        "path":  "assets/art/ui/layers/stat-plank.png",
+        "w":  778,
+        "h":  109,
+        "srcW":  778,
+        "srcH":  109,
+        "o":  [
+                  0,
+                  0,
+                  778,
+                  109
+              ]
+    },
+    {
+        "name":  "streak-medal",
+        "path":  "assets/art/ui/layers/streak-medal.png",
+        "w":  261,
+        "h":  256,
+        "srcW":  261,
+        "srcH":  256,
+        "o":  [
+                  0,
+                  0,
+                  261,
+                  256
+              ]
+    },
+    {
+        "name":  "tab-teal",
+        "path":  "assets/art/ui/layers/tab-teal.png",
+        "w":  503,
+        "h":  179,
+        "srcW":  503,
+        "srcH":  179,
+        "o":  [
+                  0,
+                  0,
+                  503,
+                  179
+              ]
+    },
+    {
+        "name":  "tab-wood",
+        "path":  "assets/art/ui/layers/tab-wood.png",
+        "w":  466,
+        "h":  151,
+        "srcW":  466,
+        "srcH":  151,
+        "o":  [
+                  0,
+                  0,
+                  466,
+                  151
+              ]
+    },
+    {
+        "name":  "tag-dark",
+        "path":  "assets/art/ui/layers/tag-dark.png",
+        "w":  280,
+        "h":  75,
+        "srcW":  280,
+        "srcH":  75,
+        "o":  [
+                  0,
+                  0,
+                  280,
+                  75
+              ]
+    },
+    {
+        "name":  "tag-easy",
+        "path":  "assets/art/ui/layers/tag-easy.png",
+        "w":  146,
+        "h":  54,
+        "srcW":  146,
+        "srcH":  54,
+        "o":  [
+                  0,
+                  0,
+                  146,
+                  54
+              ]
+    },
+    {
+        "name":  "tag-hard",
+        "path":  "assets/art/ui/layers/tag-hard.png",
+        "w":  148,
+        "h":  53,
+        "srcW":  148,
+        "srcH":  53,
+        "o":  [
+                  0,
+                  0,
+                  148,
+                  53
+              ]
+    },
+    {
+        "name":  "tag-medium",
+        "path":  "assets/art/ui/layers/tag-medium.png",
+        "w":  160,
+        "h":  54,
+        "srcW":  160,
+        "srcH":  54,
+        "o":  [
+                  0,
+                  0,
+                  160,
+                  54
+              ]
+    },
+    {
+        "name":  "tip-plank",
+        "path":  "assets/art/ui/layers-1024/tip-plank.png",
+        "w":  1024,
+        "h":  57,
+        "srcW":  1431,
+        "srcH":  80,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  57
+              ]
+    },
+    {
+        "name":  "title-sign",
+        "path":  "assets/art/ui/layers-1024/title-sign.png",
+        "w":  1024,
+        "h":  341,
+        "srcW":  1324,
+        "srcH":  441,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  341
+              ]
+    },
+    {
+        "name":  "title-wave",
+        "path":  "assets/art/ui/layers-1024/title-wave.png",
+        "w":  1024,
+        "h":  134,
+        "srcW":  1270,
+        "srcH":  166,
+        "o":  [
+                  0,
+                  0,
+                  1024,
+                  134
+              ]
+    },
+    {
+        "name":  "vip-banner",
+        "path":  "assets/art/ui/layers/vip-banner.png",
+        "w":  616,
+        "h":  192,
+        "srcW":  616,
+        "srcH":  192,
+        "o":  [
+                  0,
+                  0,
+                  616,
+                  192
+              ]
+    },
+    {
+        "name":  "vip-card",
+        "path":  "assets/art/ui/layers/vip-card.png",
+        "w":  540,
+        "h":  953,
+        "srcW":  540,
+        "srcH":  953,
+        "o":  [
+                  0,
+                  0,
+                  540,
+                  953
+              ]
+    },
+    {
+        "name":  "wallet-plank",
+        "path":  "assets/art/ui/layers/wallet-plank.png",
+        "w":  763,
+        "h":  196,
+        "srcW":  763,
+        "srcH":  196,
+        "o":  [
+                  0,
+                  0,
+                  763,
+                  196
+              ]
+    },
+    {
+        "name":  "pearl",
+        "path":  "assets/art/ui/pearl.png",
+        "w":  418,
+        "h":  416,
+        "srcW":  418,
+        "srcH":  416,
+        "o":  [
+                  4,
+                  4,
+                  410,
+                  408
+              ]
+    },
+    {
+        "name":  "plate-legendary",
+        "path":  "assets/art/ui/layers/plate-legendary.png",
+        "w":  337,
+        "h":  184,
+        "srcW":  337,
+        "srcH":  184,
+        "o":  [
+                  0,
+                  0,
+                  337,
+                  184
+              ]
+    },
+    {
+        "name":  "plate-mythic",
+        "path":  "assets/art/ui/layers/plate-mythic.png",
+        "w":  337,
+        "h":  183,
+        "srcW":  337,
+        "srcH":  183,
+        "o":  [
+                  0,
+                  0,
+                  337,
+                  183
+              ]
+    },
+    {
+        "name":  "bar-rare",
+        "path":  "assets/art/ui/layers/bar-rare.png",
+        "w":  342,
+        "h":  97,
+        "srcW":  342,
+        "srcH":  97,
+        "o":  [
+                  0,
+                  0,
+                  342,
+                  97
+              ]
+    },
+    {
+        "name":  "bar-epic",
+        "path":  "assets/art/ui/layers/bar-epic.png",
+        "w":  345,
+        "h":  99,
+        "srcW":  345,
+        "srcH":  99,
+        "o":  [
+                  0,
+                  0,
+                  345,
+                  99
+              ]
+    },
+    {
+        "name":  "bar-legendary",
+        "path":  "assets/art/ui/layers/bar-legendary.png",
+        "w":  345,
+        "h":  100,
+        "srcW":  345,
+        "srcH":  100,
+        "o":  [
+                  0,
+                  0,
+                  345,
+                  100
+              ]
+    },
+    {
+        "name":  "bar-mythic",
+        "path":  "assets/art/ui/layers/bar-mythic.png",
+        "w":  344,
+        "h":  98,
+        "srcW":  344,
+        "srcH":  98,
+        "o":  [
+                  0,
+                  0,
+                  344,
+                  98
+              ]
+    },
+    {
+        "name":  "bar-divine",
+        "path":  "assets/art/ui/layers/bar-divine.png",
+        "w":  342,
+        "h":  99,
+        "srcW":  342,
+        "srcH":  99,
+        "o":  [
+                  0,
+                  0,
+                  342,
+                  99
+              ]
+    },
+    {
+        "name":  "bar-secret",
+        "path":  "assets/art/ui/layers/bar-secret.png",
+        "w":  345,
+        "h":  99,
+        "srcW":  345,
+        "srcH":  99,
+        "o":  [
+                  0,
+                  0,
+                  345,
+                  99
+              ]
+    },
+    {
+        "name":  "fx-glint",
+        "path":  "assets/art/ui/fx/fx-glint.png",
+        "w":  170,
+        "h":  170,
+        "srcW":  170,
+        "srcH":  170,
+        "o":  [
+                  35,
+                  32,
+                  100,
+                  106
+              ]
+    },
+    {
+        "name":  "fx-glow",
+        "path":  "assets/art/ui/fx/fx-glow.png",
+        "w":  1024,
+        "h":  1024,
+        "srcW":  1024,
+        "srcH":  1024,
+        "o":  [
+                  150,
+                  150,
+                  725,
+                  725
+              ]
+    },
+    {
+        "name":  "fx-rays",
+        "path":  "assets/art/ui/fx/fx-rays.png",
+        "w":  1024,
+        "h":  1024,
+        "srcW":  1024,
+        "srcH":  1024,
+        "o":  [
+                  132,
+                  132,
+                  761,
+                  761
+              ]
+    }
+]

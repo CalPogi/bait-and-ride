@@ -2,7 +2,7 @@
 Add-Type -AssemblyName System.Drawing
 $pfc = New-Object System.Drawing.Text.PrivateFontCollection
 $pfc.AddFontFile((Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions" -Recurse -Filter "FredokaOne-Regular.ttf" | Select-Object -First 1).FullName); $ff = $pfc.Families[0]
-function Img($p) { [System.Drawing.Image]::FromFile($p) }
+function Img($p) { if ($env:LAYER_LOG) { Add-Content -Path $env:LAYER_LOG -Value $p }; [System.Drawing.Image]::FromFile($p) }
 function C($hex) { [System.Drawing.ColorTranslator]::FromHtml($hex) }
 # Text: FredokaOne path, optional outline (pen = 0.175 em as on the HUD), centred on (cx, cy) or left-aligned.
 function Text([string]$t, [float]$cx, [float]$cy, [float]$size, $fill, $stroke = $null, [float]$maxW = 0, [string]$align = "center") {

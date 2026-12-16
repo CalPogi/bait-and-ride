@@ -26,6 +26,7 @@ local Economy = require(ReplicatedStorage.Shared.Economy)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Catch = require(ReplicatedStorage.Shared.Catch)
+local CastZone = require(ReplicatedStorage.Shared.CastZone)
 
 local State = require(script.Parent.Parent.State)
 local Actions = require(script.Parent.Parent.Actions)
@@ -58,6 +59,8 @@ local toastToken = 0
 local slotActions: { [number]: () -> () } = {}
 -- Set once renderPhase exists: re-applies phase visibility (used by the weather readout toggle).
 local renderPhaseHook: () -> () = function() end
+-- At the throwing line (shared/CastZone): the Cast button replaces the hotbar there.
+local atLine = false
 
 -- Small builders ------------------------------------------------------------------
 
@@ -593,7 +596,7 @@ local function build()
 		}),
 		Kit.list(H, 6),
 	})
-	place(hotbar, 0.5, 1, if phone then 0 else -90, -S.edge)
+	place(hotbar, 0.5, 1, 0, -S.edge)
 	ui.slots = {}
 	for i = 1, slotCount do
 		local slot = buildSlot(i)
@@ -1029,9 +1032,9 @@ local function position()
 	local castMode = not idle and not tow
 	local below = insetTop + 12 -- first row under Roblox's top bar
 
-	-- Travel signs hang from the very top of the screen (their ropes run off the top edge).
-	-- Board 4.1: the signs sit at the very top with only a short bit of rope showing.
-	place(ui.travel, 0.5, 0, 0, -math.floor(SIGN_H * 0.36))
+	-- Travel signs hang from the top of the screen with their rope knots showing (HUD mock: plank
+	-- tops at y 30). The user found them too high at -36% of their height (knots cut off).
+	place(ui.travel, 0.5, 0, 0, -math.floor(SIGN_H * 0.36) + 24)
 	-- Board 4.1: coins top-left under Roblox's buttons, the menu column under the coins.
 	place(ui.cash, 0, 0, S.edge, below)
 	local cashBottom = below + ui.cash.AbsoluteSize.Y / scale
@@ -1048,12 +1051,12 @@ local function position()
 		place(ui.event, 1, 0, -S.edge, stockBottom)
 	end
 
-	-- Cast: above the jump button on phones; bottom-right corner on desktop (board 4.1).
-	local castBottom = if phone then 186 else S.edge
-	place(ui.cast, 1, 1, -S.edge, -castBottom)
-	place(ui.ring, 1, 1, -S.edge + 12, -castBottom + 12)
+	-- Cast: in the hotbar's place (it only shows at the throwing line, where the hotbar hides); the
+	-- power meter sits above it.
+	place(ui.cast, 0.5, 1, 0, -S.edge)
+	place(ui.ring, 0.5, 1, 0, -S.edge + 12)
 
-	place(ui.power, 0.5, 1, 0, -S.edge)
+	place(ui.power, 0.5, 1, 0, -(S.edge + ui.castSize + 24))
 	place(ui.dist, 0.5, 0, 0, below + (if phone then 0 else 40))
 	place(ui.fight, 0.5, 0, 0, below)
 
@@ -1252,12 +1255,13 @@ local function renderPhase()
 	local castMode = phase == "Charging" or phase == "Waiting" or phase == "Bite"
 	local tow = phase == "Towing"
 
-	ui.travel.Visible, ui.menu.Visible, ui.hotbar.Visible = idle, idle, idle
+	ui.travel.Visible, ui.menu.Visible = idle, idle
+	ui.hotbar.Visible = idle and not atLine
 	ui.wx.Visible = idle
 	ui.power.Visible = castMode
 	ui.dist.Visible = phase == "Waiting" or phase == "Bite"
 	ui.fight.Visible, ui.steerL.Visible, ui.steerR.Visible, ui.ride.Visible = tow, tow, tow, tow
-	ui.cast.Visible = not tow
+	ui.cast.Visible = not tow and (atLine or not idle)
 	ui.ring.Visible = phase == "Charging"
 	if not idle then
 		ui.stock.Visible = false
@@ -1477,6 +1481,18 @@ function Hud.start()
 		end
 	end)
 	State.PhaseChanged:Connect(renderPhase)
+	-- Walking up to or away from the throwing line swaps the hotbar and the Cast button.
+	task.spawn(function()
+		local player = Players.LocalPlayer :: Player
+		while true do
+			local near = CastZone.playerNear(player)
+			if near ~= atLine then
+				atLine = near
+				renderPhase()
+			end
+			task.wait(0.2)
+		end
+	end)
 	State.Caught:Connect(onCaught)
 	State.Ramp:Connect(onRamp)
 	State.Notice:Connect(notice)

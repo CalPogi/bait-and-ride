@@ -2,6 +2,21 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-17: Every board hangs from the very top of the screen,** so the title sign's ropes run off the edge as on the mocks (`Ui/Router.luau`). The free space sits below the board.
+  **Why:** the user flagged ropes ending in mid-air ("ropes?") when the board was placed under Roblox's top bar.
+
+- **2026-12-17: The golden light behind Claim and Reveal moves.** The soft glow stays still, the rays turn slowly (one turn in 40 seconds) and the sparkles pulse out of step. It holds still for players who use Roblox's reduced motion setting.
+  **Why:** the user asked "why the gold effect is static".
+
+- **2026-12-17: A ride has the same rarity on every screen: the Surf Shack mock's.** Bodyboard Common, Skimboard Uncommon, Surfboard Rare, Paddleboard Epic, Wakeboard and Water Skis Legendary, Jet Board and Hydrofoil Mythic. The Shop's Rides tab and the Bag follow it.
+  **Why:** the Shop showed other rarities for seven of the eight rides; the Surf Shack mock is the approved one.
+
+- **2026-12-15: The hook button only shows at the throwing line, in the hotbar's place.** The line is any part tagged `CastZone` (`shared/CastZone.luau`); the server checks it too. A place with no tagged parts allows casting anywhere. Both the hook and the hotbar are centred at the bottom.
+  **Why:** the user said the hook "should only appear if the player is near to the throwing line, and the inventory would go invisible and the hook will replace it".
+
+- **2026-12-15: Screens are drawn from the approved mocks' own layers, at the mocks' numbers.** A screen with `canvas = true` draws on a 1672x941 board with `Ui/Canvas.luau`, which has the same helpers as `tools/ui-match/mock-lib.ps1`. Done: Claim, Shop, Surf, Store, Bag, Index, Rebirth, Daily, Rewards, Reveal. Not yet: the HUD (none of its 12 mock layers), Tank, Leaderboards.
+  **Why:** the user asked to "check if ure even really using the assets in the mockups"; the game used 1 of about 220.
+
 - **2026-12-14: Leaderboards show the Top 100, not the top 10.** Each board (Heaviest Catch, Robux Spent, Richest Tank) is a scrolling list of 100, and the note reads "Top 100 across all servers, updates every 2 minutes." The game code (`client/Screens/Leaderboards.luau`, `server/Systems/Leaderboards.luau`) still keeps and shows 10 and needs updating to match.
   **Why:** the user asked for it ("should be top 100") while reviewing the Leaderboards mock.
 

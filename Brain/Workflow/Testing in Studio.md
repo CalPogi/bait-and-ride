@@ -5,17 +5,22 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 ## Push code
 - `rojo serve` only connects in Edit mode, and it sometimes crashes.
 - Fallback push scripts are in the scratchpad: `push-all.ps1` writes `push-all.luau`, which sets every ModuleScript's Source. Run it in Edit mode with `run.ps1 -Steps stop, lua:Edit:push-all.luau, play`.
+- `tools/studio-tests/push.ps1 -Studio <id> <files>` sets the Source of the given scripts (Edit mode only). The Studio id changes at every launch. It does not cover `init.client.luau`.
 - Lint before pushing: `stylua src; selene src` (in `game/`). Both must be clean.
 
 ## Open screens in Play
 `PlayerGui.Screens.TestOpen:Invoke(name, args)` is a Studio-only hook. `""` closes the open screen.
 
 ## Visual checks
+- `tools/studio-tests/capture-screens.ps1 -Studio <id> -Out <folder>` opens and saves every canvas screen in Play. Compare each with `assets/art/ui/layers/_mock-<name>.png`.
 - Capture with `screen_capture`, then zoom 2–3× with `crop.ps1` (scratchpad).
 - Look at corners, borders, seams, text wraps and glyphs. The user notices single pixels.
 - Compare each screen with its board on the canvas (`#artboard-UiXxx`).
 
 ## Gotchas
+- `ScaleType.Slice` on our bars crops them and leaves a seam. `Canvas.capped` draws three pieces instead, with the middle reaching 2 px under both ends; without that overlap a hairline shows.
+- Scripts sent through the MCP must escape non-ASCII characters (`tools/ui-match/mcp.ps1` does). Otherwise symbols such as the infinity sign arrive garbled.
+- New mock art: add it to `tools/ui-match/layer-paths.txt`, then `make-layers.ps1 -Prepare`, `upload.ps1`, `make-layers.ps1 -Lua`.
 - PowerShell 5: read files with `[IO.File]::ReadAllText`, not `Get-Content -Raw`.
 - Roblox downsizes images over 1024 px. The 9-slice uses SliceCenter (170,163,847,463) at SliceScale 0.63.
 - A UIGradient multiplies BackgroundColor3, so set the base to white.

@@ -2,8 +2,10 @@
 -- Player actions shared by the Cast button, the mouse/touch on the world and the keyboard.
 -- One press/release pair drives the whole loop: charge → release → (hook on bite).
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CastZone = require(ReplicatedStorage.Shared.CastZone)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
@@ -32,7 +34,8 @@ end
 
 function Actions.press()
 	local phase = State.phase
-	if phase == "Idle" and not charging then
+	-- A cast starts only at the throwing line (the server checks this too).
+	if phase == "Idle" and not charging and CastZone.playerNear(Players.LocalPlayer :: Player) then
 		charging = true
 		chargeStart = os.clock()
 		send(Remotes.CastStart)

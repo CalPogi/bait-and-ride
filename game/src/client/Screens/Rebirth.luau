@@ -1,6 +1,7 @@
 --!strict
 -- Rebirth (board 4.7): portal with requirements and the Rebirth button, what you gain, what you keep
 -- and lose, and the rebirth road of tank-slot unlocks.
+-- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-rebirth.ps1, in board px.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,337 +12,254 @@ local Economy = require(ReplicatedStorage.Shared.Economy)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local Kit = require(script.Parent.Parent.Ui.Kit)
-local Theme = require(script.Parent.Parent.Ui.Theme)
-local W = require(script.Parent.Parent.Ui.Widgets)
+local Canvas = require(script.Parent.Parent.Ui.Canvas)
 local Actions = require(script.Parent.Parent.Actions)
 
 type Profile = Types.PlayerProfile
 
-local T, S = Theme.T, Theme.S
-
 local Screen = {}
 Screen.title = "Rebirth"
+Screen.canvas = true
+
+local WHITE = Color3.new(1, 1, 1)
+local INK = "2a211c"
+local BROWN = "3e2818"
+local PLUM = "2a1450"
+local TIMES = "\u{D7}"
 
 function Screen.build(ctx)
-	local body = ctx.body
-	local leftW = if ctx.compact then 360 else 420
+	local s = Canvas.on(ctx.body)
+
+	-- panel, title, close (same bounds as the other pages)
+	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
+	Canvas.img(s, "title-sign", 834 - 254.5, 3, 509, 170)
+	Canvas.pill(s, "rb-shell", 82, 72, "Rebirth", 62, BROWN, 834, 96, 14)
+	local tw = Canvas.textW("Rebirth", 62)
+	local tcx = 834 - (82 + 14 + tw) / 2 + 82 + 14 + tw / 2
+	Canvas.img(s, "title-wave", tcx - 80, 126, 160, 24)
+	Canvas.fit(s, "close-button", 1494, 128, 128, 128)
+	Canvas.button(s, 1430, 64, 128, 128, ctx.close)
+
+	-- left: purple board 420x689
+	local lx = 403
+	Canvas.opaque(s, "rebirth-panel", 193, 162, 420, 689)
+	Canvas.iconH(s, "rb-swirl", lx, 358, 172, 380)
+
+	-- right: band headers are the long plank; its raised sign spans 230..1224 of 1511, so text centres at x 1033
+	local function band(y: number, t: string)
+		Canvas.opaque(s, "band-plank", 627, y, 845, 61)
+		Canvas.text(s, t, 1033, y + 30, 33, WHITE, BROWN, 520)
+	end
+	band(162, "You gain (forever):")
+
+	-- keep / resets boxes 416x186, 12 apart
+	local function iconBox(bx: number, t: string, items: { { string } })
+		Canvas.opaque(s, "keep-box", bx, 443, 416.5, 186)
+		Canvas.text(s, t, bx + 208, 470, 34, WHITE, "0b4a52", 300)
+		for c, it in items do
+			local cx = bx + 18 + 95.1 * (c - 0.5)
+			Canvas.iconH(s, it[1], cx, 543, 72, 90)
+			Canvas.text(s, it[2], cx, 599, 21, INK, nil, 92)
+		end
+	end
+	iconBox(627, "YOU KEEP", {
+		{ "rb-fish", "Tank Fish" },
+		{ "rb-book", "Index" },
+		{ "rb-ticket", "Passes" },
+		{ "pearl", "Pearls" },
+	})
+	iconBox(1055.5, "RESETS", {
+		{ "rb-coin-stack", "Coins" },
+		{ "rb-rod", "Rods" },
+		{ "rb-jetski", "Rides" },
+		{ "rb-shrimp", "Bait" },
+	})
+	band(641, "Rebirth Road")
+
+	-- road: cells across 714..851. Rope at the node line, nodes 56 at y 718..774, tags 124x58 at 784..842.
+	local slots = Rebirth.slotUnlocks
+	local cw, ny = 845 / #slots, 746
+	local c0, c5 = 627 + cw / 2, 627 + cw * (#slots - 0.5)
+	local rs = Canvas.group(s, c0, ny - 8, c5 - c0, 16, { ClipsDescendants = true })
+	local rw = 12 * Canvas.aspect("road-rope")
+	local rx = c0
+	while rx < c5 do
+		Canvas.opaque(rs, "road-rope", rx, ny - 6, rw, 12)
+		rx += rw - 2
+	end
+
+	-- everything that follows the player's data is redrawn here on top
+	local ds, dframe = Canvas.group(s, 0, 0, 1672, 941)
 
 	local function render(p: Profile)
-		for _, c in body:GetChildren() do
-			c:Destroy()
-		end
-		local next = p.rebirths + 1
+		dframe:ClearAllChildren()
+		ds.z = 0
+		local nextRb = p.rebirths + 1
 		local coinsOk = p.coins >= Rebirth.COST_COINS
+		local rod = Gear.rodById[Rebirth.REQUIRED_ROD]
 		local rodOk = p.ownedRods[Rebirth.REQUIRED_ROD] == true
 		local species = Economy.speciesCaught(p)
 		local speciesOk = species >= Rebirth.REQUIRED_SPECIES
 		local ready = coinsOk and rodOk and speciesOk
 
-		-- Left: the purple rebirth card (board 4.6): title, emblem, cream requirement rows, button.
-		local portal = Kit.make("Frame", {
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			Size = UDim2.new(0, leftW, 1, 0),
-			Parent = body,
-		}, {
-			Kit.corner(S.radiusSm + 4),
-			Kit.stroke(S.stroke),
-			Kit.make("UIGradient", {
-				Rotation = 90,
-				Color = ColorSequence.new(Color3.fromHex("7a4fd6"), Color3.fromHex("4a2a9e")),
-			}),
-			Kit.pad(14),
-		})
-		local col = Kit.make(
-			"Frame",
-			{ BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = portal },
-			{ Kit.list(Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Center) }
-		)
-		Kit.title(`Rebirth {next}`, T.display + 4, nil, { LayoutOrder = 1, Parent = col })
-		Kit.title(
-			`You are Rebirth {p.rebirths} now.`,
-			T.label + 2,
-			nil,
-			{ LayoutOrder = 2, Parent = col }
-		)
-		Kit.icon("bw-ico-rebirth", 132, { LayoutOrder = 3, Parent = col })
-		local function req(
-			order: number,
-			icon: string,
-			text: string,
-			frac: number,
-			ok: boolean,
-			need: string
-		)
-			local r = Kit.make("Frame", {
-				BackgroundColor3 = Color3.fromHex("fff3dc"),
-				Size = UDim2.new(1, 0, 0, 50),
-				LayoutOrder = order,
-				Parent = col,
-			}, { Kit.corner(S.radiusSm), Kit.stroke(2) })
-			Kit.icon(icon, 38, {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 8, 0.5, 0),
-				Parent = r,
-			})
-			Kit.text(
-				text,
-				T.label,
-				{ Font = Theme.DISPLAY, Position = UDim2.fromOffset(54, 5), Parent = r }
-			)
-			local track, fill = W.meter(nil, 10)
-			track.Position = UDim2.fromOffset(54, 30)
-			track.Size = UDim2.new(1, -150, 0, 10)
-			track.Parent = r
-			W.setMeter(fill, frac)
-			if ok then
-				W.checkBadge(28, Color3.fromHex("4fcf5c"), {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -10, 0.5, 0),
-					Parent = r,
-				})
+		Canvas.text(ds, `Rebirth {nextRb}`, lx, 208, 52, WHITE, PLUM, 360)
+		Canvas.text(ds, `You are Rebirth {p.rebirths} now.`, lx, 252, 26, WHITE, PLUM, 370)
+
+		-- requirement rows 380x73, 10 apart: icon | name over bar | value pill
+		local reqs = {
+			{
+				"rb-coin",
+				`{Format.short(Rebirth.COST_COINS)} coins`,
+				p.coins / Rebirth.COST_COINS,
+				coinsOk,
+				Format.short(p.coins),
+			},
+			{ "rb-trident", "Own the " .. rod.name, if rodOk then 1 else 0, rodOk, "No" },
+			{
+				"rb-fish-blue",
+				`Index {Rebirth.REQUIRED_SPECIES} species`,
+				species / Rebirth.REQUIRED_SPECIES,
+				speciesOk,
+				`{species}/{Rebirth.REQUIRED_SPECIES}`,
+			},
+		}
+		local qs = Canvas.rowSize({ reqs[1][2], reqs[2][2], reqs[3][2] }, 23, 196)
+		for r, q in reqs do
+			local ry = 450 + (r - 1) * 83
+			local rc = ry + 36.5
+			local frac = math.clamp(q[3], 0, 1)
+			Canvas.capped(ds, "req-row", 213, ry, 380, 73)
+			Canvas.iconH(ds, q[1], 248, rc, 58, 56)
+			Canvas.text(ds, q[2], 284, ry + 24, qs, INK, nil, 0, "left")
+			Canvas.capped(ds, "bar-grey", 284, ry + 44, 192, 14)
+			if frac > 0 then
+				local fs =
+					Canvas.group(ds, 284, ry + 40, 192 * frac, 22, { ClipsDescendants = true })
+				Canvas.capped(fs, "bar-green", 284, ry + 44, 192, 14)
+			end
+			if q[4] then
+				Canvas.capped(ds, "pill-green", 489, rc - 18, 92, 36)
+				Canvas.fit(ds, "check", 535, rc, 28, 28)
 			else
-				W.pill(need, Color3.fromHex("e2d6bf"), Theme.INK, {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -8, 0.5, 0),
-					Parent = r,
-				})
+				Canvas.capped(ds, "pill-tan", 489, rc - 18, 92, 36)
+				Canvas.text(ds, q[5], 535, rc, 21, WHITE, BROWN, 80)
 			end
 		end
-		req(
-			4,
-			"coins",
-			`{Format.short(Rebirth.COST_COINS)} coins`,
-			p.coins / Rebirth.COST_COINS,
-			coinsOk,
-			Format.short(p.coins)
-		)
-		req(
-			5,
-			Rebirth.REQUIRED_ROD,
-			"Own the " .. Gear.rodById[Rebirth.REQUIRED_ROD].name,
-			if rodOk then 1 else 0,
-			rodOk,
-			"No"
-		)
-		req(
-			6,
-			"bw-ico-fish",
-			`Index {Rebirth.REQUIRED_SPECIES} species`,
-			species / Rebirth.REQUIRED_SPECIES,
-			speciesOk,
-			`{species}/{Rebirth.REQUIRED_SPECIES}`
-		)
-		local go = W.button(
-			"Rebirth",
-			if ready then "gold" else "locked",
-			leftW - 28,
-			Theme.S.btnHero,
-			if ready then nil else "bw-ico-lock"
-		)
-		go.LayoutOrder = 7
-		go.Parent = col
-		Kit.title(
+
+		-- the Rebirth button: lime when ready, grey with a lock until then
+		if ready then
+			Canvas.capped(ds, "btn-pill-lime", 213, 701, 380, 78)
+			Canvas.pill(
+				ds,
+				"rb-shell",
+				40 * Canvas.aspect("rb-shell"),
+				40,
+				"Rebirth",
+				38,
+				"1f5a12",
+				lx,
+				740,
+				12
+			)
+			Canvas.button(ds, 213, 701, 380, 78, function()
+				Actions.send(Remotes.Rebirth)
+			end)
+		else
+			Canvas.capped(ds, "btn-pill-grey", 213, 701, 380, 78)
+			Canvas.pill(
+				ds,
+				"rw-lock",
+				40 * Canvas.aspect("rw-lock"),
+				40,
+				"Rebirth",
+				38,
+				"3a3a3a",
+				lx,
+				740,
+				12
+			)
+		end
+		Canvas.text(
+			ds,
 			if ready
 				then "Ready! Tap Rebirth to go again."
 				elseif
 					not speciesOk
 				then `Catch {Rebirth.REQUIRED_SPECIES - species} more species to unlock.`
-				elseif not rodOk then `Buy the {Gear.rodById[Rebirth.REQUIRED_ROD].name} to unlock.`
-				else "Save up 500M coins to unlock.",
-			T.caption,
-			nil,
-			{ LayoutOrder = 8, Parent = col }
+				elseif not rodOk then `Buy the {rod.name} to unlock.`
+				else `Save up {Format.short(Rebirth.COST_COINS)} coins to unlock.`,
+			lx,
+			805,
+			21,
+			WHITE,
+			PLUM,
+			370
 		)
-		Kit.pressable(go, function()
-			if ready then
-				Actions.send(Remotes.Rebirth)
-			end
-		end)
 
-		-- Right column: plank band headers over ribbon cards, as on the board.
-		local rightCol = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(leftW + 16, 0),
-			Size = UDim2.new(1, -(leftW + 16), 1, 0),
-			Parent = body,
-		}, { Kit.list(Enum.FillDirection.Vertical, 8) })
-		local gainBand = W.band("You gain (forever):", "grey", 38)
-		gainBand.LayoutOrder = 1
-		gainBand.Parent = rightCol
-		local gains = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 132),
-			LayoutOrder = 2,
-			Parent = rightCol,
-		}, {
-			Kit.make("UIGridLayout", {
-				CellSize = UDim2.new(0.25, -8, 1, 0),
-				CellPadding = UDim2.fromOffset(10, 0),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
-		})
-		local unlock = Rebirth.slotUnlocks[next] or Rebirth.slotUnlocks[#Rebirth.slotUnlocks]
-		local gainList = {
-			{ `{unlock.slot} Unlocked`, Color3.fromHex("2bb3c9"), "bw-ico-tank", "to buy" },
+		-- gain cards 202x196, 12 apart
+		local unlock = slots[nextRb] or slots[#slots]
+		local gains = {
+			{ "teal", "0b4a52", `{unlock.slot} Unlocked`, "rb-tank", "to buy" },
 			{
-				`×{Rebirth.coinMult(next)} coins`,
-				Color3.fromHex("5fbf4a"),
-				"bw-ico-coins",
-				`Up from ×{Rebirth.coinMult(p.rebirths)}`,
+				"green",
+				"1f5a12",
+				`{TIMES}{Rebirth.coinMult(nextRb)} coins`,
+				"rb-coins",
+				`Up from {TIMES}{Rebirth.coinMult(p.rebirths)}`,
 			},
 			{
+				"blue",
+				"0e3a73",
 				`+{Rebirth.PEARLS_PER_REBIRTH} pearls`,
-				Color3.fromHex("3f8fe0"),
 				"pearl",
 				"For spirits & draws",
 			},
-			{ "Title", Color3.fromHex("9a6ae6"), "bw-ico-trophy", `Rebirth {next}` },
+			{ "purple", "3a1a63", "Title", "rb-crown", `Rebirth {nextRb}` },
 		}
-		for i, g in gainList do
-			local box, content = W.ribbonBox(g[1], g[2], 28)
-			box.LayoutOrder = i
-			box.Parent = gains
-			Kit.icon(g[3], 58, {
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 2),
-				Parent = content,
-			})
-			Kit.text(g[4], T.label, {
-				Font = Theme.DISPLAY,
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 1, -8),
-				Parent = content,
-			})
+		local gs = Canvas.rowSize({ gains[1][3], gains[2][3], gains[3][3], gains[4][3] }, 22, 134)
+		for i, q in gains do
+			local gx, gy = 627 + (i - 1) * 214.25, 235
+			local gc = gx + 101.1
+			Canvas.opaque(ds, "gain-card-" .. q[1], gx, gy, 202.25, 196)
+			Canvas.text(ds, q[3], gc, gy + 24, gs, WHITE, q[2], 0)
+			Canvas.iconH(ds, q[4], gc, gy + 99, 86, 170)
+			Canvas.text(ds, q[5], gc, gy + 160, 21, INK, nil, 178)
 		end
-		local kr = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 124),
-			LayoutOrder = 3,
-			Parent = rightCol,
-		}, {
-			Kit.make(
-				"UIGridLayout",
-				{ CellSize = UDim2.new(0.5, -5, 1, 0), CellPadding = UDim2.fromOffset(10, 0) }
-			),
-		})
-		local function iconBox(title: string, items: { { string } })
-			local box, content = W.ribbonBox(title, Color3.fromHex("2bb3c9"), 32)
-			box.Parent = kr
-			local row = Kit.make("Frame", {
-				BackgroundTransparency = 1,
-				Size = UDim2.fromScale(1, 1),
-				Parent = content,
-			}, {
-				Kit.make(
-					"UIGridLayout",
-					{ CellSize = UDim2.new(0.25, 0, 1, -6), CellPadding = UDim2.new() }
-				),
-			})
-			for _, it in items do
-				local cell = Kit.make("Frame", { BackgroundTransparency = 1, Parent = row })
-				Kit.icon(it[1], 46, {
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.fromScale(0.5, 0),
-					Parent = cell,
-				})
-				Kit.text(it[2], T.caption - 2, {
-					Font = Theme.DISPLAY,
-					AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.fromScale(0.5, 1),
-					Parent = cell,
-				})
-			end
+
+		-- road nodes: gold = your next unlock, lock = far away
+		local names = {}
+		for i, u in slots do
+			names[i] = u.slot
 		end
-		iconBox("YOU KEEP", {
-			{ "bw-ico-fish", "Tank Fish" },
-			{ "bw-ico-index", "Index" },
-			{ "bw-ico-ticket", "Passes" },
-			{ "pearl", "Pearls" },
-		})
-		iconBox("RESETS", {
-			{ "bw-ico-coins", "Coins" },
-			{ "bw-ico-rod", "Rods" },
-			{ "bw-ico-surf", "Rides" },
-			{ "bw-ico-bait", "Bait" },
-		})
-		local roadBand = W.band("Rebirth Road", "grey", 38)
-		roadBand.LayoutOrder = 4
-		roadBand.Parent = rightCol
-		-- Road: numbered nodes on a rope with a wooden tag under each (gold = your next unlock).
-		local road = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 120),
-			LayoutOrder = 5,
-			Parent = rightCol,
-		})
-		local count = #Rebirth.slotUnlocks
-		local NODE = 52
-		Kit.make("Frame", {
-			BackgroundColor3 = Color3.fromHex("c9a46a"),
-			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0.5 / count, 0, 0, 10 + NODE / 2),
-			Size = UDim2.new(1 - 1 / count, 0, 0, 6),
-			Parent = road,
-		}, { Kit.round(), Kit.stroke(1.5) })
-		local nodes = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			Parent = road,
-		}, {
-			Kit.make("UIGridLayout", {
-				CellSize = UDim2.fromScale(1 / count, 1),
-				CellPadding = UDim2.new(),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
-		})
-		for i, u in Rebirth.slotUnlocks do
+		local ts = Canvas.rowSize(names, 21, 110)
+		for i, u in slots do
 			local done = p.rebirths >= u.rebirth
-			local isNext = not done and (i == 1 or p.rebirths >= Rebirth.slotUnlocks[i - 1].rebirth)
+			local isNext = not done and (i == 1 or p.rebirths >= slots[i - 1].rebirth)
 			local locked = u.rebirth >= 5 and not done and not isNext
-			local cell =
-				Kit.make("Frame", { BackgroundTransparency = 1, LayoutOrder = i, Parent = nodes })
-			local dot = Kit.make("Frame", {
-				BackgroundColor3 = if isNext
-					then Color3.fromHex("ffc93c")
-					elseif done then Color3.fromHex("8e6a3e")
-					else Color3.fromHex("7a6553"),
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 10),
-				Size = UDim2.fromOffset(NODE, NODE),
-				ZIndex = 2,
-				Parent = cell,
-			}, { Kit.round(), Kit.stroke(if isNext then 4 else 3) })
+			local cx = 627 + cw * (i - 0.5)
+			local rim = if isNext then "6b4300" else BROWN
+			Canvas.fitOpaque(
+				ds,
+				if isNext then "road-node-gold" else "road-node-brown",
+				cx,
+				ny,
+				56,
+				56
+			)
 			if locked then
-				Kit.icon("bw-ico-lock", 34, {
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromScale(0.5, 0.5),
-					ZIndex = 3,
-					Parent = dot,
-				})
+				Canvas.iconH(ds, "rw-lock", cx, ny, 36, 36)
 			else
-				Kit.title(tostring(u.rebirth), T.title, nil, {
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromScale(0.5, 0.5),
-					ZIndex = 3,
-					Parent = dot,
-				})
+				Canvas.text(ds, tostring(u.rebirth), cx, ny, 30, WHITE, rim)
 			end
-			local tag = Kit.make("Frame", {
-				BackgroundTransparency = 1,
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 10 + NODE + 6),
-				Size = UDim2.new(1, -8, 0, 40),
-				Parent = cell,
-			})
-			W.plank(if isNext then "gold" else "grey", tag, 40)
-			Kit.title(u.slot, T.caption, nil, {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				ZIndex = 2,
-				Parent = tag,
-			})
+			Canvas.capped(
+				ds,
+				if isNext then "road-tag-gold" else "road-tag-brown",
+				cx - 64,
+				784,
+				128,
+				58
+			)
+			Canvas.text(ds, u.slot, cx, 813, ts, WHITE, rim, 0)
 		end
 	end
 

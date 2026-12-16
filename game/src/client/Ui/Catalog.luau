@@ -36,7 +36,8 @@ local TIERS10 = {
 	"Epic",
 	"Legendary",
 }
-local TIERS8 = { "Common", "Common", "Uncommon", "Uncommon", "Rare", "Rare", "Epic", "Legendary" }
+local TIERS8 =
+	{ "Common", "Uncommon", "Rare", "Epic", "Legendary", "Legendary", "Mythic", "Mythic" }
 
 local function decode(v: unknown): { [string]: number }
 	local out = {}

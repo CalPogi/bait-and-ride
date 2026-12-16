@@ -24,4 +24,15 @@ for _, controller in loaded do
 	end
 end
 
+-- Download the painted UI art up front, so screens do not fill in piece by piece on first open.
+task.spawn(function()
+	local ids = {}
+	for _, layer in require(script.Ui.Layers) :: any do
+		if not layer.icon then
+			table.insert(ids, layer.id)
+		end
+	end
+	game:GetService("ContentProvider"):PreloadAsync(ids)
+end)
+
 print("[Bait & Ride] client started")

@@ -1,6 +1,7 @@
 --!strict
--- Catch reveal (board 1.5): trading card for new species and Rare+ catches, with weigh-in,
--- value and Place / Sell / Keep. args = { item, value, isNew, isBest }.
+-- Catch reveal (board 1.5): pop-up for new species and Rare+ catches, with weigh-in, value and
+-- Place / Sell / Keep. args = { item, value, isNew, isBest }.
+-- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-reveal.ps1, in board px.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,238 +9,138 @@ local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local Kit = require(script.Parent.Parent.Ui.Kit)
-local Theme = require(script.Parent.Parent.Ui.Theme)
-local W = require(script.Parent.Parent.Ui.Widgets)
+local Canvas = require(script.Parent.Parent.Ui.Canvas)
 local Actions = require(script.Parent.Parent.Actions)
-
-local T, S = Theme.T, Theme.S
 
 local Screen = {}
 Screen.title = "Nice catch!"
-Screen.size = "small"
+Screen.canvas = true
 
-local BTN_H = 60
+local WHITE = Color3.new(1, 1, 1)
+local INK = "1c1410"
+local BROWN = "3e2818"
 
 function Screen.build(ctx)
 	local args = ctx.args
 	local item = args.item
 	local species = Fish.byId[item.speciesId]
-	ctx.setTitle(if args.isNew then "New species!" else string.upper(species.rarity) .. "!")
-	local body = ctx.body
-	local topH = -(BTN_H + 14)
-	-- Photo card (left): cream print, tilted a touch, water picture, name + rarity under it.
-	local card = Kit.make("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Position = UDim2.fromOffset(4, 2),
-		Size = UDim2.new(0, 214, 1, topH - 2),
-		Rotation = -2,
-		Parent = body,
-	}, {
-		Kit.corner(S.radiusSm),
-		Kit.stroke(S.stroke),
-		Kit.make("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(Color3.fromHex("fffaf0"), Color3.fromHex("efdfbf")),
-		}),
-	})
-	W.pins(card, 7, 9)
-	local art = Kit.make("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Position = UDim2.fromOffset(10, 12),
-		Size = UDim2.new(1, -20, 1, -82),
-		ClipsDescendants = true,
-		ZIndex = 2,
-		Parent = card,
-	}, {
-		Kit.corner(8),
-		Kit.stroke(2),
-		Kit.make("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(Color3.fromHex("63cbe0"), Color3.fromHex("1f8fb0")),
-		}),
-	})
-	for k = 0, 3 do
-		Kit.make("Frame", {
-			BackgroundColor3 = if k % 2 == 1
-				then Color3.fromHex("e58fb8")
-				else Color3.fromHex("6cc28a"),
-			BackgroundTransparency = 0.25,
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(
-				if k < 2 then 0 else 1,
-				if k < 2 then 14 + k * 10 else -14 - (k - 2) * 10,
-				1,
-				8
-			),
-			Size = UDim2.fromOffset(8, 38 - (k % 2) * 10),
-			Rotation = if k < 2 then -10 + k * 14 else 10 - (k - 2) * 14,
-			ZIndex = 2,
-			Parent = art,
-		}, { Kit.round() })
-	end
-	Kit.icon(item.speciesId, 150, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.54),
-		ZIndex = 3,
-		Parent = art,
-	})
+	local rarity = string.upper(species.rarity)
+	local s = Canvas.on(ctx.body)
+
+	-- golden light behind the pop-up
+	Canvas.shine(s, 835, 470, 830, 508)
+
+	-- frame, hanging sign + title + wave, close button
+	Canvas.opaque(s, "rv-frame", 288, 178, 1093, 671)
+	-- sparkles go over the frame like the mock (two sit on its rim)
+	Canvas.glint(s, 465, 135, 40)
+	Canvas.glint(s, 1210, 125, 40)
+	Canvas.glint(s, 262, 448, 52)
+	Canvas.glint(s, 1412, 393, 34)
+	Canvas.glint(s, 1420, 515, 54)
+	Canvas.opaque(s, "rv-sign", 532, 0, 616, 273)
+	Canvas.text(
+		s,
+		if args.isNew then "New species!" else rarity .. "!",
+		836,
+		191,
+		66,
+		WHITE,
+		BROWN,
+		520
+	)
+	Canvas.img(s, "title-wave", 668, 222, 340, 36)
+	Canvas.fit(s, "close-button", 1334, 209, 154, 154)
+	Canvas.button(s, 1257, 132, 154, 154, ctx.close)
+
+	-- photo card (left), tilted -2.6 deg around (565, 427): water + fish behind the card's window
+	local g1 = Canvas.group(s, 365, 277, 400, 300, { Rotation = -2.6 })
+	Canvas.img(g1, "rv-water", 565 - 185, 427 - 140, 370, 280)
+	Canvas.fitOpaque(g1, item.speciesId, 568, 432, 230, 204)
+	Canvas.opaque(s, "rv-card", 356, 260, 427, 412)
+	-- tags: HUGE (any non-Normal size) tilted -8 (mock -10), NEW tilted +8
 	if item.sizeId ~= "Normal" then
-		local tag = Kit.make("Frame", {
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			Position = UDim2.fromOffset(-2, 2),
-			Size = UDim2.fromOffset(96, 32),
-			Rotation = -8,
-			ZIndex = 5,
-			Parent = card,
-		}, {
-			Kit.corner(6),
-			Kit.stroke(2.5),
-			Kit.make("UIGradient", {
-				Rotation = 90,
-				Color = ColorSequence.new(Color3.fromHex("ffe17a"), Color3.fromHex("e8a418")),
-			}),
-		})
-		Kit.title(string.upper(item.sizeId), T.body, nil, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			ZIndex = 6,
-			Parent = tag,
-		})
+		local size = string.upper(item.sizeId)
+		Canvas.opaque(s, "rv-huge", 379, 263, 175, 102)
+		Canvas.textRot(
+			s,
+			size,
+			466,
+			313,
+			Canvas.rowSize({ size }, 44, Canvas.textW("HUGE", 44)),
+			WHITE,
+			BROWN,
+			-10
+		)
 	end
 	if args.isNew then
-		local rib = Kit.make("Frame", {
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 6, 0, 6),
-			Size = UDim2.fromOffset(76, 30),
-			Rotation = 8,
-			ZIndex = 5,
-			Parent = card,
-		}, {
-			Kit.corner(6),
-			Kit.stroke(2.5),
-			Kit.make("UIGradient", {
-				Rotation = 90,
-				Color = ColorSequence.new(Color3.fromHex("ff6b5e"), Color3.fromHex("d8342c")),
-			}),
-		})
-		Kit.title("NEW", T.body, nil, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			ZIndex = 6,
-			Parent = rib,
-		})
+		Canvas.opaque(s, "rv-new", 601, 283, 142, 77)
+		Canvas.textRot(s, "NEW", 672, 313, 40, WHITE, "6b1410", 8)
 	end
-	Kit.text(species.name, T.title, {
-		Font = Theme.DISPLAY,
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -30),
-		ZIndex = 2,
-		Parent = card,
-	})
-	Kit.text(`{string.upper(species.rarity)}  ·  {species.zone}`, T.caption, {
-		Font = Theme.BODY_HEAVY,
-		TextColor3 = Theme.INK,
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -10),
-		ZIndex = 2,
-		Parent = card,
-	})
+	-- name + rarity/zone on the cream strip, tilted with the card around (569, 466)
+	local g2 = Canvas.group(s, 399, 266, 340, 400, { Rotation = -2.6 })
+	Canvas.text(g2, species.name, 569, 581, 46, INK, nil, 230)
+	local rule = Instance.new("Frame")
+	rule.BackgroundColor3 = Color3.fromHex("7a6a58")
+	rule.BorderSizePixel = 0
+	rule.Position = UDim2.fromOffset(484 - 399, 609 - 266)
+	rule.Size = UDim2.fromOffset(170, 2)
+	rule.ZIndex = 2
+	rule.Parent = g2.root
+	Canvas.text(g2, `{rarity}  ·  {species.zone}`, 569, 633, 25, INK, nil, 215)
 
-	-- Facts (right): dark wood label half + light wood value half.
-	local facts = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(234, 6),
-		Size = UDim2.new(1, -234, 1, topH - 6),
-		Parent = body,
-	}, {
-		Kit.make("UIGridLayout", {
-			CellSize = UDim2.new(1, 0, 1 / 3, -8),
-			CellPadding = UDim2.fromOffset(0, 12),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	local function fact(
-		order: number,
-		label: string,
-		iconId: string?,
-		value: string,
-		color: Color3?
-	)
-		local row =
-			Kit.make("Frame", { BackgroundTransparency = 1, LayoutOrder = order, Parent = facts })
-		local left = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.new(0.5, 4, 1, 0),
-			Parent = row,
-		})
-		W.plank("grey", left, 56)
-		local lr = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			ZIndex = 2,
-			Parent = left,
-		}, { Kit.list(Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Center) })
-		if iconId then
-			Kit.icon(iconId, 30, { LayoutOrder = 1, ZIndex = 2, Parent = lr })
+	-- facts (right): brown label plank + cream value plaque, 3 rows
+	local px, pw, vx, vw, rh, top = 797, 262, 1055, 259, 78, 316
+	local weight = Format.weight(item.weightKg)
+		.. (if args.isBest and not args.isNew then " ★" else "")
+	local sells = Format.short(args.value)
+	local rows = {
+		{ ico = "rv-ico-scale", label = "WEIGH-IN", value = weight },
+		{ ico = "rv-ico-stack", label = "SELLS FOR", value = sells, coin = "rv-ico-coin" },
+		{ ico = "rv-ico-dna", label = "MUTATION", value = item.mutation or "None" },
+	}
+	local ls = Canvas.rowSize({ rows[1].label, rows[2].label, rows[3].label }, 34, 158)
+	local vs = Canvas.rowSize({ rows[1].value, rows[2].value, rows[3].value }, 50, 165)
+	for i, q in rows do
+		local ry = top + (i - 1) * 100
+		local rc = ry + rh / 2 + 2
+		Canvas.opaque(s, "rv-plank", px, ry, pw, rh)
+		Canvas.opaque(s, "rv-plaque", vx, ry, vw, rh)
+		Canvas.iconH(s, q.ico, px + 58, ry + rh / 2, 54, 62)
+		Canvas.text(s, q.label, px + 90, rc, ls, WHITE, BROWN, 0, "left")
+		local vc = vx + vw / 2
+		if q.coin then
+			local iw = 56 * Canvas.aspect(q.coin)
+			local x0 = vc - (iw + 12 + Canvas.textW(q.value, vs)) / 2
+			Canvas.iconH(s, q.coin, x0 + iw / 2, ry + rh / 2, 56, 70)
+			Canvas.text(s, q.value, x0 + iw + 12, rc, vs, "4fd23a", "14451a", 0, "left")
+		else
+			Canvas.text(s, q.value, vc, rc, vs, INK, nil, 200)
 		end
-		Kit.title(label, T.label, nil, { LayoutOrder = 2, ZIndex = 2, Parent = lr })
-		local val = W.tag("", 56, {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(1, 0),
-			Size = UDim2.fromScale(0.5, 1),
-			Parent = row,
-		})
-		local l = val:FindFirstChild("Label") :: TextLabel
-		l.Text = value
-		l.TextSize = T.title - 2
-		l.TextColor3 = color or Theme.INK
-		l.RichText = true
 	end
-	fact(
-		1,
-		"WEIGH-IN",
-		nil,
-		Format.weight(item.weightKg) .. (if args.isBest and not args.isNew then " ★" else "")
-	)
-	fact(2, "SELLS FOR", "bw-ico-coins", Format.short(args.value), Color3.fromHex("2f9a3c"))
-	fact(3, "MUTATION", nil, item.mutation or "None")
 
-	-- Buttons across the foot.
-	local buttons = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, BTN_H),
-		Parent = body,
-	}, {
-		Kit.make("UIGridLayout", {
-			CellSize = UDim2.new(1 / 3, -10, 1, 0),
-			CellPadding = UDim2.fromOffset(15, 0),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	local function big(text: string, style: string, order: number, onClick: () -> ())
-		local b = W.button(text, style, 0, BTN_H)
-		b.AutomaticSize = Enum.AutomaticSize.None
-		b.LayoutOrder = order
-		b.Parent = buttons
-		local l = b:FindFirstChild("Label", true) :: TextLabel
-		l.TextSize = T.display
-		Kit.pressable(b, onClick)
+	-- buttons across the foot: Place / Sell / Keep
+	local btns = {
+		{ art = "rv-btn-orange", label = "Place", x = 392, w = 288, ink = "7a2f00" },
+		{ art = "rv-btn-green", label = "Sell", x = 705, w = 277, ink = "14451a" },
+		{ art = "rv-btn-cream", label = "Keep", x = 1008, w = 280, ink = "4a2c14" },
+	}
+	local actions: { () -> () } = {
+		function()
+			Actions.send(Remotes.PlaceFish, item.uid)
+			ctx.close()
+		end,
+		function()
+			Actions.send(Remotes.SellFish, { item.uid })
+			ctx.close()
+		end,
+		ctx.close,
+	}
+	for i, b in btns do
+		Canvas.capped(s, b.art, b.x, 685, b.w, 95)
+		Canvas.text(s, b.label, b.x + b.w / 2, 735, 52, WHITE, b.ink, 0)
+		Canvas.button(s, b.x, 685, b.w, 95, actions[i])
 	end
-	big("Place", "orange", 1, function()
-		Actions.send(Remotes.PlaceFish, item.uid)
-		ctx.close()
-	end)
-	big("Sell", "green", 2, function()
-		Actions.send(Remotes.SellFish, { item.uid })
-		ctx.close()
-	end)
-	big("Keep", "grey", 3, function()
-		ctx.close()
-	end)
 	return {}
 end
 

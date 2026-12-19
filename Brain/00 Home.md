@@ -6,8 +6,11 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Bait & Ride]]: what the game is, where everything lives, current status
 - [[Decisions]]: what was chosen and why, newest first
 - [[Open questions]]: what's still undecided
+- [[What the game needs]]: everything missing before launch, checked against the code
 
 ## Design
+- [[World map]]: the islands, the six waters, sizes and tags
+- [[Painted 3D models]]: how to model and texture so it matches the painted art
 - [[HUD]]: the main screen layout, its rules, and what's wrong with it now
 - [[Pearls]]: premium currency, how it's earned, bought and spent
 - [[Spirits]]: 7 companion spirits, one perk each, bought with Pearls

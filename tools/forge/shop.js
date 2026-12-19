@@ -1,0 +1,21 @@
+import bpy from 'bpy';
+import {Mesh,rock,turf,blade,palmTree,plank,post,coil,sag,board,lantern,shop,picture,paint,D,C,rng} from './forge.js';
+const {root,A,B,outs}=params; await ba.session.reset({width:1400,height:900,fps:24});
+const W=new Mesh(),G=new Mesh(),L=new Mesh(),r=rng(8);
+for(let i=0;i<19;i++) board(W,[-12+i*1.28,-11.5-r()*.4,0],[-12+i*1.28,6.6,0],1.22,{band:['tan','brown','tan','brown','tan','grey','brown'][Math.floor(r()*7)],seed:500+i,end:'saw'+i%3});
+for(const y of [-10.5,-3,4.5]) board(W,[-12.8,y,-.4],[11.8,y,-.4],.9,{th:.8,band:'dark',seed:y+70});
+const ps=[[-12.4,-11.6],[-4.4,-11.9],[3.6,-11.9],[11.4,-11.6],[11.6,-4.5],[-12.6,-4.5]]; ps.forEach(([x,y],i)=>{ post(W,{r:.66,h:6,seed:i+3,at:[x,y,-3.4],caps:'log'+i%3}); coil(W,{R:.66,r:.17,turns:3,at:[x,y,.9],seed:i}); if(i===0||i===3) lantern(W,L,{at:[x,y,2.6],s:1.1}); });
+for(const [a,b] of [[0,1],[2,3],[3,4],[0,5]]) sag(W,{a:[...ps[a],1.5],b:[...ps[b],1.5],drop:.9,r:.15,seed:a+b});
+shop(W,G,L,{at:[0,0,0],seed:7});
+const cols=[[-13,7.5,8,6.5,8],[-6,10.5,8,6,12],[2,11,8.6,6,15],[10,9.5,8,6.6,10],[15.5,4,6,7,5],[-17,2,5.4,6,4]]; cols.forEach(([x,y,sx,sy,h],i)=>{ let z=-1; const n=Math.max(1,Math.round(h/5)); for(let k=0;k<n;k++){ const hh=(h+1)/n,s=1+(r()-.5)*.14; rock(G,{size:[sx*s,sy*s,hh*1.06],seed:i*19+k+3,at:[x+(r()-.5)*.6,y+(r()-.5)*.6,z],rot:(r()-.5)*.3,v0:(n-1-k)/n*.6,v1:1-k/n*.6}); z+=hh; } turf(G,{rx:sx*.54,ry:sy*.54,h:.6,seed:i+40,at:[x,y,h-.12],drop:1.3}); });
+palmTree(W,G,{at:[-12.5,7,8],h:8.5,seed:4}); palmTree(W,G,{at:[11,9,10],h:8,seed:9,lean:3}); palmTree(W,G,{at:[16,3,5],h:8,seed:15,leaves:8});
+const bush=(x,y,z,n,l,s)=>{ const q=rng(s); for(let i=0;i<n;i++){ const b=i/n*6.283+q()*.5; blade(G,{from:[x,y,z],dir:[Math.cos(b),Math.sin(b)],len:l*(.75+q()*.5),w:l*.42,curl:.7+q()*.6,band:'leaf',seed:s+i,lift:.6+q()*.5,n:5}); } }; bush(9.4,4.2,0,10,3,4); bush(-9.4,5,0,10,3.2,6); bush(-15,2,4.4,9,2.6,3); bush(13.6,2.4,5.3,9,2.4,12); bush(5.6,8.2,10.4,8,2.6,2);
+const obs=[await W.object('Wood',paint('A',A)),await G.object('Nature',paint('B',B))]; const glow=paint('glow','',[1,.72,.25,1]); const gb=[...glow.node_tree.nodes].find(n=>n.type==='BSDF_PRINCIPLED'); gb.inputs.get('Emission Color').default_value=[1,.66,.2,1]; gb.inputs.get('Emission Strength').default_value=1.6; await L.object('Glow',glow);
+await picture('sign1',root+'/bw-ico-rod.png',[-1.5,-4.88,8.9],2.3,2.3); await picture('sign2',root+'/bluefin-tuna.png',[1.4,-4.88,8.9],2.9,2.1);
+for(const o of obs){ C.view_layer.objects.active=o; bpy.ops.object.select_all({action:'DESELECT'}); o.select_set(true); bpy.ops.object.shade_smooth_by_angle({angle:.6}); }
+bpy.ops.mesh.primitive_plane_add({size:600,location:[0,0,-1.6]}); C.active_object.data.materials.append(paint('sea','',[.015,.42,.56,1]));
+const sun=D.objects.new('Sun',D.lights.new('Sun','SUN')); C.scene.collection.objects.link(sun); sun.data.energy=3.1; sun.data.color=[1,.95,.85]; sun.rotation_euler=[.75,-.4,.1];
+const w=C.scene.world??D.worlds.new('W'); C.scene.world=w; w.use_nodes=true; const bg=[...w.node_tree.nodes].find(n=>n.type==='BACKGROUND'); bg.inputs.get('Color').default_value=[.5,.76,1,1]; bg.inputs.get('Strength').default_value=.85;
+C.scene.render.engine='BLENDER_EEVEE'; C.scene.view_settings.view_transform='Standard'; 
+for(const [p,view] of outs) await ba.render.frame({path:p,view});
+return {wood:W.tris,nature:G.tris,glow:L.tris};

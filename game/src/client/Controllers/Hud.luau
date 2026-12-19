@@ -264,8 +264,16 @@ local function notice(text: string)
 end
 
 local function teleportTo(spot: string)
-	local target = CollectionService:GetTagged("Spot:" .. spot)[1]
-	local character = (Players.LocalPlayer :: Player).Character
+	local player = Players.LocalPlayer :: Player
+	local places = CollectionService:GetTagged("Spot:" .. spot)
+	local target = places[1]
+	-- every plot has a tank: go to the player's own
+	for _, p in places do
+		if p:GetAttribute("Index") and p:GetAttribute("Index") == player:GetAttribute("Plot") then
+			target = p
+		end
+	end
+	local character = player.Character
 	if not target or not target:IsA("BasePart") or not character then
 		-- No world stall yet: open its screen directly.
 		local screens = {

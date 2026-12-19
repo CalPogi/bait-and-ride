@@ -1,0 +1,16 @@
+import bpy from 'bpy';
+import {Mesh,plank,post,coil,sag,paint,D,C,rng} from './forge.js';
+const {root,tex,out}=params;
+await ba.session.reset({width:1100,height:760,fps:24});
+const M=new Mesh(), r=rng(5), bands=['tan','brown','tan','brown','grey','tan','brown','tan'];
+let x=-5; bands.forEach((b,i)=>{ const w=1.15+r()*.35; const X=x+w/2; x+=w+.07; plank(M,{len:8.4+r()*.5,w,band:b,seed:20+i,end:'saw'+i%3,place:p=>[p[0]+X,p[1]-4.2,p[2]+(i%3)*.03]}); });
+for(const y of [-2.6,2.6]) plank(M,{len:11,w:.8,th:.7,band:'dark',seed:60+y,place:p=>[p[1]-5.3,-p[0]+y,p[2]-.38]});
+const P=[[-5.2,-4.3],[5.3,-4.2],[5.2,4.3]]; P.forEach(([px,py],i)=>{ post(M,{r:.72,h:6.6,seed:i+3,at:[px,py,-3.6],caps:'log'+i}); coil(M,{R:.72,r:.19,turns:3,at:[px,py,1.0],seed:i+9}); });
+sag(M,{a:[-4.6,-4.3,1.5],b:[4.7,-4.2,1.5],drop:.9,r:.18}); sag(M,{a:[5.25,-3.6,1.5],b:[5.2,3.7,1.5],drop:.8,r:.18,seed:4});
+const mat=paint('trim',tex, tex?null:[.45,.28,.16,1]); const ob=await M.object('Dock',mat);
+C.view_layer.objects.active=ob; ob.select_set(true); bpy.ops.object.shade_smooth_by_angle({angle:0.72});
+const sun=D.objects.new('Sun',D.lights.new('Sun','SUN')); C.scene.collection.objects.link(sun); sun.data.energy=3.6; sun.data.color=[1,.95,.85]; sun.data.angle=.03; sun.rotation_euler=[.75,.25,.6];
+const w=C.scene.world??D.worlds.new('W'); C.scene.world=w; w.use_nodes=true; const bg=[...w.node_tree.nodes].find(n=>n.type==='BACKGROUND'); bg.inputs.get('Color').default_value=[.55,.8,1,1]; bg.inputs.get('Strength').default_value=.75;
+C.scene.render.engine='BLENDER_EEVEE'; C.scene.view_settings.view_transform='Standard';
+const o=await ba.render.frame({path:out,view:{location:[-9,-15,10],target:[0,-.3,0],lens:45}});
+return {tris:M.tris,out:o.stats?.mean_luma};

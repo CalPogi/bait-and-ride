@@ -52,16 +52,49 @@ end
 -- a picture that always faces the player (fish in tanks, icons over stalls)
 local function floating(parent: Instance, id: string, cf: CFrame, height: number, far: number)
 	local p = part(parent, "Icon", cf, Vector3.new(0.2, 0.2, 0.2))
-	local g = make("BillboardGui", { Size = UDim2.fromScale(height, height), MaxDistance = far, LightInfluence = 0, Parent = p })
-	make("ImageLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Fit, Image = icon(id), Parent = g })
+	local g = make(
+		"BillboardGui",
+		{ Size = UDim2.fromScale(height, height), MaxDistance = far, LightInfluence = 0, Parent = p }
+	)
+	make(
+		"ImageLabel",
+		{
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			ScaleType = Enum.ScaleType.Fit,
+			Image = icon(id),
+			Parent = g,
+		}
+	)
 end
 local function words(parent: Instance, text: string, color: Color3, size: UDim2, pos: UDim2)
-	make("TextLabel", { Size = size, Position = pos, BackgroundTransparency = 1, Text = text, TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = color, Parent = parent })
+	make(
+		"TextLabel",
+		{
+			Size = size,
+			Position = pos,
+			BackgroundTransparency = 1,
+			Text = text,
+			TextScaled = true,
+			Font = Enum.Font.FredokaOne,
+			TextColor3 = color,
+			Parent = parent,
+		}
+	)
 end
 -- a flat sign face: cf looks out of the sign with +Z
 local function face(parent: Instance, cf: CFrame, w: number, h: number): SurfaceGui
 	local p = part(parent, "Face", cf, Vector3.new(w, h, 0.1))
-	return make("SurfaceGui", { Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 40, LightInfluence = 0.5, Parent = p })
+	return make(
+		"SurfaceGui",
+		{
+			Face = Enum.NormalId.Back,
+			SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+			PixelsPerStud = 40,
+			LightInfluence = 0.5,
+			Parent = p,
+		}
+	)
 end
 
 -- ---- pieces
@@ -104,7 +137,13 @@ for _, e in DATA.list do
 			p.Material = if info.matte then Enum.Material.SmoothPlastic else Enum.Material.Neon
 			p.CastShadow = false
 		end
-		if e.p == "Foam" or e.p == "Waterfall" or e.p == "Whirlpool" or e.p == "FishShadow" or string.find(e.p, "^Coral") then
+		if
+			e.p == "Foam"
+			or e.p == "Waterfall"
+			or e.p == "Whirlpool"
+			or e.p == "FishShadow"
+			or string.find(e.p, "^Coral")
+		then
 			p.CastShadow = false
 		end
 		p.Parent = parent
@@ -120,38 +159,106 @@ for _, e in DATA.list do
 			size = Vector3.new(w, b.th, (z - a).Magnitude)
 		else
 			size = vec(b.size) * s
-			cf = CFrame.new(vec(b.at) * s + Vector3.new(0, size.Y / 2, 0)) * CFrame.Angles(0, b.rot, 0)
+			cf = CFrame.new(vec(b.at) * s + Vector3.new(0, size.Y / 2, 0))
+				* CFrame.Angles(0, b.rot, 0)
 		end
 		local q = part(parent, "Solid", frame * cf, size)
 		q.CanCollide, q.CanQuery = true, true
 	end
 	for _, q in info.pics or {} do
 		local f = vec(q.face)
-		local p = part(parent, "Picture", frame * CFrame.lookAlong(vec(q.at) * s, f), Vector3.new(q.h, q.h, 0.05) * s.X)
+		local p = part(
+			parent,
+			"Picture",
+			frame * CFrame.lookAlong(vec(q.at) * s, f),
+			Vector3.new(q.h, q.h, 0.05) * s.X
+		)
 		make("Decal", { Face = Enum.NormalId.Front, Texture = icon(q.icon), Parent = p })
 	end
 	for _, q in info.lights or {} do
 		local c = q.color or { 1, 0.75, 0.4 }
-		local p = part(parent, "Light", frame * CFrame.new(vec(q.at) * s), Vector3.new(0.2, 0.2, 0.2))
-		make("PointLight", { Range = math.min(q.range or 14, 18), Brightness = 0.8, Color = Color3.new(c[1], c[2], c[3]), Shadows = false, Parent = p })
+		local p =
+			part(parent, "Light", frame * CFrame.new(vec(q.at) * s), Vector3.new(0.2, 0.2, 0.2))
+		make(
+			"PointLight",
+			{
+				Range = math.min(q.range or 14, 18),
+				Brightness = 0.8,
+				Color = Color3.new(c[1], c[2], c[3]),
+				Shadows = false,
+				Parent = p,
+			}
+		)
 	end
 	if e.glass then
-		local p = part(parent, "Glass", frame * CFrame.new(vec(info.spots.glass) * s), Vector3.one * 10.4 * s.X)
+		local p = part(
+			parent,
+			"Glass",
+			frame * CFrame.new(vec(info.spots.glass) * s),
+			Vector3.one * 10.4 * s.X
+		)
 		p.Shape = Enum.PartType.Ball
-		p.Material, p.Color, p.Transparency, p.Reflectance = Enum.Material.SmoothPlastic, Color3.fromRGB(120, 225, 250), 0.72, 0.05
+		p.Material, p.Color, p.Transparency, p.Reflectance =
+			Enum.Material.SmoothPlastic, Color3.fromRGB(120, 225, 250), 0.72, 0.05
 		p.CanCollide = true
 	end
 	if e.board then
 		-- ponytail: a title and a picture; the prompt opens the real Top 100
-		local g = face(parent, frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)), 6.8, 6.8)
-		local top = make("Frame", { Size = UDim2.fromScale(1, 0.22), BackgroundColor3 = Color3.fromHex(e.board.color), BorderSizePixel = 0, Parent = g })
-		words(top, e.board.title, Color3.new(1, 1, 1), UDim2.fromScale(0.92, 0.7), UDim2.fromScale(0.04, 0.15))
-		make("ImageLabel", { Size = UDim2.fromScale(0.5, 0.5), Position = UDim2.fromScale(0.25, 0.26), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = icon("ui-trophy"), Parent = g })
-		words(g, "Top 100", Color3.fromHex("#6b3f1d"), UDim2.fromScale(0.8, 0.16), UDim2.fromScale(0.1, 0.79))
+		local g = face(
+			parent,
+			frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)),
+			6.8,
+			6.8
+		)
+		local top = make(
+			"Frame",
+			{
+				Size = UDim2.fromScale(1, 0.22),
+				BackgroundColor3 = Color3.fromHex(e.board.color),
+				BorderSizePixel = 0,
+				Parent = g,
+			}
+		)
+		words(
+			top,
+			e.board.title,
+			Color3.new(1, 1, 1),
+			UDim2.fromScale(0.92, 0.7),
+			UDim2.fromScale(0.04, 0.15)
+		)
+		make(
+			"ImageLabel",
+			{
+				Size = UDim2.fromScale(0.5, 0.5),
+				Position = UDim2.fromScale(0.25, 0.26),
+				BackgroundTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
+				Image = icon("ui-trophy"),
+				Parent = g,
+			}
+		)
+		words(
+			g,
+			"Top 100",
+			Color3.fromHex("#6b3f1d"),
+			UDim2.fromScale(0.8, 0.16),
+			UDim2.fromScale(0.1, 0.79)
+		)
 	end
 	if e.plot then
-		local g = face(parent, frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)), 3, 2)
-		words(g, "Plot " .. e.plot, Color3.fromHex("#6b3f1d"), UDim2.fromScale(0.9, 0.7), UDim2.fromScale(0.05, 0.15))
+		local g = face(
+			parent,
+			frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)),
+			3,
+			2
+		)
+		words(
+			g,
+			"Plot " .. e.plot,
+			Color3.fromHex("#6b3f1d"),
+			UDim2.fromScale(0.9, 0.7),
+			UDim2.fromScale(0.05, 0.15)
+		)
 	end
 	placed += 1
 	if placed % 150 == 0 then
@@ -160,7 +267,12 @@ for _, e in DATA.list do
 end
 
 -- ---- places the game looks for
-local FISH = { { "lionfish", "angelfish", "pufferfish" }, { "clownfish", "blue-tang", "moray-eel" }, { "butterflyfish", "angelfish", "clownfish" }, { "pufferfish", "blue-tang", "lionfish" } }
+local FISH = {
+	{ "lionfish", "angelfish", "pufferfish" },
+	{ "clownfish", "blue-tang", "moray-eel" },
+	{ "butterflyfish", "angelfish", "clownfish" },
+	{ "pufferfish", "blue-tang", "lionfish" },
+}
 for _, q in DATA.spots do
 	local parent = group("Spots")
 	local cf = CFrame.new(vec(q.at)) * CFrame.Angles(0, (q.yaw or 0), 0)
@@ -180,62 +292,77 @@ for _, q in DATA.spots do
 		p:SetAttribute("Index", q.plot)
 		CollectionService:AddTag(p, "Plot")
 	elseif q.name == "Line" then
-		CollectionService:AddTag(part(parent, "ThrowingLine", cf * CFrame.new(0, 1, 0), Vector3.new(q.size[1], 2, q.size[2])), "CastZone")
+		CollectionService:AddTag(
+			part(
+				parent,
+				"ThrowingLine",
+				cf * CFrame.new(0, 1, 0),
+				Vector3.new(q.size[1], 2, q.size[2])
+			),
+			"CastZone"
+		)
 	elseif q.name == "Fish" then
 		local mid = cf * CFrame.new(vec(DATA.pieces.TankBowl.spots.glass) * 0.84)
 		for i, id in FISH[(q.plot - 1) % 4 + 1] do
-			floating(group("Plot" .. q.plot), id, mid * CFrame.new(-2.6 + i * 1.35, 2.6 - i * 1.15, (i - 2) * 1.2), 2.6, 260)
+			floating(
+				group("Plot" .. q.plot),
+				id,
+				mid * CFrame.new(-2.6 + i * 1.35, 2.6 - i * 1.15, (i - 2) * 1.2),
+				2.6,
+				260
+			)
 		end
 	elseif q.name == "CaveGlow" then
 		local p = part(parent, "CaveGlow", cf, Vector3.new(1, 1, 1))
-		make("PointLight", { Range = 34, Brightness = 2.2, Color = Color3.fromRGB(190, 110, 255), Shadows = false, Parent = p })
+		make(
+			"PointLight",
+			{
+				Range = 34,
+				Brightness = 2.2,
+				Color = Color3.fromRGB(190, 110, 255),
+				Shadows = false,
+				Parent = p,
+			}
+		)
 	elseif q.name == "Spawn" then
 		local sp = Instance.new("SpawnLocation")
 		sp.Name, sp.Size, sp.CFrame = "Spawn", Vector3.new(10, 1, 10), cf * CFrame.new(0, -0.45, 0)
-		sp.Anchored, sp.Transparency, sp.CanCollide, sp.CastShadow, sp.Neutral, sp.Duration = true, 1, false, false, true, 0
+		sp.Anchored, sp.Transparency, sp.CanCollide, sp.CastShadow, sp.Neutral, sp.Duration =
+			true, 1, false, false, true, 0
 		sp.Parent = parent
 	end
 end
--- mist where the waterfall lands
-local mist = part(group("Hub"), "Mist", CFrame.new(-10.5, 1, -13), Vector3.new(16, 1, 5))
-make("ParticleEmitter", { Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(235, 250, 255)), Size = NumberSequence.new(3, 8), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.65), NumberSequenceKeypoint.new(1, 1) }), Lifetime = NumberRange.new(1.5, 2.6), Rate = 14, Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(40, 40), LightInfluence = 0.6, Parent = mist })
--- moving water over the painted falls: scrolling streak beams down the face, spray where it lands
-local falls = part(group("Hub"), "FallsFlow", CFrame.new(-10.5, 22, -17), Vector3.new(1, 1, 1))
-local function att(pos: Vector3): Attachment
-	local a = Instance.new("Attachment")
-	a.Parent = falls
-	a.WorldPosition = pos
-	return a
-end
-for i, x in { -17, -13.2, -9.4, -5.6, -3 } do
-	local top, low = att(Vector3.new(x, 45 - (i % 2) * 2, -19.5)), att(Vector3.new(x + (i % 2 - 0.5) * 0.8, 0.8, -15.6))
-	make("Beam", {
-		Attachment0 = top, Attachment1 = low, FaceCamera = true, Width0 = 4.2, Width1 = 5.4, CurveSize0 = -3, CurveSize1 = 0,
-		Texture = "rbxassetid://112164802293053", TextureMode = Enum.TextureMode.Wrap, TextureLength = 13 + i, TextureSpeed = -(1.1 + i * 0.12),
-		Transparency = NumberSequence.new(0.15), LightEmission = 0.35, LightInfluence = 0.6, Segments = 12, Parent = falls,
-	})
-end
-local splash = part(group("Hub"), "Splash", CFrame.new(-10.5, 0.6, -14.5), Vector3.new(14, 1, 3))
-make("ParticleEmitter", { Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(240, 252, 255)), Size = NumberSequence.new(0.9, 0.2), Transparency = NumberSequence.new(0.1, 1), Lifetime = NumberRange.new(0.5, 0.9), Rate = 60, Speed = NumberRange.new(10, 16), SpreadAngle = Vector2.new(35, 35), Acceleration = Vector3.new(0, -40, 0), EmissionDirection = Enum.NormalId.Top, Parent = splash })
 -- the HUD looks these up by tag from anywhere, so they must always be loaded
 group("Spots").ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 for _, m in groups do
 	m.Parent = map
 	task.wait()
 end
+do -- the waterfall (tools/forge/waterfall.luau, pasted in by make-build.py)
+	--WATERFALL--
+end
 
 -- ---- the sea: real water over a sandy floor, shallow near the islands and deep outside
 local terrain = workspace.Terrain
 terrain:Clear()
 terrain.WaterColor = Color3.fromHex("#17a9c9")
-terrain.WaterTransparency, terrain.WaterReflectance, terrain.WaterWaveSize, terrain.WaterWaveSpeed = 0.55, 0.15, 0.3, 10
+terrain.WaterTransparency, terrain.WaterReflectance, terrain.WaterWaveSize, terrain.WaterWaveSpeed =
+	0.55, 0.15, 0.3, 10
 terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromHex("#ecd6a0"))
 local STEP, EDGE = 256, 1536
 for x = -EDGE, EDGE - STEP, STEP do
 	for z = -EDGE, EDGE - STEP, STEP do
 		local mid = Vector3.new(x + STEP / 2, 0, z + STEP / 2)
-		terrain:FillBlock(CFrame.new(mid + Vector3.new(0, -16, 0)), Vector3.new(STEP, 32, STEP), Enum.Material.Water)
-		terrain:FillBlock(CFrame.new(mid + Vector3.new(0, -34, 0)), Vector3.new(STEP, 4, STEP), Enum.Material.Sand)
+		terrain:FillBlock(
+			CFrame.new(mid + Vector3.new(0, -16, 0)),
+			Vector3.new(STEP, 32, STEP),
+			Enum.Material.Water
+		)
+		terrain:FillBlock(
+			CFrame.new(mid + Vector3.new(0, -34, 0)),
+			Vector3.new(STEP, 4, STEP),
+			Enum.Material.Sand
+		)
 	end
 	task.wait()
 end
@@ -244,7 +371,11 @@ local FAR = 3584
 for x = -FAR, FAR - STEP * 2, STEP * 2 do
 	for z = -FAR, FAR - STEP * 2, STEP * 2 do
 		if math.max(math.abs(x + STEP), math.abs(z + STEP)) > EDGE then
-			terrain:FillBlock(CFrame.new(x + STEP, -8, z + STEP), Vector3.new(STEP * 2, 16, STEP * 2), Enum.Material.Water)
+			terrain:FillBlock(
+				CFrame.new(x + STEP, -8, z + STEP),
+				Vector3.new(STEP * 2, 16, STEP * 2),
+				Enum.Material.Water
+			)
 		end
 	end
 	task.wait()
@@ -256,7 +387,8 @@ end
 
 -- ---- light: the bright afternoon of the painting
 Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness = 14.2, 28, 2.4
-Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(112, 110, 112), Color3.fromRGB(136, 142, 150)
+Lighting.Ambient, Lighting.OutdoorAmbient =
+	Color3.fromRGB(112, 110, 112), Color3.fromRGB(136, 142, 150)
 Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.2
 Lighting.ColorShift_Top = Color3.fromRGB(40, 28, 10)
 local clouds = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")

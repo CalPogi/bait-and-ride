@@ -11,4 +11,10 @@
 - Start with `ba.session.reset`. `wm.read_homefile` is refused.
 - The Windows build has no high quality GPU rendering on AMD cards yet; the normal preview renderer is enough for checks.
 
+## Lessons
+- A piece walks only if it has `solids`; mesh collision is off by default. Walk every bridge and stair in a playtest before calling the map done.
+- Cliff columns must stay out of stair footprints: `STAIRS` and `stairCap` in `tools/forge/layout.js` cap the rock height along each stair.
+- Beams run the texture's vertical axis along their length, and a positive `TextureSpeed` moves the texture from Attachment0 to Attachment1. A beam's width runs along the attachments' secondary axis.
+- A newly uploaded image shows as plain colour in Edit mode until it loads; judge beam textures in a playtest.
+
 Related: [[World map]], [[Testing in Studio]], [[Asset pipeline]]

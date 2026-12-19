@@ -2,6 +2,10 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-19: The plaza waterfall is moving water, not a painted mesh.** Scrolling Beam ribbons in two layers (blue body, white streaks) pour over the lip, with foam, spray and mist particles and terrain water in the stream above (`tools/forge/waterfall.luau`). The painted Waterfall and Foam meshes are no longer placed.
+  **Why:** the user said "the waterfall aint real" and was not satisfied with the first fix.
+- **2026-12-19: Bridges have walkable floors, stairs are kept clear of rock, and the island tank is 1.5x bigger.**
+  **Why:** the user found the bridges unwalkable, rocks blocking the lighthouse stairs, and the aquarium "too small".
 - **2026-12-17: Map models are made at painted quality with shared ChatGPT texture sheets; the flat-colour map is dropped.** **Why:** the user rejected the partial Studio build and its plain models, and asked for something better than the mock map. Method: [[Painted 3D models]].
 - **2026-12-17: Map models are made with Baku (headless Blender), and the map is built by script.** Baku 0.7.2 is in `C:/Users/titus/Tools/baku`; Blender 4.5 in the same Tools folder is the backup. The first piece is the hub, plot 1 and one sea lane; the other seven plots, lanes and the Party Pier follow once the user has walked around it. See [[Building the map]].
   **Why:** the user asked for "that better headless connection to blender" and chose "Yes, use Baku" when shown the options. A script lets one plot become eight without hand placing.

@@ -1,7 +1,8 @@
 // Isle kit: eight home islands, hut, fish tank bowl, dock, rope bridge, bridge posts and a sign.
 // z = 0 is the water line; islands face the open sea towards -y. Pieces are placed by the layout.
-import {Mesh,rock,turf,tuft,blade,tube,rng,mound,post,coil,sag,board,slat,deck,box,lantern,awning,lathe,uvBand,uvTile,add,sub,mul,norm} from './forge.js';
+import {Mesh,rock,turf,tuft,blade,tube,rng,mound,post,coil,sag,board,slat,deck,box,lantern,awning,lathe,palmTree,uvBand,uvTile,add,sub,mul,norm} from './forge.js';
 import {piece} from './pieces.js';
+import {grassMat} from './lib-land.js';
 const PI=Math.PI, V=uvBand, TL=uvTile, cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 
 // ---------------------------------------------------------------- helpers
@@ -17,7 +18,7 @@ function sweep(N,{pts,th,dp,y,seed=1,over=1.35,cuts=5,bevel=.4,jit=.12}){ const 
     tb(N,{at:[(a[0]+b[0])/2-Math.sin(phi)*off,y+(r()-.5)*.6,(a[1]+b[1])/2+Math.cos(phi)*off],size:[len*over,dp(t),T],phi:phi+(r()-.5)*.07,seed:seed*13+i,cuts,bevel}); } }
 // cliff block standing from z0 up to `top`
 const blk=(N,x,y,top,w,d,seed,o={})=>{ const z0=o.z0??0; return rock(N,{size:[w,d,top-z0],at:[x,y,z0],seed,cuts:o.cuts??8,bevel:o.bevel??.45,taper:o.taper??.12,rot:o.rot??0}); };
-const cap=(N,x,y,top,rx,ry,seed,drop=1.3)=>turf(N,{rx,ry,h:.6,seed,at:[x,y,top-.25],drop,sides:16});
+const cap=(N,x,y,top,rx,ry,seed,drop=1.3)=>grassMat(N,{rx,ry,h:.6,seed,at:[x,y,top-.25],drop,sides:16,tufts:Math.round(3+rx*ry*.08)});
 // open ribbon through list of [x,y,z] centres with widths; uv along v (falls row) or flat
 function ribbon(M,{pts,w,band,uw=9,vt=[0,1],cross=[1,0,0]}){ const v=[],f=[],uv=[], n=pts.length;
   pts.forEach((p,i)=>{ const ww=typeof w==='function'?w(i/(n-1)):w; v.push(add(p,mul(cross,-ww/2)),add(p,mul(cross,ww/2))); });
@@ -38,35 +39,112 @@ function spire(N,{at,r,h,sides=6,seed=1,lean=[0,0],band='rock'}){ const q=rng(se
   return N.solid(v,f,uv); }
 
 // ---------------------------------------------------------------- island ground
-const IR=34, ISX=1.2, ISY=1.13, IFLAT=.82;
-function shape(n){ for(let sd=n*37+1;sd<n*37+5000;sd++){ const q=rng(sd), p1=q()*6, p2=q()*6, rad=a=>1+Math.sin(a*2+p1)*.09+Math.sin(a*3+p2)*.06+Math.sin(a*5+p1)*.03;
+const IR=34, IFLAT=.82, TAU=PI*2;
+// per island: outline wobble (strength of the 2, 3 and 5 lobed waves), stretch, headlands [angle deg, height, width rad] that carry a feature,
+// need = points that must stay on flat sand (the feature's footprint), zone = [x,y,radius] where no loose rocks or tufts are dropped
+const OUTL={
+  1:{amp:[.12,.05,.04],sx:1.2,sy:1.13,bump:[[221,.2,.3]],need:[[-23,-22],[-19,-21],[-29.5,-10]],zone:[[-24,-18,9]]},
+  2:{amp:[.07,.07,.03],sx:1.17,sy:1.16,bump:[[333,.36,.2]],need:[],zone:[[38,-18,12]]},
+  3:{amp:[.06,.04,.06],sx:1.22,sy:1.11,bump:[[340,.16,.3]],need:[[28,-11],[32,-13],[27,-17]],zone:[[30,-13,8]]},
+  4:{amp:[.05,.1,.03],sx:1.18,sy:1.15,bump:[[222,.2,.3]],need:[[-24,-18],[-29,-14],[-27,-23]],zone:[[-27,-19,10]]},
+  5:{amp:[.09,.06,.05],sx:1.2,sy:1.13,bump:[[196,.16,.35]],need:[[-30,-9],[-32,-14],[-28,-5]],zone:[[-30,-10,6]]},
+  6:{amp:[.1,.04,.03],sx:1.2,sy:1.13,bump:[[232,.18,.3]],need:[[-25,-19],[-29,-22],[-22,-24]],zone:[[-26,-21,8]]},
+  7:{amp:[.05,.08,.04],sx:1.23,sy:1.1,bump:[[345,.15,.3]],need:[[28,-11],[32,-12],[30,-18]],zone:[[29,-13,8]]},
+  8:{amp:[.08,.05,.05],sx:1.18,sy:1.15,bump:[[190,.16,.3]],need:[[-29,-8],[-32,-5],[-28,-13]],zone:[[-29,-8,8]]}};
+const BASE=[[22,14],[-22,14],[22,-22],[-22,-22],[0,-22],[0,14],[22,-4],[-22,-4],[0,26],[-14,26]];
+function shape(n){ const o=OUTL[n], ISX=o.sx, ISY=o.sy;
+  for(let sd=n*37+1;sd<n*37+5000;sd++){ const q=rng(sd), p1=q()*6, p2=q()*6;
+    const rad=a=>{ let s=1+Math.sin(a*2+p1)*o.amp[0]+Math.sin(a*3+p2)*o.amp[1]+Math.sin(a*5+p1)*o.amp[2]; for(const [d,h,w] of o.bump){ const t=Math.atan2(Math.sin(a-d*PI/180),Math.cos(a-d*PI/180)); s+=h*Math.exp(-t*t/(w*w)); } return s; };
     const S=(x,y)=>Math.hypot(x/ISX,y/ISY)/(IR*rad(Math.atan2(y/ISY,x/ISX)));
-    if(Math.max(...[[22,14],[-22,14],[22,-22],[-22,-22],[0,-22],[0,14],[22,-4],[-22,-4],[0,26],[-14,26]].map(p=>S(...p)))<=IFLAT-.03) return {sd,rad,S}; } throw new Error('no island seed'); }
-// where the hut, tank, dock lane and bridge landing are: keep dressing off them
-const FREE=(x,y)=>!((x>4&&x<22&&y>-5&&y<11)||Math.hypot(x+9,y+6)<10.5||(Math.abs(x)<7.5&&y<-18)||(x>5&&x<21&&y>17));
-function ground(N,S,n,sol){ const sh=shape(n), r=rng(n*91+5);
+    if(Math.max(...BASE.concat(o.need).map(p=>S(...p)))<=IFLAT-.03) return {sd,rad,S,ISX,ISY}; } throw new Error('no island seed '+n); }
+// sand mound with the island's own outline: slopes under the water so players can walk out
+function moundV(M,{sh,h=3,sides=36,deep=-12}){ const rows=[[IFLAT*.5,h],[IFLAT,h*.96],[IFLAT+.12,h*.6],[1,0],[1.12,-2.2],[1.34,deep]], v=[[0,0,h]],f=[],uv=[];
+  for(const [s,z] of rows) for(let k=0;k<sides;k++){ const a=k/sides*TAU, rr=IR*s*sh.rad(a); v.push([Math.cos(a)*rr*sh.ISX,Math.sin(a)*rr*sh.ISY,z]); }
+  const id=(i,k)=>1+i*sides+(k%sides);
+  for(let k=0;k<sides;k++){ f.push([0,id(0,k),id(0,k+1)]); uv.push([[0,0],[0,0],[0,0]]); for(let i=0;i<5;i++){ f.push([id(i,k),id(i+1,k),id(i+1,k+1),id(i,k+1)]); uv.push([[0,0],[0,0],[0,0],[0,0]]); } }
+  return M.open(v,f,uv); }
+// keep the dock, the way up to the hut, the hut, the tank and the bridge landing free of loose dressing
+const lane=(x,y)=>{ const dx=11, dy=19, t=cl(((x)*dx+(y+24)*dy)/(dx*dx+dy*dy),0,1); return Math.hypot(x-dx*t,y+24-dy*t); };
+const FREE=(x,y)=>!((x>4&&x<22&&y>-5&&y<11)||Math.hypot(x+9,y+6)<10.5||(Math.abs(x)<7.5&&y<-18)||(x>5&&x<21&&y>17)||lane(x,y)<5.5);
+function ground(N,S,n,sol){ const sh=shape(n), o=OUTL[n], r=rng(n*91+5), {ISX,ISY}=sh, nearZ=(x,y,m=0)=>o.zone.some(([a,b,rr])=>Math.hypot(x-a,y-b)<rr+m);
   const mpos=(t,s)=>{ const k=IR*s*sh.rad(t); return [k*ISX*Math.cos(t),k*ISY*Math.sin(t)]; };
-  const f0=N.f.length; mound(N,{r:IR,h:3,seed:sh.sd,stretch:[ISX,ISY],flat:IFLAT});
+  const f0=N.f.length; moundV(N,{sh});
   // the mound maps sand round like a sunburst: lay it flat instead (waves along x, ripples mirrored along y)
   for(let i=f0;i<N.f.length;i++) N.uv[i]=N.f[i].map(x=>{ const p=N.v[x]; return [.43+.17*Math.sin(p[0]/9+n*1.3+p[1]/23),V('sand',.5+.4*Math.sin(p[1]/4.3+p[0]/15+n*2))]; });
-  // collision: rows of flat boxes across the flat zone, then radial strips down into the sea
-  const edge=(y,sg)=>{ let x=0; while(x<60&&sh.S(sg*(x+.5),y)<=IFLAT-.02) x+=.5; return x; };
-  for(let y0=-36;y0<36;y0+=6){ const xr=Math.min(edge(y0,1),edge(y0+3,1),edge(y0+6,1))-.3, xl=Math.min(edge(y0,-1),edge(y0+3,-1),edge(y0+6,-1))-.3; if(xr+xl<6) continue; sol.push({at:[(xr-xl)/2,y0+3,-1],size:[xr+xl,6.3,4]}); }
-  for(let k=0;k<12;k++){ const t=k/12*PI*2+.2, p0=mpos(t,.74), p1=mpos(t,1), p2=mpos(t,1.34), pf0=mpos(t,.45), pf1=mpos(t,.8); sol.push({a:[pf0[0],pf0[1],3],b:[pf1[0],pf1[1],2.9],w:22,th:1.5},{a:[p0[0],p0[1],3],b:[p1[0],p1[1],0],w:26,th:1.5},{a:[p1[0],p1[1],0],b:[p2[0],p2[1],-12],w:30,th:1.5}); }
-  // dressing: boulders at the water line, flat stones, shells, tufts
-  for(let i=0;i<8;i++){ const t=i/8*PI*2+r()*.4+.3; if(Math.abs(Math.sin(t)+1)<.22&&Math.cos(t)<.5&&Math.cos(t)>-.5) continue; const p=mpos(t,.98+r()*.1); if(p[0]>5&&p[1]>16&&p[0]<22) continue;
+  // collision: rows of flat boxes across the flat zone (3 studs tall rows, so spits and bays are followed), then radial strips down into the sea
+  const edge=(y,sg)=>{ let x=0; while(x<70&&sh.S(sg*(x+.5),y)<=IFLAT-.02) x+=.5; return x; };
+  for(let y0=-42;y0<42;y0+=3){ const xr=Math.min(edge(y0,1),edge(y0+1.5,1),edge(y0+3,1))-.3, xl=Math.min(edge(y0,-1),edge(y0+1.5,-1),edge(y0+3,-1))-.3; if(xr+xl<6) continue; sol.push({at:[(xr-xl)/2,y0+1.5,-1],size:[xr+xl,3.3,4]}); }
+  const ts=[]; for(let k=0;k<12;k++) ts.push(k/12*TAU+.2); for(const [d,h] of o.bump) if(h>=.3) ts.push(d*PI/180-.17,d*PI/180,d*PI/180+.17);
+  for(const t of ts){ const p0=mpos(t,.74), p1=mpos(t,1), p2=mpos(t,1.34), pf0=mpos(t,.45), pf1=mpos(t,.8); sol.push({a:[pf0[0],pf0[1],3],b:[pf1[0],pf1[1],2.9],w:22,th:1.5},{a:[p0[0],p0[1],3],b:[p1[0],p1[1],0],w:26,th:1.5},{a:[p1[0],p1[1],0],b:[p2[0],p2[1],-12],w:30,th:1.5}); }
+  // dressing: boulders at the water line (never on the dock lane), flat stones, shells, tufts
+  const nb=o.boulders??8;
+  for(let i=0;i<nb;i++){ const t=i/nb*TAU+r()*.4+.3; if(Math.abs(Math.sin(t)+1)<.22&&Math.cos(t)<.5&&Math.cos(t)>-.5) continue; const p=mpos(t,.98+r()*.1); if(p[0]>5&&p[1]>16&&p[0]<22) continue; if(Math.abs(p[0])<15&&p[1]<-14) continue; if(nearZ(p[0],p[1],-2)) continue;
     rock(N,{size:[3.6+r()*3,3.2+r()*2.4,2.6+r()*2.2],seed:n*50+i,at:[p[0],p[1],-1.8],rot:r()*3,cuts:4,bevel:.3}); }
-  for(let i=0,c=0;c<5&&i<60;i++){ const x=(r()-.5)*54,y=(r()-.5)*54; if(sh.S(x,y)>.78||!FREE(x,y)||(x<-3&&y>5&&x>-27&&y<30)) continue; c++; rock(N,{size:[2.4+r()*1.6,2+r()*1.4,.5+r()*.3],seed:n*70+c,at:[x,y,2.85],rot:r()*3,cuts:2,bevel:.14}); }
-  for(let i=0,c=0;c<4&&i<60;i++){ const t=r()*PI*2, p=mpos(t,.88+r()*.08); if(!FREE(p[0],p[1])||Math.abs(p[0])<9&&p[1]<0) continue; c++; shell(S,[p[0],p[1],2.2],n*30+c); }
-  for(let i=0,c=0;c<7&&i<80;i++){ const x=(r()-.5)*58,y=(r()-.5)*58; if(sh.S(x,y)>.74||!FREE(x,y)) continue; c++; tuft(N,{at:[x,y,2.9],n:4,len:2+r()*1.3,seed:n*11+c,band:c%3?'leaf':'palm',lift:.5}); }
+  for(let i=0,c=0;c<5&&i<60;i++){ const x=(r()-.5)*54,y=(r()-.5)*54; if(sh.S(x,y)>.78||!FREE(x,y)||nearZ(x,y,2)||(x<-3&&y>5&&x>-27&&y<30)) continue; c++; rock(N,{size:[2.4+r()*1.6,2+r()*1.4,.5+r()*.3],seed:n*70+c,at:[x,y,2.85],rot:r()*3,cuts:2,bevel:.14}); }
+  for(let i=0,c=0;c<4&&i<60;i++){ const t=r()*PI*2, p=mpos(t,.88+r()*.08); if(!FREE(p[0],p[1])||nearZ(p[0],p[1])||Math.abs(p[0])<9&&p[1]<0) continue; c++; shell(S,[p[0],p[1],2.2],n*30+c); }
+  for(let i=0,c=0;c<7&&i<80;i++){ const x=(r()-.5)*58,y=(r()-.5)*58; if(sh.S(x,y)>.74||!FREE(x,y)||nearZ(x,y)) continue; c++; tuft(N,{at:[x,y,2.9],n:4,len:2+r()*1.3,seed:n*11+c,band:c%3?'leaf':'palm',lift:.5}); }
   return sh; }
 function shell(S,at,seed){ const q=rng(seed), s=.8+q()*.5; lathe(S,{profile:[[0,0],[.9*s,.25*s],[.7*s,.7*s],[0,.9*s]],at,sides:6,band:q()<.5?'coralpink':'bone',reps:1,seed}); }
-const isle=(n,theme)=>{ const sol=[], o={solids:sol}; if(n===5){ o.L=[.95,.2,.03]; } if(n===8){ o.L=[.05,.05,.07]; o.glow=false; } piece('Isle'+n,(W,N,L,S)=>{ ground(N,S,n,sol); const g=N.tris+S.tris; theme(N,S,L,sol); if(typeof params!=='undefined'&&params.dbg===n) throw new Error('DBG ground '+g+' theme '+(N.tris+S.tris-g)+' L '+L.tris); },o); };
+const EXTRA={};
+const isle=(n,theme)=>{ const sol=[], o={solids:sol}; if(n===5){ o.L=[.95,.2,.03]; } if(n===8){ o.L=[.05,.05,.07]; o.glow=false; } piece('Isle'+n,(W,N,L,S)=>{ ground(N,S,n,sol); theme(N,S,L,sol,W); if(EXTRA[n]) EXTRA[n](N,S,L,sol,W); },o); };
 // shorthand for the boxes that make a theme collide
 const bx=(sol,x,y,w,d,top,z0=0,rot=0)=>sol.push({at:[x,y,z0],size:[w,d,top-z0],rot});
 
+// ---------------------------------------------------------------- one extra feature for each island (front and side zones, clear of hut, tank, dock lane and bridge landing)
+// hex crystal or basalt column: prism with a pointed head, base buried at `at`
+function crystal(M,{at,h,r,lean=[0,0],seed=1,tip=.3,band='crystal',sink=.6,skew=.25,tile=null}){
+  const q=rng(seed), a0=q()*TAU, v=[],f=[],uv=[], pr=[...Array(6)].map(()=>1+(q()-.5)*.16), u0=q();
+  const Cc=z=>[at[0]+lean[0]*z,at[1]+lean[1]*z,at[2]+z], z0=-sink, z1=h*(1-tip);
+  const ring=(z,s)=>{ for(let k=0;k<6;k++){ const a=a0+k/6*TAU, c=Cc(z); v.push([c[0]+Math.cos(a)*r*s*pr[k],c[1]+Math.sin(a)*r*s*pr[k],c[2]]); } };
+  ring(z0,1); ring(z1*.5,1.04); ring(z1,.96);
+  const ap=Cc(h), sk=(q()-.5)*skew*r; v.push([ap[0]+sk*2,ap[1]+sk,ap[2]]);
+  for(let k=0;k<6;k++){ const k1=(k+1)%6, ua=u0+k*.17, ub=ua+.17;
+    for(let i=0;i<2;i++){ f.push([i*6+k,i*6+k1,(i+1)*6+k1,(i+1)*6+k]); const va=V(band,.96-i*.4),vb=V(band,.96-(i+1)*.4); uv.push([[ua,va],[ub,va],[ub,vb],[ua,vb]]); }
+    f.push([12+k,12+k1,18]); uv.push([[ua,V(band,.55)],[ub,V(band,.55)],[(ua+ub)/2,V(band,.04)]]); }
+  f.push([5,4,3,2,1,0]); uv.push([5,4,3,2,1,0].map(k=>[u0+k*.1,V(band,.9)]));
+  if(tile) uv.forEach((q,i)=>q.forEach((_,j)=>{ q[j]=TL(tile,Math.cos(j*2.1+i)*.6,Math.sin(j*2.1+i)*.6); }));
+  return M.solid(v,f,uv); }
+// tide pool: ring of low rocks round a patch of clear water
+function tidePool(N,S,{at:[x,y],rx,ry,seed}){ const q=rng(seed), n=9; disc(S,{at:[x,y,3.08],rx:rx*1.05,ry:ry*1.05,sides:14,band:'falls',seed,jit:.12});
+  for(let i=0;i<n;i++){ const a=i/n*TAU+q()*.3; rock(N,{size:[2+q()*1.2,1.8+q()*.8,1.2+q()*.8],seed:seed*7+i,at:[x+Math.cos(a)*rx*1.15,y+Math.sin(a)*ry*1.15,2.4],rot:a,cuts:4,bevel:.25}); }
+  tuft(N,{at:[x+rx*.7,y-ry*.6,3],n:4,len:1.8,seed,band:'leaf'}); }
+// weathered log lying on the sand
+function driftwood(W,{a,b,r=.7,seed=1}){ const p=[]; for(let i=0;i<=6;i++){ const t=i/6; p.push([a[0]+(b[0]-a[0])*t+Math.sin(t*5+seed)*.25,a[1]+(b[1]-a[1])*t+Math.sin(t*3+seed)*.3,a[2]+(b[2]-a[2])*t+Math.sin(t*4)*.1]); }
+  tube(W,{path:p,r:t=>r*(1-.3*t),sides:8,band:'bark',around:2,pong:true,caps:'log0',jitter:.1,seed}); }
+// 1: two tide pools on the front left
+EXTRA[1]=(N,S,L,sol)=>{ tidePool(N,S,{at:[-23,-19],rx:4.2,ry:3,seed:11}); tidePool(N,S,{at:[-28,-10],rx:2.6,ry:2.1,seed:12}); rock(N,{size:[3.4,2.6,1.8],seed:13,at:[-19,-23,2.6],cuts:4,bevel:.25,rot:.7}); };
+// 2: sand spit with driftwood, shells and two flat stones (the spit itself is the island outline)
+EXTRA[2]=(N,S,L,sol,W)=>{ driftwood(W,{a:[31,-16,3.5],b:[39,-20.5,3.7],r:.75,seed:3}); driftwood(W,{a:[35,-13,3.3],b:[38.5,-11,3.4],r:.45,seed:4});
+  for(const [x,y,s] of [[36,-22.5,1],[42,-22,2],[40,-17,3],[33,-19,4]]) shell(S,[x,y,2.75],s); rock(N,{size:[3.2,2.6,.7],seed:21,at:[44,-23,2.5],cuts:3,bevel:.18,rot:.5}); rock(N,{size:[2.8,2.2,.6],seed:22,at:[30,-12,2.85],cuts:3,bevel:.18,rot:1.2});
+  tuft(N,{at:[34,-14,2.9],n:5,len:2.2,seed:23,band:'palm',lift:.7}); };
+// 3: broken pillars and fallen drums of the same ruin
+EXTRA[3]=(N,S,L,sol)=>{ blk(N,31,-9,5.4,3.8,3.8,560,{z0:1,cuts:3,bevel:.3,taper:.04,rot:.2}); cap(N,31,-9,5.4,1.5,1.5,561,.7); bx(sol,31,-9,3.6,3.6,5.4,0);
+  blk(N,27,-16,3.6,3.4,3.4,562,{z0:1,cuts:3,bevel:.3,taper:.04,rot:-.3}); bx(sol,27,-16,3.2,3.2,3.6,0);
+  for(let i=0;i<3;i++){ const x=30+i*2.7, y=-13.5-i*.7; tube(N,{path:[[x,y,4.4],[x+.2,y-1.2,4.45],[x+.3,y-2.5,4.4]].map(p=>[p[0]-.0,p[1],p[2]]),r:1.55-.1*i,sides:10,band:'rock',around:1,jitter:.06,seed:570+i}); }
+  rock(N,{size:[3,2.6,1.2],seed:566,at:[34,-10,2.8],cuts:3,bevel:.25,rot:.4}); bx(sol,31.8,-14.4,6,2.8,3.4,2.8,0.1);
+  tuft(N,{at:[28,-11.5,2.9],n:5,len:2.4,seed:9}); };
+// 4: ribs and keel of a beached ship
+EXTRA[4]=(N,S,L,sol,W)=>{ const x=-27, r=rng(41); board(W,[x,-12,3.3],[x,-29,3.3],1,{th:.8,band:'dark',seed:42,wear:1.4}); board(W,[x,-12.5,3.2],[x+.2,-14,4.4],.9,{th:.7,band:'dark',seed:43});
+  for(let j=0;j<7;j++){ const y=-13.8-j*2.3, hw=3.6*(.62+.38*Math.sin(Math.PI*(j+.6)/7.4)), ht=4.8*(.55+.45*Math.sin(Math.PI*(j+.6)/7.4)); for(const s of [-1,1]){ if(r()<.22) continue; const hh=ht*(.55+.45*r()), p=[]; for(let i=0;i<=7;i++){ const t=i/7; p.push([x+s*(.4+hw*Math.sin(t*PI/2)),y,3.05+hh*(1-Math.cos(t*PI/2))*(.4+.6*t)]); } tube(W,{path:p,r:.3,sides:6,band:j%2?'dark':'brown',around:1,seed:j*2+s+44}); } }
+  for(const [y,z,s] of [[-16,6.4,1],[-20.5,6.9,2],[-24,6]]) board(W,[x-3.3,y,z],[x-.6,y+.6,z+.8],.7,{th:.3,band:'tan',seed:50+(s||3)});
+  board(W,[-31,-19,3.1],[-28.6,-16.5,3.3],1,{th:.3,band:'brown',seed:55}); board(W,[-23.5,-22.5,3],[-21.3,-24.6,3.1],.9,{th:.3,band:'tan',seed:56});
+  bx(sol,x,-20.5,1.4,17,4.2,0); tuft(N,{at:[-24.5,-17,2.9],n:5,len:2.2,seed:46}); };
+// 5: basalt columns
+EXTRA[5]=(N,S,L,sol,W)=>{ for(const [x,y,h,rr,s] of [[-30,-10,5.2,1.35,61],[-28.2,-12.3,3.6,1.2,62],[-31.6,-12.8,2.5,1.1,63],[-29.2,-7.6,2.8,1.15,64],[-32.2,-9.2,3.9,1.2,65],[-27.6,-9,1.9,1,66]]) crystal(W,{at:[x,y,2.9],h,r:rr,seed:s,tile:'iron',tip:.05,skew:.1,lean:[(x+30)*.01,(y+10)*.01],sink:.9});
+  bx(sol,-30,-10,5,5,5,0); tuft(N,{at:[-26.5,-12,2.9],n:4,len:2,seed:67}); };
+// 6: purple crystal cluster
+EXTRA[6]=(N,S,L,sol)=>{ for(const [x,y,h,rr,lx,ly,s] of [[-26,-21,8,1.5,.03,-.04,71],[-28.3,-19.6,5,1.1,-.22,.12,72],[-23.7,-22.3,5.8,1.2,.2,-.05,73],[-25.6,-24,3.4,.9,.05,-.3,74],[-27.7,-23.1,2.7,.8,-.2,-.2,75],[-23.9,-19.4,3,.85,.28,.15,76]]) crystal(S,{at:[x,y,2.8],h,r:rr,lean:[lx,ly],seed:s,sink:.9});
+  rock(N,{size:[3.4,3,1.5],seed:77,at:[-26,-21.5,2.5],cuts:4,bevel:.3}); bx(sol,-26,-21.5,5,5,6,0); tuft(N,{at:[-22,-19,2.9],n:4,len:2,seed:78}); };
+// 7: palm grove
+EXTRA[7]=(N,S,L,sol,W)=>{ for(const [x,y,h,s,l] of [[28,-9.5,12.4,81,2.6],[31,-14.5,10.2,82,2.1],[26.3,-14.5,9.2,83,1.7],[32.6,-9.6,8.2,84,1.4]]){ palmTree(W,N,{at:[x,y,2.9],h,seed:s,leaves:8,lean:l,len:5.4}); bx(sol,x,y,1.3,1.3,8,0); }
+  tuft(N,{at:[29.5,-12,2.9],n:5,len:2.4,seed:85}); tuft(N,{at:[27.5,-17,2.9],n:4,len:2,seed:86,band:'palm'}); };
+// 8: nest of stone-white eggs beside the turtle
+EXTRA[8]=(N,S,L,sol)=>{ const cx=-29, cy=-8; lathe(N,{profile:[[5.4,-.4],[4.9,.5],[3.4,.9],[2.5,.5]],at:[cx,cy,2.7],sides:16,band:'sand',reps:3,seed:5});
+  for(const [x,y,s] of [[-1,-.5,1.1],[1.3,.6,1],[-.3,1.6,.95],[.7,-1.7,1.05],[-2.1,1.1,.85]]) lathe(S,{profile:[[0,0],[.9*s,.15],[1.25*s,.9*s],[1.1*s,1.8*s],[.6*s,2.4*s],[0,2.6*s]],at:[cx+x*1.45,cy+y*1.45,3.1],sides:10,band:'bone',reps:1,seed:Math.round(x*9+y*5+20)});
+  tuft(N,{at:[cx+3.8,cy-2,3],n:4,len:2,seed:91}); tuft(N,{at:[cx-3.6,cy+2.4,3],n:4,len:2,seed:92,band:'palm'}); bx(sol,cx,cy,4.6,4.6,2.8,0); };
+
 // ---------------------------------------------------------------- the eight themes
-const patch=(N,x,y,rx,ry,seed)=>turf(N,{rx,ry,h:.5,seed,at:[x,y,2.5],drop:.4,sides:14});
+const patch=(N,x,y,rx,ry,seed)=>grassMat(N,{rx,ry,h:.5,seed,at:[x,y,2.5],drop:.4,sides:14,tufts:Math.round(2+rx*ry*.06)});
 // 1: boulder steps rising to the back left, each with a grass ledge
 isle(1,(N,S,L,sol)=>{ const st=[[-5,9.5,9,11,8],[-10.5,12.5,14.5,12,9.5],[-16,15.5,20,12.5,10],[-21.5,19,25.5,12,10.5],[-17,25,30.5,11.5,9]];
   st.forEach(([x,y,top,w,d],i)=>{ blk(N,x,y,top,w,d,200+i*7,{z0:-1,cuts:6}); cap(N,x,y,top,w*.5,d*.5,300+i,1.5); tuft(N,{at:[x+w*.2,y-d*.2,top+.1],n:5,len:2.6,seed:i+4,band:'leaf',lift:.8}); bx(sol,x,y,w*.85,d*.85,top-.6,0); });
@@ -100,25 +178,43 @@ isle(4,(N,S,L,sol)=>{ const cx=-14, cz=17.5, rr=9.3, pts=[]; for(let z=-1;z<cz;z
   tuft(N,{at:[cx,19,cz+rr+4.4],n:5,len:3.2,seed:3,band:'palm',lift:1}); tuft(N,{at:[-21.5,16,7],n:5,len:2.8,seed:4}); tuft(N,{at:[-10,12.5,5.6],n:4,len:2,seed:5});
   patch(N,-16,9,6,3,630); patch(N,-4,10,3.6,2.8,631);
   bx(sol,-21.5,19,12,10,6.9,0); bx(sol,cx-rr,19,7.4,9,cz+1,0); bx(sol,cx-4,19,9,7,cz+rr+3,cz+rr-3); });
-// 5: volcano cone with glowing lava at the top and runs down the side
-isle(5,(N,S,L,sol)=>{ const cx=-14, cy=19, r=rng(55), ph=[r()*6,r()*6,r()*6], sides=20;
-  const prof=[[0,17],[3,15.2],[8,12.2],[14,9.6],[20,7.4],[25,6.2],[28.5,5.5],[30.8,4.8],[30.4,4.1],[29.5,3.7]];
-  const rf=(z,a)=>1+(.12*Math.sin(5*a+ph[0])+.07*Math.sin(8*a+ph[1])+.05*Math.sin(3*a+ph[2])+.04*Math.sin(11*a+z*.3))*cl(z/6,0,1)*(z<30?1:.3);
-  const rz=(z,a)=>{ let k=0; while(k<8&&prof[k+1][0]<=z) k++; const [z0,r0]=prof[k],[z1,r1]=prof[k+1]; return (r0+(r1-r0)*(z-z0)/(z1-z0))*rf(z,a); };
-  const v=[],f=[],uv=[]; prof.forEach(([z,rr],i)=>{ for(let k=0;k<sides;k++){ const a=k/sides*PI*2; v.push([cx+Math.cos(a)*rr*rf(z,a),cy+Math.sin(a)*rr*rf(z,a),z]); } });
-  v.push([cx,cy,29.2]); const ctr=v.length-1, n=prof.length, U=k=>k/sides*PI*2*17/24, pg=z=>Math.abs(((z/9)%2+2)%2-1)*.8+.1;
+// 5: volcano cone with a glowing crater rim and thick lava flows with dark crust edges. It stands in the back left, clear of tank (front), hut and bridge landing.
+isle(5,(N,S,L,sol,W)=>{ const cx=-17, cy=22, r=rng(55), ph=[r()*6,r()*6,r()*6], sides=36, TOP=11;
+  const prof=[[0,13.5],[1.5,12.6],[3.5,11.2],[5.5,9.7],[7.5,8.3],[9.5,7.1],[11.5,6.1],[13.5,5.3],[15.5,4.7],[17.2,4.3],[18.4,4],[19,3.7],[18.2,3.1],[17,2.4]].map(([z,r])=>[z*1.55,r]);
+  const G=prof.map(([z,rr])=>{ const row=[]; for(let k=0;k<sides;k++){ const a=k/sides*TAU, f=1+(.13*Math.sin(3*a+ph[0])+.08*Math.sin(5*a+ph[1])+.05*Math.sin(7*a+ph[2]))*cl(z/4,0,1)+(r()-.5)*.08*cl(z/4,0,1)*(z<28?1:.3); row.push([cx+Math.cos(a)*rr*f,cy+Math.sin(a)*rr*f,z+(z>1&&z<28?(r()-.5)*.35:0)]); } return row; });
+  const v=G.flat(), f=[], uv=[], n=prof.length, U=k=>k/sides*TAU*9/24, pg=z=>Math.abs(((z/9)%2+2)%2-1)*.8+.1; v.push([cx,cy,25.7]); const ctr=v.length-1;
   for(let i=0;i+1<n;i++) for(let k=0;k<sides;k++){ const a=i*sides+k,b=i*sides+(k+1)%sides; f.push([a,b,b+sides,a+sides]); const v0=V('rock',pg(prof[i][0])), v1=V('rock',pg(prof[i+1][0])); uv.push([[U(k),v0],[U(k+1),v0],[U(k+1),v1],[U(k),v1]]); }
   for(let k=0;k<sides;k++){ f.push([(n-1)*sides+k,(n-1)*sides+(k+1)%sides,ctr]); uv.push([[U(k),V('rock',.2)],[U(k+1),V('rock',.2)],[U(k+.5),V('rock',.3)]]); }
   f.push([...Array(sides).keys()].reverse()); uv.push([...Array(sides).keys()].map(()=>[0,V('rock',.8)])); N.solid(v,f,uv);
-  for(let i=0;i<8;i++){ const a=i/8*PI*2+.4, z=1+r()*11, rr=rz(z,a)-.6; rock(N,{size:[5+r()*2.4,4.4+r()*2,3.6+r()*1.8],seed:700+i,at:[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,z],rot:a,cuts:5,bevel:.3}); }
-  for(const [x,y] of [[-4,12],[-27,11],[-4,26]]) rock(N,{size:[5.4,4.6,4.4],seed:x*3+y,at:[x,y,.5],cuts:5,bevel:.35,rot:x});
-  tuft(N,{at:[-6,11,3],n:5,len:2.6,seed:6}); tuft(N,{at:[-24,10,3],n:5,len:2.6,seed:7}); patch(N,-19,8.6,6,2.6,720); patch(N,-4,15,3,4,721);
-  disc(L,{at:[cx,cy,29.9],rx:3.7,ry:3.7,sides:14,band:'rock',seed:3});
-  const run=(a0,drop,w0,seed)=>{ const q=rng(seed), m=11, c=[], ws=[]; for(let i=0;i<=m;i++){ const z=30.95-drop*i/m, a=a0+.28*Math.sin(i*.8+seed)+(q()-.5)*.05, rr=rz(z,a)+.5; c.push([a,rr,z]); ws.push(w0*(.8+.5*Math.sin(i*1.3+seed)+i/m*.9)); }
-    const vv=[],ff=[],uu=[]; c.forEach(([a,rr,z],i)=>{ const d=ws[i]/(2*rr); for(const s of [-1,1]) vv.push([cx+Math.cos(a+s*d)*rr,cy+Math.sin(a+s*d)*rr,z+.1]); }); for(let i=0;i<m;i++){ ff.push([i*2,i*2+1,i*2+3,i*2+2]); uu.push([[0,0],[1,0],[1,1],[0,1]]); } L.open(vv,ff,uu);
-    disc(L,{at:[cx+Math.cos(c[m][0])*c[m][1],cy+Math.sin(c[m][0])*c[m][1],c[m][2]+.15],rx:ws[m]*.75,ry:ws[m]*.75,sides:8,band:'rock',seed:seed}); };
-  run(-PI/2,24,2,1); run(-PI/2+.9,16,1.5,2); run(-PI/2-1,18,1.5,3); run(PI/2+.4,14,1.4,4);
-  bx(sol,cx,cy,26,26,9,0); bx(sol,cx,cy,17,17,17,0); bx(sol,cx,cy,12,12,26,0); bx(sol,cx,cy,9,9,31,0); });
+  // the real cone surface, so lava can lie on it: z picks the row, u the column (36 per turn)
+  const lp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  const surf=(z,u)=>{ let i=0; while(i<TOP-1&&prof[i+1][0]<z) i++; const t=cl((z-prof[i][0])/(prof[i+1][0]-prof[i][0]),0,1), uu=((u%sides)+sides)%sides, k=Math.floor(uu), k1=(k+1)%sides, fu=uu-k; return lp(lp(G[i][k],G[i][k1],fu),lp(G[i+1][k],G[i+1][k1],fu),t); };
+  const dir=u=>{ const a=((u%sides)+sides)%sides/sides*TAU; return [Math.cos(a),Math.sin(a),0]; };
+  // a strip through rows of equal length points; uv runs along it, v across (v0..v1 of the band), or from the dark slate tile when tile is set
+  const strip=(M,rows,band,v0,v1,flip,us=.12,tile)=>{ const w=rows[0].length, vs=[], vu=[], f2=[], u2=[]; let L2=0;
+    rows.forEach((row,i)=>{ if(i){ const a=row[w>>1], b=rows[i-1][w>>1]; L2+=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]); } row.forEach((p,j)=>{ vs.push(p); vu.push(tile?TL(tile,Math.sin(L2*.9)*.5,(j/(w-1)-.5)):[L2*us,V(band,v0+(v1-v0)*j/(w-1))]); }); });
+    for(let i=0;i+1<rows.length;i++) for(let j=0;j+1<w;j++){ const a=i*w+j, q=flip?[a,a+1,a+w+1,a+w]:[a,a+w,a+w+1,a+1]; f2.push(q); u2.push(q.map(x=>vu[x])); } return M.open(vs,f2,u2); };
+  const flows=[];
+  const flow=(deg,z0,z1,w0,seed)=>{ const q=rng(seed), m=22, u0=((deg+360)%360)/360*sides, wob=1+q()*.8, ph2=q()*6, base=[], core=[], cl_=[], cr_=[]; flows.push(deg*PI/180);
+    for(let i=0;i<=m;i++){ const t=i/m, z=z0+(z1-z0)*t, u=u0+wob*Math.sin(t*5+ph2)*(.25+t), ps=surf(z,u), per=TAU*Math.hypot(ps[0]-cx,ps[1]-cy)/sides;
+      const w=w0*(.8+.6*t+.3*Math.sin(t*9+ph2))*(t>.9?1-Math.pow((t-.9)/.1,2)*.8:1), th=t>.9?.35:1, off=(c,lift)=>{ const uu=u+c*w/2/per, p=surf(z,uu), d=dir(uu); return [p[0]+d[0]*lift,p[1]+d[1]*lift,p[2]+lift*.4]; };
+      base.push([-1,-.5,0,.5,1].map(c=>off(c,.14+th*.4*(1-c*c)))); core.push([-.5,0,.5].map(c=>off(c*.85,.3+th*.5*(1-c*c*.9))));
+      cl_.push([1,1.12,1.34].map((c,j)=>off(-c*(1+.15*Math.sin(t*7+ph2)),[.22,.26,.08][j]))); cr_.push([1,1.12,1.34].map((c,j)=>off(c*(1+.15*Math.sin(t*7+ph2+2)),[.22,.26,.08][j]))); }
+    strip(S,base,'coralorange',.1,.9,false,.1); strip(L,core,'rock',.3,.7,false); strip(W,cl_,'dark',.1,.9,true,.2,'iron'); strip(W,cr_,'dark',.1,.9,false,.2,'iron');
+    for(let i=0;i<3;i++){ const t=.12+i*.3+q()*.1, z=z0+(z1-z0)*t, u=u0+wob*Math.sin(t*5+ph2)*(.25+t)+(q()-.5)*.5, p=surf(z,u), d=dir(u); box(W,{size:[1.1+q()*.6,.9+q()*.4,.45],at:[p[0]+d[0]*.5,p[1]+d[1]*.5,p[2]+.25],tile:"iron",taper:.5,rot:q()*3}); } };
+  flow(-80,29,4.4,3.2,1); flow(-28,29,10,2.6,2); flow(-132,29,6.5,2.8,3); flow(172,29,4.8,2.4,4); flow(52,29,12,2,5);
+  // glowing rim and lava lake
+  const rim=[]; for(let k=0;k<=sides;k++){ const p=G[TOP][k%sides], a=k/sides*TAU; rim.push([p[0]+Math.cos(a)*.08,p[1]+Math.sin(a)*.08,p[2]+.4]); }
+  tube(L,{path:rim,r:.55,sides:6,band:'rock'}); disc(L,{at:[cx,cy,27],rx:2.35,ry:2.35,sides:14,band:'rock',seed:3});
+  // heaped rocks round the base, a few on the flanks, and a ragged lip on the crater
+  const away=a=>Math.min(...flows.map(fa=>Math.abs(Math.atan2(Math.sin(a-fa),Math.cos(a-fa)))));
+  for(let i=0;i<9;i++){ const a=i/9*TAU+.4; if(away(a)<.38) continue; const z=.6+r()*3.5, u=a/TAU*sides, p=surf(z,u), dd=dir(u);
+    rock(N,{size:[4+r()*2,3.6+r()*1.8,3+r()*1.6],seed:700+i,at:[p[0]-dd[0]*.5,p[1]-dd[1]*.5,z],rot:a,cuts:5,bevel:.3}); }
+  for(let i=0;i<5;i++){ const a=i/5*TAU+1.1; if(away(a)<.4) continue; const z=7+r()*11, u=a/TAU*sides, p=surf(z,u), dd=dir(u); rock(N,{size:[3+r()*1.5,2.8+r(),2.6+r()*1.2],seed:740+i,at:[p[0]-dd[0]*.9,p[1]-dd[1]*.9,z],rot:a,cuts:5,bevel:.3}); }
+  for(let k=0;k<sides;k+=4){ const a=k/sides*TAU; if(away(a)<.3) continue; const p=G[TOP][k], dd=dir(k);
+    rock(N,{size:[1.7+r()*.8,1.5+r()*.6,2+r()],seed:730+k,at:[p[0]+dd[0]*.1,p[1]+dd[1]*.1,p[2]-.8],rot:a,cuts:4,bevel:.25}); }
+  tuft(N,{at:[-4,12,3],n:5,len:2.6,seed:6}); tuft(N,{at:[-28,3,3],n:5,len:2.6,seed:7}); patch(N,-27,6,5,2.4,720); patch(N,0,14,3,3.4,721);
+  for(const [top,w] of [[6.5,21],[13,15],[20,11],[27,8.4]]) bx(sol,cx,cy,w,w,top,0); });
 // 6: sharp spires with an opening between them
 isle(6,(N,S,L,sol)=>{ spire(N,{at:[-24.5,19.5,-1],r:7.6,h:36,sides:5,seed:800,lean:[1.8,.6]}); spire(N,{at:[-4.5,18,-1],r:6.2,h:28,sides:5,seed:801,lean:[-1.2,.4]}); spire(N,{at:[-14.5,27.5,-1],r:5.6,h:29,sides:5,seed:802,lean:[.4,0]});
   spire(N,{at:[-28,13.5,-1],r:3.8,h:16,sides:5,seed:803,lean:[-.8,-.4]}); spire(N,{at:[-2,13,-1],r:3.4,h:14,sides:5,seed:804,lean:[.5,-.5]}); spire(N,{at:[-19,11,-1],r:3,h:11,sides:5,seed:805}); spire(N,{at:[-10,12,-1],r:2.6,h:9,sides:5,seed:806});
@@ -170,10 +266,10 @@ piece('BridgePost',(W)=>{ for(const s of [-1,1]){ post(W,{r:.8,h:21,at:[s*3.5,0,
  });
 
 // dock: 10 wide, 36 long (y 0 to -36), deck top at z=4, wider 16 x 8 end platform
-piece('Dock',(W)=>{ const r=rng(5), bands=['tan','brown','tan','brown','grey','tan','brown'], Z=4, pick=a=>a[Math.floor(r()*a.length)];
+piece('Dock',(W)=>{ const r=rng(5), bands=['brown','brown','tan','brown'], Z=4, pick=a=>a[Math.floor(r()*a.length)];
   for(let i=0;i<5;i++) slat(W,[-4+i*2,0,3],[-4+i*2,-2.3,Z],1.92,{th:.45,band:pick(bands),seed:90+i}); // ramp from the beach (z=3) up to the deck
-  const plank=(x0,x1,y)=>{ const mid=x0+(x1-x0)*(.35+r()*.3), cut=(x1-x0)>9.5&&r()<.5; const seg=cut?[[x0,mid-.08],[mid+.08,x1]]:[[x0,x1]]; for(const [a,b] of seg) slat(W,[a+(r()-.5)*.5,y,Z+(r()-.5)*.05],[b+(r()-.5)*.5,y,Z+(r()-.5)*.05],1.86,{th:.45,band:pick(bands),seed:Math.floor(r()*1e5),end:'saw'+Math.floor(r()*3)}); };
-  for(let y=-3.25;y>-28;y-=1.95) plank(-5,5,y); for(let y=-28.9;y>-36;y-=1.95) plank(-8,8,y);
+  const plank=(x0,x1,y)=>{ const mid=x0+(x1-x0)*(.35+r()*.3), cut=(x1-x0)>9.5&&r()<.5; const seg=cut?[[x0,mid-.02],[mid+.02,x1]]:[[x0,x1]]; for(const [a,b] of seg) slat(W,[a+(r()-.5)*.5,y,Z+(r()-.5)*.05],[b+(r()-.5)*.5,y,Z+(r()-.5)*.05],1.86,{th:.45,band:pick(bands),seed:Math.floor(r()*1e5),end:'saw'+Math.floor(r()*3)}); };
+  for(let y=-3.25;y>-28;y-=1.9) plank(-5,5,y); for(let y=-28.9;y>-36;y-=1.9) plank(-8,8,y);
   for(const x of [-3.8,0,3.8]) slat(W,[x,-.5,3.5],[x,-27.8,3.5],.8,{th:.7,band:'dark',seed:x+30}); for(const x of [-6,6]) slat(W,[x,-28.4,3.5],[x,-35.6,3.5],.8,{th:.7,band:'dark',seed:x+31});
   slat(W,[-8,-30,3.5],[8,-30,3.5],.8,{th:.7,band:'dark',seed:32}); slat(W,[-8,-34,3.5],[8,-34,3.5],.8,{th:.7,band:'dark',seed:33});
   for(const s of [-1,1]){ slat(W,[s*5.12,-2.3,3.65],[s*5.12,-28,3.65],.95,{up:[s,0,0],th:.4,band:'dark',seed:40+s}); slat(W,[s*8.12,-28.5,3.65],[s*8.12,-36,3.65],.95,{up:[s,0,0],th:.4,band:'dark',seed:42+s}); }

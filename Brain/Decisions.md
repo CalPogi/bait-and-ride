@@ -107,3 +107,7 @@ Newest first. Each one has a date and a **Why**.
 - **2026-11-29: Main HUD = concept F travel bar + concept E numbered hotbar.**
   **Why:** the user picked G first, then switched to this.
 - **2026-11-29: The chibi sticker art style was chosen.** See [[Art style]].
+- **2026-12-20: No downloaded asset packs; new models come from our own scripts in open-source tools (Baku / Blender).** Free CC0 packs (Quaternius, Kenney) are not used, not even as base shapes. Textures reuse the two painted trim sheets; Roblox AI mesh/texture generators are skipped because every result is a permanent upload.
+  **Why:** the user said "I dont want free assets from the net, I want u to utilize tools from open source repos" and chose Baku again on the new laptop.
+- **2026-12-20: Map fixes upload only the changed pieces, as one Model asset (136049924448938).** The 44 changed or new pieces went up in `assets/art/models/painted/fix-2026-12-20.glb`; the rest stay from the first upload. Studio place saved as version 84.
+  **Why:** uploads are permanent on the user's account, so re-uploading unchanged pieces would only add clutter.

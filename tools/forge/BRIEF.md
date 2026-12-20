@@ -1,4 +1,4 @@
-# Modeling brief
+﻿# Modeling brief
 
 Make models that match the painting `concepts/map/targets/map-1.png`. Look at it first (also the crop left of `concepts/map/training/compare.png`), and at `shop-eye.png` in the same folder for the quality already reached. Plain, boxy or half-finished models were rejected by the owner.
 
@@ -18,7 +18,7 @@ Make models that match the painting `concepts/map/targets/map-1.png`. Look at it
 
 ## Looking at your work
 Run from the repo root; use your own session name and write pictures only to your own scratch folder:
-`/c/Users/titus/Tools/baku/current/bin/ba.exe --session NAME script --root "$F" --module_paths "$F" --params "{...}" view.js` with `F="C:/Users/titus/Desktop/Game Dev/bait-and-ride/tools/forge"`.
+`/c/Users/Bren/AppData/Local/baku/current/bin/ba.exe --session NAME script --root "$F" --module_paths "$F" --params "{...}" view.js` with `F="C:/Users/Bren/Desktop/Game Dev/tools/forge"`.
 `view.js` says what the params are. The JSON answer has each piece's x position, so aim the cameras from that. Look at every piece from the front, from player height, and from behind, beside the matching part of the painting. Fix what looks wrong and look again, at least three rounds. Then shut your session down: `ba.exe --session NAME session.shutdown`.
 
 ## Do not

@@ -1,7 +1,8 @@
 // Sea kit: corals, mangroves, wrecks, whale bones, crystals, kraken arms, whirlpool, far peaks, buoy, ramp, rowboat, fish shadow, sea rock, gate.
 // z = 0 is the water line unless a piece says otherwise. Sheets: W wood, N nature, S sea, L plain colour.
-import {Mesh,rock,turf,tuft,blade,tube,post,slat,board,box,lathe,lantern,sag,rng,add,sub,mul,cross,dot,norm,uvBand as V,uvTile} from './forge.js';
+import {Mesh,rock,turf,tuft,blade,tube,post,slat,board,box,lathe,lantern,sag,coil,rng,add,sub,mul,cross,dot,norm,uvBand as V,uvTile} from './forge.js';
 import {piece} from './pieces.js';
+import {grassMat} from './lib-land.js';
 const TAU=Math.PI*2, lerp=(a,b,t)=>a+(b-a)*t, cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 const bez=(p0,p1,p2,p3,n)=>Array.from({length:n+1},(_,i)=>{ const t=i/n,u=1-t; return [0,1,2].map(k=>u*u*u*p0[k]+3*u*u*t*p1[k]+3*u*t*t*p2[k]+t*t*t*p3[k]); });
 const rotZ=(p,a)=>[p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a),p[2]];
@@ -81,29 +82,43 @@ function sweep(M,{path,r,sides=10,band='kraken',va=.02,vb=.45,dens=60,seed=1,sid
 // flat-ish closed rock cluster base: just use forge rock
 const rockAt=(N,size,at,seed,o={})=>rock(N,{size,at,seed,cuts:o.cuts??7,bevel:o.bevel??.35,rot:o.rot??0,band:o.band??'rock',taper:o.taper??.12,v0:o.v0??0,v1:o.v1??1});
 
-// ---------- 1. corals
-function branchCoral(M,{at=[0,0,0],band,seed,stems=4,len=2.4,r0=.55,spread=.62,levels=2,sides=5,cap=1}){
-  const q=rng(seed); const grow=(p,d,l,r,lv)=>{ const m=add(p,add(mul(d,l*.5),[(q()-.5)*.25*l,(q()-.5)*.25*l,0])), e=add(p,mul(d,l));
-    tube(M,{path:[p,m,e],r:t=>r*(1-.3*t-(t>.99?.45:0)),sides,band,around:1,seed:Math.floor(q()*999),dens:40});
-    if(lv>0){ const k=2; for(let i=0;i<k;i++){ const a=q()*TAU, pe=[Math.cos(a),Math.sin(a),0], nd=norm(add(add(mul(d,Math.cos(spread)),mul(pe,Math.sin(spread))),[0,0,.22])); grow(e,nd,l*.74,r*.72,lv-1); } } };
-  for(let i=0;i<stems;i++){ const a=i/stems*TAU+q()*.6, d=norm([Math.cos(a)*.42,Math.sin(a)*.42,1]); grow([at[0]+Math.cos(a)*.7,at[1]+Math.sin(a)*.7,at[2]-.3],d,len*(.85+q()*.3),r0,levels); }
-  blob(M,{at:[at[0],at[1],at[2]],r:[1.8,1.8,.9],band,seed:seed+1,rings:2,sides:8,lump:.18,under:.3}); }
-piece('CoralPink',(W,N,L,S)=>branchCoral(S,{band:'coralpink',seed:5,stems:4,len:2.6,levels:2,spread:1,r0:.85}));
-piece('CoralOrange',(W,N,L,S)=>{ // one fan / table coral on a short stem
-  tube(S,{path:[[0,0,-.3],[.1,0,1.2],[0,.05,2.6]],r:t=>1.5-.8*t,sides:9,band:'coralorange',around:1,dens:60,seed:2});
-  plate(S,{at:[0,0,2.7],R:4.1,th:.55,seed:4,band:'coralorange',rise:1.9,sides:22,ruffle:.4}); });
-piece('CoralViolet',(W,N,L,S)=>{ const q=rng(11);
-  blob(S,{at:[-1.4,-.4,0],r:[2.6,2.4,2.2],band:'coralviolet',seed:2,rings:4,sides:12,lump:.07,under:.2,reps:.5});
-  blob(S,{at:[2.2,1.2,0],r:[1.8,1.7,1.6],band:'coralviolet',seed:6,rings:3,sides:10,lump:.08,under:.2,reps:.4});
-  for(const [x,y,h,r] of [[.6,-1.8,4.6,.6],[1.5,-1,5.8,.55],[2.3,-1.9,3.6,.5],[-.2,1.6,4.2,.55],[3.6,-.2,2.8,.5],[-3,1.8,3.1,.5]]) tube(S,{path:[[x,y,-.3],[x+(q()-.5)*.5,y+(q()-.5)*.5,h*.55],[x+(q()-.5)*.4,y,h]],r:t=>r*(1+.28*t),sides:8,band:'coralviolet',around:1,dens:100,seed:Math.floor(q()*99)});
-  branchCoral(S,{at:[3,-2.6,0],band:'coralviolet',seed:21,stems:2,len:1.4,levels:1,r0:.35}); });
+// ---------- 1. corals: every piece is round and closed (knobs, domes, thick ribs), no flat caps. Max height 4.4 above z=0 so that a placement at z=-10 with scale up to 2.1 stays under the water.
+const knob=(M,at,r,band,seed)=>blob(M,{at,r:[r,r,r*.9],band,seed,rings:1,sides:5,lump:.1,under:.8,reps:.5});
+function branchCoral(M,{band,seed,stems=5,len=1.7,r0=.7,levels=1,tilt=.55,base=[2.1,2,.9],kids=2}){
+  const q=rng(seed);
+  const grow=(p,d,l,r,lv)=>{ const e=add(p,mul(d,l)), m=add(add(p,mul(d,l*.5)),[(q()-.5)*.3*l,(q()-.5)*.3*l,0]);
+    tube(M,{path:[p,m,e],r:t=>r*(1-.22*t),sides:5,band,around:1,seed:Math.floor(q()*999),dens:40});
+    knob(M,e,r*.92,band,Math.floor(q()*999));
+    if(lv>0) for(let i=0;i<kids;i++){ const a=q()*TAU+i*TAU/kids, nd=norm(add(add(mul(d,1),[Math.cos(a)*tilt*1.3,Math.sin(a)*tilt*1.3,0]),[0,0,.25])); grow(e,nd,l*.78,r*.72,lv-1); } };
+  blob(M,{at:[0,0,0],r:base,band,seed:seed+1,rings:2,sides:7,lump:.14,under:.25});
+  for(let i=0;i<stems;i++){ const a=i/stems*TAU+q()*.5, d=norm([Math.cos(a)*tilt,Math.sin(a)*tilt,1]); grow([Math.cos(a)*.8,Math.sin(a)*.8,.2],d,len*(.85+q()*.3),r0,levels); } }
+piece('CoralPink',(W,N,L,S)=>branchCoral(S,{band:'coralpink',seed:5,stems:4,len:1.5,levels:1,r0:.5,tilt:.65,kids:2}));
+// brain coral: lumpy dome with wandering raised ridges, two small domes beside it
+piece('CoralOrange',(W,N,L,S)=>{ const q=rng(4), band='coralorange';
+  const dome=(cx,cy,rx,ry,rz,seed,ridges)=>{ blob(S,{at:[cx,cy,0],r:[rx,ry,rz],band,seed,rings:3,sides:10,lump:.06,under:.2,reps:1});
+    for(let k=0;k<ridges;k++){ const a0=k/ridges*TAU+q(), wob=q()*6, pts=[]; for(let i=0;i<=6;i++){ const t=i/6, a=a0+Math.sin(t*4+wob)*.2, ph=.08+t*1.2, c=Math.cos(ph), s=Math.sin(ph); pts.push([cx+Math.cos(a)*rx*c*1.02,cy+Math.sin(a)*ry*c*1.02,rz*s*1.02]); }
+      tube(S,{path:pts,r:t=>.2*(1-.4*Math.abs(t-.5)*2)+.06,sides:5,band,around:1,seed:k+3,dens:60}); } };
+  dome(0,0,3.2,2.9,2.6,2,8); });
+// fan coral: a stalk, a bowl-shaped fan of thick ribs with a ruffled web between them, and rounded knobs on every rib end
+function fan(M,{at,phi,len,r,band,seed,nr=9,spread=1.15,bow=.5,z0=.9}){
+  const q=rng(seed), u=[Math.cos(phi),Math.sin(phi),0], n=[-Math.sin(phi),Math.cos(phi),0], B=[at[0],at[1],at[2]+z0];
+  tube(M,{path:[[at[0],at[1],at[2]-.4],add(at,[0,0,.5*z0]),B],r:t=>r*(1.15-.35*t),sides:5,band,around:1,dens:60,seed:seed+1});
+  const rib=[]; for(let i=0;i<nr;i++){ const th=(i/(nr-1)*2-1)*spread, d=add(mul([0,0,1],Math.cos(th)),mul(u,Math.sin(th))), L=len*(.8+.2*Math.cos(th*1.2))*(.92+q()*.16), p=[];
+    for(let k=0;k<=4;k++){ const t=k/4; p.push(add(add(B,mul(d,L*t)),mul(n,bow*L*.35*t*t*Math.cos(th)))); }
+    rib.push(p); tube(M,{path:p,r:t=>r*(.62-.25*t),sides:5,band,around:1,dens:60,seed:seed+i*3}); knob(M,p[4],r*.62,band,seed+i); }
+  const v=[],f=[],uv=[], R=4; for(const p of rib) for(let k=1;k<=R;k++) v.push(add(p[k],[0,0,0]));
+  for(let i=0;i+1<nr;i++) for(let k=0;k+1<R;k++){ const a=i*R+k, b=(i+1)*R+k; f.push([a,a+1,b+1,b]); uv.push([[.1+i*.06,V(band,.1+k*.2)],[.1+i*.06,V(band,.1+k*.2+.2)],[.1+(i+1)*.06,V(band,.1+k*.2+.2)],[.1+(i+1)*.06,V(band,.1+k*.2)]]); }
+  M.open(v,f,uv); }
+piece('CoralViolet',(W,N,L,S)=>{ const band='coralviolet';
+  blob(S,{at:[0,0,0],r:[2.4,2.1,.8],band,seed:2,rings:2,sides:8,lump:.1,under:.3,reps:.6});
+  fan(S,{at:[-.3,0,0],phi:.35,len:2.8,r:.5,band,seed:11,nr:7,z0:.8}); });
 
 // ---------- fish shadow, sea rock, buoy
 piece('FishShadow',(W,N,L)=>{ const o=[[0,-5],[.9,-3.8],[1.5,-1.8],[1.35,.5],[.65,2.4],[.5,3.2],[1.7,5],[0,4.2],[-1.7,5],[-.5,3.2],[-.65,2.4],[-1.35,.5],[-1.5,-1.8],[-.9,-3.8]];
   const v=[[0,0,0],...o.map(([x,y])=>[x,y,0])], f=[], uv=[]; for(let i=0;i<o.length;i++){ f.push([0,1+(i+1)%o.length,1+i]); uv.push([[0,0],[0,0],[0,0]]); } L.open(v,f,uv);
   },{L:[.05,.16,.28],glow:false});
 piece('SeaRock',(W,N)=>{ rockAt(N,[8.4,7.2,6.4],[-2.2,0,-1.6],3,{cuts:4}); rockAt(N,[5.2,4.8,9.6],[3.4,.9,-1.6],8,{cuts:4,rot:.5}); rockAt(N,[4.2,3.6,3.6],[4.9,-2.7,-1.2],12,{cuts:4,rot:1});
-  turf(N,{rx:3.2,ry:2.9,h:.5,seed:2,at:[-2.1,.1,4.3],drop:1.6,sides:10}); turf(N,{rx:1.9,ry:1.8,h:.4,seed:5,at:[3.4,.9,7.8],drop:1.2,sides:8}); tuft(N,{at:[-3.5,.3,4.6],n:4,len:1.8,seed:3}); tuft(N,{at:[4,-2.6,2.3],n:3,len:1.4,seed:4}); },
+  grassMat(N,{rx:3.2,ry:2.9,h:.5,seed:2,at:[-2.1,.1,4.3],drop:1.6,sides:12,tufts:4}); grassMat(N,{rx:1.9,ry:1.8,h:.4,seed:5,at:[3.4,.9,7.8],drop:1.2,sides:12,tufts:4}); tuft(N,{at:[-3.5,.3,4.6],n:4,len:1.8,seed:3}); tuft(N,{at:[4,-2.6,2.3],n:3,len:1.4,seed:4}); },
   {solids:[{at:[-2.2,0,-1.4],size:[7,6,6.5]},{at:[3.4,.9,-1.4],size:[4.2,4,9.2]}]});
 piece('Buoy',(W,N,L)=>{
   lathe(L,{profile:[[0,-.6],[1,-.5],[1.62,.1],[1.66,.8],[1.3,1.6],[.75,2.0],[.3,2.1]],sides:14,band:'white'});
@@ -111,25 +126,31 @@ piece('Buoy',(W,N,L)=>{
   tube(W,{path:[[0,0,1.9],[0,0,2.5],[0,0,3.1]],r:.24,sides:7,band:'dark',around:2,pong:true,caps:'iron',seed:2});
   box(W,{size:[1,1,.22],at:[0,0,3],tile:'iron'}); box(W,{size:[.78,.78,.9],at:[0,0,3.2],tile:'brass'}); box(W,{size:[1.05,1.05,.3],at:[0,0,4.05],tile:'iron',taper:.35}); box(W,{size:[.2,.2,.22],at:[0,0,4.35],tile:'iron'}); },{L:[1,1,1],glow:false});
 
-// ---------- 2. mangroves: stilt roots, bark trunks, balls of leaf blades
-function leafBall(N,{at,r:[rx,ry,rz],n=24,len=3,seed=1,bands=['grass','leaf','grass','palm','grass']}){
+// ---------- 2. mangroves: arching prop roots down into the water, bark trunks, rounded leafy clumps with drooping leaf combs
+function clump(N,{at,r:[rx,ry,rz],seed,blades=10,len=3.6}){
   const q=rng(seed);
-  blob(N,{at,r:[rx*.86,ry*.86,rz*.86],band:'grass',seed:seed+3,rings:4,sides:10,lump:.08,under:.9,reps:1.5});
-  for(let i=0;i<n;i++){ const th=q()*TAU, zz=-.8+q()*1.8, ph=Math.asin(Math.min(1,zz)), c=Math.cos(ph), low=ph<0;
-    blade(N,{from:[at[0]+Math.cos(th)*rx*c*.9,at[1]+Math.sin(th)*ry*c*.9,at[2]+Math.sin(ph)*rz*.92],dir:[Math.cos(th),Math.sin(th)],len:len*(.8+q()*.45),w:len*1.1,curl:low?1.3:.8+q()*.5,band:pick(q,bands),n:2,lift:low?-.1:.3+q()*.35,seed:seed*31+i}); } }
-function mangrove(W,N,{seed,trunks,canopies,links,roots=4,dmin=6,dmax=12,blades=24,len=3.2,hz=11}){
+  blob(N,{at,r:[rx,ry,rz],band:'grass',seed,rings:4,sides:12,lump:.07,under:.55,reps:2});
+  for(let i=0;i<7;i++){ const a=i/7*TAU+q(), e=.15+q()*.9, c=Math.cos(e);
+    blob(N,{at:[at[0]+Math.cos(a)*rx*.72*c,at[1]+Math.sin(a)*ry*.72*c,at[2]+rz*.45*Math.sin(e)],r:[rx*.5,ry*.5,rz*.55],band:pick(q,['grass','leaf','grass']),seed:seed+i,rings:3,sides:8,lump:.1,under:.6,reps:1}); }
+  for(let i=0;i<blades;i++){ const a=i/blades*TAU+q()*.4;
+    blade(N,{from:[at[0]+Math.cos(a)*rx*.8,at[1]+Math.sin(a)*ry*.8,at[2]-rz*.05],dir:[Math.cos(a),Math.sin(a)],len:len*(.8+q()*.4),w:2.4,curl:1.3+q()*.4,band:pick(q,['palm','leaf','palm']),n:5,lobes:6,seed:seed*31+i,lift:.05+q()*.2}); } }
+function mangrove(W,N,{seed,trunks,canopies,links,roots=7,dmin=6,dmax=12,blades=10,len=3.6,hz=11}){
   const q=rng(seed);
   trunks.forEach(([x,y],i)=>{ const out=Math.atan2(y,x+.01), lx=x*.06, ly=y*.06;
-    tube(W,{path:[[x,y,-1.5],[x+lx*.3,y+ly*.3,3],[x+lx,y+ly,6.5],[x+lx*1.5,y+ly*1.5,hz*.8],[x+lx*2,y+ly*2,hz]],r:t=>1.45-.65*t,sides:8,band:'bark',around:3,pong:true,jitter:.1,seed:seed+i,dens:70});
-    for(let j=0;j<roots;j++){ const a=out+(j/roots-.5)*TAU*.82+(q()-.5)*.5, D=dmin+q()*(dmax-dmin), d=[Math.cos(a),Math.sin(a),0], z0=4+q()*2.6;
-      const p=bez([x+d[0]*.5,y+d[1]*.5,z0],[x+d[0]*D*.42,y+d[1]*D*.42,z0+3.2+q()*1.5],[x+d[0]*D*.92,y+d[1]*D*.92,2.6+q()*1.6],[x+d[0]*D,y+d[1]*D,-2.6],7);
-      tube(W,{path:p,r:t=>.78-.34*t,sides:5,band:'bark',around:2,pong:true,jitter:.08,seed:seed*7+i*5+j,dens:70}); } });
-  // a few thin prop roots dropping from under the canopy
-  for(let i=0;i<trunks.length;i++){ const [x,y]=trunks[i%trunks.length], a=q()*TAU, D=2.5+q()*4, z0=8+q()*3; tube(W,{path:bez([x,y,z0],[x+Math.cos(a)*D*.3,y+Math.sin(a)*D*.3,z0-1],[x+Math.cos(a)*D*.8,y+Math.sin(a)*D*.8,z0*.4],[x+Math.cos(a)*D,y+Math.sin(a)*D,-2.4],3),r:t=>.34-.12*t,sides:5,band:'bark',around:1,seed:i+3}); }
-  links.forEach(([ti,ci],k)=>{ const [x,y]=trunks[ti], c=canopies[ci], lx=x*.12, ly=y*.12; tube(W,{path:bez([x+lx,y+ly,hz-.5],[x+lx*1.4,y+ly*1.4,hz+3],[c[0]-(c[0]-x)*.3,c[1]-(c[1]-y)*.3,c[2]-c[4]*.9-2],[c[0],c[1],c[2]-c[4]*.4],4),r:t=>.72-.4*t,sides:6,band:'bark',around:2,pong:true,seed:k+9}); });
-  canopies.forEach(([x,y,z,rx,rz],i)=>leafBall(N,{at:[x,y,z],r:[rx,rx*.92,rz],n:blades,len,seed:seed*13+i})); }
-piece('Mangrove1',(W,N)=>mangrove(W,N,{seed:3,trunks:[[-7,1.5],[-1.5,-2.5],[4.5,.5],[9.5,-1.5]],canopies:[[-11,0,14.5,7,5.6],[-3.7,-1,20,7.9,6],[4.6,1,18,7.7,5.8],[12,-1.5,14,6.6,5.2],[0,-3.5,12.8,6.4,4.8]],links:[[0,0],[0,1],[1,1],[1,4],[2,2],[2,1],[3,3],[3,2]],roots:3,dmin:5.5,dmax:8.6,blades:54,len:3.6}));
-piece('Mangrove2',(W,N)=>mangrove(W,N,{seed:8,trunks:[[-5,-1],[1.5,2],[6.5,-1.5]],canopies:[[-8,-1,12.8,6.8,4.8],[0,1.5,16,7.4,5.2],[8,-1.5,12.2,6.4,4.6],[0,-4,11,5.6,4]],links:[[0,0],[1,1],[1,0],[2,2],[0,3]],roots:3,dmin:4.5,dmax:7.6,blades:44,len:3.4,hz:9.6}));
+    tube(W,{path:[[x,y,-1.5],[x+lx*.3,y+ly*.3,3],[x+lx,y+ly,6.5],[x+lx*1.5,y+ly*1.5,hz*.8],[x+lx*2,y+ly*2,hz]],r:t=>1.5-.65*t,sides:9,band:'bark',around:3,pong:true,jitter:.1,seed:seed+i,dens:70});
+    blob(W,{at:[x,y,4.6],r:[2.3,2.3,2.4],band:'bark',seed:seed+i*3,rings:3,sides:9,lump:.1,under:1,reps:3});
+    for(let j=0;j<roots;j++){ const a=out+(j/roots-.5)*TAU*.9+(q()-.5)*.35, D=dmin+q()*(dmax-dmin), d=[Math.cos(a),Math.sin(a),0], z0=4.2+q()*2.4;
+      const p=bez([x+d[0]*.7,y+d[1]*.7,z0],[x+d[0]*D*.35,y+d[1]*D*.35,z0+3.4+q()*1.6],[x+d[0]*D*.9,y+d[1]*D*.9,3+q()*1.8],[x+d[0]*D,y+d[1]*D,-2.8],8);
+      tube(W,{path:p,r:t=>1-.5*t,sides:5,band:'bark',around:2,pong:true,jitter:.08,seed:seed*7+i*5+j,dens:70}); } });
+  // thin roots dropping from the canopy
+  for(let i=0;i<trunks.length*2;i++){ const [x,y]=trunks[i%trunks.length], a=q()*TAU, D=2.5+q()*4, z0=8+q()*3; tube(W,{path:bez([x,y,z0],[x+Math.cos(a)*D*.3,y+Math.sin(a)*D*.3,z0-1],[x+Math.cos(a)*D*.8,y+Math.sin(a)*D*.8,z0*.4],[x+Math.cos(a)*D,y+Math.sin(a)*D,-2.4],3),r:t=>.34-.12*t,sides:5,band:'bark',around:1,seed:i+3}); }
+  links.forEach(([ti,ci],k)=>{ const [x,y]=trunks[ti], c=canopies[ci], lx=x*.12, ly=y*.12; tube(W,{path:bez([x+lx,y+ly,hz-.5],[x+lx*1.4,y+ly*1.4,hz+3],[c[0]-(c[0]-x)*.3,c[1]-(c[1]-y)*.3,c[2]-c[4]*.9-2],[c[0],c[1],c[2]-c[4]*.4],4),r:t=>.8-.4*t,sides:7,band:'bark',around:2,pong:true,seed:k+9}); });
+  canopies.forEach(([x,y,z,rx,rz],i)=>clump(N,{at:[x,y,z],r:[rx,rx*.92,rz],blades,len,seed:seed*13+i})); }
+piece('Mangrove1',(W,N)=>mangrove(W,N,{seed:3,trunks:[[-7,1.5],[-1.5,-2.5],[4.5,.5],[9.5,-1.5]],canopies:[[-11,0,14.5,7,5.6],[-3.7,-1,20,7.9,6],[4.6,1,18,7.7,5.8],[12,-1.5,14,6.6,5.2],[0,-3.5,12.8,6.4,4.8]],links:[[0,0],[0,1],[1,1],[1,4],[2,2],[2,1],[3,3],[3,2]],roots:5,dmin:5.5,dmax:8.6,blades:8,len:3.6}));
+piece('Mangrove2',(W,N)=>mangrove(W,N,{seed:8,trunks:[[-5,-1],[1.5,2],[6.5,-1.5]],canopies:[[-8,-1,12.8,6.8,4.8],[0,1.5,16,7.4,5.2],[8,-1.5,12.2,6.4,4.6],[0,-4,11,5.6,4]],links:[[0,0],[1,1],[1,0],[2,2],[0,3]],roots:6,dmin:4.5,dmax:7.6,blades:8,len:3.4,hz:9.6}));
+// variants: a tall twin tree on a bank of roots, and a low wide thicket
+piece('Mangrove3',(W,N)=>mangrove(W,N,{seed:15,trunks:[[-4.5,0],[5,1.5]],canopies:[[-7.5,-.5,20.5,5.6,5.2],[7,2,24,6.2,5.8],[0,1,17,5,4]],links:[[0,0],[1,1],[0,2],[1,2]],roots:8,dmin:5,dmax:9.5,blades:9,len:3.4,hz:14.5}));
+piece('Mangrove4',(W,N)=>mangrove(W,N,{seed:21,trunks:[[-12,-1],[-4,2.5],[4,-2],[12,1.5],[19,-2.5]],canopies:[[-12,-1,10.5,5.6,3.6],[-3,2.5,12,6,4],[5,-2,10,5.8,3.6],[13,1.5,11,5.6,3.8],[20,-2.5,9.5,4.8,3.2]],links:[[0,0],[1,1],[2,2],[3,3],[4,4]],roots:4,dmin:4,dmax:6.8,blades:6,len:3,hz:7.8}));
 
 // ---------- loft: closed solid through rings of equal point count, rings ordered along x
 const tri=x=>{ x=((x%1)+1)%1; return x<.5?x*2:2-x*2; };
@@ -164,10 +185,33 @@ piece('WhaleBones',(W,N,L,S)=>{ const q=rng(21), band='bone';
   loftSolid(S,{rows:st.map(([x,w,t,b])=>ellRing(x,w,t,b)),band,dens:45,seed:4});
   loftSolid(S,{rows:[[33,4.5,1.9,-3.6],[39,5.8,1.8,-3.4],[45,5,1.7,-3.1],[51,3.6,1.6,-2.7],[56.2,2.1,1.5,-2.2]].map(([x,w,t,b])=>ellRing(x,w,t,b,12)),band,dens:45,seed:6});
   for(let i=0;i<8;i++){ const x=40+i*2.2, y=(5.7-i*.5)*1; for(const s of [-1,1]) tube(S,{path:[[x,s*y*.8,2.1],[x,s*y*.8,3.6]],r:t=>.45*(1-t*.9),sides:4,band,around:1,seed:i,dens:40}); }
-  for(const s of [-1,1]){ blob(L,{at:[38.8,s*7.1,7.6],r:[2.5,.7,2],rings:3,sides:12,lump:.03,under:1,seed:1}); blob(S,{at:[38.4,s*6.4,10.3],r:[3.6,1.6,1.3],rings:3,sides:10,lump:.08,under:1,seed:3+s,band:'bone',reps:.6}); blob(S,{at:[50,s*3.3,5.1],r:[2.4,1.5,1.2],rings:2,sides:8,lump:.1,under:1,seed:5+s,band:'bone',reps:.5}); }
+  // eye sockets: a thick rounded bone rim standing proud of the skull side, a dark hollow inside it, a heavy brow over it
+  const lin=(k,x)=>{ let i=0; while(i<st.length-2&&x>st[i+1][0]) i++; const a=st[i],b=st[i+1],t=cl((x-a[0])/(b[0]-a[0]),0,1); return a[k]+(b[k]-a[k])*t; };
+  const skY=(x,z)=>{ const w=lin(1,x),t=lin(2,x),b=lin(3,x),zm=b+(t-b)*.4, s=z>=zm?(z-zm)/(t-zm):(z-zm)/(zm-b); return w*Math.sqrt(Math.max(.05,1-s*s)); };
+  for(const s of [-1,1]){ const ex=39.2, ez=7.4, rx=2.7, rz=2.2, ring=[]; for(let i=0;i<=14;i++){ const a=i/14*TAU, x=ex+Math.cos(a)*rx, z=ez+Math.sin(a)*rz; ring.push([x,s*(skY(x,z)+.1),z]); }
+    tube(S,{path:ring,r:t=>.8,sides:6,band,around:2,pong:true,seed:30+s,dens:40});
+    blob(L,{at:[ex+.1,s*(skY(ex,ez)-.15),ez],r:[rx*.82,.75,rz*.8],rings:3,sides:14,lump:.02,under:.2,seed:1});
+    blob(S,{at:[38.4,s*6.4,10.8],r:[3.6,1.6,1.3],rings:3,sides:10,lump:.08,under:1,seed:3+s,band:'bone',reps:.6}); blob(S,{at:[50,s*3.3,5.1],r:[2.4,1.5,1.2],rings:2,sides:8,lump:.1,under:1,seed:5+s,band:'bone',reps:.5}); }
   blob(L,{at:[46.2,0,8.9],r:[1.8,1.4,.8],rings:2,sides:10,lump:.04,under:1,seed:2});
+  tube(S,{path:[...Array(17).keys()].map(i=>{ const a=i/16*TAU; return [46.2+Math.cos(a)*2.3,Math.sin(a)*1.7,9.3]; }),r:t=>.5,sides:6,band,around:2,pong:true,seed:12,dens:40});
   tube(S,{path:bez([31.5,0,11.2],[35,0,14.4],[40,0,14.2],[45,0,9.8],7),r:t=>.9-.4*t,sides:6,band,around:2,pong:true,seed:8,dens:40});
-  },{L:[.06,.22,.34],glow:false,solids:[...ribX.flatMap(x=>[-1,1].map(s=>({at:[x+1.2,s*15.4,-1],size:[3.4,3.4,5]}))),{at:[44,0,-1],size:[26,14,10]}]});
+  },{L:[.03,.07,.12],glow:false,solids:[...ribX.flatMap(x=>[-1,1].map(s=>({at:[x+1.2,s*15.4,-1],size:[3.4,3.4,5]}))),{at:[44,0,-1],size:[26,14,10]}]});
+
+// second pose: two giant jaw bones standing as an arch, a hump-backed spine sinking into the sea behind it, a few ribs half out of the water
+piece('WhaleBones2',(W,N,L,S)=>{ const q=rng(33), band='bone';
+  for(const s of [-1,1]){ const p=bez([-1,s*13,-3],[-3,s*14,16],[1,s*8,29],[7,s*1.2,32],14);
+    tube(S,{path:p,r:t=>2.5-1.8*t+.5*Math.sin(t*Math.PI),sides:8,band,around:2,pong:true,jitter:.05,seed:40+s,dens:45});
+    for(let i=0;i<9;i++){ const t=.12+i*.085, k=Math.floor(t*14), a=p[k], b=p[k+1], f=t*14-k, c=add(mul(a,1-f),mul(b,f)); // teeth on the inside of the jaw
+      tube(S,{path:[add(c,[0,-s*1.4,-.3]),add(c,[.2,-s*2.7,-1.4]),add(c,[.4,-s*3.4,-3])],r:t=>.62*(1-t*.9),sides:5,band,around:1,seed:i,dens:40}); } }
+  // hump-backed spine behind the arch, vertebrae and neural spines
+  const hump=x=>Math.max(-3,17*Math.sin(-x/14)*Math.exp(x/45)-3);
+  for(let x=-8,i=0;x>-68;i++,x-=3.1){ const z=hump(x); if(z<-2.2) continue; const sc=.75+.25*Math.min(1,(x+68)/30);
+    tube(S,{path:[[x+1.2,0,z],[x,0,z],[x-1.2,0,z]],r:t=>sc*(1.55+.5*Math.pow(Math.abs(t-.5)*2,1.6)),sides:8,band,around:1,seed:i+3,dens:40});
+    tube(S,{path:[[x,0,z+sc*1.3],[x+.4,0,z+sc*3.4]],r:t=>sc*(.55-.25*t),sides:5,band,around:1,seed:i,dens:40}); }
+  // ribs: lean out of the water at the spine's humps
+  for(const [x,s,h] of [[-16,1,12],[-16,-1,10],[-22,1,13],[-22,-1,11],[-29,1,9],[-35,-1,8]]){ const z=Math.max(hump(x),0)+1;
+    tube(S,{path:bez([x,s*1.2,z],[x+.3,s*7,z+h*.7],[x,s*13,z+h*.6],[x-1.2,s*16,-2.6],10),r:t=>.5+1.2*Math.pow(t,1.5),sides:7,band,around:2,pong:true,jitter:.05,seed:Math.floor(q()*99),dens:45}); } },
+  {L:[.03,.07,.12],glow:false,solids:[{at:[-1,13,-3],size:[6,6,8]},{at:[-1,-13,-3],size:[6,6,8]}]});
 
 // ---------- 5. crystals
 function cluster(S,N,{cr,rocks,seed=1}){ cr.forEach(([x,y,h,r,lx,ly],i)=>crystal(S,{at:[x,y,0],h,r,lean:[lx||0,ly||0],seed:seed+i,sink:Math.min(1.6,h*.1)}));
@@ -224,7 +268,7 @@ piece('IcePeak2',(W,N,L)=>peaks(N,L,[[0,0,110,56],[-36,4,78,44],[38,5,92,46],[-6
 
 // ---------- 3. wrecks: old wooden sailing ship, lofted from strakes, tilted and half sunk.
 // Built in ship space (x beam, y length, bow +y, z up, deck at z=0), then X() tilts/turns it so the bow faces -y.
-function ship(W,{len=60,B=15,D=9,roll=-16,pitch=8,dz=2.5,s0=0,N=34,J=11,seed=1,hole,gap,cabin=true,masts,sprit=12,ragged=false,ribsAt=[-14,8],hullBands}){
+function ship(W,{len=60,B=15,D=9,roll=-16,pitch=8,dz=2.5,s0=0,N=34,J=11,seed=1,hole,gap,cabin=true,masts,sprit=12,ragged=false,ribsAt=[-14,8],hullBands,skel,lap=.42,ribStep=4.6,roll2=0}){
   const q=rng(seed), DEG=Math.PI/180, cr=Math.cos(roll*DEG), sr=Math.sin(roll*DEG), cp=Math.cos(pitch*DEG), sp=Math.sin(pitch*DEG);
   const XD=p=>{ const y=p[1]*cp-p[2]*sp, z=p[1]*sp+p[2]*cp, x2=p[0]*cr+z*sr, z2=-p[0]*sr+z*cr; return [-x2,-y,z2]; };
   const X=p=>{ const d=XD(p); return [d[0],d[1],d[2]+dz]; };
@@ -232,32 +276,42 @@ function ship(W,{len=60,B=15,D=9,roll=-16,pitch=8,dz=2.5,s0=0,N=34,J=11,seed=1,h
   const gz=s=>1.5+2.8*Math.pow(s,4)+1.4*Math.pow(1-s,3), dep=s=>D*(1-.35*Math.pow(Math.abs(s-.42)/.58,2));
   const xs=(s,j)=>hb(s)*Math.sqrt(Math.max(0,1-Math.pow(j/J,2.2))), zs=(s,j)=>gz(s)-(gz(s)+dep(s))*Math.pow(j/J,.9), Y=s=>(s-.5)*len;
   const sts=[]; for(let i=0;i<N;i++){ const s=i/(N-1); if(s>=s0-1e-6) sts.push(s); }
-  const NS=sts.length, bandSet=hullBands||['dark','brown','dark','grey','brown','dark','grey'];
+  const NS=sts.length, bandSet=hullBands||['dark','brown','dark','brown','tan','dark'];
   // --- hull shell: one open strip per strake and side, two-sided
   const v=[],f=[],uv=[], idx=(i,sg,j)=>(i*2+(sg>0?1:0))*(J+1)+j;
-  for(let i=0;i<NS;i++) for(const sg of [-1,1]) for(let j=0;j<=J;j++) v.push(X([sg*xs(sts[i],j),Y(sts[i]),zs(sts[i],j)]));
+  // clinker planking: every other strake edge stands proud, so each plank is a bevelled board
+  const outN=(s,j,sg)=>{ const a=Math.max(0,j-1),b=Math.min(J,j+1), tx=sg*(xs(s,b)-xs(s,a)), tz=zs(s,b)-zs(s,a), l=Math.hypot(tx,tz)||1; return [-sg*tz/l,sg*tx/l]; };
+  for(let i=0;i<NS;i++) for(const sg of [-1,1]) for(let j=0;j<=J;j++){ const s=sts[i], nn=outN(s,j,sg), o=(j%2===0&&j<J?lap:0); v.push(X([sg*xs(s,j)+nn[0]*o,Y(s),zs(s,j)+nn[1]*o])); }
   const noise=[...Array(NS*(J+1)*2)].map(()=>(q()-.5)*.55), rag=[...Array(2*(J+1))].map(()=>ragged?Math.floor(q()*3):0);
-  const hs=hole?(hole.s-s0)/(1-s0)*(NS-1):0, missing=(i,j,sg)=>{ if(ragged&&i<rag[(sg>0?1:0)*(J+1)+j]) return true; if(!hole||sg!==hole.side) return false;
+  const hs=hole?(hole.s-s0)/(1-s0)*(NS-1):0, missing=(i,j,sg)=>{ if(skel&&sts[i]>=skel[0]&&sts[i]<=skel[1]&&j<skel[2]-((i*7+j*3)%3===0?1:0)) return true; if(ragged&&i<rag[(sg>0?1:0)*(J+1)+j]) return true; if(!hole||sg!==hole.side) return false;
     const a=(i+.5-hs)/hole.ri, b=(j+.5-hole.j)/hole.rj; return a*a+b*b<1+noise[(i*(J+1)+j)*2%noise.length]; };
-  const secOff={}, off=(i,sg,j)=>{ const k=Math.floor((i+(j*7)%4+(sg>0?2:0))/3)+'_'+sg+'_'+j; return secOff[k]??(secOff[k]=[bandSet[Math.floor(q()*bandSet.length)],q()]); };
+  const secOff={}, off=(i,sg,j)=>{ const k=Math.floor((i+(j*7)%4+(sg>0?2:0))/5)+'_'+sg+'_'+j; return secOff[k]??(secOff[k]=[bandSet[Math.floor(q()*bandSet.length)],q()]); };
   const stubs=[];
   for(let i=0;i+1<NS;i++) for(const sg of [-1,1]) for(let j=0;j<J;j++){ if(missing(i,j,sg)) continue; const [band,u0]=off(i,sg,j), U=y=>u0+y*92/1024, y0=Y(sts[i]), y1=Y(sts[i+1]);
     f.push([idx(i,sg,j),idx(i,sg,j+1),idx(i+1,sg,j+1),idx(i+1,sg,j)]); uv.push([[U(y0),V(band,.04)],[U(y0),V(band,.96)],[U(y1),V(band,.96)],[U(y1),V(band,.04)]]);
     if(hole&&sg===hole.side&&i+2<NS&&missing(i+1,j,sg)&&q()<.7) stubs.push([i,j,sg,band]); }
+  const rstubs=[]; if(ragged||skel) for(const sg of [-1,1]) for(let j=0;j<J;j++){ let i0=0; while(i0<NS-2&&missing(i0,j,sg)) i0++; if(i0>0&&q()<.8) rstubs.push([i0,j,sg]); }
   // transom closing the stern
   if(s0<=0&&NS>1) for(let j=0;j<J;j++){ const band=bandSet[(j*2)%bandSet.length], u0=q(); f.push([idx(0,-1,j),idx(0,1,j),idx(0,1,j+1),idx(0,-1,j+1)]); uv.push([[u0,V(band,.04)],[u0+.15,V(band,.04)],[u0+.15,V(band,.96)],[u0,V(band,.96)]]); }
   W.open(v,f,uv);
   // broken plank ends poking into the hole
   for(const [i,j,sg,band] of stubs){ const a=X([sg*xs(sts[i+1],j+.5),Y(sts[i+1]),zs(sts[i+1],j+.5)]), nrm=XD([sg*.9,0,.4]), l=.9+q()*1.5, ang=(q()-.5)*.5;
     const b=add(a,[0,-l*(1),(q()-.5)*.4]); slat(W,a,add(a,mul(norm(sub(X([sg*xs(sts[i+2],j+.5),Y(sts[i+2]),zs(sts[i+2],j+.5)]),a)),l)),(dep(.5)+1.5)/J*.82,{th:.3,band,seed:i*13+j,up:nrm}); }
+  // planks snapped off at the torn edge: short splintered stubs
+  for(const [i,j,sg] of rstubs){ const p0=X([sg*xs(sts[i],j+.5),Y(sts[i]),zs(sts[i],j+.5)]), p1=X([sg*xs(sts[i-1],j+.5),Y(sts[i-1]),zs(sts[i-1],j+.5)]), l=1+q()*2.6, n3=XD([sg*.9,0,.4]);
+    slat(W,p0,add(p0,mul(norm(sub(p1,p0)),l)),(dep(.5)+1.5)/J*.78,{th:.34,band:pick(q,bandSet),seed:i*17+j+sg*5,up:n3,end:'saw'+(j%3)}); }
   // gunwale rails in runs where the planking is whole
   for(const sg of [-1,1]){ let run=[]; const flush=()=>{ if(run.length>=3) tube(W,{path:run,r:.3,sides:5,band:'dark',around:2,pong:true,seed:sg+5}); run=[]; };
     for(let i=0;i<NS;i++){ if(missing(i,0,sg)||(i+1<NS&&missing(i,0,sg))) flush(); else run.push(X([sg*(xs(sts[i],0)+.05),Y(sts[i]),zs(sts[i],0)+.18])); } flush(); }
   // ribs seen through the hole and the open deck, plus bare ones past a broken end
   const rib=(y,jTop,sgTop)=>{ const s=y/len+.5, p=[]; for(let j=jTop[1];j<=J;j++) p.push(X([xs(s,j)*.95,y,zs(s,j)+.12])); for(let j=J-1;j>=jTop[0];j--) p.push(X([-xs(s,j)*.95,y,zs(s,j)+.12]));
-    if(p.length>3) tube(W,{path:p,r:.36,sides:5,band:'tan',around:2,pong:true,seed:Math.floor(y*7+9),dens:60}); };
-  for(let y=Math.ceil(Math.max(ribsAt[0],Y(sts[0]))/5.5)*5.5;y<=ribsAt[1];y+=5.5){ const s=y/len+.5; rib(y,[1+Math.floor(q()*3),(hole&&y>Y(sts[Math.round(hs)])-6&&y<Y(sts[Math.round(hs)])+6)?0:0+Math.floor(q()*3)]); }
+    if(p.length>3) tube(W,{path:p,r:.5,sides:6,band:'tan',around:2,pong:true,seed:Math.floor(y*7+9),dens:60}); };
+  for(let y=Math.ceil(Math.max(ribsAt[0],Y(sts[0]))/ribStep)*ribStep;y<=ribsAt[1];y+=ribStep){ const s=y/len+.5; rib(y,[1+Math.floor(q()*3),(hole&&y>Y(sts[Math.round(hs)])-6&&y<Y(sts[Math.round(hs)])+6)?0:0+Math.floor(q()*3)]); }
   if(ragged) for(let k=0;k<4;k++){ const y=Y(sts[0])-(k+.9)*2.2; if(y/len+.5>0) rib(y,[1+k,1+Math.min(k+1,4)]); }
+  // bare curved ribs: where the planking is gone they stand up past the gunwale, some snapped short
+  if(skel) for(let y=Y(skel[0])+1.5;y<=Y(skel[1])-.5;y+=4.3){ const s=y/len+.5, p=[], ex=[1.2+q()*3.4,1.2+q()*3.4], w=1.02;
+    p.push(X([-(xs(s,0)*w+.15),y,zs(s,0)+ex[0]]),X([-(xs(s,0)*w+.15),y,zs(s,0)+ex[0]*.5])); for(let j=0;j<=J;j++) p.push(X([-xs(s,j)*w,y,zs(s,j)+.05])); for(let j=J-1;j>=0;j--) p.push(X([xs(s,j)*w,y,zs(s,j)+.05])); p.push(X([xs(s,0)*w+.15,y,zs(s,0)+ex[1]*.5]),X([xs(s,0)*w+.15,y,zs(s,0)+ex[1]]));
+    tube(W,{path:p,r:t=>.55-.12*Math.abs(t-.5),sides:6,band:q()<.5?'tan':'brown',around:3,pong:true,seed:Math.floor(y*5+3),dens:60,caps:'saw0'}); }
   // --- deck slats: rows along y, shorter runs, torn open where gap says so
   const hw=y=>hb(y/len+.5), th=.42;
   for(let xc=-Math.floor(B/2/1.9)*1.9;xc<=B/2;xc+=1.9){ let y=Y(sts[0])+(ragged?q()*2:0), start=null; const yEnd=Y(1);
@@ -277,7 +331,7 @@ function ship(W,{len=60,B=15,D=9,roll=-16,pitch=8,dz=2.5,s0=0,N=34,J=11,seed=1,h
     for(let x=-cx+.9;x<cx;x+=1.9){ if(x>2.5&&q()<.6) continue; slat(W,X([x,c0-.3,hz+.1]),X([x,c1+.6,hz+.1]),1.8,{th:.4,band:pick(q,['dark','brown','tan']),seed:Math.floor(q()*1e5),up:XD([0,0,1])}); }
     for(const x of [-cx,cx]) slat(W,X([x,c0,hz+.4]),X([x,c1,hz+.4]),.8,{th:.7,band:'dark',seed:3,up:XD([0,0,1])}); }
   // --- bowsprit, rudder post
-  tube(W,{path:[X([0,Y(1)-3,gz(1)-.6]),X([0,Y(1)+sprit*.5,gz(1)+2.6]),X([0,Y(1)+sprit,gz(1)+5.6])],r:t=>.75-.4*t,sides:7,band:'bark',around:3,pong:true,seed:9});
+  if(sprit) tube(W,{path:[X([0,Y(1)-3,gz(1)-.6]),X([0,Y(1)+sprit*.5,gz(1)+2.6]),X([0,Y(1)+sprit,gz(1)+5.6])],r:t=>.75-.4*t,sides:7,band:'bark',around:3,pong:true,seed:9});
   // --- masts, yards, torn sails, rigging
   const rope=(a,b,drop=.6,r=.11)=>{ const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2-drop]; tube(W,{path:[X(a),X([a[0]*.66+b[0]*.34,a[1]*.66+b[1]*.34,a[2]*.66+b[2]*.34-drop*.8]),X(m),X([a[0]*.34+b[0]*.66,a[1]*.34+b[1]*.66,a[2]*.34+b[2]*.66-drop*.8]),X(b)],r,sides:4,band:'rope',around:1,dens:100,seed:Math.floor(a[2]*3+b[0])}); };
   const sail=(mx,my,z,half,drop,band,tear)=>{ const nc=6,nr=3, vv=[],ff=[],uu=[], u0=q(); for(let j=0;j<=nr;j++) for(let i=0;i<=nc;i++){ const t=i/nc, bil=1.6*Math.sin(Math.PI*t)*(1-.3*j/nr), rg=j===nr?-(q()*drop*.35):0;
@@ -287,7 +341,8 @@ function ship(W,{len=60,B=15,D=9,roll=-16,pitch=8,dz=2.5,s0=0,N=34,J=11,seed=1,h
   const yard=(mx,my,z,half,tilt=0,r=.38)=>{ const c=Math.cos(tilt), s=Math.sin(tilt); tube(W,{path:[X([mx-half*c,my+.9,z-half*s]),X([mx,my+.9,z]),X([mx+half*c,my+.9,z+half*s])],r:t=>r*(1.15-.5*Math.abs(t-.5)*2*.0)*(1-.3*Math.abs(t-.5)*2),sides:6,band:'bark',around:2,pong:true,seed:Math.floor(z*3+mx)}); };
   for(const m of masts){ const [my,top,r0,snap]=[m.y,m.top,m.r??1.3,m.snap];
     tube(W,{path:[X([0,my,-D]),X([0,my,(top-D)*.35-D*.3]),X([0,my,(top-D)*.65-D*.3]),X([0,my,top])],r:t=>r0*(1-.62*t),sides:8,band:'bark',around:4,pong:true,jitter:.08,seed:Math.floor(my+50),dens:70});
-    if(snap) for(let k=0;k<4;k++){ const a=k/4*TAU+.5, h=1.6+q()*2.4; slat(W,X([Math.cos(a)*r0*.3,my+Math.sin(a)*r0*.3,top-.4]),X([Math.cos(a)*r0*.8+.4*(q()-.5),my+Math.sin(a)*r0*.8,top+h]),.5,{th:.35,band:'bark',seed:k+my,up:XD([Math.cos(a),Math.sin(a),0])}); }
+    if(snap) for(let k=0;k<5;k++){ const a=k/5*TAU+.5, h=2.2+q()*3.4; slat(W,X([Math.cos(a)*r0*.3,my+Math.sin(a)*r0*.3,top-.4]),X([Math.cos(a)*r0*.8+.4*(q()-.5),my+Math.sin(a)*r0*.8,top+h]),.7,{th:.35,band:'bark',seed:k+my,up:XD([Math.cos(a),Math.sin(a),0])}); }
+    if(snap) tube(W,{path:[X([.3,my+.2,top-.5]),X([3.2,my+2.6,top-4.6]),X([6.4,my+5.6,gz(Math.min(1,(my+5.6)/len+.5))+3.4])],r:t=>r0*(.62-.12*t),sides:7,band:'bark',around:2,pong:true,caps:'saw1',seed:Math.floor(my+8),dens:70});
     for(const y of m.yards??[]){ yard(0,my,y[0],y[1],y[2]??0); if(y[3]) sail(0,my,y[0],y[1],y[3],y[4]??'white',y[5]??.5);
       if(y[6]) for(let k=0;k<y[6];k++){ const x=(q()*2-1)*y[1]*.8, l=2.5+q()*5, w=.6+q()*.5, z=y[0]-.3; W.open([X([x-w,my+1.2,z]),X([x+w,my+1.2,z]),X([x+(q()-.5)*.8,my+1.6,z-l])],[[0,1,2]],[[[.1,V('white',.05)],[.14,V('white',.05)],[.12,V('white',.95)]]]); } }
     for(const [z,side,off] of m.shrouds??[]) for(const sgn of [-1,1]) for(const dy of [-2.8,0,2.8]){ const yy=my+dy*1.2, s=yy/len+.5; if(s<s0||s>1) continue; if(hole&&sgn===hole.side&&Math.abs(s-hole.s)<.12) continue; rope([sgn*.5,my,z],[sgn*(hb(s)-.3),yy+dy*.5,gz(s)],.5); }
@@ -295,12 +350,16 @@ function ship(W,{len=60,B=15,D=9,roll=-16,pitch=8,dz=2.5,s0=0,N=34,J=11,seed=1,h
       tube(W,{path:[...Array(13).keys()].map(k=>{ const a=k/12*TAU; return X([Math.cos(a)*(R+.1),my+Math.sin(a)*(R+.1),z+2.2]); }),r:.2,sides:4,band:'dark',around:1,seed:4});
       for(const y of [-1.5,0,1.5]) slat(W,X([-Math.sqrt(R*R-y*y)+.2,my+y,z+.05]),X([Math.sqrt(R*R-y*y)-.2,my+y,z+.05]),1.6,{th:.35,band:'tan',seed:Math.floor(y*9)+7,up:XD([0,0,1])}); } }
   return {X,XD,hb,gz,Y,rope}; }
-piece('Wreck1',(W,N)=>ship(W,{len:60,B:15,D:9,roll:-16,pitch:8,dz:4.2,seed:5,N:34,J:11,hole:{side:1,s:.46,j:3.7,ri:3.6,rj:2.4},gap:[-6,3.5,-2.2],cabin:true,sprit:12,ribsAt:[-16,10],
+piece('Wreck1',(W,N)=>ship(W,{len:60,B:15,D:9,roll:-16,pitch:8,dz:4.2,seed:5,N:30,J:11,hole:{side:1,s:.46,j:4.4,ri:3.4,rj:3.5},gap:[-6,3.5,-2.2],cabin:true,sprit:12,ribsAt:[-16,10],
   masts:[{y:3,top:50,r:1.4,nest:31,yards:[[24,12.5,0,11,'white',.5,3],[39,8.5,.05,8,'grey',.6,3]],shrouds:[[22],[33]]},{y:17,top:42,r:1.2,yards:[[20,10.5,-.04,10,'grey',.55,2],[32,7,.1,0,'white',0,4]],shrouds:[[18]]},{y:-12,top:23,r:1.15,snap:true,yards:[[16,8.5,.55,0,'white',0,4]],shrouds:[[14]]}]}),
   {solids:[{at:[0,-16,-6],size:[11,26,8],rot:0},{at:[0,20,-6],size:[9,22,9]}]});
 piece('Wreck2',(W,N)=>ship(W,{len:72,B:18,D:11,roll:-10,pitch:24,dz:6,s0:.45,seed:9,N:38,J:12,ragged:true,cabin:false,sprit:10,ribsAt:[-4,10],
   masts:[{y:19,top:26,r:1.3,yards:[[13,11,.06,8,'grey',.6,3],[21,7.5,-.08,5,'white',.7,2]],shrouds:[[12]]},{y:6,top:11,r:1.4,snap:true}]}),
   {solids:[{at:[0,-4,-6],size:[13,24,8]}]});
+// third wreck: a ribcage wreck, stern half planked, bow half torn down to bare curved ribs, tipped stern-up, one snapped mast and no sails
+piece('Wreck3',(W,N)=>ship(W,{len:58,B:15,D:8.5,roll:14,pitch:-7,dz:7.6,seed:14,N:28,J:10,cabin:false,sprit:0,ribsAt:[-20,-6],gap:[-3,16,-3.2],skel:[.52,.97,5],
+  masts:[{y:-4,top:30,r:1.5,snap:true,yards:[[19,10,.18]],shrouds:[[17]]},{y:-19,top:14,r:1.25,snap:true}]}),
+  {solids:[{at:[0,-12,-6],size:[11,22,8],rot:0}]});
 
 // ---------- 10. water-ski ramp on posts, two barrel floats, painted wave
 piece('Ramp',(W,N,L,S)=>{ const q=rng(4), y0=-10, y1=10, z0=-.4, z1=7, ang=Math.atan2(z1-z0,y1-y0), ca=Math.cos(ang), sa=Math.sin(ang), n=[0,-sa,ca], zs=y=>z0+(y-y0)*(z1-z0)/(y1-y0);
@@ -325,41 +384,83 @@ piece('Ramp',(W,N,L,S)=>{ const q=rng(4), y0=-10, y1=10, z0=-.4, z1=7, ang=Math.
     ribbon(W,{pts,w:t=>wd*(.3+.7*Math.sin(Math.PI*t)),band:'white',u0:q()*.5,uw:.2,v0:.1,v1:.9,uAlong:true,up:n}); } },
   {L:[.07,.38,.8],glow:false,solids:[{a:[0,-10,-.4],b:[0,10,7],w:12,th:1}]});
 
-// ---------- 11. rowboat, oars and bench
-piece('Rowboat',(W,N,L,S)=>{ const q=rng(6), NS=13, J=4, len=12, B=2.5;
+// ---------- 11. rowboat: closed hull (outer planking, inner lining, capped gunwale, transom), floor, thwarts, oarlocks, oars out over the side
+piece('Rowboat',(W,N,L,S)=>{ const NS=13, J=4, len=12, B=2.5, T=.22;
   const b=s=>B*(s<.5?Math.pow(Math.sin(s*Math.PI),.7):1-.4*Math.pow((s-.5)/.5,2)), gz=s=>1.3+.55*Math.pow(1-s,2.2)+.1*s, dp=s=>.95-.2*s, Y=s=>-len/2+s*len;
   const xs=(s,j)=>b(s)*Math.sqrt(Math.max(0,1-Math.pow(j/J,2.4))), zs=(s,j)=>gz(s)-(gz(s)+dp(s))*Math.pow(j/J,.95);
-  const v=[],f=[],uv=[], id=(i,sg,j)=>(i*2+(sg>0?1:0))*(J+1)+j;
+  const v=[],f=[],uv=[], oid=(i,sg,j)=>(i*2+(sg>0?1:0))*(J+1)+j, IN=NS*2*(J+1), iid=(i,sg,j)=>IN+oid(i,sg,j);
+  const nrm=(s,j,sg)=>{ const a=Math.max(0,j-1),c=Math.min(J,j+1), tx=sg*(xs(s,c)-xs(s,a)), tz=zs(s,c)-zs(s,a), l=Math.hypot(tx,tz)||1; return [-sg*tz/l,sg*tx/l]; };
   for(let i=0;i<NS;i++) for(const sg of [-1,1]) for(let j=0;j<=J;j++){ const s=i/(NS-1); v.push([sg*xs(s,j),Y(s),zs(s,j)]); }
+  for(let i=0;i<NS;i++) for(const sg of [-1,1]) for(let j=0;j<=J;j++){ const s=i/(NS-1), g=Math.min(1,i/2), k=j/J, y=i===NS-1?Y(s)-T:Y(s);
+    v.push([sg*Math.max(0,xs(s,j)-T*(1-k)*g),y,zs(s,j)+(k>0?T*Math.pow(k,.5)*g:0)]); }
+  const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const F=(q,u,want)=>{ const n=crs(sub3(v[q[1]],v[q[0]]),sub3(v[q[2]],v[q[0]])); if(n[0]*want[0]+n[1]*want[1]+n[2]*want[2]<0){ q=q.slice().reverse(); u=u.slice().reverse(); } f.push(q); uv.push(u); };
   const bands=['tan','brown','tan','brown'];
-  for(let i=0;i+1<NS;i++) for(const sg of [-1,1]) for(let j=0;j<J;j++){ const band=bands[(j+(i>5?1:0))%4], u0=(j*.37+(i>5?.4:0)), U=y=>u0+y*92/1024; f.push([id(i,sg,j),id(i,sg,j+1),id(i+1,sg,j+1),id(i+1,sg,j)]); uv.push([[U(Y(i/(NS-1))),V(band,.04)],[U(Y(i/(NS-1))),V(band,.96)],[U(Y((i+1)/(NS-1))),V(band,.96)],[U(Y((i+1)/(NS-1))),V(band,.04)]]); }
-  for(let j=0;j<J;j++){ f.push([id(NS-1,-1,j),id(NS-1,1,j),id(NS-1,1,j+1),id(NS-1,-1,j+1)]); uv.push([[0,V('dark',.04)],[.15,V('dark',.04)],[.15,V('dark',.96)],[0,V('dark',.96)]]); }
-  W.open(v,f,uv);
-  for(const sg of [-1,1]) tube(W,{path:[...Array(NS).keys()].map(i=>{ const s=i/(NS-1); return [sg*(xs(s,0)+.08),Y(s),zs(s,0)+.15]; }),r:.22,sides:5,band:'dark',around:2,pong:true,seed:sg+3});
-  tube(W,{path:[[0,Y(0)-.1,-.9],[0,Y(0)+.05,.6],[0,Y(0)-.1,gz(0)+.3]],r:t=>.28-.06*t,sides:5,band:'dark',around:1,seed:3});
-  for(let i=2;i<NS-1;i+=2){ const s=i/(NS-1), p=[]; for(let j=0;j<=J;j++) p.push([xs(s,j)*.93,Y(s),zs(s,j)+.1]); for(let j=J-1;j>=0;j--) p.push([-xs(s,j)*.93,Y(s),zs(s,j)+.1]); tube(W,{path:p,r:.16,sides:4,band:'dark',around:1,seed:i}); }
-  for(let k=0;k<5;k++){ const y=-3.2+k*1.5, s=(y+len/2)/len, w=Math.min(b(s)*2-.9,3.6); slat(W,[-w/2,y,-.55],[w/2,y,-.55],1.4,{th:.2,band:k%2?'brown':'tan',seed:k+30,up:[0,0,1]}); }
-  for(const y of [-.2,3.6]){ const s=(y+len/2)/len; slat(W,[-b(s)+.25,y,.55],[b(s)-.25,y,.55],1.15,{th:.28,band:'tan',seed:Math.round(y*3)+40,up:[0,0,1]});
-    for(const sg of [-1,1]) tube(W,{path:[[sg*(b(s)-.55),y,-.3],[sg*(b(s)-.55),y,.35]],r:.15,sides:4,band:'dark',around:1,seed:3}); }
-  // two oars: handle inside, shaft over the rowlock, flat blade out in the water
-  for(const sg of [-1,1]){ const x=sg*.8, yh=-sg*1.9, d=sg, yb=sg*2.3; tube(W,{path:[[x,yh,1.02],[x,(yh+yb)/2,.98],[x,yb,.94]],r:t=>.15+.04*Math.sin(Math.PI*t),sides:6,band:'bark',around:2,pong:true,caps:'log0',seed:sg+12}); slat(W,[x,yb,.94],[x,yb+d*2.1,.94],1,{th:.16,band:'tan',seed:sg+17,up:[0,0,1]}); tube(W,{path:[[x+.6,yh,1.02],[x-.6,yh,1.02]],r:.1,sides:4,band:'bark',around:1,seed:4}); } });
+  for(let i=0;i+1<NS;i++) for(const sg of [-1,1]) for(let j=0;j<J;j++){ const s0=i/(NS-1), s1=(i+1)/(NS-1), band=bands[(j+(i>5?1:0))%4], u0=(j*.37+(i>5?.4:0)), U=y=>u0+y*92/1024, nn=nrm((s0+s1)/2,j,sg), want=[nn[0],0,nn[1]];
+    const uu=[[U(Y(s0)),V(band,.04)],[U(Y(s0)),V(band,.96)],[U(Y(s1)),V(band,.96)],[U(Y(s1)),V(band,.04)]];
+    F([oid(i,sg,j),oid(i,sg,j+1),oid(i+1,sg,j+1),oid(i+1,sg,j)],uu,want);
+    F([iid(i,sg,j),iid(i,sg,j+1),iid(i+1,sg,j+1),iid(i+1,sg,j)],uu.map(([a,c])=>[a,V('tan',.5)]),[-want[0],0,-want[2]]); }
+  // gunwale cap joining the outer and inner skins, stem closed at the bow
+  for(let i=0;i+1<NS;i++) for(const sg of [-1,1]) F([oid(i,sg,0),iid(i,sg,0),iid(i+1,sg,0),oid(i+1,sg,0)],[[0,V('dark',.2)],[0,V('dark',.8)],[.1,V('dark',.8)],[.1,V('dark',.2)]],[0,0,1]);
+  // transom: outer face, inner face and its top cap
+  for(let j=0;j<J;j++){ const k=NS-1; F([oid(k,-1,j),oid(k,1,j),oid(k,1,j+1),oid(k,-1,j+1)],[[0,V('dark',.04)],[.15,V('dark',.04)],[.15,V('dark',.96)],[0,V('dark',.96)]],[0,1,0]);
+    F([iid(k,-1,j),iid(k,1,j),iid(k,1,j+1),iid(k,-1,j+1)],[[0,V('tan',.04)],[.15,V('tan',.04)],[.15,V('tan',.96)],[0,V('tan',.96)]],[0,-1,0]); }
+  F([oid(NS-1,-1,0),oid(NS-1,1,0),iid(NS-1,1,0),iid(NS-1,-1,0)],[[0,V('dark',.2)],[.2,V('dark',.2)],[.2,V('dark',.8)],[0,V('dark',.8)]],[0,0,1]);
+  W.solid(v,f,uv);
+  // stem post and gunwale rails
+  for(const sg of [-1,1]) tube(W,{path:[...Array(NS).keys()].map(i=>{ const s=i/(NS-1); return [sg*(xs(s,0)+.04),Y(s),zs(s,0)+.15]; }),r:.2,sides:6,band:'dark',around:2,pong:true,seed:sg+3});
+  tube(W,{path:[[0,Y(0)-.1,-.9],[0,Y(0)+.05,.6],[0,Y(0)-.1,gz(0)+.3]],r:t=>.3-.06*t,sides:6,band:'dark',around:1,seed:3});
+  // frames and knees inside
+  for(let i=2;i<NS-1;i+=2){ const s=i/(NS-1), p=[]; for(let j=0;j<=J;j++) p.push([-xs(s,j)*.9+.12,Y(s),zs(s,j)+T+.1]); for(let j=J-1;j>=0;j--) p.push([xs(s,j)*.9-.12,Y(s),zs(s,j)+T+.1]); tube(W,{path:p,r:.14,sides:4,band:'dark',around:1,seed:i}); }
+  // floor boards over the keel
+  for(let k=0;k<5;k++){ const y=-3.2+k*1.5, s=(y+len/2)/len, w=Math.min(b(s)*2-1.1,3.4); board(W,[-w/2,y,-.5],[w/2,y,-.5],1.4,{th:.2,band:k%2?'brown':'tan',seed:k+30,up:[0,0,1]}); }
+  // two thwarts (closed boards) with knees under the ends
+  for(const y of [-.2,3.6]){ const s=(y+len/2)/len, w=b(s)-.2; board(W,[-w,y,.5],[w,y,.5],1.15,{th:.3,band:'tan',seed:Math.round(y*3)+40,up:[0,0,1]});
+    for(const sg of [-1,1]) tube(W,{path:[[sg*(w-.35),y,-.1],[sg*(w-.35),y,.4]],r:.16,sides:5,band:'dark',around:1,seed:3,caps:'log0'}); }
+  // oarlocks on the gunwale (block + ring) and two oars lying through them, blades in the water
+  for(const sg of [-1,1]){ const yl=sg*.9+.6, s=(yl+len/2)/len, gx=sg*(xs(s,0)+.1), gzv=zs(s,0)+.15;
+    box(W,{size:[.5,.5,.5],at:[gx,yl,gzv-.15],tile:'iron'});
+    tube(W,{path:[...Array(9).keys()].map(k=>{ const a=k/8*TAU; return [gx+Math.cos(a)*.3,yl,gzv+.55+Math.sin(a)*.3]; }),r:.075,sides:5,band:'dark',around:1,seed:6});
+    const P=[gx,yl,gzv+.55], Hd=[-sg*.7,yl-sg*1.9,gzv+.2], Tp=[sg*3.4,yl+sg*1.5,-.7];
+    tube(W,{path:[Hd,[ (Hd[0]+P[0])/2,(Hd[1]+P[1])/2,(Hd[2]+P[2])/2 ],P,[(P[0]+Tp[0])/2,(P[1]+Tp[1])/2,(P[2]+Tp[2])/2],Tp],r:t=>.17+.04*Math.sin(Math.PI*t),sides:6,band:'bark',around:2,pong:true,caps:'log0',seed:sg+12});
+    board(W,[Tp[0]-sg*.2,Tp[1]-sg*.1,Tp[2]],[Tp[0]+sg*1.3,Tp[1]+sg*.5,Tp[2]-.3],1.1,{th:.2,band:'tan',seed:sg+17,up:[0,0,1]}); } });
 
-// ---------- 12. harbour gate: two rock pillars, log gate, rope of lanterns
-piece('Gate',(W,N,L,S)=>{ const q=rng(12);
+// ---------- 12. sea gate: two grassy rock pillars carrying timber posts, a lantern-lit crossbeam and an upswept timber lintel, rope-wrapped, with hanging floats and a lantern. Open between the pillars.
+piece('Gate',(W,N,L,S)=>{ const q=rng(12), PX=29.8, ZP=35;
   for(const sg of [-1,1]){ const cx=sg*33;
     rock(N,{size:[21,18,15],at:[cx,0,-2.5],seed:31+sg,cuts:5,bevel:.5,rot:sg*.2,v0:.5,v1:1}); rock(N,{size:[19,16,14],at:[cx-sg*1.5,.5,11],seed:41+sg,cuts:6,bevel:.5,rot:-sg*.3,v0:.2,v1:.8}); rock(N,{size:[15.5,13,12.5],at:[cx-sg*3.2,-.3,23.5],seed:51+sg,cuts:5,bevel:.5,rot:sg*.25,v0:0,v1:.6});
-    turf(N,{rx:7.6,ry:6.4,h:.8,seed:7+sg,at:[cx-sg*3.2,-.3,35.8],drop:1.9,sides:14}); tuft(N,{at:[cx-sg*3,-1,36.2],n:8,len:3,seed:4+sg,lift:.9}); tuft(N,{at:[cx-sg*5.5,1.2,36],n:6,len:2.2,seed:9+sg});
+    grassMat(N,{rx:7.6,ry:6.4,h:.8,seed:7+sg,at:[cx-sg*3.2,-.3,35.8],drop:1.9,sides:12,tufts:4}); tuft(N,{at:[cx-sg*4.5,-3,36.2],n:8,len:3,seed:4+sg,lift:.9}); tuft(N,{at:[cx-sg*1.5,2.5,36],n:6,len:2.2,seed:9+sg});
     rock(N,{size:[8,7,5],at:[cx+sg*6,-11,-2],seed:61+sg,cuts:5,bevel:.3}); rock(N,{size:[6,5.5,4],at:[cx-sg*7,-10.5,-1.8],seed:71+sg,cuts:5,bevel:.3});
-    box(W,{size:[1.2,1.2,1.1],at:[cx-sg*10.9,-.3,35.4],tile:'iron'}); }
-  // log gate between the pillars
-  const nl=20; for(let i=0;i<nl;i++){ const x=-21.4+i*(42.8/(nl-1)), h=21.5+(i%3)*.6+(q()-.5)*.8; tube(W,{path:[[x,0,-3],[x+(q()-.5)*.1,0,h],[x,0,h+2.6]],r:t=>t<.9?1.12:.3,sides:7,band:'bark',around:3,pong:true,caps:'log'+(i%3),jitter:.1,seed:i+3,dens:70}); }
-  for(const z of [4.5,13.5]) tube(W,{path:[[-23,-1.4,z],[0,-1.5,z+.2],[23,-1.4,z]],r:.75,sides:6,band:'dark',around:2,pong:true,caps:'log1',seed:z});
-  for(const x of [-22,22]) tube(W,{path:[[x,-.4,-3],[x,-.4,26]],r:.95,sides:7,band:'dark',around:3,pong:true,caps:'log2',seed:x});
-  slat(W,[-21,-1.6,1.5],[19,-1.6,17.8],1.3,{th:.4,band:'dark',seed:3,up:[0,-1,0]});
-  for(const x of [-12,0,12]) for(const z of [4.5,13.5]) box(W,{size:[1.5,.5,1.5],at:[x,-2.05,z-.75],tile:'iron'});
-  // rope of lanterns across the top
-  const za=36, A=[-24.2,-.6,za], B=[24.2,-.6,za], dropM=5.2, zr=t=>za-dropM*4*t*(1-t);
-  const rp=[...Array(15).keys()].map(k=>{ const t=k/14; return [A[0]+(B[0]-A[0])*t,A[1],zr(t)]; }); tube(W,{path:rp,r:.28,sides:5,band:'rope',around:1,dens:100,seed:5});
-  for(const x of [-24.2,24.2]) box(W,{size:[1,1,1],at:[x,-.6,za-.5],tile:'iron'});
-  for(let k=1;k<=7;k++){ const t=k/8, x=A[0]+(B[0]-A[0])*t, z=zr(t); tube(W,{path:[[x,-.6,z],[x,-.6,z-1.4]],r:.14,sides:4,band:'rope',around:1,dens:100,seed:k}); lantern(W,L,{at:[x,-.6,z-1.4-1.4*2.2-.3],s:2.2}); } },
-  {solids:[{at:[-33,0,-3],size:[19,16,39]},{at:[33,0,-3],size:[19,16,39]},{at:[0,-.2,-3],size:[44,2.6,25]}]});
+    // timber post with carved cap, rope wraps and a footing of stones
+    const px=sg*PX; tube(W,{path:[[px,0,ZP-1],[px,0,ZP+6],[px,0,ZP+13.5]],r:t=>2.5-.35*t,sides:10,band:'bark',around:4,pong:true,caps:'log'+(sg>0?1:2),jitter:.06,seed:20+sg,dens:70});
+    box(W,{size:[6,5,1.4],at:[px,0,ZP+13.4],tile:'iron'}); box(W,{size:[5,4,1.6],at:[px,0,ZP+14.8],tile:'iron',taper:.7});
+    for(const z of [ZP+2.2,ZP+9]) coil(W,{R:2.55,r:.28,turns:2,at:[px,0,z],seed:5+z,step:9});
+    // curved knee braces from post to crossbeam
+    for(const k of [-1,1]) tube(W,{path:[[px,k*1.6,ZP+3.2],[px-sg*3,k*1.6,ZP+6.2],[px-sg*5.8,k*1.6,ZP+9.4]],r:.62,sides:6,band:'dark',around:2,pong:true,seed:sg+k+30});
+    // rope down the outside of the pillar to the rocks, with a float
+    const A=[px+sg*2.2,-2.8,ZP+10], Bp=[cx+sg*9.5,-6,12]; tube(W,{path:[...Array(11).keys()].map(i=>{ const t=i/10; return [A[0]+(Bp[0]-A[0])*t,A[1]+(Bp[1]-A[1])*t,A[2]+(Bp[2]-A[2])*t-3.5*4*t*(1-t)]; }),r:.3,sides:5,band:'rope',around:1,dens:100,seed:8+sg});
+    lathe(W,{profile:[[0,0],[.9,.15],[1.5,1],[1.6,1.9],[1.2,2.8],[.5,3.3],[0,3.4]],at:[cx+sg*9.5,-6,12.2],sides:10,band:'red',reps:2}); }
+  // crossbeam (low), upswept lintel (high), short king posts joining them
+  board(W,[-PX-4,-.2,ZP+10.6],[PX+4,-.2,ZP+10.6],3.4,{th:2.4,band:'dark',seed:3,up:[0,0,1]});
+  const kas=[...Array(17).keys()].map(i=>{ const t=i/16, x=(t*2-1)*(PX+8); return [x,0,ZP+17.2+5.2*Math.pow(Math.abs(x)/(PX+8),2.4)]; });
+  tube(W,{path:kas,r:t=>2.1+.35*Math.sin(Math.PI*t),sides:8,band:'dark',around:5,pong:true,caps:'log0',seed:31,dens:70});
+  tube(W,{path:kas.map(p=>[p[0],p[1],p[2]+2.5]),r:1.3,sides:6,band:'tan',around:4,pong:true,caps:'log1',seed:32,dens:70});
+  for(const x of [-14,0,14]) board(W,[x,0,ZP+11.6],[x,0,ZP+16.2],1.9,{th:1.4,band:'brown',seed:Math.round(x)+40,up:[0,-1,0]});
+  // two floats and a big lantern hung from the crossbeam on ropes
+  for(const x of [-15.5,15.5]){ for(const k of [-.7,.7]) tube(W,{path:[[x+k,-.2,ZP+9.6],[x+k*.6,-.2,ZP+7.8]],r:.16,sides:4,band:'rope',around:1,dens:100,seed:3});
+    lathe(W,{profile:[[0,0],[1.4,.4],[2.2,1.6],[2.4,3],[2,4.4],[1.2,5.4],[.5,5.8],[0,5.9]],at:[x,-.2,ZP+2],sides:14,band:'red',reps:2});
+    lathe(W,{profile:[[2.26,2.2],[2.5,2.7],[2.5,3.5],[2.28,4]],at:[x,-.2,ZP+2],sides:14,band:'white',reps:2}); }
+  for(const k of [-.9,.9]) tube(W,{path:[[k,-.2,ZP+9.6],[k*.5,-.2,ZP+8.2]],r:.18,sides:4,band:'rope',around:1,dens:100,seed:5});
+  lantern(W,L,{at:[0,-.2,ZP+1.6],s:4.3});
+  // swag of small lanterns across the front of the crossbeam
+  const A2=[-PX,-3.2,ZP+8], B2=[PX,-3.2,ZP+8], zr=t=>ZP+8-5*4*t*(1-t);
+  tube(W,{path:[...Array(17).keys()].map(k=>{ const t=k/16; return [A2[0]+(B2[0]-A2[0])*t,A2[1],zr(t)]; }),r:.26,sides:5,band:'rope',around:1,dens:100,seed:6});
+  for(const k of [3,5,6,10,11,13]){ const t=k/16, x=A2[0]+(B2[0]-A2[0])*t; if(Math.abs(x)<5) continue; tube(W,{path:[[x,-3.2,zr(t)],[x,-3.2,zr(t)-1]],r:.12,sides:4,band:'rope',around:1,dens:100,seed:k}); lantern(W,L,{at:[x,-3.2,zr(t)-1-2.2*1.4-.3],s:1.4}); } },
+  {solids:[{at:[-33,0,-3],size:[19,16,39]},{at:[33,0,-3],size:[19,16,39]}]});
+
+// rock arch: stepped corbel arch of cliff blocks with a grassy top, open underneath
+piece('SeaArch',(W,N,L,S)=>{ const R=(s,at,seed,rot=0,cuts=6,v0=.2,v1=.9)=>rock(N,{size:s,at,seed,rot,cuts,bevel:.5,v0,v1});
+  for(const sg of [-1,1]){ R([14,12,20],[sg*18.5,0,-3],60+sg,sg*.2,5,.5,1); R([12,11,14],[sg*17.2,.4,15.5],70+sg,-sg*.3,6,.2,.8); R([11.5,11,8.5],[sg*13.4,.2,25.2],80+sg,sg*.2,5); R([11,10,8.5],[sg*8.3,0,30.5],90+sg,-sg*.25,5); }
+  R([12,11,7],[0,0,36.2],100,.3,6,0,.6); R([8,8,5],[0,-6.5,-2.5],105,.6,5,.5,1); R([6,6,4],[-22,-8,-2],106,.2,5,.5,1); R([5,5,3.5],[24,-7,-2],107,.4,5,.5,1);
+  grassMat(N,{rx:7.6,ry:6.4,h:.8,seed:7,at:[0,0,43],drop:1.9,sides:12,tufts:4}); tuft(N,{at:[-2.5,1,43.4],n:8,len:3,seed:4,lift:.9}); tuft(N,{at:[3,-1.5,43.3],n:6,len:2.4,seed:9}); },
+  {solids:[{at:[-18.5,0,-3],size:[14,12,18]},{at:[18.5,0,-3],size:[14,12,18]}]});

@@ -78,32 +78,72 @@ piece('LampPost',(W,N,L)=>{ post(W,{r:.8,h:6.2,seed:3,sides:10,lean:.02}); coil(
 piece('LampTall',(W,N,L)=>{ post(W,{r:.62,h:12.6,seed:5,sides:10,lean:.02}); coil(W,{R:.6,r:.17,turns:2,at:[0,0,3],seed:3,step:8}); bb(W,{at:[0,0,12.6],size:[1.2,1.2,.45],band:'dark',taper:.6});
   beam(W,[0,0,11.9],[3.4,0,11.9],.5,.55,{band:'dark',seed:2}); beam(W,[.4,0,9.6],[3,0,11.65],.34,.4,{band:'brown',seed:3}); bb(W,{at:[3.4,0,11.5],size:[.6,.6,.9],band:'dark'});
   rope(W,[[3.1,0,11.9],[3.1,0,11.2],[3.1,0,10.6]],.07,4); lamp(W,L,3.1,0,8.9,1.15); },{lights:[{at:[3.1,0,9.9],range:22,color:WARM}],solids:[{at:[0,0,0],size:[1.3,1.3,12]}]});
-piece('BannerPost',(W)=>{ post(W,{r:.55,h:10.6,seed:7,sides:10,lean:.02}); bb(W,{at:[0,0,10.6],size:[1.1,1.1,.4],band:'dark',taper:.6}); beam(W,[0,0,10.15],[5.2,0,10.15],.5,.5,{band:'dark',seed:4}); beam(W,[.3,0,8.2],[3.4,0,10.0],.3,.32,{band:'brown',seed:5}); bb(W,{at:[5.2,0,10.15],size:[.6,.6,.7],band:'dark',taper:.7});
-  beam(W,[2.2,0,9.85],[5.0,0,9.85],.9,.34,{band:'tan',seed:8}); prismY(W,{pts:[[.9,4.4],[3.6,3.2],[6.3,4.4],[6.3,9.7],[.9,9.7]].map(([x,z])=>[x,z]),y:-.05,th:.12,band:'red',seed:3});
-  coil(W,{R:.55,r:.15,turns:2,at:[0,0,6.2],seed:4,step:8}); },{pics:[{icon:'mackerel',at:[3.6,-.09,7.0],face:[0,-1,0],h:3.3},{icon:'mackerel',at:[3.6,.17,7.0],face:[0,1,0],h:3.3}],solids:[{at:[0,0,0],size:[1.2,1.2,10]}]});
+// hanging cloth: stripes run down, a gentle wave (strongest at the swallow-tail hem), hemmed edges. Open two-sided mesh in the wood sheet.
+function cloth(M,{x0,x1,ztop,zb,stripes=5,cols=24,rows=12,hem=.24,top=.3}){ const sw=(x1-x0)/stripes, sm=(a,b,v)=>{ const t=cl((v-a)/(b-a),0,1); return t*t*(3-2*t); };
+  const wave=(x,z)=>(.03+.07*sm(5.9,4.5,z))*Math.sin((x-x0)*1.5+(ztop-z)*.28)*(.35+.65*sm(0,2.5,ztop-z)), P=(x,t,o=0)=>{ const z=ztop+(zb(x)-ztop)*t; return [x,wave(x,z)+o,z]; };
+  const V5=uvBand('cloth',.5), VT=uvBand('tan',.5);
+  const grid=(xs,ts,o,band)=>{ const v=[],f=[],uv=[]; const nx=xs.length, nt=ts.length;
+    for(let i=0;i<nx;i++) for(let j=0;j<nt;j++){ const [x,t]=[xs[i],ts[j]]; v.push(P(x,t,o)); }
+    for(let i=0;i+1<nx;i++) for(let j=0;j+1<nt;j++){ const a=i*nt+j, b=(i+1)*nt+j; f.push([a,b,b+1,a+1]); const ua=band==='cloth'?(xs[i]-x0)/sw*64/1024:xs[i]*K*1.2, ub=band==='cloth'?(xs[i+1]-x0)/sw*64/1024:xs[i+1]*K*1.2, vv=band==='cloth'?V5:VT; uv.push([[ua,vv],[ub,vv],[ub,vv],[ua,vv]]); }
+    M.open(v,f,uv); };
+  const xsAll=[...Array(cols+1).keys()].map(i=>x0+(x1-x0)*i/cols), tsAll=[...Array(rows+1).keys()].map(j=>j/rows);
+  grid(xsAll,tsAll,0,'cloth');
+  for(const o of [-.03,.03]){ // hems on both faces
+    const xl=[x0,x0+hem*.5,x0+hem], xr=[x1-hem,x1-hem*.5,x1];
+    grid(xl,tsAll,o,'tan'); grid(xr,tsAll,o,'tan');
+    // bottom hem: t from 1-hem/height up to 1, per column
+    const v=[],f=[],uv=[]; const N=xsAll.length; for(let i=0;i<N;i++){ const x=xsAll[i], h=hem/(ztop-zb(x)); for(const t of [1-h,1]) v.push(P(x,t,o)); }
+    for(let i=0;i+1<N;i++){ f.push([i*2,(i+1)*2,(i+1)*2+1,i*2+1]); const ua=xsAll[i]*K*1.2, ub=xsAll[i+1]*K*1.2; uv.push([[ua,VT],[ub,VT],[ub,VT],[ua,VT]]); } M.open(v,f,uv);
+    // top hem
+    const v2=[],f2=[],uv2=[]; for(let i=0;i<N;i++){ const x=xsAll[i], h=top/(ztop-zb(x)); for(const t of [0,h]) v2.push(P(x,t,o)); }
+    for(let i=0;i+1<N;i++){ f2.push([i*2,(i+1)*2,(i+1)*2+1,i*2+1]); const ua=xsAll[i]*K*1.2, ub=xsAll[i+1]*K*1.2; uv2.push([[ua,VT],[ub,VT],[ub,VT],[ua,VT]]); } M.open(v2,f2,uv2); } }
+piece('BannerPost',(W)=>{ post(W,{r:.55,h:10.6,seed:7,sides:10,lean:.02}); bb(W,{at:[0,0,10.6],size:[1.1,1.1,.4],band:'dark',taper:.6}); beam(W,[0,0,10.15],[6.0,0,10.15],.5,.5,{band:'dark',seed:4}); beam(W,[.3,0,8.6],[1.5,0,9.95],.3,.32,{band:'brown',seed:5}); bb(W,{at:[6.0,0,10.15],size:[.6,.6,.7],band:'dark',taper:.7});
+  // rod with finials, tied to the arm; cloth hangs from it
+  pole(W,{a:[1.55,0,9.58],b:[5.95,0,9.58],r:.13,sides:6,band:'dark',caps:'log0',seed:2}); for(const x of [1.5,6.0]) bb(W,{at:[x,0,9.58-.17],size:[.32,.32,.34],band:'tan',taper:.8,seed:x}); for(const x of [2.2,5.3]) rope(W,[[x,0,9.95],[x,0,9.55]],.06,4,x);
+  cloth(W,{x0:1.7,x1:5.9,ztop:9.5,zb:x=>4.7-1.35*(1-Math.abs(x-3.8)/2.1),stripes:5});
+  coil(W,{R:.55,r:.15,turns:2,at:[0,0,6.2],seed:4,step:8}); },{pics:[{icon:'mackerel',at:[3.8,-.09,7.0],face:[0,-1,0],h:3.3},{icon:'mackerel',at:[3.8,.09,7.0],face:[0,1,0],h:3.3}],solids:[{at:[0,0,0],size:[1.2,1.2,10]}]});
 piece('PierPost',(W)=>{ post(W,{r:.75,h:16.2,at:[0,0,-12],seed:5,sides:10,lean:.02}); coil(W,{R:.74,r:.2,turns:2,at:[0,0,2.7],seed:5,step:8}); },{solids:[{at:[0,0,0],size:[1.5,1.5,4.2]}]});
 piece('PierPostPlain',(W)=>{ post(W,{r:.75,h:16.2,at:[0,0,-12],seed:9,sides:8,lean:.02}); },{solids:[{at:[0,0,0],size:[1.5,1.5,4.2]}]});
-piece('LifeRing',(W)=>{ pole(W,{a:[0,0,0],b:[0,0,3.6],r:.45,sides:8,seed:2}); beam(W,[0,-.3,3.45],[0,-1.7,3.45],.4,.4,{band:'dark'}); ring(W,{at:[0,-1.05,2.35],R:1.5,r:.42,n:20,sides:6,stripes:10}); rope(W,[[1.2,-1.05,3.7],[0,-.9,3.55]],.06,4); });
+// life ring on a post: real size (outer diameter 2.6), hung on a peg, grab line round the outside
+piece('LifeRing',(W)=>{ const cy=-.86, cz=2.85, R=.98, r=.32; pole(W,{a:[0,0,0],b:[0,0,4.5],r:.45,sides:8,seed:2}); beam(W,[0,-.35,cz+.56],[0,-1.12,cz+.56],.26,.26,{band:'dark',seed:3}); bb(W,{at:[0,-1.12,cz+.56-.15],size:[.4,.22,.3],band:'dark',seed:5});
+  ring(W,{at:[0,cy,cz],R,r,n:24,sides:8,stripes:8});
+  // grab line: four loose loops round the rim, tied at the four bands
+  const pts=[]; for(let i=0;i<=48;i++){ const a=i/48*TAU, ph=(i%12)/12, sw=Math.sin(ph*Math.PI), rad=R+r+.04+.05*sw; pts.push([Math.cos(a)*rad,cy+.13*sw*(Math.floor(i/12)%2?-1:1),cz+Math.sin(a)*rad]); } pts[48]=pts[0]; rope(W,pts.slice(0,48).concat([pts[0]]),.05,4,2);
+  for(let k=0;k<4;k++){ const a=Math.PI/4+k*Math.PI/2; bb(W,{at:[Math.cos(a)*(R+r+.04),cy,cz+Math.sin(a)*(R+r+.04)-.09],size:[.2,.2,.18],band:'tan',seed:k}); } });
 function fishCrate(W,S,x,y,rot,seed,sx=3.2,sy=2.4,zb=0){ const c=Math.cos(rot),s=Math.sin(rot), P=(a,b,z)=>[x+a*c-b*s,y+a*s+b*c,z+zb]; crt(W,{at:[x,y,zb],sx,sy,h:1.7,rot,seed}); bb(S,{at:[x,y,1.0+zb],size:[sx-.3,sy-.3,.3],band:'snow',rot,seed}); const r=rng(seed);
   for(let i=0;i<3;i++) fish(S,{at:P(-.95+i*.95,(r()-.5)*.2,1.5),len:1.9,yaw:rot+Math.PI/2+(r()-.5)*.3,band:['snow','falls','coralorange'][(i+seed)%3],side:true,seed:seed+i});
   for(let i=0;i<2;i++) fish(S,{at:P(-.5+i*1,(r()-.5)*.3,1.9),len:1.9,yaw:rot+Math.PI/2+(r()-.5)*.5,band:['coralpink','snow','falls'][(i+seed)%3],side:true,seed:seed+7+i}); }
 piece('FishCrate',(W,N,L,S)=>fishCrate(W,S,0,0,0,3));
+// rope net draped over an open crate (half sizes hx, hy, rim height h): rests on the rim, sags a little between, hangs down the outside
+function netOver(W,{hx,hy,h,seed=1}){ const top=h+.14, zt=(x,y)=>top-.12*(1-(x/hx)**2)*(1-(y/hy)**2)+Math.sin(x*3+y*2)*.012, ex=.17, hang=1.0, rr=.06;
+  const run=(a,b,n=7)=>{ const p=[]; for(let i=0;i<=n;i++) p.push(a+(b-a)*i/n); return p; };
+  // ropes along x (one per y), tied over the rim and hanging at both ends
+  for(const y of [-1.0,-.67,-.33,0,.33,.67,1.0]) rope(W,[[-hx-ex,y,hang],[-hx-ex,y,h*.8],[-hx-ex+.04,y,top-.05],...run(-hx+.2,hx-.2).map(x=>[x,y,zt(x,y)]),[hx+ex-.04,y,top-.05],[hx+ex,y,h*.8],[hx+ex,y,hang]],rr,4,y*9+seed+3);
+  // ropes along y (one per x), a hair above the first set
+  for(const x of [-1.05,-.7,-.35,0,.35,.7,1.05]) rope(W,[[x,-hy-ex,hang],[x,-hy-ex,h*.8],[x,-hy-ex+.04,top-.05+.09],...run(-hy+.2,hy-.2).map(y=>[x,y,zt(x,y)+.09]),[x,hy+ex-.04,top-.05+.09],[x,hy+ex,h*.8],[x,hy+ex,hang]],rr,4,x*9+seed+5);
+  // hem rope tying the hanging ends together (rounded corners)
+  const X=hx+ex+.03, Y=hy+ex+.03, c=.35, hp=[[-X+c,-Y],[X-c,-Y],[X,-Y+c],[X,Y-c],[X-c,Y],[-X+c,Y],[-X,Y-c],[-X,-Y+c],[-X+c,-Y]].map(p=>[p[0],p[1],hang-.04]); rope(W,hp,rr*1.1,4,seed+11); rope(W,hp.map(p=>[p[0],p[1],h*.82]),rr*1.1,4,seed+12); }
+// crate with a rope net thrown over it: lies on the rim, sags a little in the middle, hangs down the outside
 piece('NetCrate',(W,N,L,S)=>{ crt(W,{at:[0,0,0],sx:2.8,sy:2.4,h:1.7,seed:5}); bb(S,{at:[0,0,1.0],size:[2.5,2.1,.3],band:'snow'}); for(let i=0;i<3;i++) fish(S,{at:[-.8+i*.8,0,1.5],len:2,yaw:Math.PI/2+(i-1)*.25,band:['falls','snow','coralorange'][i],side:true,seed:i+4});
-  const z=(x,y)=>x<=1.4?2.0-(Math.abs(y)>1.2?(Math.abs(y)-1.2)*1.2:0)+Math.sin(x*3+y*2)*.05:Math.max(.12,2.0-(x-1.4)*1.55);
-  for(const y of [-1.15,-.55,.05,.65,1.2]) rope(W,[-1.35,-.7,-.05,.6,1.3,1.9,2.6].map(x=>[x,y,z(x,y)+.08]),.07,4,y*9+3);
-  for(const x of [-1.1,-.4,.3,1,1.7,2.4]) rope(W,[-1.3,-.65,0,.65,1.3].map(y=>[x,y,z(x,y)+.1]),.07,4,x*9+5); });
+  netOver(W,{hx:1.4,hy:1.2,h:1.7}); });
 piece('BarrelSet',(W)=>{ barrelB(W,{at:[-1,0,0],seed:1}); barrelB(W,{at:[.95,.25,0],h:2.4,seed:2}); barrelB(W,{at:[-.1,-1.75,0],h:1.9,r:.8,seed:3}); });
 piece('CratesStack',(W)=>{ crt(W,{at:[-1.3,0,0],sx:2.5,sy:2.4,h:1.9,seed:2,rot:.05}); crt(W,{at:[1.3,.1,0],sx:2.4,sy:2.4,h:1.9,seed:4,rot:-.08}); crt(W,{at:[-.2,.05,1.9],sx:2.4,sy:2.2,h:1.7,seed:6,rot:.25}); crt(W,{at:[3.4,-.7,0],sx:1.9,sy:1.9,h:1.5,seed:8,rot:.3}); });
 piece('TableSet',(W)=>{ rev(W,{profile:[[0,3.5],[2.6,3.5],[2.72,3.35],[2.72,3.12],[2.6,3.05],[0,3.05]],at:[0,0,0],sides:16,band:'brown',reps:4,caps:true}); pole(W,{a:[0,0,0],b:[0,0,3.1],r:.42,sides:8,band:'dark',seed:3}); beam(W,[-1.5,0,.12],[1.5,0,.12],.5,.24,{band:'dark'}); beam(W,[0,-1.5,.12],[0,1.5,.12],.5,.24,{band:'dark',seed:2});
   pole(W,{a:[0,0,3.4],b:[0,0,9],r:.17,sides:6,band:'tan',caps:'saw0',seed:4}); rev(W,{profile:[[0,9.0],[1.1,8.75],[2.3,8.1],[3.5,7.4],[4.4,6.9],[4.45,6.6]],at:[0,0,0],sides:16,band:'cloth',reps:1,u0:0}); bb(W,{at:[0,0,8.95],size:[.5,.5,.4],band:'dark',taper:.5});
   for(let i=0;i<3;i++){ const a=Math.PI/2+i*TAU/3+.3, x=Math.cos(a)*3.9, y=Math.sin(a)*3.9; rev(W,{profile:[[0,2.3],[.95,2.3],[1,2.15],[.95,2.0],[0,2.0]],at:[x,y,0],sides:10,band:i%2?'tan':'brown',reps:3,caps:true}); for(let k=0;k<3;k++){ const b=k*TAU/3+i; beam(W,[x+Math.cos(b)*.55,y+Math.sin(b)*.55,2.0],[x+Math.cos(b)*.85,y+Math.sin(b)*.85,0],.22,.22,{band:'dark',seed:k}); } } });
-piece('BoardFrame',(W,N,L)=>{ for(const s of [-1,1]) pole(W,{a:[s*4.1,0,0],b:[s*4.1,0,9.9],r:.52,sides:8,seed:s+3,taper:.92}); bb(W,{at:[0,-.325,2.7],size:[7,.25,7],band:'white',seed:2,vr:[.42,.58]}); bb(W,{at:[0,.2,2.2],size:[8.2,.3,8],band:'dark',seed:3});
+piece('BoardFrame',(W,N,L)=>{ for(const s of [-1,1]) pole(W,{a:[s*4.1,0,0],b:[s*4.1,0,9.9],r:.52,sides:8,seed:s+3,taper:.92}); bb(W,{at:[0,-.325,2.7],size:[7,.25,7],band:'white',seed:2,vr:[.42,.58]}); bb(W,{at:[0,.02,2.2],size:[8.0,.2,8],band:'dark',seed:3});
+  // finished back: vertical planks, framed by rails, an X of cross braces, battens down the sides
+  vwallX(W,{x0:-4.05,x1:4.05,y:.42,z0:2.2,z1:10.2,dir:1,w:1.62,th:.34,bands:['brown','tan','brown','dark','brown','tan'],seed:31});
+  for(const z of [2.45,10.0]) beam(W,[-4.3,.62,z],[4.3,.62,z],.34,.7,{band:'dark',seed:z});
+  for(const s of [-1,1]) beam(W,[s*3.85,.62,2.4],[s*3.85,.62,10.1],.7,.34,{band:'brown',up:[0,1,0],seed:s+40});
+  beam(W,[-3.6,.66,2.8],[3.6,.66,9.7],.55,.26,{band:'dark',up:[0,1,0],seed:51}); beam(W,[3.6,.7,2.8],[-3.6,.7,9.7],.55,.26,{band:'brown',up:[0,1,0],seed:52});
+  for(const s of [-1,1]) for(const z of [3.4,6.2,9.0]) bb(W,{at:[s*3.85,.82,z-.15],size:[.3,.2,.3],band:'tan',seed:z+s});
   beam(W,[-4.6,-.55,9.95],[4.6,-.55,9.95],.9,.5,{band:'dark',seed:2}); beam(W,[-3.7,-.55,2.3],[3.7,-.55,2.3],.8,.5,{band:'brown',seed:4}); for(const s of [-1,1]) beam(W,[s*3.55,-.55,2.5],[s*3.55,-.55,9.7],.5,.4,{band:'brown',seed:s+6});
   for(const s of [-1,1]){ beam(W,[s*4.7,0,9.5],[0,0,11.15],1.9,.34,{band:'dark',seed:s+9}); beam(W,[s*4.7,-.9,9.35],[s*.1,-.9,11.05],.5,.5,{band:'tan',up:[0,-1,0],seed:s+3}); beam(W,[s*4.7,.9,9.35],[s*.1,.9,11.05],.5,.5,{band:'tan',up:[0,1,0],seed:s+5}); }
   beam(W,[0,-.9,11.0],[0,.9,11.0],.5,.45,{band:'dark',seed:7}); lamp(W,L,0,0,11.15,.62); },{lights:[{at:[0,-.6,12.1],range:12,color:WARM}],spots:{face:[0,-.45,6.2]},solids:[{at:[0,0,0],size:[9,1.2,10]}]});
 
 // ================= shared building helpers =================
-const BW=['brown','dark','brown','tan','brown'], ROOFB=['dark','brown','dark','brown','dark','brown','dark','grey'];
+const BW=['brown','dark','brown','tan','brown'], ROOFB=['brown','brown','bark','brown','brown','bark','dark','brown'];
 // vertical boards across x on a wall facing +-y (dir)
 function vwallX(M,{x0,x1,y,z0,z1,dir=-1,w=1.8,th=.32,bands=BW,seed=1,top=null}){ const r=rng(seed), n=Math.max(1,Math.round((x1-x0)/w)), bw=(x1-x0)/n;
   for(let i=0;i<n;i++){ const x=x0+bw*(i+.5), zt=top?top(x,bw):z1; slat(M,[x,y,z0+(r()-.5)*.08],[x,y,zt],bw-.07,{th,band:bands[Math.floor(r()*bands.length)],seed:seed*100+i,end:'saw'+(i%3),up:[0,dir,0]}); } }
@@ -145,8 +185,8 @@ piece('RodShop',(W,N,L,S)=>{ const bx=9.5, by=6.5, E=10.4, H=20.2, hx=11, hy=8.1
   for(const [y,dir,seed] of [[FY,-1,41],[by,1,42]]) vwallX(W,{x0:-bx+.55,x1:bx-.55,y,z0:E-.2,dir,seed,w:1.3,top:(x,w)=>rzf(Math.abs(x)-w*.1)-.95,bands:['tan','brown','tan','dark']});
   // roof: slabs, shingles, trims
   for(const s of [-1,1]){ const n=[s*sn,0,cs], d=[s*cs,0,-sn], P=x=>add([s*x,0,rzf(x)],mul(n,-.4)); beam(W,P(hx),P(0),hy*2,.5,{band:'dark',seed:s+50});
-    const up=norm(sub(n,mul(d,.17))); for(let i=0;i<11;i++){ const x=10.37-i*1.0; let y=-hy-r()*2.6; while(y<hy-.2){ const l=3.2+r()*2.8, y1=Math.min(hy+.12,y+l);
-      slat(W,[s*x,y,rzf(x)+.05+(i%2)*.05],[s*x,y1-.05,rzf(x)+.05+(i%2)*.05],1.8,{th:.24,band:ROOFB[Math.floor(r()*8)],seed:s*1000+i*50+Math.round(y*4)+7,end:'saw'+i%3,up}); y=y1; } }
+    const up=norm(sub(n,mul(d,.17))); for(let i=0;i<11;i++){ const x=10.37-i*1.0; let y=-hy-.12, first=true; while(y<hy-.2){ const l=first?.8+r()*1.9:1.7+r()*1.5, y1=Math.min(hy+.12,y+l); first=false;
+      slat(W,[s*x,y,rzf(x)+.05+(i%2)*.05],[s*x,y1-.09,rzf(x)+.05+(i%2)*.05],1.8,{th:.24,band:(r()<.16?'dark':i%2?'brown':'bark'),seed:s*1000+i*50+Math.round(y*4)+7,end:'log'+i%3,up}); y=y1; } }
     // eave fascia and gable trims
     beam(W,[s*hx,-hy,rzf(hx)-.55],[s*hx,hy,rzf(hx)-.55],.9,.45,{band:'tan',up:[s,0,0],seed:s+60});
     for(const y of [-hy-.05,hy+.05]) beam(W,add([s*(hx+.35),y,rzf(hx)-.2],mul(n,-.45)),add([s*.2,y,H+.25],mul(n,-.45)),1.55,.5,{band:'tan',up:[0,Math.sign(y),0],seed:s*7+y}); }
@@ -350,8 +390,16 @@ piece('Lighthouse',(W,N,L,S)=>{ const rT=z=>5.05-(z-1.2)*(1.35/22.1), SD=24, ban
   // door with steps, windows
   const fy=-rT(1.5); prismY(W,{pts:arch(0,3.5,1.2,4.8,6.0,8),y:-rT(3)+.3,th:.7,dir:-1,band:'tan',seed:3}); prismY(W,{pts:arch(0,2.6,1.2,4.7,5.3,8),y:-rT(3)-.35,th:.25,dir:-1,band:'dark',seed:5}); for(const x of [-.8,0,.8]) bb(W,{at:[x,-rT(3)-.5,1.2],size:[.14,.18,3.6],band:'tan',seed:x+9}); bb(W,{at:[.9,-rT(3)-.6,3.1],size:[.3,.3,.3],band:'brown'});
   bb(N,{at:[0,-6.55,0],size:[4.6,1.5,.45],band:'rock',vr:[.1,.35]}); bb(N,{at:[0,-5.95,.45],size:[4.2,1.0,.4],band:'rock',vr:[.4,.65]}); bb(N,{at:[0,-5.6,.85],size:[3.9,.7,.4],band:'rock',vr:[.1,.35]});
-  for(const [ang,z,sd] of [[-.22,9.4,1],[.22,15.4,2]]){ const a=-Math.PI/2+ang, p=polar(rT(z)+.1,a,z); const rot=a+Math.PI/2; box(W,{size:[1.9,.55,3.2],at:[p[0],p[1],z-1.6],tile:'iron',rot}); prismY(W,{pts:arch(0,1.9,-1.4,.3,1.4,6),y:0,th:.3,dir:-1,band:'tan',seed:sd,place:q=>{ const c=Math.cos(rot),s=Math.sin(rot); const x=q[0],y=q[1]-.18,zz=q[2]; return [p[0]+x*c-y*s,p[1]+x*s+y*c,z+zz]; }}); }
- },{solids:[{at:[0,0,0],size:[8.8,8.8,24]},{a:[0,-9,0],b:[0,-5.7,1.25],w:4.2}],lights:[{at:[0,0,27],range:45,color:[1,.9,.6]}],L:[1,.74,.34],spots:{door:[0,-9.5,0]}});
+  // glass windows: warm glass pane (plain mesh) in a pale frame with mullions and a sill, following the tower's taper
+  for(const [ang,z,sd] of [[-.22,9.4,1],[.22,15.4,2]]){ const a=-Math.PI/2+ang, p=polar(rT(z)+.1,a,z), rot=a+Math.PI/2, c=Math.cos(rot), s=Math.sin(rot), TP=.061, PL=(x,y,zz)=>[p[0]+x*c-(y+TP*zz)*s,p[1]+x*s+(y+TP*zz)*c,z+zz], out=[s,-c,0];
+    const fb=(A,B,w,t,band,sdv)=>beam(W,PL(...A),PL(...B),w,t,{band,up:out,seed:sd*20+sdv}), zs=.5, hw=.8;
+    // glass
+    prismY(L,{pts:arch(0,1.5,-1.35,zs,1.45,8),y:.3,th:.42,dir:-1,band:'tan',seed:sd,place:q=>PL(q[0],q[1],q[2])});
+    // frame: two posts, arched head following the glass, sill, mullions
+    for(const sx of [-1,1]) fb([sx*(hw+.1),-.1,-1.45],[sx*(hw+.1),-.1,zs],.3,.5,'dark',sx+3);
+    for(let i=0;i<8;i++){ const a0=i/8*Math.PI, a1=(i+1)/8*Math.PI; fb([Math.cos(a0)*(hw+.1),-.1,zs+(.95+.1)*Math.sin(a0)],[Math.cos(a1)*(hw+.1),-.1,zs+(.95+.1)*Math.sin(a1)],.3,.5,'dark',i+9); }
+    fb([-hw-.3,-.18,-1.55],[hw+.3,-.18,-1.55],.55,.75,'brown',5); fb([0,-.1,-1.4],[0,-.1,1.5],.16,.42,'dark',6); fb([-hw,-.1,-.3],[hw,-.1,-.3],.16,.42,'dark',7); fb([-hw,-.1,.55],[hw,-.1,.55],.14,.4,'dark',8); }
+ },{solids:[{at:[0,0,0],size:[8.8,8.8,24]},{a:[0,-9,0],b:[0,-5.7,1.25],w:4.2}],lights:[{at:[0,0,27],range:45,color:[1,.9,.6]}],L:[1,.78,.4],spots:{door:[0,-9.5,0]}});
 
 // ================= Ferry =================
 const stay=(W,a,b,drop,seed)=>{ const pts=[...Array(6).keys()].map(i=>{ const t=i/5; return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t-drop*4*t*(1-t)]; }); rope(W,pts,.09,4,seed); };

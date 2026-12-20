@@ -191,16 +191,26 @@ for _, e in DATA.list do
 		)
 	end
 	if e.glass then
+		-- a fishbowl: the ball sits in the brass collar (top z 3.5) and its neck meets the lid (underside z 11.3)
 		local p = part(
 			parent,
 			"Glass",
-			frame * CFrame.new(vec(info.spots.glass) * s),
-			Vector3.one * 10.4 * s.X
+			frame * CFrame.new(Vector3.new(0, 7.27, 0) * s),
+			Vector3.one * 10.13 * s.X
 		)
 		p.Shape = Enum.PartType.Ball
 		p.Material, p.Color, p.Transparency, p.Reflectance =
-			Enum.Material.SmoothPlastic, Color3.fromRGB(120, 225, 250), 0.72, 0.05
+			Enum.Material.Glass, Color3.fromRGB(165, 230, 245), 0.6, 0.12
 		p.CanCollide = true
+		local n = part(
+			p,
+			"Neck",
+			frame * CFrame.new(Vector3.new(0, 10.57, 0) * s) * CFrame.Angles(0, 0, math.pi / 2),
+			Vector3.new(1.47, 6.27, 6.27) * s.X
+		)
+		n.Shape = Enum.PartType.Cylinder
+		n.Material, n.Color, n.Transparency, n.Reflectance =
+			Enum.Material.Glass, Color3.fromRGB(150, 220, 240), 0.45, 0.12
 	end
 	if e.board then
 		-- ponytail: a title and a picture; the prompt opens the real Top 100
@@ -302,13 +312,14 @@ for _, q in DATA.spots do
 			"CastZone"
 		)
 	elseif q.name == "Fish" then
-		local mid = cf * CFrame.new(vec(DATA.pieces.TankBowl.spots.glass) * 0.84)
+		local TANK = 1.5 -- the island tanks are placed at 1.5x (layout.js)
+		local mid = cf * CFrame.new(Vector3.new(0, 7.6, 0) * TANK)
 		for i, id in FISH[(q.plot - 1) % 4 + 1] do
 			floating(
 				group("Plot" .. q.plot),
 				id,
-				mid * CFrame.new(-2.6 + i * 1.35, 2.6 - i * 1.15, (i - 2) * 1.2),
-				2.6,
+				mid * CFrame.new(Vector3.new(-2.6 + i * 1.35, 1.6 - i * 1.15, (i - 2) * 1.2) * TANK),
+				2.6 * TANK,
 				260
 			)
 		end
@@ -371,10 +382,16 @@ local FAR = 3584
 for x = -FAR, FAR - STEP * 2, STEP * 2 do
 	for z = -FAR, FAR - STEP * 2, STEP * 2 do
 		if math.max(math.abs(x + STEP), math.abs(z + STEP)) > EDGE then
+			-- a sand floor under it too: open water with nothing below reads as a dark slate band at the horizon
 			terrain:FillBlock(
-				CFrame.new(x + STEP, -8, z + STEP),
-				Vector3.new(STEP * 2, 16, STEP * 2),
+				CFrame.new(x + STEP, -14, z + STEP),
+				Vector3.new(STEP * 2, 28, STEP * 2),
 				Enum.Material.Water
+			)
+			terrain:FillBlock(
+				CFrame.new(x + STEP, -30, z + STEP),
+				Vector3.new(STEP * 2, 4, STEP * 2),
+				Enum.Material.Sand
 			)
 		end
 	end
@@ -396,8 +413,9 @@ clouds.Cover, clouds.Density, clouds.Color = 0.52, 0.5, Color3.new(1, 1, 1)
 clouds.Parent = terrain
 local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
 if atmo then
-	atmo.Density, atmo.Offset, atmo.Haze, atmo.Glare = 0.2, 0.05, 0.4, 0
-	atmo.Color, atmo.Decay = Color3.fromHex("#d9f3ff"), Color3.fromHex("#8fd0f0")
+	-- no haze: haze draws a slate strip where the sea meets the sky
+	atmo.Density, atmo.Offset, atmo.Haze, atmo.Glare = 0.2, 0, 0, 0
+	atmo.Color, atmo.Decay = Color3.fromHex("#d9f3ff"), Color3.fromHex("#9fe3f5")
 end
 game:GetService("ChangeHistoryService"):SetWaypoint("Build painted map")
 return { placed = placed, missing = missing, instances = #map:GetDescendants() }

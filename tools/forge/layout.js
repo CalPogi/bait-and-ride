@@ -4,7 +4,7 @@ export const out=[], spots=[], TAU=Math.PI*2, SLOT=TAU/9;
 let area='Hub';
 export const put=(p,at,r=0,s=1,o={})=>{ out.push({p,at,r,s:Array.isArray(s)?s:[s,s,s],area,...o}); };
 const spot=(name,at,o={})=>spots.push({name,at,area,...o});
-const R=rng(2026), pick=a=>a[Math.floor(R()*a.length)], jit=k=>(R()-.5)*2*k;
+let NR=0; const R0=rng(2026), R=()=>{ NR++; return R0(); }, pick=a=>a[Math.floor(R()*a.length)], jit=k=>(R()-.5)*2*k;
 const polar=(th,d,side=0,z=0)=>[Math.sin(th)*d+Math.cos(th)*side,-Math.cos(th)*d+Math.sin(th)*side,z];
 // rope railing along points; skip = indexes of segments left open
 // rope railing: one post kind, even spacing, rope between posts; open = [x,y,halfWidth,'lamp'|'none'|0] gaps where something joins.
@@ -100,17 +100,21 @@ for(let i=0;i<12;i++) put('FishShadow',[jit(18),-6+jit(15),-2.4-R()*2],R()*6,.45
 
 // ---- eight home islands
 const PALMS=[[[-25,2],[22,16],[-4,26]],[[24,14],[-26,-12],[4,27]],[[24,14],[-25,-14],[0,24]],[[23,15],[5,26],[-31,-6]],[[24,15],[-26,0],[2,29]],[[24,14],[-26,-12],[4,28]],[[24,15],[-26,-13],[3,27]],[[24,14],[-27,2],[5,27]]];
-for(let i=1;i<=8;i++){ area='Plot'+i; const th=i*SLOT, at=(x,y,z=0)=>polar(th,190-y,x,z), yaw=th; put('Isle'+i,at(0,0),yaw); put('Hut',at(13,3,3),yaw); put('TankBowl',at(-10,-7,3),yaw,[1.5,1.5,1.5],{glass:true}); put('Dock',at(0,-24),yaw); put('SignPlot',at(6.5,-20,3),yaw,1,{plot:i});
-  PALMS[i-1].forEach(([x,y],k)=>put('Palm'+(1+(k+i)%3),at(x,y,2.4),R()*6,.9+R()*.2)); for(const [x,y,k] of [[20,-4,'Bush1'],[21,9,'Flower'],[i===1?-15:-20,i===1?-14:-16,'Bush2'],[4,9,'Bush1'],[-18,4,'Flower'],[8,-18,'Bush1']]) put(k,at(x,y,2.8),R()*6,.9);
+// every plot is the same island (user rule 2026-12-21): one Isle piece, one dressing, the same random draws on each plot
+const NR0=NR;
+for(let i=1;i<=8;i++){ area='Plot'+i; const PR=rng(190), R=PR, pick=a=>a[Math.floor(PR()*a.length)], jit=k=>(PR()-.5)*2*k;
+  const th=i*SLOT, at=(x,y,z=0)=>polar(th,190-y,x,z), yaw=th; put('Isle',at(0,0),yaw); put('Hut',at(13,3,3),yaw); put('TankBowl',at(-10,-7,3),yaw,[1.5,1.5,1.5],{glass:true}); put('Dock',at(0,-24),yaw); put('SignPlot',at(6.5,-20,3),yaw,1,{plot:i});
+  PALMS[0].forEach(([x,y],k)=>put('Palm'+(1+k%3),at(x,y,2.4),R()*6,.9+R()*.2)); for(const [x,y,k] of [[20,-4,'Bush1'],[21,9,'Flower'],[-20,-16,'Bush2'],[4,9,'Bush1'],[-18,4,'Flower'],[8,-18,'Bush1']]) put(k,at(x,y,2.8),R()*6,.9);
   // rocky rim with grass, as painted: around the back and sides, open at the front (dock) and at the bridge landing
-  for(let k=0;k<26;k++){ const ang=k/26*TAU; const deg=ang*180/Math.PI; if(deg<25||deg>155) continue; if(Math.abs(deg-64)<13) continue; const rr=43+jit(2.5), x=Math.cos(ang)*rr, y=Math.sin(ang)*rr, hgt=deg>20&&deg<160?6+R()*4:3.5+R()*3, c=pick(CK), s=CL[c], w=10+R()*3, shut=(i===1||i===8)&&Math.abs(deg-64)<21 /* islands 1 and 8: the bridge comes in at a slant and would land on the block at 83 degrees */, PP=(...a)=>{ if(!shut) put(...a); }; PP(c,at(x,y,-7),yaw+ang+jit(.2),[w/s[0],w/s[1],(hgt+7)/s[2]]); PP('Grass'+(1+k%3),at(x,y,hgt+.2),yaw+ang,[.62,.62,1.1]); if(R()<.55){ const kk=pick(['Bush1','Bush2','Flower']), rot=R()*6; if(kk==='Flower') PP(kk,at(x*.97,y*.97,hgt+1.4),rot,1.1); else PP(kk,at(x*.93,y*.93,hgt),rot,1.1); } }
+  for(let k=0;k<26;k++){ const ang=k/26*TAU; const deg=ang*180/Math.PI; if(deg<25||deg>155) continue; if(Math.abs(deg-64)<13) continue; const rr=43+jit(2.5), x=Math.cos(ang)*rr, y=Math.sin(ang)*rr, hgt=deg>20&&deg<160?6+R()*4:3.5+R()*3, c=pick(CK), s=CL[c], w=10+R()*3, shut=Math.abs(deg-64)<21 /* the bridges to islands 1 and 8 come in at a slant and would land on the block at 83 degrees; kept open on every plot so all plots match */, PP=(...a)=>{ if(!shut) put(...a); }; PP(c,at(x,y,-7),yaw+ang+jit(.2),[w/s[0],w/s[1],(hgt+7)/s[2]]); PP('Grass'+(1+k%3),at(x,y,hgt+.2),yaw+ang,[.62,.62,1.1]); if(R()<.55){ const kk=pick(['Bush1','Bush2','Flower']), rot=R()*6; if(kk==='Flower') PP(kk,at(x*.97,y*.97,hgt+1.4),rot,1.1); else PP(kk,at(x*.93,y*.93,hgt),rot,1.1); } }
   for(const [x,y] of [[-28,-30],[22,-32],[-36,-20],[34,-22],[-42,-4],[44,-6],[-40,10],[42,12],[-27,-44],[27,-44]]) put('Boulder'+pick([1,2,3]),at(x+jit(2),y+jit(2),-1.5),R()*6,1.3+R()*.9);
   for(const [x,y,k] of [[-14,-12,'Bush1'],[16,-14,'Flower'],[-2,12,'Bush2'],[26,4,'Bush1'],[-26,10,'Bush2'],[-24,-6,'Flower']]) put(k,at(x,y,3),R()*6,1.1);
-  { const r1=R()*6, r3=R()*6; if(![2,3,7].includes(i)) put('Boulder1',at(29,-12,-1),r1,1.4); /* plots 2,3,7: sand spit, ruin stumps, palm grove */ if(![5,8].includes(i)) put('Boulder3',at(-30,-8,-1.6),r3,1.2); /* plots 5,8: basalt columns, stone-egg nest */ } put('CratesStack',at(5,-5,3),yaw+.4,.9); put('BarrelSet',at(21,-3,3),yaw,.9);
+  { const r1=R()*6, r3=R()*6; put('Boulder1',at(29,-12,-1),r1,1.4); put('Boulder3',at(-30,-8,-1.6),r3,1.2); } put('CratesStack',at(5,-5,3),yaw+.4,.9); put('BarrelSet',at(21,-3,3),yaw,.9);
   spot('Home',at(2,-14,3),{plot:i,yaw}); spot('Tank',at(-10,-20,3),{plot:i,yaw,screen:'Tank',label:'Your tank'}); spot('Line',at(0,-59,4),{plot:i,yaw,size:[16,3]}); spot('Fish',at(-10,-7,3),{plot:i,yaw});
   // bridge from the hub to the back of the island
   bridge(ISLE(i),HUBEND[i]);
 }
+while(NR<NR0+1020) R(); // the old per-plot loop drew 1020 numbers: keep the rest of the map where it was
 // ---- reef near the front, buoys and ramps in every lane, landmarks between lanes
 area='Reef'; const CORAL={CoralPink:6,CoralOrange:5.6,CoralViolet:6.6}; /* piece heights from the meshes (5.7, 5.4, 6.3) plus a little; the top of every coral stays 1.2 studs under the water */ for(let i=0;i<120;i++){ const s=R()<.5?-1:1, th=s*(.14+R()*.5), d=165+R()*125; if(Math.abs(Math.abs(th)-SLOT)<.22&&d<262) continue; { const k=pick(['CoralPink','CoralOrange','CoralViolet']), rot=R()*6, sc=1+R()*1.1; put(k,polar(th,d,0,Math.min(-10,-1.2-CORAL[k]*sc)),rot,sc); } } for(let i=1;i<=8;i++) for(let k=0;k<9;k++){ const a=R()*6.28,[x,y]=[Math.cos(a)*(44+R()*7),Math.sin(a)*(44+R()*7)]; if(y<-20&&Math.abs(x)<14||y>26) continue; { const k=pick(['CoralPink','CoralOrange','CoralViolet']), rot=R()*6, sc=.9+R()*.6; put(k,polar(i*SLOT,190-y,x,Math.min(-10.5,-1.2-CORAL[k]*sc)),rot,sc); } }
 area='Lanes'; const RAR=[[360,'#6fd06a'],[510,'#4aa8ff'],[660,'#b565f2'],[810,'#ffb02e'],[1010,'#ff4d6d']]; for(let i=0;i<9;i++){ for(const [d,c] of RAR) for(const s of [-1,1]) put('Buoy',polar(i*SLOT,d,s*17),R()*6,1.35,{tint:c}); put('Ramp',polar(i*SLOT,435,i%2?30:-30),i*SLOT+Math.PI,1.15); put('Ramp',polar(i*SLOT,740,i%2?-32:32),i*SLOT+Math.PI,1.3); }

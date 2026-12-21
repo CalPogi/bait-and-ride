@@ -130,6 +130,9 @@ for _, e in DATA.list do
 		p.CanCollide = mesh.collide ~= "none"
 		p.CanQuery = p.CanCollide
 		p.CanTouch = false
+		if k == "N" then
+			p.Material = Enum.Material.Fabric -- matte: SmoothPlastic gave grass and leaves a wet sheen
+		end
 		if k == "L" then
 			p.TextureID = ""
 			local c = info.L or { 1, 0.77, 0.36 }

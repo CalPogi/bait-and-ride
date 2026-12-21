@@ -193,7 +193,21 @@ for _, e in DATA.list do
 			}
 		)
 	end
-	if e.glass then
+	if e.glass and info.spots.waterCorner then
+		-- a glass box tank: tinted water from the centre spot out to the corner spot, a lighter surface on top
+		local c, k = vec(info.spots.water) * s, vec(info.spots.waterCorner) * s
+		local size = Vector3.new(math.abs(k.X - c.X), math.abs(k.Y - c.Y), math.abs(k.Z - c.Z)) * 2
+		local w = part(parent, "Water", frame * CFrame.new(c), size)
+		w.Material, w.Color, w.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(45, 165, 215), 0.38 -- Glass read as clear air
+		w.CanCollide, w.CanQuery = true, true
+		local top = part(
+			w,
+			"Surface",
+			frame * CFrame.new(c + Vector3.new(0, size.Y / 2 - 0.1, 0)),
+			Vector3.new(size.X - 0.05, 0.2, size.Z - 0.05)
+		)
+		top.Material, top.Color, top.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(175, 238, 252), 0.3
+	elseif e.glass then
 		-- a fishbowl: the ball sits in the brass collar (top z 3.5) and its neck meets the lid (underside z 11.3)
 		local p = part(
 			parent,
@@ -314,7 +328,15 @@ for _, q in DATA.spots do
 			),
 			"CastZone"
 		)
-	elseif q.name == "Fish" then
+	elseif q.name == "Fish" and q.box then
+		-- the island's glass box tank (lib-tank.js): water from 3.4 to 16 studs up, 24.8 wide
+		local mid = cf * CFrame.new(0, 9.6, 0)
+		local at =
+			{ Vector3.new(-7.5, 1.4, -1), Vector3.new(0.5, -1.6, 0.5), Vector3.new(7.5, 2.2, -0.5) }
+		for i, id in FISH[(q.plot - 1) % 4 + 1] do
+			floating(group("Plot" .. q.plot), id, mid * CFrame.new(at[i]), 4.2, 260)
+		end
+	elseif q.name == "Fish" then -- the old round bowl
 		local TANK = q.scale or 1.5 -- the island tank's scale (layout.js)
 		local mid = cf * CFrame.new(Vector3.new(0, 7.6, 0) * TANK)
 		for i, id in FISH[(q.plot - 1) % 4 + 1] do

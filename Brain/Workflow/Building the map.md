@@ -24,7 +24,9 @@
 - Beams run the texture's vertical axis along their length, and a positive `TextureSpeed` moves the texture from Attachment0 to Attachment1. A beam's width runs along the attachments' secondary axis.
 - A newly uploaded image shows as plain colour in Edit mode until it loads; judge beam textures in a playtest.
 - The open sea past the inner square needs a sand floor under its water, and the Atmosphere needs `Haze` 0: either one missing draws a dark slate band at the horizon.
-- The island tank glass is a ball plus a glass neck up to the lid (`build.luau`); a ball alone leaves the lid looking like it floats.
+- The island tank (`TankReef`) gets its water from the builder: a SmoothPlastic block at 0.38 transparency. Glass material at 0.55 looked like clear air from the dock.
+- Export runs its groups in alphabetical order of their names, so a group called `rest` takes every piece before `tank` does. Name the changed-pieces group so it sorts first, such as `a-tank`.
+- Fish billboards in a tank show as nothing in an Edit-mode capture until their images load; capture again after a few seconds.
 - Split work between builders by file, one owner per file; placement changes all go through the owner of `layout.js`.
 
 Related: [[World map]], [[Testing in Studio]], [[Asset pipeline]], [[Map look audit 2026-12-19]]

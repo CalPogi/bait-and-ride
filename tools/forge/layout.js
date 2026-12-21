@@ -103,14 +103,14 @@ const PALMS=[[[-25,2],[24,16],[-22,24]],[[24,14],[-26,-12],[4,27]],[[24,14],[-25
 // every plot is the same island (user rule 2026-12-21): one Isle piece, one dressing, the same random draws on each plot
 const NR0=NR;
 for(let i=1;i<=8;i++){ area='Plot'+i; const PR=rng(190), R=PR, pick=a=>a[Math.floor(PR()*a.length)], jit=k=>(PR()-.5)*2*k;
-  const th=i*SLOT, at=(x,y,z=0)=>polar(th,190-y,x,z), yaw=th; put('Isle',at(0,0),yaw); const TK=2.3, TC=[0,4]; /* no hut (user rule 2026-12-21): one big aquarium in the middle of the island */ put('TankBowl',at(TC[0],TC[1],3),yaw,[TK,TK,TK],{glass:true}); put('Dock',at(0,-24),yaw); put('SignPlot',at(6.5,-20,3),yaw,1,{plot:i});
+  const th=i*SLOT, at=(x,y,z=0)=>polar(th,190-y,x,z), yaw=th; put('Isle',at(0,0),yaw); const TC=[0,4]; /* no hut (user rule 2026-12-21): one big aquarium in the middle of the island (lib-tank.js, 30 x 18 studs) */ put('TankReef',at(TC[0],TC[1],3),yaw,1,{glass:true}); put('Dock',at(0,-24),yaw); put('SignPlot',at(6.5,-20,3),yaw,1,{plot:i});
   PALMS[0].forEach(([x,y],k)=>put('Palm'+(1+k%3),at(x,y,2.4),R()*6,.9+R()*.2)); for(const [x,y,k] of [[20,-4,'Bush1'],[21,9,'Flower'],[-20,-16,'Bush2'],[-18,4,'Flower'],[8,-18,'Bush1']]) put(k,at(x,y,2.8),R()*6,.9);
   // rocky rim with grass, as painted: around the back and sides, open at the front (dock) and at the bridge landing
   for(let k=0;k<26;k++){ const ang=k/26*TAU; const deg=ang*180/Math.PI; if(deg<25||deg>155) continue; if(Math.abs(deg-64)<13) continue; const rr=43+jit(2.5), x=Math.cos(ang)*rr, y=Math.sin(ang)*rr, hgt=deg>20&&deg<160?6+R()*4:3.5+R()*3, c=pick(CK), s=CL[c], w=10+R()*3, shut=Math.abs(deg-64)<21 /* the bridges to islands 1 and 8 come in at a slant and would land on the block at 83 degrees; kept open on every plot so all plots match */, PP=(...a)=>{ if(!shut) put(...a); }; PP(c,at(x,y,-7),yaw+ang+jit(.2),[w/s[0],w/s[1],(hgt+7)/s[2]]); PP('Grass'+(1+k%3),at(x,y,hgt+.2),yaw+ang,[.62,.62,1.1]); if(R()<.55){ const kk=pick(['Bush1','Bush2','Flower']), rot=R()*6; if(kk==='Flower') PP(kk,at(x*.97,y*.97,hgt+1.4),rot,1.1); else PP(kk,at(x*.93,y*.93,hgt),rot,1.1); } }
   for(const [x,y] of [[-28,-30],[22,-32],[-36,-20],[34,-22],[-42,-4],[44,-6],[-40,10],[42,12],[-27,-44],[27,-44]]) put('Boulder'+pick([1,2,3]),at(x+jit(2),y+jit(2),-1.5),R()*6,1.3+R()*.9);
   for(const [x,y,k] of [[-14,-12,'Bush1'],[16,-14,'Flower'],[26,4,'Bush1'],[-26,10,'Bush2'],[-24,-6,'Flower']]) put(k,at(x,y,3),R()*6,1.1);
   { const r1=R()*6, r3=R()*6; put('Boulder1',at(29,-12,-1),r1,1.4); put('Boulder3',at(-30,-8,-1.6),r3,1.2); } put('BarrelSet',at(21,-3,3),yaw,.9);
-  spot('Home',at(9,-17,3),{plot:i,yaw}); spot('Tank',at(TC[0],TC[1]-17,3),{plot:i,yaw,screen:'Tank',label:'Your tank'}); spot('Line',at(0,-59,4),{plot:i,yaw,size:[16,3]}); spot('Fish',at(TC[0],TC[1],3),{plot:i,yaw,scale:TK});
+  spot('Home',at(9,-17,3),{plot:i,yaw}); spot('Tank',at(TC[0],TC[1]-17,3),{plot:i,yaw,screen:'Tank',label:'Your tank'}); spot('Line',at(0,-59,4),{plot:i,yaw,size:[16,3]}); spot('Fish',at(TC[0],TC[1],3),{plot:i,yaw,box:true});
   // bridge from the hub to the back of the island
   bridge(ISLE(i),HUBEND[i]);
 }

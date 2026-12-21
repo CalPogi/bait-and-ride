@@ -52,11 +52,14 @@ put('Walk40',[83.5,-18,0],Math.PI/2,[1,1.02,1]); put('Walk40',[-83.5,-18,0],Math
 
 // ---- hub places
 area='Hub';
-put('RodShop',[-42,-9,5]); spot('Shop',[-42,-22,5],{screen:'Shop',label:'Rods and bait',spot:'Shop'});
-put('FishMarket',[48.5,-8,5]); spot('Bag',[48,-19,5],{screen:'Bag',label:'Sell fish',spot:'Sell'});
-put('SurfShack',[50,34,22]); spot('Surf',[50,24,22],{screen:'Surf',label:'Rides',spot:'Surf'});
-put('GiftHut',[-46,33,22]); spot('Daily',[-50,24,22],{screen:'Daily',label:'Daily gift and bounties'}); spot('Rewards',[-41,24,22],{screen:'Rewards',label:'Rewards and codes'});
-put('Lighthouse',[28,70,48]); spot('Rebirth',[28,59,48],{screen:'Rebirth',label:'Rebirth'});
+put('RodShop',[-42,-9,5]); spot('Shop',[-42,-22,5],{screen:'Shop',label:'Rods and bait',spot:'Shop',talk:true});
+put('FishMarket',[48.5,-8,5]); spot('Bag',[48,-19,5],{screen:'Bag',label:'Sell fish',spot:'Sell',talk:true});
+put('SurfShack',[50,34,22]); spot('Surf',[50,24,22],{screen:'Surf',label:'Rides',spot:'Surf',talk:true});
+put('GiftHut',[-46,33,22]); spot('Daily',[-50,24,22],{screen:'Daily',label:'Daily gift and bounties',talk:true}); spot('Rewards',[-41,24,22],{screen:'Rewards',label:'Rewards and codes',talk:true});
+put('Lighthouse',[28,70,48]); spot('Rebirth',[28,59,48],{screen:'Rebirth',label:'Rebirth',talk:true});
+// stall keepers (user ask 2026-12-21: every stall has someone to talk to): each stands behind its counter facing the front
+// the counter keepers stand on a step hidden behind the counter so they show over the stock; the fishmonger, the surfer and the gift keeper stand out front
+for(const [k,p,sc] of [['Rod',[-36.2,-14.6,6.8],1.1],['Sell',[43.9,-15.6,5],1.1],['Surf',[57.5,25.2,22],1.1],['Gift',[-44.5,25.4,22],1.1],['Rebirth',[23.5,62.5,48],1.1],['Cave',[15,32,5],1.1]]){ put('Keeper'+k,p,0,sc); spot('Npc',p,{npc:k,yaw:0}); }
 put('TikiBar',[-60,-83,5]); put('TableSet',[-40,-80,5]); put('TableSet',[-33,-93,5],1); put('TableSet',[-60,-96,5],2); // was (-76,-95): on the island 8 bridge landing
 [[-11,-.12,'Heaviest Catch','#f5b02e'],[0,0,'Robux Spent','#f06fb0'],[11,.12,'Richest Tank','#35b6b4']].forEach(([x,r,title,color])=>{ put('BoardFrame',[x,-33+Math.abs(x)*.1,5],r,1,{board:{title,color}}); spot('Leaderboards',[x,-37,5],{screen:'Leaderboards',label:'Top 100'}); });
 put('Ferry',[74.5,-46,0]); put('Rowboat',[14,-18,-.3],.8); put('Rowboat',[-101,-84,-.3],.3); put('Rowboat',[42,-111,-.3],1.4);
@@ -88,7 +91,7 @@ const G=10.5; let gk=0; for(let gy=19;gy<96;gy+=G) for(let gx=-84;gx<=84;gx+=G){
 // blocks over and beside the cave
 for(const [c,x,y,z,s] of [['Cliff5',15,25,19,[1.5,1.1,1.35]],['Cliff5',15,39,19,[1.5,1.2,1.4]],['Cliff3',1.5,27,-8,[.6,.8,1.8]],['Cliff3',15,31,32,[1.6,1.3,.85]],['Cliff6',-21,27,-9,[1,1,2.45]],['Cliff6',-29.5,24,-9,[.9,1,1.5]]]) put(c,[x,y,z],0,s);
 put('Cliff3',[60,65,-9],0,[1,1,2.42]); put('Grass3',[15,28,46.4],0,[1.1,1.2,1]); put('Grass2',[16,21.5,32],0,[1.3,.5,1]); put('CaveShell',[15,18,5]); 
-for(const [x,y,s] of [[9.5,36,1],[20,38,1.25],[15,41,1.5],[10,28,.7],[21,30,.8]]) put('CrystalSmall',[x,y,5],x,s); spot('Draws',[12,28,5],{screen:'Draws',label:'Draws'}); spot('Spirits',[18,28,5],{screen:'Spirits',label:'Spirits'}); spot('CaveGlow',[15,34,11]);
+for(const [x,y,s] of [[9.5,36,1],[20,38,1.25],[15,41,1.5],[10,28,.7],[21,30,.8]]) put('CrystalSmall',[x,y,5],x,s); spot('Draws',[12,28,5],{screen:'Draws',label:'Draws',talk:true}); spot('Spirits',[18,28,5],{screen:'Spirits',label:'Spirits',talk:true}); spot('CaveGlow',[15,34,11]);
 // vines, bushes and stones on the cliff fronts
 for(const [x,y,z] of [[-25,19,30],[-19,20.5,41],[3,20,43],[8,18.6,31],[22,18.4,30],[-52,16.4,20],[-38,16.4,20],[44,20.4,20],[62,20.4,20],[30,50,44],[18,49.6,44],[-33,19,41],[12,19.4,45],[20,19.4,45],[-60,16.2,20],[36,20.2,20],[54,20.2,20],[2,20,26]]) put('Vines',[x,y,z],0,[1.5,1.5,1.3]);
 for(let i=0;i<26;i++){ const th=(95+170*i/25)*Math.PI/180; put('Boulder'+(1+i%3),polar(th,83+jit(3),0,-2.5),R()*6,1.1+R()*.6); } // ring pulled in from 91 so no stone touches the back walkway

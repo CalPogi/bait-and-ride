@@ -310,10 +310,16 @@ for _, q in DATA.spots do
 		if q.plot then
 			p:SetAttribute("Index", q.plot)
 		end
-		CollectionService:AddTag(p, "OpensScreen")
+		if not q.talk then -- stalls with a keeper open through the keeper's Talk prompt instead
+			CollectionService:AddTag(p, "OpensScreen")
+		end
 		if q.spot or q.name == "Tank" then
 			CollectionService:AddTag(p, "Spot:" .. (q.spot or "Tank"))
 		end
+	elseif q.name == "Npc" then
+		local p = part(parent, "Npc" .. q.npc, cf * CFrame.new(0, 3, 0), Vector3.new(2.6, 6, 2.6))
+		p:SetAttribute("Npc", q.npc)
+		CollectionService:AddTag(p, "Npc")
 	elseif q.name == "Home" then
 		local p = part(parent, "PlotSpot" .. q.plot, cf * half, Vector3.new(4, 1, 4)) -- players arrive facing the sea
 		p:SetAttribute("Index", q.plot)

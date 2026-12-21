@@ -122,3 +122,13 @@ Newest first. Each one has a date and a **Why**.
   **Why:** the user said "every stall should have a npc that we can talk to, like with rod and bait, sell, etc".
 - **2026-12-21: Keepers are Roblox R15 characters standing inside their stalls; the stalls were reworked to fit them.** The chibi Baku keepers are gone. Each keeper is built in Studio from a HumanoidDescription with Roblox-made catalog items (hats, hair, beards, classic shirts) and plays Roblox's idle, waving when you talk. Rod shop: the window mullion and middle stock are gone. Fish market: the middle ice table is low and flat. Surf shack: the stock and bunting moved to the right bay. Gift hut: gifts only at the ends. The lighthouse and the cave each got a small kiosk. Stall meshes uploaded as Models 115594724160633 and 73937809811463. See [[Stall keepers]].
   **Why:** the user said "wtf is this? I want them inside every stall and u should use roblox model as base, also redesign the stalls so they can fit inside".
+
+## 2026-12-21: look-check fixes (map side)
+- Plot rims are `RimRock1-4` (lib-deco.js): two or three rounded rocks stacked at their own size with a small mossy cap, replacing Cliff blocks stretched into pillars with flat Grass lids.
+- Hanging vines are `VinesHang`: uneven strands and leaves. The old `Vines` grid piece is gone.
+- Bushes and palms on the boardwalk stand in a `Planter` box. No plant right in front of the leaderboards.
+- Island sand round the tank gets lamps, crates, plants, stones and a palm.
+- Far peaks are sized and turned differently so the two models don't read as copies. The sea is deeper further out, with sand banks under each island.
+- Uploaded as Model 139281363258194. Studio saved as v102.
+- **Why:** Kiel's look-check: rims looked like boxes with green lids, vines looked like a grid, plants grew out of the deck, islands were bare.
+- Pictures: ![[lookfix-plot.jpg]] ![[lookfix-hub.jpg]] ![[lookfix-vines.jpg]]

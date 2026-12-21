@@ -30,3 +30,6 @@
 - Split work between builders by file, one owner per file; placement changes all go through the owner of `layout.js`.
 
 Related: [[World map]], [[Testing in Studio]], [[Asset pipeline]], [[Map look audit 2026-12-19]]
+
+- Never stretch a rock piece far off its own proportions: a Cliff block scaled into a tall pillar reads as a box. Build the tall shape from stacked rocks at scale 1 instead (see RimRock in lib-deco.js). (2026-12-21)
+- Making the terrain water deeper far out barely changes its colour from above with WaterTransparency 0.55. The sea still reads as one turquoise. (2026-12-21)

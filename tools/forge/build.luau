@@ -324,9 +324,9 @@ for _, q in DATA.spots do
 	elseif q.name == "CaveGlow" then
 		local p = part(parent, "CaveGlow", cf, Vector3.new(1, 1, 1))
 		make("PointLight", {
-			Range = 34,
-			Brightness = 2.2,
-			Color = Color3.fromRGB(190, 110, 255),
+			Range = 11, -- was 34 at 2.2: it washed the cliffs, stairs and both shops lavender
+			Brightness = 1.1,
+			Color = Color3.fromRGB(190, 120, 255),
 			Shadows = false,
 			Parent = p,
 		})
@@ -358,24 +358,27 @@ local STEP, EDGE = 256, 1536
 for x = -EDGE, EDGE - STEP, STEP do
 	for z = -EDGE, EDGE - STEP, STEP do
 		local mid = Vector3.new(x + STEP / 2, 0, z + STEP / 2)
-		terrain:FillBlock(CFrame.new(mid + Vector3.new(0, -16, 0)), Vector3.new(STEP, 32, STEP), Enum.Material.Water)
-		terrain:FillBlock(CFrame.new(mid + Vector3.new(0, -34, 0)), Vector3.new(STEP, 4, STEP), Enum.Material.Sand)
+		-- deeper further out, so the sea darkens away from the islands instead of being one flat colour
+		local r = math.max(math.abs(mid.X), math.abs(mid.Z))
+		local deep = if r > 760 then 64 elseif r > 500 then 46 else 32
+		terrain:FillBlock(CFrame.new(mid + Vector3.new(0, -deep / 2, 0)), Vector3.new(STEP, deep, STEP), Enum.Material.Water)
+		terrain:FillBlock(CFrame.new(mid + Vector3.new(0, -deep - 2, 0)), Vector3.new(STEP, 4, STEP), Enum.Material.Sand)
 	end
 	task.wait()
 end
 -- a thinner sea out to the horizon, so the far landmarks stand in water and no edge shows
-local FAR = 3584
+local FAR = 3584 -- the horizon ring is deep water too
 for x = -FAR, FAR - STEP * 2, STEP * 2 do
 	for z = -FAR, FAR - STEP * 2, STEP * 2 do
 		if math.max(math.abs(x + STEP), math.abs(z + STEP)) > EDGE then
 			-- a sand floor under it too: open water with nothing below reads as a dark slate band at the horizon
 			terrain:FillBlock(
-				CFrame.new(x + STEP, -14, z + STEP),
-				Vector3.new(STEP * 2, 28, STEP * 2),
+				CFrame.new(x + STEP, -32, z + STEP),
+				Vector3.new(STEP * 2, 64, STEP * 2),
 				Enum.Material.Water
 			)
 			terrain:FillBlock(
-				CFrame.new(x + STEP, -30, z + STEP),
+				CFrame.new(x + STEP, -66, z + STEP),
 				Vector3.new(STEP * 2, 4, STEP * 2),
 				Enum.Material.Sand
 			)
@@ -387,6 +390,14 @@ for i, r in { 420, 380, 345, 310 } do -- the shallow shelf, in wide steps
 	terrain:FillCylinder(CFrame.new(0, -34 + i * 2.6, 0), 8 + i * 4, r, Enum.Material.Sand)
 	task.wait()
 end
+for _, e in DATA.list do -- light sand banks under each home island, so the water round them turns pale turquoise
+	if e.p == "Isle" then
+		local at = vec(e.a)
+		terrain:FillCylinder(CFrame.new(at.X, -17, at.Z), 18, 78, Enum.Material.Sand)
+		terrain:FillCylinder(CFrame.new(at.X, -13, at.Z), 16, 62, Enum.Material.Sand)
+	end
+end
+task.wait()
 
 -- ---- light: the bright afternoon of the painting
 Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness = 14.2, 28, 2.4

@@ -315,7 +315,7 @@ for _, q in DATA.spots do
 			"CastZone"
 		)
 	elseif q.name == "Fish" then
-		local TANK = 1.5 -- the island tanks are placed at 1.5x (layout.js)
+		local TANK = q.scale or 1.5 -- the island tank's scale (layout.js)
 		local mid = cf * CFrame.new(Vector3.new(0, 7.6, 0) * TANK)
 		for i, id in FISH[(q.plot - 1) % 4 + 1] do
 			floating(

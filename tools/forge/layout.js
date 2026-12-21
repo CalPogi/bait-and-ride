@@ -57,9 +57,12 @@ put('FishMarket',[48.5,-8,5]); spot('Bag',[48,-19,5],{screen:'Bag',label:'Sell f
 put('SurfShack',[50,34,22]); spot('Surf',[50,24,22],{screen:'Surf',label:'Rides',spot:'Surf',talk:true});
 put('GiftHut',[-46,33,22]); spot('Daily',[-50,24,22],{screen:'Daily',label:'Daily gift and bounties',talk:true}); spot('Rewards',[-41,24,22],{screen:'Rewards',label:'Rewards and codes',talk:true});
 put('Lighthouse',[28,70,48]); spot('Rebirth',[28,59,48],{screen:'Rebirth',label:'Rebirth',talk:true});
-// stall keepers (user ask 2026-12-21: every stall has someone to talk to): each stands behind its counter facing the front
-// the counter keepers stand on a step hidden behind the counter so they show over the stock; the fishmonger, the surfer and the gift keeper stand out front
-for(const [k,p,sc] of [['Rod',[-36.2,-14.6,6.8],1.1],['Sell',[43.9,-15.6,5],1.1],['Surf',[57.5,25.2,22],1.1],['Gift',[-44.5,25.4,22],1.1],['Rebirth',[23.5,62.5,48],1.1],['Cave',[15,32,5],1.1]]){ put('Keeper'+k,p,0,sc); spot('Npc',p,{npc:k,yaw:0}); }
+// stall keepers (user ask 2026-12-21: every stall has someone to talk to, standing inside it, on a Roblox character).
+// build.luau dresses a Roblox R15 rig from shared/Data/Npcs.luau at each Npc spot; `at` is the floor under their feet, yaw 0 faces the stall front (-y).
+// The lighthouse and the cave have no stall, so each gets a small kiosk with the keeper inside.
+put('KioskLight',[39,60,48],-Math.PI/2); put('KioskCave',[15,33.4,5]);
+// each stands on a hidden step about a stud up, so they show from the waist up over the counter
+for(const [k,p,yaw] of [['Rod',[-36.8,-13.7,6.1]],['Sell',[48.5,-3.8,6.3]],['Surf',[49.8,29.8,22.6]],['Gift',[-46,30.4,23.1]],['Rebirth',[39.6,60,48.9],-Math.PI/2],['Cave',[15,34,5.9]]]) spot('Npc',p,{npc:k,yaw:yaw||0});
 put('TikiBar',[-60,-83,5]); put('TableSet',[-40,-80,5]); put('TableSet',[-33,-93,5],1); put('TableSet',[-60,-96,5],2); // was (-76,-95): on the island 8 bridge landing
 [[-11,-.12,'Heaviest Catch','#f5b02e'],[0,0,'Robux Spent','#f06fb0'],[11,.12,'Richest Tank','#35b6b4']].forEach(([x,r,title,color])=>{ put('BoardFrame',[x,-33+Math.abs(x)*.1,5],r,1,{board:{title,color}}); spot('Leaderboards',[x,-37,5],{screen:'Leaderboards',label:'Top 100'}); });
 put('Ferry',[74.5,-46,0]); put('Rowboat',[14,-18,-.3],.8); put('Rowboat',[-101,-84,-.3],.3); put('Rowboat',[42,-111,-.3],1.4);

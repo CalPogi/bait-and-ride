@@ -178,7 +178,7 @@ piece('RodShop',(W,N,L,S)=>{ const bx=9.5, by=6.5, E=10.4, H=20.2, hx=11, hy=8.1
   const FY=-by; vwallX(W,{x0:-bx+.55,x1:-6.1,y:FY,z0:0,z1:E,seed:21}); vwallX(W,{x0:-6.1,x1:-1.1,y:FY,z0:8.5,z1:E,seed:22}); vwallX(W,{x0:-1.1,x1:.7,y:FY,z0:0,z1:E,seed:23});
   vwallX(W,{x0:.7,x1:bx-.55,y:FY,z0:0,z1:3.2,seed:24,w:1.8}); vwallX(W,{x0:.7,x1:bx-.55,y:FY,z0:8.0,z1:E,seed:25});
   for(const x of [-6.1,-1.1]) beam(W,[x,FY-.12,-.1],[x,FY-.12,8.6],.95,.8,{band:'dark',seed:x+30}); beam(W,[-6.6,FY-.12,8.3],[-.6,FY-.12,8.3],1.0,.8,{band:'dark',seed:31});
-  beam(W,[.7,FY-.12,-.1],[.7,FY-.12,8.1],.9,.8,{band:'dark',seed:32}); beam(W,[4.7,FY-.1,3.2],[4.7,FY-.1,8.1],.8,.7,{band:'dark',seed:33}); beam(W,[.4,FY-.1,7.9],[bx,FY-.1,7.9],.9,.7,{band:'dark',seed:34});
+  beam(W,[.7,FY-.12,-.1],[.7,FY-.12,8.1],.9,.8,{band:'dark',seed:32}); beam(W,[.4,FY-.1,7.9],[bx,FY-.1,7.9],.9,.7,{band:'dark',seed:34});
   beam(W,[-bx,FY-.12,E-.3],[bx,FY-.12,E-.3],1.0,.8,{band:'dark',up:[0,-1,0],seed:35});
   // gable fill under the roof
   prismY(W,{pts:[[-bx,E-.5],[bx,E-.5],[bx,rzf(bx)-.7],[0,H-.7],[-bx,rzf(bx)-.7]],y:-by+.5,th:.3,band:'dark',seed:5}); prismY(W,{pts:[[-bx,E-.5],[bx,E-.5],[bx,rzf(bx)-.7],[0,H-.7],[-bx,rzf(bx)-.7]],y:by-.8,th:.3,band:'dark',seed:6});
@@ -204,9 +204,8 @@ piece('RodShop',(W,N,L,S)=>{ const bx=9.5, by=6.5, E=10.4, H=20.2, hx=11, hy=8.1
   beam(W,[.3,FY-2.0,2.95],[9.8,FY-2.0,2.95],.5,.4,{band:'dark',up:[0,-1,0],seed:47}); beam(W,[.3,FY-2.0,.25],[9.8,FY-2.0,.25],.5,.4,{band:'dark',up:[0,-1,0],seed:48});
   // counter stock: fish crate, baskets, tins
   crt(W,{at:[2.0,FY-1.1,3.4],sx:2.4,sy:1.5,h:1.1,seed:3}); bb(S,{at:[2.0,FY-1.1,4.0],size:[2.1,1.2,.2],band:'snow'}); for(let i=0;i<3;i++) fish(S,{at:[1.3+i*.7,FY-1.1,4.35],len:1.8,yaw:Math.PI/2+(i-1)*.3,band:['falls','snow','coralorange'][i],side:true,seed:i+20});
-  basket(W,{at:[4.5,FY-1.1,3.4],r:.95,h:.9}); for(let i=0;i<3;i++) fish(S,{at:[4.3+i*.25,FY-1.1+(i-1)*.3,4.2+i*.05],len:1.6,yaw:i*1.1,band:['coralpink','falls','snow'][i],seed:i+30});
-  for(const [x,y,n] of [[6.4,-1.2,3],[7.4,-.7,2],[8.4,-1.25,3],[8.9,-.5,2],[6.2,-.35,2]]) for(let k=0;k<n;k++) tin(W,x,FY+y-.1,3.4+k*.42,['red','grey','white','tan'][(k+Math.round(x))%4],.55,.4);
-  basket(W,{at:[7.2,FY-1.4,3.4],r:.8,h:.8,band:'brown'}); for(let i=0;i<2;i++) bb(S,{at:[6.9+i*.4,FY-1.4,3.8],size:[.5,.5,.6],band:['coralorange','falls'][i]});
+  // the middle of the counter stays clear: the keeper stands inside the window (layout.js)
+  for(const [x,y,n] of [[8.4,-1.25,3],[8.9,-.5,2],[7.9,-.6,1]]) for(let k=0;k<n;k++) tin(W,x,FY+y-.1,3.4+k*.42,['red','grey','white','tan'][(k+Math.round(x))%4],.55,.4);
   // back-room shelves with stock, left and right of the middle
   for(const [x0,x1] of [[-8.6,-1.2],[1.3,8.6]]) for(const [k,z] of [[0,3.6],[1,5.9],[2,8.0]]){ beam(W,[x0,by-.95,z-.14],[x1,by-.95,z-.14],.9,.3,{band:'tan',seed:k+x0}); stock(W,S,{x0,x1,y:by-.95,z,seed:k*7+Math.round(x0)+3}); }
   for(const [x0,x1] of [[-8.7,-1.2],[1.2,8.7]]) for(const x of [x0,x1]) beam(W,[x,by-.95,0],[x,by-.95,8.4],.4,.5,{band:'dark',seed:x});
@@ -236,10 +235,10 @@ piece('FishMarket',(W,N,L,S)=>{ const r=rng(5), hy=6.4, cxs=[-8.6,0,8.6], zA=[8.
   for(let k=0;k<3;k++){ const cx=cxs[k], z=zA[k];
     awning(W,{x0:cx-4.2,x1:cx+4.2,y:hy-.55,z,out:11.4,fall,lip:.8}); beam(W,[cx-4.2,hy-.55,z+.05],[cx+4.2,hy-.55,z+.05],.55,.5,{band:'dark',seed:k+2});
     beam(W,[cx-4.2,-5.5,z-fall-.1],[cx+4.2,-5.5,z-fall-.1],.5,.5,{band:'dark',up:[0,-1,0],seed:k+12});
-    fishTray(W,S,{cx,seed:k*11+3,per:4,rows:4});
+    fishTray(W,S,{cx,seed:k*11+3,per:4,rows:4,...(k===1&&{z1:3.3})});
     vwallX(W,{x0:cx-3.7,x1:cx+3.7,y:-2.95,z0:0,z1:3.0,dir:-1,w:1.85,seed:k*5+30,bands:['brown','dark','brown']}); beam(W,[cx-3.8,-3.1,3.05],[cx+3.8,-3.1,3.05],.45,.4,{band:'dark',up:[0,-1,0],seed:k}); for(const s of [-1,1]) beam(W,[cx+s*3.75,-2.8,0],[cx+s*3.75,2.4,0],.5,2.7,{band:'dark',up:[s,0,0],seed:k+s+20}); }
   // hanging fish on cords against the back wall
-  for(let k=0;k<3;k++){ const cx=cxs[k]; rope(W,[[cx-3.9,hy-.6,6.5],[cx,hy-.6,6.05],[cx+3.9,hy-.6,6.5]],.07,4,k+3); for(let i=0;i<4;i++){ const x=cx-2.7+i*1.8, zz=6.5-.45*(1-Math.pow((x-cx)/3.9,2))*1+0; rope(W,[[x,hy-.62,zz+.1],[x,hy-.62,zz-.4]],.05,3,i+k); fish(S,{at:[x,hy-.95,zz-1.35],len:1.9,yaw:Math.PI/2,pitch:-Math.PI/2,band:['snow','falls','coralorange','coralpink'][(i+k)%4],seed:k*7+i+3}); } }
+  for(let k=0;k<3;k++){ const cx=cxs[k]; rope(W,[[cx-3.9,hy-.6,6.5],[cx,hy-.6,6.05],[cx+3.9,hy-.6,6.5]],.07,4,k+3); for(let i=0;i<4;i++){ if(k===1&&(i===1||i===2)) continue; const x=cx-2.7+i*1.8, zz=6.5-.45*(1-Math.pow((x-cx)/3.9,2))*1+0; rope(W,[[x,hy-.62,zz+.1],[x,hy-.62,zz-.4]],.05,3,i+k); fish(S,{at:[x,hy-.95,zz-1.35],len:1.9,yaw:Math.PI/2,pitch:-Math.PI/2,band:['snow','falls','coralorange','coralpink'][(i+k)%4],seed:k*7+i+3}); } }
   // hanging scale on the middle stall
   rope(W,[[0,-.6,9.2-fall*.55+.05],[0,-.6,8.0]],.08,4); bb(W,{at:[0,-.6,7.85],size:[.5,.5,.4],band:'dark'}); beam(W,[-1.9,-.6,7.7],[1.9,-.6,7.7],.28,.28,{band:'dark',seed:3}); bb(W,{at:[0,-.6,7.4],size:[.35,.35,.5],band:'dark'});
   for(const s of [-1,1]){ const x=s*1.8; bb(W,{at:[x,-.6,7.5],size:[.3,.3,.3],band:'dark'}); for(const dy of [-.45,.45]) rope(W,[[x,-.6,7.5],[x+s*.15,-.6+dy,6.0]],.04,3); rev(W,{profile:[[0,5.6],[1.0,5.6],[1.05,5.9],[.95,5.95],[0,5.75]],at:[x+s*.15,-.6,0],sides:10,band:s<0?'grey':'tan',reps:2}); rev(W,{profile:[[0,5.6],[.95,5.6]],at:[x+s*.15,-.6,0],sides:10,band:'dark',reps:2}); }
@@ -273,8 +272,9 @@ piece('SurfShack',(W,N,L,S)=>{ const E=7.2, H=14.6, bx=9, hx=10.5, hy=7.3, yf=-5
   beam(W,[-3.4,-6.3,3.25],[6.4,-6.3,3.25],2.2,.36,{band:'tan',seed:3}); vwallX(W,{x0:-3.2,x1:6.3,y:-7.35,z0:0,z1:3.1,dir:-1,seed:31,w:1.6,bands:['brown','dark','tan']}); beam(W,[-3.3,-7.45,3.1],[6.4,-7.45,3.1],.45,.4,{band:'dark',up:[0,-1,0],seed:2}); beam(W,[-3.3,-7.45,.25],[6.4,-7.45,.25],.45,.4,{band:'dark',up:[0,-1,0],seed:3});
   beam(W,[6.35,-7.2,0],[6.35,-5.5,0],.5,2.9,{band:'dark',up:[1,0,0],seed:4}); beam(W,[-3.3,-7.2,0],[-3.3,-5.5,0],.5,2.9,{band:'dark',up:[-1,0,0],seed:5});
   // counter stock: towels, wax tins, a rack of small things
-  for(let i=0;i<4;i++) bb(S,{at:[-2.2+i*.95,-6.4,3.45],size:[.85,.7,.35+i%2*.2],band:['falls','coralpink','coralorange','falls'][i],seed:i+3}); for(const x of [2.2,3.0,3.8]) for(let k=0;k<3;k++) tin(W,x,-6.4,3.45+k*.4,k%2?'white':'red',.5,.4);
-  bb(S,{at:[5.0,-6.4,3.45],size:[1.3,1.0,.5],band:'coralviolet'}); bb(W,{at:[5.0,-6.4,3.95],size:[1.0,.8,.35],band:'tan'}); rev(W,{profile:[[0,3.45],[.5,3.45],[.55,3.9],[.5,4.3],[0,4.3]],at:[.2,-6.4,0],sides:8,band:'red',reps:2,caps:true});
+  // the counter left of the middle porch post stays clear for the keeper; towels, wax and tins sit right of it
+  for(let i=0;i<2;i++) bb(S,{at:[3.7+i*.95,-6.4,3.45],size:[.85,.7,.35+i%2*.2],band:['falls','coralpink'][i],seed:i+3}); for(let k=0;k<2;k++) tin(W,6.0,-6.5,3.45+k*.4,k%2?'white':'red',.5,.4);
+  bb(S,{at:[5.55,-6.25,3.45],size:[.6,.9,.5],band:'coralviolet'});
   // back wall shelves
   for(const [x0,x1] of [[-8.4,-3.8],[-3.2,8.4]]) for(const [k,z] of [[0,3.5],[1,5.5]]){ beam(W,[x0,yb-.95,z-.14],[x1,yb-.95,z-.14],.9,.3,{band:'tan',seed:k+x0}); stock(W,S,{x0,x1,y:yb-.95,z,seed:k*5+Math.round(x0)+8}); }
   bb(W,{at:[-6,2.2,0],size:[4.2,2,2.6],band:'brown',seed:3}); beam(W,[-8.2,2.2,2.7],[-3.8,2.2,2.7],2.3,.3,{band:'tan',seed:4});
@@ -292,7 +292,8 @@ piece('SurfShack',(W,N,L,S)=>{ const E=7.2, H=14.6, bx=9, hx=10.5, hy=7.3, yf=-5
   // surfboards on the left, one on the right
   surf(W,W,{at:[-7.9,-6.6,0],len:6.6,w:2.2,band:'red',stripe:'white',seed:3,lean:.17,yaw:.04}); surf(W,W,{at:[-5.85,-6.45,0],len:6.2,w:2.1,band:'white',stripe:'red',seed:5,lean:.15,yaw:-.03}); surf(S,W,{at:[-4.0,-6.4,0],len:5.8,w:2.0,band:'falls',stripe:'white',seed:7,lean:.14,yaw:.02});
   surf(W,W,{at:[9.55,-2.0,0],len:5.2,w:1.9,band:'cloth',stripe:'dark',seed:9,lean:.17,yaw:Math.PI/2});
-  bunting(W,{a:[-3.3,-7.15,7.0],b:[2.9,-7.15,7.0],drop:.9,n:6,seed:2}); bunting(W,{a:[2.9,-7.15,7.0],b:[9.1,-7.15,7.0],drop:.9,n:6,seed:3});
+  // bunting only over the right bay: the keeper serves through the left one
+  bunting(W,{a:[2.9,-7.15,7.0],b:[9.1,-7.15,7.0],drop:.9,n:6,seed:3});
   barrelB(W,{at:[7.6,-8.6,0],seed:2}); crt(W,{at:[-1.2,-9.0,0],sx:2.2,sy:2,h:1.7,seed:18,rot:.15});
  },{solids:[{at:[-9,0,0],size:[.9,11,7.5]},{at:[9,0,0],size:[.9,11,7.5]},{at:[0,5.4,0],size:[18,.9,7.5]},{at:[-6.2,-5.4,0],size:[5.6,.9,7.5]},{at:[1.5,-6.6,0],size:[9.9,1.8,3.2]},{at:[-7.0,-6.3,0],size:[4.6,1.6,4]}],pics:[{icon:'ride-surfboard',at:[0,-6.2,9.5],face:[0,-1,0],h:3.0}],spots:{door:[1.5,-9.2,0]}});
 
@@ -319,7 +320,7 @@ piece('GiftHut',(W,N,L,S)=>{ const bx=6.8, by=4.2, zs=4.4, E=9.2, r=rng(4);
   for(const sx of [-1,1]) beam(W,[sx*4.25,-by-2.3,0],[sx*4.25,-by-.1,0],.5,2.9,{band:'dark',up:[sx,0,0],seed:sx+8});
   // gifts on the counter and shelves
   const cols=[['coralpink','white'],['falls','red'],['coralviolet','white'],['coralorange','red'],['brickred','white'],['red','white'],['falls','white']];
-  [[-3.4,-by-1.2,.2],[-1.8,-by-1.15,.4],[-.3,-by-1.2,.3],[1.4,-by-1.15,.45],[3.1,-by-1.2,.2]].forEach(([x,y,rr],i)=>{ gift(W,S,{at:[x,y,3.5],size:[1.2,1.1,1.0+i%2*.5],band:cols[i][0],rib:cols[i][1],rot:rr,seed:i*3+1}); }); gift(W,S,{at:[-3.2,-by-1.2,4.5],size:[.9,.9,.8],band:'falls',rib:'white',rot:.5,seed:70}); gift(W,S,{at:[1.5,-by-1.15,4.5],size:[.85,.85,.8],band:'coralpink',rib:'red',rot:-.3,seed:71});
+  [[-3.4,-by-1.2,.2],[-2.1,-by-1.15,.4],[2.2,-by-1.15,.45],[3.4,-by-1.2,.2]].forEach(([x,y,rr],i)=>{ gift(W,S,{at:[x,y,3.5],size:[1.1,1.1,1.0+i%2*.5],band:cols[i+(i>1)][0],rib:cols[i+(i>1)][1],rot:rr,seed:i*3+1}); }); gift(W,S,{at:[-3.3,-by-1.2,4.5],size:[.9,.9,.8],band:'falls',rib:'white',rot:.5,seed:70}); gift(W,S,{at:[3.3,-by-1.15,4.5],size:[.85,.85,.8],band:'coralpink',rib:'red',rot:-.3,seed:71});
   for(const [k,z] of [[0,3.6],[1,5.7]]){ beam(W,[-bx+.7,by-.6,z-.14],[bx-.7,by-.6,z-.14],1.0,.3,{band:'tan',seed:k+3}); let x=-bx+1.3; let i=0; while(x<bx-1){ const w=.9+r()*.5, h=.8+r()*.7, c=cols[(i+k*3)%cols.length]; gift(W,S,{at:[x,by-.6,z],size:[w,.9,h],band:c[0],rib:c[1],rot:(r()-.5)*.2,seed:k*40+i+5}); x+=w+.4; i++; } }
   // awning
   awning(W,{x0:-4.6,x1:4.6,y:-by-.72,z:8.4,out:2.2,fall:1.5,lip:.7}); for(const x of [-4.4,4.4]) pole(W,{a:[x,-by-2.9,0],b:[x,-by-2.9,7.1],r:.26,sides:7,seed:x+2,caps:'log1'}); beam(W,[-4.6,-by-2.9,6.95],[4.6,-by-2.9,6.95],.5,.5,{band:'dark',seed:3});
@@ -445,3 +446,32 @@ piece('Ferry',(W,N,L,S)=>{ const ts=[0,.08,.2,.34,.46,.55,.63,.7,.76,.81,.86,.9,
   for(const sd of [-1,1]) for(let i=0;i<ts.length;i++){ const t=ts[i]; if(t>.5&&t<.7) continue; const q=[sd*(Bw(t)*fw[5]-.28),Y(t,5),6.2+sheer(t,5)]; if(t<.99) bb(W,{at:q,size:[.4,.4,2.7],band:'tan',seed:i+sd}); if(i+1<ts.length&&!gap(ts[i])&&!(ts[i]>.45&&ts[i]<.72&&ts[i+1]>.5)&&ts[i+1]<=1){ const t2=ts[i+1], q2=[sd*(Bw(t2)*fw[5]-.28),Y(t2,5),6.2+sheer(t2,5)]; if(t2<=.97||true) for(const z of [2.3,1.15]) beam(W,add(q,[0,0,z]),add(q2,[0,0,z]),.3,.3,{band:z>2?'tan':'brown',seed:i+z}); } }
   { const a=[-(Bw(0)*fw[5]-.28),Y0,6.2],b=[Bw(0)*fw[5]-.28,Y0,6.2]; for(const z of [2.3,1.15]) beam(W,add(a,[0,0,z]),add(b,[0,0,z]),.3,.3,{band:'tan',seed:z}); for(const x of [-3.5,0,3.5]) bb(W,{at:[x,Y0-.28,6.2],size:[.4,.4,2.7],band:'tan',seed:x+3}); }
  },{L:[.04,.1,.28],glow:false,solids:[{a:[0,19.5,5.0],b:[0,-11.5,5.0],w:12.4},{a:[0,-11.5,5.0],b:[0,-17.5,5.0],w:7},{at:[0,4,5.0],size:[9.2,11.4,7]},{at:[-6.9,3.5,5.0],size:[.6,30,3.4]},{at:[6.9,3.5,5.0],size:[.6,30,3.4]},{at:[-4.6,-15.5,5.0],size:[.6,8,3.4],rot:.67},{at:[4.6,-15.5,5.0],size:[.6,8,3.4],rot:-.67}],spots:{deck:[0,-9,5]}});
+
+// ================= Keeper kiosks =================
+// small booth for the keepers that have no stall of their own (lighthouse, crystal cave): back and side walls, a front counter,
+// a striped awning and a plank roof. The keeper stands inside at about (0,.6) (layout.js). Front faces -y.
+function kiosk(W,S,L,{bx=3.6,by=2.6,E=8.2,seed=1,stockFn}){ const FY=-by;
+  deck(W,[[[-bx+.1,-by+.1],[bx-.1,-by+.1],[bx-.1,by-.1],[-bx+.1,by-.1]]],.14,{w:1.9,max:13,seed,th:.4});
+  for(const sx of [-1,1]) for(const sy of [-1,1]) beam(W,[sx*bx,sy*by,-.1],[sx*bx,sy*by,E+.2],.95,.95,{band:'dark',seed:seed+sx*3+sy});
+  vwallX(W,{x0:-bx+.45,x1:bx-.45,y:by,z0:0,z1:E,dir:1,seed:seed+11}); for(const sx of [-1,1]) vwallY(W,{y0:-by+.45,y1:by-.45,x:sx*bx,z0:0,z1:E,dir:sx,seed:seed+12+sx});
+  // front counter: top, panel, end posts
+  beam(W,[-bx,FY-.55,3.05],[bx,FY-.55,3.05],1.7,.36,{band:'tan',seed:seed+20}); vwallX(W,{x0:-bx+.3,x1:bx-.3,y:FY-1.2,z0:0,z1:2.9,seed:seed+21,w:1.5,bands:['brown','dark','brown']});
+  for(const sx of [-1,1]) vwallY(W,{y0:FY-1.25,y1:FY+.2,x:sx*(bx-.15),z0:0,z1:2.9,dir:sx,seed:seed+22+sx,w:1.6}); beam(W,[-bx,FY-1.3,2.95],[bx,FY-1.3,2.95],.45,.4,{band:'dark',up:[0,-1,0],seed:seed+24});
+  // header, awning, roof slab and planks
+  beam(W,[-bx-.3,FY-.1,E-.3],[bx+.3,FY-.1,E-.3],1.0,.8,{band:'dark',up:[0,-1,0],seed:seed+25}); awning(W,{x0:-bx,x1:bx,y:FY-.5,z:E-.6,out:2.0,fall:1.2,lip:.7});
+  bb(W,{at:[0,0,E],size:[2*bx+1.4,2*by+1.4,.6],band:'dark',seed:seed+26}); deck(W,[[[-bx-.6,-by-.6],[bx+.6,-by-.6],[bx+.6,by+.6],[-bx-.6,by+.6]]],E+.6,{w:1.8,max:13,seed:seed+27,th:.35});
+  // back shelf and a lantern inside
+  beam(W,[-bx+.6,by-.7,4.6],[bx-.6,by-.7,4.6],.8,.3,{band:'tan',seed:seed+28}); lamp(W,L,bx-.9,FY+.2,3.3,.8);
+  stockFn&&stockFn(FY); }
+const KS={solids:[{at:[0,2.6,0],size:[7.2,.8,8.2]},{at:[-3.6,0,0],size:[.8,5.2,8.2]},{at:[3.6,0,0],size:[.8,5.2,8.2]},{at:[0,-3.4,0],size:[7.2,1.6,3.2]}],lights:[{at:[2.7,-2.4,4],range:12,color:WARM}]};
+piece('KioskLight',(W,N,L,S)=>{ kiosk(W,S,L,{seed:3,stockFn:FY=>{
+  // logbook, rolled charts and a coil of rope on the counter; floats on the back shelf
+  bb(W,{at:[-1.6,FY-.55,3.4],size:[1.3,.95,.25],band:'red',seed:3}); bb(W,{at:[-1.6,FY-.55,3.66],size:[1.2,.85,.06],band:'white',seed:4});
+  for(let i=0;i<3;i++) pole(W,{a:[2.0+i*.35,FY-.95,3.45+i%2*.3],b:[2.0+i*.35,FY-.1,3.45+i%2*.3],r:.16,sides:6,band:'white',caps:'saw0',seed:i+6});
+  coil(W,{R:.5,r:.14,turns:3,at:[-2.8,FY-.55,3.4],seed:9,step:8});
+  for(const x of [-2.2,-.7,.8,2.3]) ball(S,x,2.6-.7,5.15,.42,['coralorange','snow','coralorange','snow'][Math.round(x+3)%4]); } }); },KS);
+piece('KioskCave',(W,N,L,S)=>{ kiosk(W,S,L,{seed:7,stockFn:FY=>{
+  // a few glowing crystals on the counter and the back shelf
+  const cry=(x,y,z,h,r)=>rev(S,{profile:[[0,z],[r,z+.15],[r,z+h*.7],[0,z+h]],at:[x,y,0],sides:6,band:'crystal',reps:1,caps:false});
+  cry(-2.6,FY-.55,3.24,1.5,.35); cry(-2.05,FY-.4,3.24,1.0,.25); cry(2.5,FY-.55,3.24,1.3,.32); cry(2.95,FY-.7,3.24,.8,.22);
+  for(const [x,h] of [[-2.3,1.3],[-1.0,.9],[.4,1.5],[1.8,1.1]]) cry(x,2.6-.7,4.75,h,.3); } }); },KS);

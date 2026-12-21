@@ -3,9 +3,12 @@
 -- Needs ServerStorage.MapKit: every mesh as a MeshPart named <piece>_<W|N|S|L> (tools/forge/stock.luau).
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local DATA: any = nil --DATA--
+local Npcs = require(ReplicatedStorage.Shared.Data.Npcs) :: any
 local kit = ServerStorage.MapKit
 local old = workspace:FindFirstChild("Map")
 if old then
@@ -56,45 +59,36 @@ local function floating(parent: Instance, id: string, cf: CFrame, height: number
 		"BillboardGui",
 		{ Size = UDim2.fromScale(height, height), MaxDistance = far, LightInfluence = 0, Parent = p }
 	)
-	make(
-		"ImageLabel",
-		{
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			ScaleType = Enum.ScaleType.Fit,
-			Image = icon(id),
-			Parent = g,
-		}
-	)
+	make("ImageLabel", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ScaleType = Enum.ScaleType.Fit,
+		Image = icon(id),
+		Parent = g,
+	})
 end
 local function words(parent: Instance, text: string, color: Color3, size: UDim2, pos: UDim2)
-	make(
-		"TextLabel",
-		{
-			Size = size,
-			Position = pos,
-			BackgroundTransparency = 1,
-			Text = text,
-			TextScaled = true,
-			Font = Enum.Font.FredokaOne,
-			TextColor3 = color,
-			Parent = parent,
-		}
-	)
+	make("TextLabel", {
+		Size = size,
+		Position = pos,
+		BackgroundTransparency = 1,
+		Text = text,
+		TextScaled = true,
+		Font = Enum.Font.FredokaOne,
+		TextColor3 = color,
+		Parent = parent,
+	})
 end
 -- a flat sign face: cf looks out of the sign with +Z
 local function face(parent: Instance, cf: CFrame, w: number, h: number): SurfaceGui
 	local p = part(parent, "Face", cf, Vector3.new(w, h, 0.1))
-	return make(
-		"SurfaceGui",
-		{
-			Face = Enum.NormalId.Back,
-			SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-			PixelsPerStud = 40,
-			LightInfluence = 0.5,
-			Parent = p,
-		}
-	)
+	return make("SurfaceGui", {
+		Face = Enum.NormalId.Back,
+		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = 40,
+		LightInfluence = 0.5,
+		Parent = p,
+	})
 end
 
 -- ---- pieces
@@ -162,36 +156,26 @@ for _, e in DATA.list do
 			size = Vector3.new(w, b.th, (z - a).Magnitude)
 		else
 			size = vec(b.size) * s
-			cf = CFrame.new(vec(b.at) * s + Vector3.new(0, size.Y / 2, 0))
-				* CFrame.Angles(0, b.rot, 0)
+			cf = CFrame.new(vec(b.at) * s + Vector3.new(0, size.Y / 2, 0)) * CFrame.Angles(0, b.rot, 0)
 		end
 		local q = part(parent, "Solid", frame * cf, size)
 		q.CanCollide, q.CanQuery = true, true
 	end
 	for _, q in info.pics or {} do
 		local f = vec(q.face)
-		local p = part(
-			parent,
-			"Picture",
-			frame * CFrame.lookAlong(vec(q.at) * s, f),
-			Vector3.new(q.h, q.h, 0.05) * s.X
-		)
+		local p = part(parent, "Picture", frame * CFrame.lookAlong(vec(q.at) * s, f), Vector3.new(q.h, q.h, 0.05) * s.X)
 		make("Decal", { Face = Enum.NormalId.Front, Texture = icon(q.icon), Parent = p })
 	end
 	for _, q in info.lights or {} do
 		local c = q.color or { 1, 0.75, 0.4 }
-		local p =
-			part(parent, "Light", frame * CFrame.new(vec(q.at) * s), Vector3.new(0.2, 0.2, 0.2))
-		make(
-			"PointLight",
-			{
-				Range = math.min(q.range or 14, 18),
-				Brightness = 0.8,
-				Color = Color3.new(c[1], c[2], c[3]),
-				Shadows = false,
-				Parent = p,
-			}
-		)
+		local p = part(parent, "Light", frame * CFrame.new(vec(q.at) * s), Vector3.new(0.2, 0.2, 0.2))
+		make("PointLight", {
+			Range = math.min(q.range or 14, 18),
+			Brightness = 0.8,
+			Color = Color3.new(c[1], c[2], c[3]),
+			Shadows = false,
+			Parent = p,
+		})
 	end
 	if e.glass and info.spots.waterCorner then
 		-- a glass box tank: tinted water from the centre spot out to the corner spot, a lighter surface on top
@@ -209,12 +193,7 @@ for _, e in DATA.list do
 		top.Material, top.Color, top.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(175, 238, 252), 0.3
 	elseif e.glass then
 		-- a fishbowl: the ball sits in the brass collar (top z 3.5) and its neck meets the lid (underside z 11.3)
-		local p = part(
-			parent,
-			"Glass",
-			frame * CFrame.new(Vector3.new(0, 7.27, 0) * s),
-			Vector3.one * 10.13 * s.X
-		)
+		local p = part(parent, "Glass", frame * CFrame.new(Vector3.new(0, 7.27, 0) * s), Vector3.one * 10.13 * s.X)
 		p.Shape = Enum.PartType.Ball
 		p.Material, p.Color, p.Transparency, p.Reflectance =
 			Enum.Material.Glass, Color3.fromRGB(165, 230, 245), 0.6, 0.12
@@ -231,61 +210,27 @@ for _, e in DATA.list do
 	end
 	if e.board then
 		-- ponytail: a title and a picture; the prompt opens the real Top 100
-		local g = face(
-			parent,
-			frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)),
-			6.8,
-			6.8
-		)
-		local top = make(
-			"Frame",
-			{
-				Size = UDim2.fromScale(1, 0.22),
-				BackgroundColor3 = Color3.fromHex(e.board.color),
-				BorderSizePixel = 0,
-				Parent = g,
-			}
-		)
-		words(
-			top,
-			e.board.title,
-			Color3.new(1, 1, 1),
-			UDim2.fromScale(0.92, 0.7),
-			UDim2.fromScale(0.04, 0.15)
-		)
-		make(
-			"ImageLabel",
-			{
-				Size = UDim2.fromScale(0.5, 0.5),
-				Position = UDim2.fromScale(0.25, 0.26),
-				BackgroundTransparency = 1,
-				ScaleType = Enum.ScaleType.Fit,
-				Image = icon("ui-trophy"),
-				Parent = g,
-			}
-		)
-		words(
-			g,
-			"Top 100",
-			Color3.fromHex("#6b3f1d"),
-			UDim2.fromScale(0.8, 0.16),
-			UDim2.fromScale(0.1, 0.79)
-		)
+		local g = face(parent, frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)), 6.8, 6.8)
+		local top = make("Frame", {
+			Size = UDim2.fromScale(1, 0.22),
+			BackgroundColor3 = Color3.fromHex(e.board.color),
+			BorderSizePixel = 0,
+			Parent = g,
+		})
+		words(top, e.board.title, Color3.new(1, 1, 1), UDim2.fromScale(0.92, 0.7), UDim2.fromScale(0.04, 0.15))
+		make("ImageLabel", {
+			Size = UDim2.fromScale(0.5, 0.5),
+			Position = UDim2.fromScale(0.25, 0.26),
+			BackgroundTransparency = 1,
+			ScaleType = Enum.ScaleType.Fit,
+			Image = icon("ui-trophy"),
+			Parent = g,
+		})
+		words(g, "Top 100", Color3.fromHex("#6b3f1d"), UDim2.fromScale(0.8, 0.16), UDim2.fromScale(0.1, 0.79))
 	end
 	if e.plot then
-		local g = face(
-			parent,
-			frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)),
-			3,
-			2
-		)
-		words(
-			g,
-			"Plot " .. e.plot,
-			Color3.fromHex("#6b3f1d"),
-			UDim2.fromScale(0.9, 0.7),
-			UDim2.fromScale(0.05, 0.15)
-		)
+		local g = face(parent, frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)), 3, 2)
+		words(g, "Plot " .. e.plot, Color3.fromHex("#6b3f1d"), UDim2.fromScale(0.9, 0.7), UDim2.fromScale(0.05, 0.15))
 	end
 	placed += 1
 	if placed % 150 == 0 then
@@ -317,28 +262,50 @@ for _, q in DATA.spots do
 			CollectionService:AddTag(p, "Spot:" .. (q.spot or "Tank"))
 		end
 	elseif q.name == "Npc" then
-		local p = part(parent, "Npc" .. q.npc, cf * CFrame.new(0, 3, 0), Vector3.new(2.6, 6, 2.6))
-		p:SetAttribute("Npc", q.npc)
-		CollectionService:AddTag(p, "Npc")
+		-- a stall keeper: a Roblox R15 rig dressed from shared/Data/Npcs.luau, standing on `at`, facing the stall front.
+		-- Its root part carries the Talk prompt (Controllers/WorldPrompts); Controllers/Keepers plays the idle.
+		local info = Npcs[q.npc]
+		local l = info.look
+		local d = Instance.new("HumanoidDescription")
+		local skin = Color3.fromHex(l.skin)
+		d.HeadColor, d.LeftArmColor, d.RightArmColor, d.LeftLegColor, d.RightLegColor = skin, skin, skin, skin, skin
+		d.TorsoColor = if l.torso then Color3.fromHex(l.torso) else skin
+		d.HatAccessory, d.HairAccessory = l.hat or "", l.hair or ""
+		d.FaceAccessory, d.NeckAccessory = l.faceAcc or "", l.neck or ""
+		d.Shirt, d.Pants = l.shirt or 0, l.pants or 0
+		local m = Players:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R15)
+		m.Name = "Keeper" .. q.npc
+		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		local hum = m:FindFirstChildOfClass("Humanoid") :: Humanoid
+		hum.DisplayName = info.name
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		local face = m.Head:FindFirstChildOfClass("FaceControls") -- the default head is a dynamic head: give it a friendly smile
+		if face then
+			face.LeftLipCornerPuller, face.RightLipCornerPuller = 0.9, 0.9
+			face.LeftCheekRaiser, face.RightCheekRaiser = 0.5, 0.5
+			face.LeftEyeClosed, face.RightEyeClosed = 0.15, 0.15
+		end
+		local root = m:FindFirstChild("HumanoidRootPart") :: BasePart
+		root.Anchored = true
+		m:PivotTo(cf * CFrame.new(0, hum.HipHeight + root.Size.Y / 2, 0) * half) -- rigs face -Z; stall fronts face +Z here
+		root:SetAttribute("Npc", q.npc)
+		CollectionService:AddTag(root, "Npc")
+		CollectionService:AddTag(m, "Keeper")
+		m.Parent = parent
 	elseif q.name == "Home" then
 		local p = part(parent, "PlotSpot" .. q.plot, cf * half, Vector3.new(4, 1, 4)) -- players arrive facing the sea
 		p:SetAttribute("Index", q.plot)
 		CollectionService:AddTag(p, "Plot")
 	elseif q.name == "Line" then
 		CollectionService:AddTag(
-			part(
-				parent,
-				"ThrowingLine",
-				cf * CFrame.new(0, 1, 0),
-				Vector3.new(q.size[1], 2, q.size[2])
-			),
+			part(parent, "ThrowingLine", cf * CFrame.new(0, 1, 0), Vector3.new(q.size[1], 2, q.size[2])),
 			"CastZone"
 		)
 	elseif q.name == "Fish" and q.box then
 		-- the island's glass box tank (lib-tank.js): water from 3.4 to 16 studs up, 24.8 wide
 		local mid = cf * CFrame.new(0, 9.6, 0)
-		local at =
-			{ Vector3.new(-7.5, 1.4, -1), Vector3.new(0.5, -1.6, 0.5), Vector3.new(7.5, 2.2, -0.5) }
+		local at = { Vector3.new(-7.5, 1.4, -1), Vector3.new(0.5, -1.6, 0.5), Vector3.new(7.5, 2.2, -0.5) }
 		for i, id in FISH[(q.plot - 1) % 4 + 1] do
 			floating(group("Plot" .. q.plot), id, mid * CFrame.new(at[i]), 4.2, 260)
 		end
@@ -356,16 +323,13 @@ for _, q in DATA.spots do
 		end
 	elseif q.name == "CaveGlow" then
 		local p = part(parent, "CaveGlow", cf, Vector3.new(1, 1, 1))
-		make(
-			"PointLight",
-			{
-				Range = 34,
-				Brightness = 2.2,
-				Color = Color3.fromRGB(190, 110, 255),
-				Shadows = false,
-				Parent = p,
-			}
-		)
+		make("PointLight", {
+			Range = 34,
+			Brightness = 2.2,
+			Color = Color3.fromRGB(190, 110, 255),
+			Shadows = false,
+			Parent = p,
+		})
 	elseif q.name == "Spawn" then
 		local sp = Instance.new("SpawnLocation")
 		sp.Name, sp.Size, sp.CFrame = "Spawn", Vector3.new(10, 1, 10), cf * CFrame.new(0, -0.45, 0)
@@ -388,23 +352,14 @@ end
 local terrain = workspace.Terrain
 terrain:Clear()
 terrain.WaterColor = Color3.fromHex("#17a9c9")
-terrain.WaterTransparency, terrain.WaterReflectance, terrain.WaterWaveSize, terrain.WaterWaveSpeed =
-	0.55, 0.15, 0.3, 10
+terrain.WaterTransparency, terrain.WaterReflectance, terrain.WaterWaveSize, terrain.WaterWaveSpeed = 0.55, 0.15, 0.3, 10
 terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromHex("#ecd6a0"))
 local STEP, EDGE = 256, 1536
 for x = -EDGE, EDGE - STEP, STEP do
 	for z = -EDGE, EDGE - STEP, STEP do
 		local mid = Vector3.new(x + STEP / 2, 0, z + STEP / 2)
-		terrain:FillBlock(
-			CFrame.new(mid + Vector3.new(0, -16, 0)),
-			Vector3.new(STEP, 32, STEP),
-			Enum.Material.Water
-		)
-		terrain:FillBlock(
-			CFrame.new(mid + Vector3.new(0, -34, 0)),
-			Vector3.new(STEP, 4, STEP),
-			Enum.Material.Sand
-		)
+		terrain:FillBlock(CFrame.new(mid + Vector3.new(0, -16, 0)), Vector3.new(STEP, 32, STEP), Enum.Material.Water)
+		terrain:FillBlock(CFrame.new(mid + Vector3.new(0, -34, 0)), Vector3.new(STEP, 4, STEP), Enum.Material.Sand)
 	end
 	task.wait()
 end
@@ -435,8 +390,7 @@ end
 
 -- ---- light: the bright afternoon of the painting
 Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness = 14.2, 28, 2.4
-Lighting.Ambient, Lighting.OutdoorAmbient =
-	Color3.fromRGB(112, 110, 112), Color3.fromRGB(136, 142, 150)
+Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(112, 110, 112), Color3.fromRGB(136, 142, 150)
 Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.2
 Lighting.ColorShift_Top = Color3.fromRGB(40, 28, 10)
 local clouds = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")

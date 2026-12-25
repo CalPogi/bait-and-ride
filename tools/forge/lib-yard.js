@@ -10,6 +10,8 @@ plat('Plaza',[[-64,-68,64,-30],[-64,-30,-27,18],[27,-30,64,20]],5,{outline:[[-64
 plat('MainPier',[[-9,-152,9,-68]],5,{seed:5,max:60,w:2.1,cross:true}); plat('PartyDeck',[[-86,-104,-18,-68]],5,{seed:7,outline:[[-86,-98.04],[-73.33,-104],[-18,-104],[-18,-68],[-86,-68]]}); plat('FerryDock',[[18,-98,86,-68]],5,{seed:9,outline:[[18,-98],[77.71,-98],[86,-86.72],[86,-68],[18,-68]]}); // outer corners cut square to the bridges
 plat('TerraceL',[[-70,16,-30,44]],22,{seed:11}); plat('TerraceR',[[25,20,72,46]],22,{seed:13}); plat('Summit',[[10,54,46,82]],48,{seed:15}); plat('Landing',[[57,62,71,76]],37,{seed:17});
 plat('CavePath',[[8,14,32,22]],5,{seed:19,piles:[[9.6,14.6],[15.6,14.6],[21.6,14.6],[9.6,21.4],[15.6,21.4],[21.6,21.4]]}); // posts down into the lagoon under the cave plank
+// the way to the cave (user ask 2026-12-21: "add a way to the cave"): a pier straight across the lagoon from the plaza's lamp gap, then a landing in front of the cave mouth
+plat('CavePier',[[-4,-30.4,4,4],[-4,4,22,14]],5,{outline:[[-4,-30.4],[4,-30.4],[4,4],[22,4],[22,14],[-4,14]],seed:25,w:2.1,max:26,cross:true,piles:[[-3.4,-22],[3.4,-22],[-3.4,-13],[3.4,-13],[-3.4,-4],[3.4,-4],[-3.4,5],[-3.4,13.4],[6,4.6],[13,4.6],[21.4,4.6],[21.4,13.4]]});
 plat('Walk24',[[-4.4,-12.4,4.4,12.4]],5,{seed:21,w:2.06,max:26,cross:true}); plat('Walk40',[[-4.4,-20,4.4,20]],5,{seed:23,w:2.1,max:26,cross:true});
 // stairs: from the foot (0,0,0) going +y, rise and run given
 function stairs(name,rise,run,w){ piece(name,W=>{ const n=Math.round(rise/1.05); for(let i=0;i<n;i++){ const z=(i+1)*rise/n,y=(i+.5)*run/n; slat(W,[-w/2,y,z],[w/2,y,z],run/n+.35,{th:.4,band:['brown','brown','tan','brown'][i%4],seed:i+rise}); }

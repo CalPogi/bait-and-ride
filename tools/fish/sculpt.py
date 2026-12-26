@@ -317,13 +317,14 @@ class Sculpt:
 
     # ---- fins
 
-    def fin(self, name, box, outline, paint, at=(0, 0, 0), u=(1, 0, 0), v=(0, 0, 1), root=(0, 0), thick=0.12, points=44, bend=None, swing=None, count=2, both=False, reach=None, band=.085, parent=None, tip=None, puff=.5, fold_=0, other=None, along=None, pull=None):
+    def fin(self, name, box, outline, paint, at=(0, 0, 0), u=(1, 0, 0), v=(0, 0, 1), root=(0, 0), thick=0.12, points=44, bend=None, swing=None, count=2, both=False, reach=None, band=.085, parent=None, tip=None, puff=.5, fold_=0, other=None, along=None, pull=None, place=None):
         """A fin drawn as a closed outline in its own flat space, placed at `at` with the directions u and v. root: where it grows
         from in that space. bend(q): how far each place stands off the flat. paint(q, d, a): q the place, d from the edge, a 0 root..1 tip.
         both: a second one on the other side. swing(s)(i): its motion. fold_: turned about its root line, in degrees.
         other: (box, paint) for the face that looks away from u x v, when it has its own colours.
         along: the line its bones follow, in the flat space, for a long fin that bends. A box that is not square stretches the fin to fill it.
-        pull(q, a): how far out each place counts for the bones, when that is not its distance from the root."""
+        pull(q, a): how far out each place counts for the bones, when that is not its distance from the root.
+        place(Q): where every place of the flat space goes, and its bones, for a fin whose long foot bends with the body."""
         L = line(outline)
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([L, L[:1]]), axis=0), axis=1))]
         turn = np.abs(np.angle(np.exp(1j * (np.angle(np.roll(L, -1, 0) @ (1, 1j) - L @ (1, 1j)) - np.angle(L @ (1, 1j) - np.roll(L, 1, 0) @ (1, 1j))))))
@@ -381,18 +382,22 @@ class Sculpt:
             if along is not None:
                 path = np.array(at) + np.array(along)[:, :1] * u + np.array(along)[:, 1:] * v
             path = path * m
-            ch = self.rig.chain(name + ("LR"[s < 0] if both else ""), path, count, swing(s) if swing else (lambda i: [((1, 0, 0), 6, 1, 0, .5 * i)]), parent)
+            ch = None if place else self.rig.chain(name + ("LR"[s < 0] if both else ""), path, count, swing(s) if swing else (lambda i: [((1, 0, 0), 6, 1, 0, .5 * i)]), parent)
             a = np.clip(np.linalg.norm(Q - root, axis=1) / reach, 0, 1)
             if pull:
                 a = pull(Q, a)
-            for q in outline:
+            for q in outline if ch else ():
                 far_ = np.linalg.norm(np.array(q[:2]) - root) / reach
                 if len(q) > 2 and far_ > .5 and np.linalg.norm(L - (np.array(q[:2]) * 1.03 - root * .03), axis=1).min() > .02 and away(np.array([np.array(q[:2]) + (np.array(q[:2]) - root) * .03]), L)[0] > 0:
                     e = (np.array(at) + q[0] * u + q[1] * v) * m
                     w = ch(float(min(far_, 1)), e)
                     e = e - (e - (np.array(at) + root[0] * u + root[1] * v) * m) * .14  # it starts on the fin, not beside it
                     self.flames.append([max(w, key=w.get), [round(float(x_), 3) for x_ in e], round(float(far_), 2)])
-            W = [ch(q, p) for q, p in zip(a, P * m)]
+            if place:
+                P, W = place(Q)
+                path = P[:1]
+            else:
+                W = [ch(q, p) for q, p in zip(a, P * m)]
             n = len(self.rig.v)
             nb = 0  # each side has its own rim, a hair apart: a triangle with all corners on one shared rim would be there twice, and one side would go missing
             h = np.maximum(h, 4e-4)

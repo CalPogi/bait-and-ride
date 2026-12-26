@@ -1,4 +1,6 @@
 """The sculpted Legendary fish: big sea animals with gold and gems. Built with the helpers of the rarities before them."""
+from scipy.interpolate import RegularGridInterpolator
+
 from epics import *
 
 GOLD = [(0, "f0a02c"), (.35, "ffc53c"), (.75, "ffdc6a"), (1, "fff0a8")]
@@ -157,126 +159,359 @@ def coelacanth():
 
 def blue_whale():
     ink = "2a1538"
-    body = ([(-3.9, .17), (-3.0, .33), (-1.8, .60), (-.5, .84), (.7, .84), (1.7, .50)], [(-3.9, -.12), (-3.0, -.34), (-1.8, -.74), (-.5, -1.04), (.7, -1.00), (1.7, -.52)], [(-3.9, .14), (-3.0, .34), (-1.8, .70), (-.5, .98), (.7, 1.00), (1.7, .70)])
+    body = ([(-3.8, .15), (-3.1, .27), (-2.1, .50), (-1.1, .76), (-.1, .92), (.8, 1.02), (1.7, .84)],
+            [(-3.8, -.11), (-3.1, -.28), (-2.1, -.68), (-1.1, -1.12), (-.1, -1.42), (.8, -1.46), (1.7, -1.10)],
+            [(-3.8, .13), (-3.1, .28), (-2.1, .62), (-1.1, .98), (-.1, 1.16), (.8, 1.14), (1.7, .80)])
+    top = held(body[0])
+    # the gold of the crown lies on the head like a saddle: half its width, against x
+    cloth = held([(-1.45, -.15), (-1.10, .05), (-.80, .16), (-.62, .30), (-.55, .16), (-.30, .26), (.0, .40), (.10, .26), (.35, .36), (.70, .46), (1.0, .56), (1.25, .60), (1.38, .50), (1.46, -.15)])
+
+    def drape(p):
+        """How far inside the gold saddle a place is."""
+        return np.where((p[..., 2] > .2) & (p[..., 0] > -1.45) & (p[..., 0] < 1.46), cloth(p[..., 0]) - np.abs(p[..., 1]), -1)
+
+    shoulder = (.12, .96, -.66)
 
     def head(p, d):
-        d = blend(d, ball(p, (1.72, 0, .22), (.78, .64, .32)), .26)  # the flat, broad snout
-        return blend(d, ball(p, (1.46, 0, -.28), (.98, .82, .52)), .20)  # the full throat
-    f = whale("blue-whale", ink, body, .8, 3.0, -96, head, (-3.95, 2.46, 1.1, -1.1, .95), spine=(-.5, -1.7, -2.6, -3.4), glide=.65, blink=3.6, bob=.14)
+        d = blend(d, ball(p, (1.12, 0, -.50), (1.24, 1.14, 1.06)), .42)  # the great throat
+        d = blend(d, ball(p, (1.46, 0, .30), (.92, .80, .62)), .24)  # the short, blunt snout above it
+        d = blend(d, ball(p, (2.08, 0, .30), (.32, .44, .26)), .18)
+        d = blend(d, ball(p, shoulder, (.50, .34, .40)), .24)
+        return d - .045 * step(-.01, .05, drape(p))
+    f = whale("blue-whale", ink, body, .8, 3.0, -112, head, (-3.85, 2.46, 1.25, -1.55, 1.05), spine=(-.7, -1.7, -2.5, -3.2), glide=.65, blink=3.6, bob=.14)
     s = f.s
-    edge = held([(-3.9, -.10), (-2.8, -.34), (-1.4, -.58), (-.4, -.58), (.35, -.38), (.72, -.14), (.98, .00), (1.5, .08), (2.6, .12)])
-    swoosh = [[(-2.95, .16), (-2.72, -.06), (-2.25, -.26), (-1.7, -.34), (-1.25, -.26), (-.80, -.36), (-1.25, -.10), (-1.75, -.10), (-2.3, -.06), (-2.66, .06)],
-              [(.42, .62), (.12, .46), (-.06, .22), (-.16, -.02), (-.52, -.30), (-.06, -.12), (.10, .06), (.06, .22), (.20, .42)]]
-    sparks = [(-1.98, .18, .13), (-.62, .10, .10), (.36, .12, .12), (.02, -.28, .10), (-2.75, -.18, .07), (-1.1, .34, .07), (-3.2, .06, .08)]
+    edge = held([(-3.8, -.05), (-3.0, -.20), (-2.0, -.46), (-1.1, -.74), (-.55, -.74), (-.10, -.42), (.40, -.26), (.85, -.14), (1.10, .0), (1.36, .08), (1.6, .04), (2.6, .0)])
+    swoosh = [[(-3.05, .16), (-2.90, -.06), (-2.50, -.28), (-2.0, -.40), (-1.62, -.36), (-1.42, -.46), (-1.50, -.28), (-1.15, -.22), (-.72, -.30), (-1.12, -.06), (-1.62, -.02), (-2.2, -.08), (-2.70, .02)],
+              [(.12, .52), (-.18, .40), (-.40, .20), (-.52, -.06), (-.92, -.36), (-.46, -.20), (-.22, -.02), (-.28, .14), (-.08, .32)]]
+    sparks = [(-2.12, .20, .14), (-1.62, -.60, .10), (-.05, .02, .15), (.12, -.20, .13), (-2.9, .20, .07), (-1.35, .30, .08), (-.70, .32, .07)]
     rng = np.random.default_rng(3)
-    dust = [(*on_skin(f.whole, x, g), rng.uniform(.018, .040)) for x, g in zip(rng.uniform(-3.4, 1.9, 60), rng.uniform(4, 70, 60))]
+    dust = [(*on_skin(f.whole, x, g), rng.uniform(.022, .050)) for x, g in zip(rng.uniform(-3.4, 1.0, 34), rng.uniform(25, 75, 34))]
+    nose = [(*on_skin(f.whole, x, g), r) for x, g, r in ((1.72, 16, .075), (1.90, 10, .05), (1.55, 26, .055), (1.62, 9, .04), (1.98, 24, .045), (1.80, 34, .035))]
 
     def colour(q, v, p):
         a = fold(p)
         x, y, z = a[..., 0], a[..., 1], a[..., 2]
         w = np.stack([x, z], -1) * 100
-        c = fade(z, [(-.6, "4668cc"), (-.1, "4160c4"), (.4, "3e58ba"), (.8, "5674d4"), (1.0, "86a4f0")])
-        c = mix(c, hexc("6ea2f2"), step(-1.6, -3.4, x) * .45)
+        c = fade(z, [(-.8, "4060c4"), (-.1, "3f58bc"), (.4, "3f55b2"), (.8, "4e68c6"), (1.0, "6f8ce0")])
+        c = mix(c, hexc("6ea2f2"), step(-1.8, -3.5, x) * .45)
         c = mix(c, hexc("a4c0f8"), dots(a, dust, .012) * .8)
+        c = mix(c, hexc("a9bdf2"), dots(a, nose, .012) * .9)
         for L in swoosh:
             on = region(w, [(b * 100, g * 100) for b, g in L], 1.2)
-            c = mix(c, fade(z, [(-.3, "f8c84c"), (.0, "fbe07c"), (.5, "fff0b0")]), on)
+            c = mix(c, fade(z, [(-.4, "f8c84c"), (-.1, "fbe07c"), (.5, "fff0b0")]), on)
         c = mix(c, hexc("fff2b4"), np.max([star(x - b, z - g, r) for b, g, r in sparks], 0))
-        # the pale belly, with wide grooves that follow the jaw
-        low = mix(fade(z, [(-1.0, "a8c2f4"), (-.6, "c8dafa"), (-.1, "f4f4fc")]), hexc("fdf6f0"), step(.2, 1.4, x) * step(-.75, -.2, z) * .8)
-        low = mix(low, hexc("8fb0f2"), step(.0, -2.2, x) * .75)
-        g = np.degrees(np.arctan2(y, .12 - z)) / 15.5
-        groove = (1 - step(.07, .13, np.abs(g - np.round(g)))) * step(-2.0, -1.2, x) * step(1.95, 1.6, x)
-        low = mix(low, hexc("86b4f0"), groove * .85)
         t = z - edge(x)
-        return mix(low, c, step(-.012, .012, t))
-    m = Mouth(s, "side", [(.98, .00, 1), (1.22, .07), (1.56, .15), (3.0, .22, 1), (3.0, -.08, 1), (1.94, -.10), (1.52, -.12), (1.20, -.08)], depth=.30, lip=.012, wide=.04, smile=.08, half=.7, gum=.07, meet=.80,
-              seam=(.04, .08), tongue=((1.58, 0, -.10), (.36, .44, .10)), reach=.4)
-    m.steep, m.half_way = .5, (.3, .5, .7, .85)
-    f.body(colour, m, cheek=(.62, -.16, .19), shine=[], tongue="ff7a6c", inside="701a30", lips="f6f4fc", lipw=.05, step_=.05, tris=4000, rim_tris=1600, high=.2, ahead=.2)
-    # flukes with curled tips, marked with gold
-    F = [(.14, .12), (-.20, .30), (-.44, .74), (-.62, 1.14), (-.92, 1.50), (-1.34, 1.62, 1), (-1.30, 1.20), (-1.16, .74), (-1.00, .34), (-.86, 0)]
+        c = mix(c, hexc("6fd0ff"), step(.16, .02, t) * step(-1.0, -1.9, x) * .75)  # light from below on the tail
+        # the pale pouch, with long grooves that fan out from the chin
+        low = fade(z, [(-1.5, "b4c4f2"), (-1.1, "d8e2fa"), (-.5, "f8f6fa"), (0, "fdf6ee")])
+        low = mix(low, hexc("a3b4ee"), step(.1, -1.6, x) * .80)
+        g = np.degrees(np.arctan2(y, .16 - z)) / 14.5
+        groove = (1 - step(.06, .12, np.abs(g - np.round(g)))) * step(-3.0, -2.2, x)
+        low = mix(low, hexc("7fb0f0"), groove * .9)
+        c = mix(low, c, step(-.012, .012, t))
+        c = mix(c, fade(z, [(-1.1, "5e88e2"), (-.4, "4668cc")]), step(.076, .054, ball(a, shoulder, (.50, .34, .40))))  # the flipper grows out of a blue shoulder
+        k = drape(p)
+        gold_ = fade(np.abs(p[..., 1]) + .10 * np.sin(x * 9), [(0, "ffe48c"), (.2, "ffd257"), (.5, "f2a02c")])
+        gold_ = mix(gold_, hexc("fff6c4"), step(.05, .08, k) * step(.13, .10, k) * .8)
+        c = mix(c, hexc(ink), step(-.040, -.022, k) * step(.022, .040, -k + .062))
+        return mix(c, gold_, step(-.004, .012, k))
+    m = Mouth(s, "side", [(1.36, .10, 1), (1.52, .10), (1.76, .11), (2.1, .10), (3.0, .08, 1), (3.0, -.20, 1), (2.1, -.24), (1.80, -.22), (1.52, -.10)], depth=.30, lip=.012, wide=.04, smile=.04, half=.8, gum=.07, meet=.80,
+              seam=(-.09, -.06), tongue=((1.76, 0, -.20), (.34, .44, .13)), reach=.4)
+    m.steep, m.half_way = .6, (.3, .5, .7, .85)
+    f.body(colour, m, cheek=(.44, -.26, .21), shine=[], tongue="ff7a6c", inside="7a1a30", lips="f6f4fc", lipw=.05, step_=.05, tris=4600, rim_tris=1700, high=.2, ahead=.2)
+    # broad leaf-shaped flukes with curled tips, veined with gold
+    F = [(x * .86 + .02, y * .86, *r) for x, y, *r in [(.16, .11), (-.02, .34), (-.10, .74), (-.24, 1.14), (-.56, 1.54), (-1.02, 1.80), (-1.52, 1.86, 1), (-1.40, 1.50), (-1.44, 1.12), (-1.34, .66), (-1.12, .26), (-.92, 0)]]
     F += [(x, -y, *r) for x, y, *r in F[-2::-1]]
-    leaf = plain(ink, ["4462c8", "5c86e4", "84b4f8"], "c4e0ff")
+    leaf = plain(ink, ["4664cc", "5a80e2", "7aa8f6"], "b8f0ff")
 
     def fluke(q, d, a):
-        w = np.stack([q[..., 0], np.abs(q[..., 1])], -1) * 100
+        w = np.stack([q[..., 0], np.abs(q[..., 1])], -1) * 116
         c = leaf(q, d, a)
-        g = np.maximum(stroke(w, [(-50, 34), (-78, 62), (-92, 104), (-104, 132)], [.8, 4.5, 3, .6]), stroke(w, [(-70, 56), (-60, 84), (-72, 104)], [.6, 3, .5]))
-        g = np.maximum(g, star(w[..., 0] / 100 + .74, w[..., 1] / 100 - .28, .10))
-        return mix(c, hexc("fbe48c"), g * step(.06, .08, d))
-    s.fin("Tail", f.spot(), F, fluke, (-3.62, 0, .02), root=(0, 0), v=(0, 1, 0), thick=.30, points=56, count=2, tip=(-1.0, 0), band=.07, swing=lambda e: lambda i: [(Y, 14, 1, 0, 2.3 + .6 * i)])
+        c = mix(c, hexc("8fd4ff"), step(.30, .10, d) * step(.3, .8, a) * .6)
+        g = np.max([stroke(w, L, r) for L, r in (([(-40, 28), (-62, 66), (-84, 108), (-116, 152)], [.8, 7, 7, .8]), ([(-62, 66), (-40, 82), (-34, 108)], [5, 4.5, .6]), ([(-78, 98), (-108, 92), (-124, 108)], [5, 4, .6]))], 0)
+        g = np.maximum(g, np.maximum(star(w[..., 0] / 100 + .84, w[..., 1] / 100 - .36, .11), star(w[..., 0] / 100 + .34, w[..., 1] / 100 - .56, .08)))
+        return mix(c, hexc("fbe08a"), g * step(.06, .09, d))
+    s.fin("Tail", f.spot(), F, fluke, (-3.55, 0, .02), root=(0, 0), v=(0, 1, 0), thick=.30, points=64, count=2, tip=(-1.1, 0), band=.07, swing=lambda e: lambda i: [(Y, 14, 1, 0, 2.3 + .6 * i)])
     next(b for b in s.rig.bones if b["name"] == "Tail1")["still"] = [40, 0, 0]
-    # long leaf-shaped flippers with a cream border and gold vines
-    wing = [(.34, .06), (.06, .22), (-.36, .14), (-.86, -.30), (-1.34, -.86), (-1.80, -1.24), (-2.20, -1.40, 1), (-1.74, -1.62), (-1.20, -1.52), (-1.02, -1.42), (-.46, -1.10), (.06, -.62), (.36, -.18)]
-    vines = [([(-20, -14), (-62, -44), (-108, -84), (-150, -122)], [.8, 3.4, 2.6, .8]), ([(-50, -34), (-54, -66), (-84, -92), (-104, -122)], [.8, 3, 3, .6]), ([(4, -24), (-18, -46), (-12, -66), (4, -60), (0, -46)], [.6, 2.4, 2.4, 2, .6]), ([(-96, -74), (-124, -108), (-116, -134)], [.6, 2.6, .5])]
+    # broad leaf-shaped flippers: a wide cream border behind, gold vines and a curl
+    wing = [(.50, -.28), (.46, .0), (.28, .20), (-.06, .36), (-.54, .22), (-1.00, -.16), (-1.40, -.62), (-1.76, -.96), (-2.36, -1.12, 1), (-1.98, -1.44), (-1.52, -1.62), (-1.24, -1.56), (-.84, -1.62), (-.40, -1.42), (.02, -1.06), (.28, -.78), (.44, -.54)]
+    vines = [([(-10, -8), (-58, -30), (-112, -80), (-170, -120)], [.8, 4, 3.4, .8]), ([(-46, -24), (-52, -66), (-82, -98), (-112, -132)], [.8, 3.6, 3.4, .6]), ([(18, -30), (-6, -52), (-16, -80), (4, -78), (0, -62)], [.8, 3, 3, 2.4, .6]), ([(-104, -74), (-126, -110), (-150, -134)], [.6, 3, .5]), ([(-30, -90), (-52, -104), (-74, -124)], [.5, 2.4, .5])]
 
     def flipper(q, d, a):
-        c = fade(a, [(0, "5c84e0"), (.35, "8cb2f4"), (.7, "bcd6fc"), (1, "f6e6c0")])
-        back = step(.03, -.03, q[..., 1] - .72 * q[..., 0] + .62)  # the rear edge, where the border is broad
-        c = mix(c, hexc("fff0c0"), step(.15 + .14 * back, .11 + .14 * back, d) * step(.12, .3, a))
+        c = fade(a, [(0, "5078da"), (.35, "7ea6f0"), (.65, "aecbfa"), (.9, "ece6d8")])
+        back = step(.05, -.05, q[..., 1] - .72 * q[..., 0] + .60)  # the rear edge, where the border is broad
+        wide = .13 + .13 * back + .02 * np.sin(q[..., 0] * 11) * back
+        c = mix(c, hexc("fbe2a0"), step(wide + .05, wide + .02, d) * step(.16, .34, a))
+        c = mix(c, hexc("fff2cc"), step(wide + .01, wide - .02, d) * step(.16, .34, a))
         g = np.max([stroke(q * 100, L, w) for L, w in vines], 0)
-        g = np.maximum(g, np.max([star(q[..., 0] - x, q[..., 1] - z, r) for x, z, r in ((-.34, -.62, .12), (-.86, -1.12, .10), (.06, -.10, .08))], 0))
+        g = np.maximum(g, np.max([star(q[..., 0] - x, q[..., 1] - z, r) for x, z, r in ((-.30, -.52, .12), (-1.02, -1.12, .12), (-.02, .06, .08))], 0))
         c = mix(c, hexc("fbd970"), g * step(.07, .10, d))
         return mix(c, hexc(ink), 1 - step(.042, .058, d))
-    s.fin("Side", f.spot(), wing, flipper, (.10, .84, -.46), u=(.84, -.52, .06), v=(-.06, -.42, .90), root=(.02, 0), thick=.24, points=60, both=True, count=3, tip=(-1.7, -1.3), band=.07,
+    s.fin("Side", f.spot(), wing, flipper, (-.08, 1.04, -.62), u=(.86, -.50, .06), v=(-.06, -.46, .88), root=(.10, -.06), thick=.26, points=64, both=True, count=3, tip=(-1.8, -1.2), band=.07,
           swing=lambda e: lambda i: [((e, 0, 0), (11, 9, 8)[i], 1, 0, .7 * i), (Y, 6, 1, 0, 1 + .7 * i)])
-    # the crest: gold leaves swept back from the crown down the neck, a tall one in the middle and a lower one on each side
-    crest = [(.42, -.14), (.40, .16), (.10, .34), (-.22, .54), (-.62, .74, 1), (-.52, .46), (-.44, .34), (-.78, .34), (-1.10, .30, 1), (-.86, .12), (-.76, .06), (-1.16, -.02), (-1.52, -.02, 1), (-1.10, -.20), (-.50, -.24)]
-    creases = [[(.30, .04), (-.10, .28), (-.46, .56)], [(.05, -.04), (-.40, .14), (-.86, .27)], [(-.20, -.12), (-.70, -.08), (-1.2, -.06)]]
-    top = lambda x: float(held(f.whole and body[0])(x))
-    s.fin("Fin", f.spot(), crest, gold(ink, creases), (.55, 0, top(.55) + .08), root=(0, -.1), thick=.20, points=62, count=2, tip=(-1.0, .3), band=.06, swing=lambda e: lambda i: [(X, 2.5, 1, 0, .8 + .8 * i)])
-    lower = [(.44, -.06), (.30, .14), (-.04, .24), (-.44, .40, 1), (-.36, .20), (-.66, .16), (-.96, .16, 1), (-.62, -.04), (-.20, -.12)]
-    e_ = on_skin(f.whole, .62, 40)
-    s.fin("FinB", f.spot(), lower, gold(ink, [[(.24, .02), (-.10, .14), (-.34, .30)], [(.0, -.02), (-.4, .06), (-.76, .12)]]), tuple(e_ - (0, .03, .05)), u=(1, -.10, .04), v=(-.10, .62, .78), root=(0, -.06), thick=.16, points=44, both=True, count=1, tip=(-.6, .25), band=.055, swing=lambda e: lambda i: [((e, 0, 0), 2.5, 1, 0, 1.2)])
-    s.fin("FinC", f.spot(True), [(.36, -.12), (.18, .06), (-.10, .16), (-.46, .24, 1), (-.30, .06), (-.34, -.12)], gold(ink), (-2.05, 0, top(-2.05)), root=(0, -.08), thick=.14, points=24, count=1, tip=(-.4, .2), band=.055, swing=lambda e: lambda i: [(X, 5, 1, 0, 1.4)])
-    # the crown: one tall blue stone between gold prongs
+    # the crown's mane: three gold tongues swept back over the head
+    crest = [(.96, -.18), (.92, .20), (.62, .46), (.20, .72), (-.22, .96), (-.66, 1.08, 1), (-.50, .80), (-.36, .50), (-.70, .56), (-1.10, .72), (-1.56, .74, 1), (-1.30, .48), (-1.04, .22), (-1.38, .22), (-1.76, .32), (-2.14, .28, 1), (-1.74, .0), (-1.20, -.24), (0, -.30)]
+    creases = [[(.66, .10), (.16, .44), (-.40, .88)], [(.20, .0), (-.50, .30), (-1.22, .60)], [(-.40, -.10), (-1.1, .02), (-1.8, .20)]]
+    way = lambda x: float(on_skin(f.whole, x, 0)[2])
+    a_, b_ = way(.95), way(-1.0)
+    k = np.array((1.95, 0, a_ - b_)) / np.hypot(1.95, a_ - b_)
+    s.fin("Fin", f.spot(), crest, gold(ink, creases), (.30, 0, a_ + (b_ - a_) / 3 + .06), u=tuple(k), v=(-k[2], 0, k[0]), root=(.2, -.2), thick=.26, points=72, count=2, tip=(-1.3, .3), band=.06, swing=lambda e: lambda i: [(X, 2, 1, 0, .8 + .8 * i)])
+    lower = [(.62, -.16), (.50, .18), (.14, .36), (-.30, .50), (-.72, .52, 1), (-.50, .28), (-.86, .24), (-1.34, .20, 1), (-.92, -.06), (-.30, -.20)]
+    e_ = on_skin(f.whole, .42, 20)
+    s.fin("FinB", f.spot(), lower, gold(ink, [[(.34, .04), (-.06, .22), (-.52, .43)], [(.10, -.06), (-.4, .06), (-1.06, .14)]]), tuple(e_ - (0, .02, .02)), u=(1, -.04, -.04), v=(-.05, .22, .97), root=(0, -.10), thick=.15, points=44, both=True, count=1, tip=(-.6, .25), band=.055, swing=lambda e: lambda i: [((e, 0, 0), 2, 1, 0, 1.2)])
+    s.fin("FinC", f.spot(True), [(.40, -.14), (.18, .08), (-.12, .22), (-.56, .30, 1), (-.36, .06), (-.38, -.14)], lambda q, d, a: mix(mix(fade(a, [(0, "4c68c8"), (.4, "8fb8f6"), (.62, "fbe08a"), (1, "ffd050")]), hexc("fff6c4"), step(.05, .08, d) * step(.14, .10, d) * .6), hexc(ink), 1 - step(.036, .050, d)),
+          (-2.0, 0, float(top(-2.0))), root=(0, -.08), thick=.16, points=24, count=1, tip=(-.45, .25), band=.055, swing=lambda e: lambda i: [(X, 5, 1, 0, 1.4)])
+    # the tiara: a tall blue stone behind gold prongs, a small one in front, two more set in the mane
     w = {"Body": 1.0}
-    z0 = float(on_skin(f.whole, 1.02, 0)[2])
-    gem(s, (1.00, 0, z0 - .10), (.92, 0, z0 + .84), .30, f.spot(True), w)
+    z0 = way(1.02)
+    gem(s, (1.04, 0, z0 - .12), (.94, 0, z0 + 1.12), .40, f.spot(True), w, cols=("6ad2ff", "2a84ee", "46b4fa", "1c5cd2", "a4eeff", "3498f4"), wide=.52)
+    blue = f.spot(True)
+    for x, z, h, r in ((.62, .32, .52, .16), (-.36, .40, .50, .14)):
+        q = np.array((x, 0, way(x) + z))
+        gem(s, q, q + (-.62 * h, 0, .78 * h), r, blue, w)
     prong = f.spot(True)
     s.sheet.paint(0, prong, lambda u, v: fade(u, GOLD))
-    for x, y, lean, h in ((1.26, 0, .16, .52), (1.18, .21, .05, .42), (.92, .27, -.08, .46), (.72, .20, -.18, .40)):
-        q = on_skin(f.whole, x, math.degrees(math.atan2(y, z0)))
+    for x, y, lean, h in ((1.42, 0, .06, .46), (1.36, .28, .02, .74), (1.16, .50, -.08, .52), (.86, .56, -.22, .46)):
+        q = on_skin(f.whole, x, math.degrees(math.atan2(y, way(x))))
         for e in (1, -1) if y else (1,):
-            spike(s, q * (1, e, 1) - (0, 0, .10), (lean, e * y * .7, 1), .13, h + .10, prong, w, sides=5)
-    f.eyes(at=(.74, .16, .24), look=(.38, .92, .08), turn=.4, bulge=.28, rise=.0)
-    s.rig.extra = {"pose": [[-2.7, -1.2, -1.6], [2.5, 1.2, 2.6]]}
+            spike(s, q * (1, e, 1) - (0, 0, .12), (lean, e * y * .45, 1), .21, h + .12, prong, w, sides=5)
+    q = on_skin(f.whole, 1.46, 0)
+    gem(s, q + (.10, 0, -.04), q + (.10, 0, .38), .13, blue, w)
+    f.eyes(at=(.84, .12, .31), look=(.42, .90, .08), turn=.4, bulge=.28, rise=.0)
+    s.rig.extra = {"pose": [[-2.7, -1.3, -1.9], [2.6, 1.3, 2.8]]}
     return f.done()
+
+
+class Shell:
+    """The golden turtle's armour, built piece by piece round C: a skirt of bevelled plates, ten gold frames with a window in each,
+    one great cut stone in the prongs between them, a blue stud on each side, and spikes. A place on it is an angle g (0 in front)
+    and a height h: 0 at the foot of the frames, 1 at their top."""
+    FRONT, REAR, WIDE, TILT = 1.32, 1.52, .86, .075
+
+    def __init__(self, C):
+        self.C = C
+
+    def lean(self, q, way=1):
+        c, s = math.cos(self.TILT), way * math.sin(self.TILT)
+        d = q - self.C
+        return self.C + np.stack([d[..., 0] * c - d[..., 2] * s, d[..., 1], d[..., 0] * s + d[..., 2] * c], -1)
+
+    def back(self, p):
+        return self.lean(p, -1)
+
+    def at(self, g, r, z):
+        """r: how far out, against the foot of the frames. The shell is shorter in front, and arches up over the neck there."""
+        g, r, z = np.broadcast_arrays(np.asarray(g, float), r, z)
+        f = .5 + .5 * np.cos(g)
+        a = self.REAR + (self.FRONT - self.REAR) * f
+        out = np.where(r > 1, 1 + (r - 1) * (1 - .45 * np.exp(-(np.sin(g / 2) / .30) ** 2)), r)
+        up = .46 * np.exp(-(np.sin(g / 2) / .27) ** 2) * step(.75, .25, z)
+        return self.lean(np.stack([self.C[0] + a * out * np.cos(g), (a + .10 * f) * self.WIDE * out * np.sin(g), self.C[2] + z + up], -1))
+
+    def band(self, g, h, off=0.0):
+        f = lambda g, h: self.at(g, 1 - .31 * h + .05 * h * (1 - h), .26 + .52 * h)
+        P = f(g, h)
+        N = np.cross(f(g + .01, h) - f(g - .01, h), f(g, h + .01) - f(g, h - .01))
+        N /= np.linalg.norm(N, axis=-1, keepdims=True)
+        return P + N * np.asarray(off)[..., None]
+
+    def wear(self, f, ink):
+        s, w = f.s, {"Body": 1.0}
+        hold = lambda *_: w
+
+        def put(P, U, V, box, flip=False):
+            s.rig.grid(P, U, V, 0, box, flip=flip, weigh=hold)
+
+        def rimmed(P, U, V, box, rim=.028):
+            """A piece with its dark outline: the same skin a little larger and inside out."""
+            put(P, U, V, box, True)
+            du, dv = np.gradient(P, axis=1), np.gradient(P, axis=0)
+            N = np.cross(dv, du)
+            N /= (np.linalg.norm(N, axis=-1, keepdims=True) + 1e-9)
+            put(P + N * rim, U * 0 + .5, V * 0 + .5, ink_box(1))
+        # ---- the skirt: twelve chunky plates, each a slope, a bright bevel and a dark lower edge
+        plate = f.spot()
+
+        def plates(u, v):
+            q = np.stack([(u * 2 % 1) * 100, v * 100], -1)
+            c = fade(v, [(0, "c87418"), (.10, "f0a830"), (.16, "fff2ae"), (.22, "ffd95e"), (.50, "ffc93e"), (.56, "fff6c0"), (.61, "ffe27c"), (.66, "e8982a"), (.80, "c06c18"), (1, "6e3812")])
+            one = u < .5
+            for on, P, k, m in ((one, [(8, 20), (46, 20), (24, 54), (8, 54)], "ffe88c", .8), (one, [(60, 20), (92, 20), (92, 54), (78, 54)], "eea22c", .75), (one, [(46, 20), (60, 20), (78, 54), (52, 54)], "ffd552", .6),
+                                (~one, [(8, 20), (30, 20), (52, 54), (8, 54)], "f2ac34", .75), (~one, [(38, 20), (72, 20), (60, 54), (52, 54)], "ffec98", .8), (~one, [(80, 20), (92, 20), (92, 54), (70, 54)], "f0a62e", .7)):
+                c = mix(c, hexc(k), region(q, P, 1.0) * m * on)
+            e = np.minimum(q[..., 0], 100 - q[..., 0])
+            c = mix(c, hexc("fff0a8"), step(11, 9, e) * step(7, 8, e) * step(.64, .60, v) * .7)
+            return mix(c, hexc("7a3f14"), step(7.5, 5, e) * .95)
+        s.sheet.paint(0, plate, plates)
+        rows = [(.93, .36, .02), (1.03, .31, .15), (1.20, .115, .54), (1.235, .045, .63), (1.205, -.085, .82), (.96, -.10, .98)]
+        ts = np.array([-1, -.95, -.80, -.3, .3, .80, .95, 1])
+        for i in range(12):
+            g0, big = math.radians(15 + 30 * i), (.022 if i % 2 else -.012)
+            P = []
+            for k, (r, z, _) in enumerate(rows):
+                edge = np.array([1, .35, 0, 0, 0, 0, .35, 1])
+                sl = (k in (1, 2, 3, 4))
+                r_ = r + sl * (big + .030 * (1 - ts ** 2) * (k > 1)) - .055 * edge * sl
+                P.append(self.at(g0 + ts * math.radians(14.3), r_, z - (.10 * edge if k in (0, 1, 2, 3) else 0)))
+            U = np.broadcast_to((ts * .5 + .5) * .49 + .005 + (.5 if (i % 12) in (0, 3, 4, 7, 8, 11) else 0), (6, 8))
+            rimmed(np.array(P), U, np.broadcast_to(np.array([q[2] for q in rows])[:, None], (6, 8)), plate)
+        # ---- the frames: each one a raised arch round its window, drawn up into prongs at its corners
+        frame, pane = f.spot(), f.spot(True)
+
+        def frames(u, v):  # u goes round from the foot, v from the window outwards
+            top = .5 - .5 * np.cos(u * 2 * PI)  # 1 above the window
+            c = fade(v, [(0, "5a2a10"), (.10, "9a5216"), (.22, "d88a22"), (.30, "fff4b8"), (.40, "ffdf70"), (.58, "ffc83c"), (.74, "f2aa30"), (.88, "dc8c22"), (.94, "9a5418"), (1, "6a3612")])
+            t = u * 16
+            facet = np.where(np.floor(t + v * 1.6) % 3 == 0, 1.0, 0) * step(.40, .43, v) * step(.86, .83, v)
+            c = mix(c, hexc("fff0a0"), facet * (.35 + .4 * top))
+            facet = np.where(np.floor(t + v * 1.6) % 3 == 1, 1.0, 0) * step(.40, .43, v) * step(.86, .83, v)
+            return mix(c, hexc("e89a26"), facet * (.65 - .35 * top))
+        s.sheet.paint(0, frame, frames)
+
+        def glass(u, v):
+            x, y = u * 2 - 1, 1 - v * 2
+            r = np.hypot(x, y)
+            c = fade(-y, [(-1, "4a3cb4"), (-.4, "5a58d8"), (.15, "5a82f0"), (.7, "68bcfa"), (1, "8ad8ff")])
+            c = mix(c, hexc("7c60e4"), region(np.stack([x, y], -1) * 100, [(-90, 60), (-10, 95), (-34, -14), (-86, -30)], 3) * .55)
+            c = mix(c, hexc("a8d4ff"), region(np.stack([x, y], -1) * 100, [(30, 90), (58, 74), (10, -70), (-16, -78)], 3) * .32)
+            c = mix(c, hexc("fff6d0"), star(x - .28, y - .18, .34, .02))
+            return mix(c, hexc("2a1a5e"), step(.80, 1.0, r + .16 * y) * .75)
+        s.sheet.paint(0, pane, glass)
+        half = math.radians(17.9)
+        outer = [(0, 0), (.55, 0), (1, 0), (1, .42), (1, .82), (1, 1.36), (.80, 1.06), (.45, .90)]
+        outer = outer + [(0, .86)] + [(-x, h) for x, h in outer[:0:-1]] + [(0, 0)]
+        O = np.array(outer)
+        mid = .45
+        th = np.arctan2((O[:, 1] - mid) / .46, O[:, 0])
+        oval = lambda k: np.stack([.77 * k * np.cos(th), mid + .335 * k * np.sin(th)], -1)
+        n = len(O)
+        for i in range(10):
+            g0 = math.radians(36 * i)
+            G = lambda Q: g0 + Q[:, 0] * half
+            high = step(.95, 1.3, O[:, 1])
+            I = oval(1.0)
+            rows = [(oval(1.05), -.10), (I, .055), (I + (O - I) * .30, .105), (I + (O - I) * .74, .060 + .02 * high), (O, .015 - .10 * high)]
+            P = np.array([self.band(G(Q), Q[:, 1], np.broadcast_to(np.asarray(o, float), (n,))) for Q, o in rows])
+            U = np.broadcast_to(np.linspace(0, 1, n), (5, n))
+            put(P, U, np.broadcast_to(np.array([.02, .27, .38, .80, .98])[:, None], (5, n)), frame, True)
+            R = oval(1.02)
+            mid_ = np.repeat(np.array([[0, mid]]), n, 0)
+            P = np.array([self.band(G(q), q[:, 1], np.full(n, o)) for q, o in ((mid_, -.015), (mid_ + (R - mid_) * .6, -.03), (R, -.045))])
+            K = np.array([0, .6, .98])[:, None]
+            put(P, .5 + .5 * K * np.cos(th), .5 - .5 * K * np.sin(th), pane, True)
+        # ---- the great stone: a brilliant cut, with long faces between its girdle and a wide flat table
+        stone = f.spot()
+        F = {("a", 0): ("b89cf8", "7048e0"), ("a", 1): ("dccaff", "8e62ec"), ("a", 2): ("8eb4ff", "5a50de"), ("a", 3): ("c4fbff", "62d0f6"),
+             ("b", 0): ("eee4ff", "b496f6"), ("b", 1): ("9a78f0", "d8c8ff"), ("b", 2): ("dff4ff", "8ab0fa"), ("b", 3): ("7fe2fb", "e2ffff"), ("b", 4): ("e6ffff", "7ed8fa")}
+        cell = {k: (j % 4, 1 + j // 4) for j, k in enumerate([k for k in F if k != ("b", 4)])}
+        cell["b", 4] = (2, 0)
+
+        def cuts(u, v):
+            x, y = u * 4, v * 4
+            c = np.ones(u.shape + (3,)) * hexc("d8d0ff")
+            for k, (i, j) in cell.items():
+                j = j if j == 0 else j + 1
+                on = (x >= i) & (x < i + 1) & (y >= j) & (y < j + 1)
+                a, b = x - i, y - j
+                side = np.minimum(np.minimum(b - .04, (a - .04 - (b - .04) * .5) * .9), (.96 - a - (b - .04) * .5) * .9)
+                q = mix(np.ones(u.shape + (3,)) * hexc(F[k][0]), hexc(F[k][1]), step(.0, .9, b * .8 + a * .3))
+                q = mix(q, hexc("ffffff"), step(.02, -.02, np.abs(a - .62 + b * .30) - .07) * .30)
+                q = mix(q, hexc("ffffff"), (1 - step(.015, .045, side)) * .85)
+                c = np.where(on[..., None], q, c)
+            on = (x < 2) & (y < 2)  # the table: x runs to the front, y across
+            a, b = x - 1, y - 1
+            q = fade(a, [(-.95, "9cecff"), (-.4, "c4d4ff"), (.05, "e4d6ff"), (.5, "b79cf6"), (.95, "9476ee")])
+            w = np.stack([a, b], -1) * 100
+            for L, k, m in (([(-95, -30), (-20, -95), (-30, 0)], "f4ffff", .55), ([(-30, 0), (-20, -95), (45, -85), (30, 10)], "a88cf4", .50), ([(-95, 40), (-30, 0), (0, 95), (-40, 90)], "86d6fb", .55), ([(30, 10), (90, 45), (40, 95), (0, 95)], "f6efff", .6), ([(45, -85), (95, -30), (30, 10)], "d8c6ff", .7)):
+                q = mix(q, hexc(k), region(w, L, 1.5) * m)
+            rim = np.max([a * math.cos(t) + b * math.sin(t) for t in np.radians(np.arange(0, 360, 45))], 0) / math.cos(PI / 8)
+            q = mix(q, hexc("ffffff"), step(.83, .88, rim) * .9)
+            return np.where(on[..., None], q, c)
+        s.sheet.paint(0, stone, cuts)
+        lo = [self.band(np.array(math.radians(45 * i)), np.array(.86), -.02) for i in range(8)]
+        low = lambda g: self.at(g, .47, 1.20)
+        hi = [low(np.array(math.radians(45 * i + 22.5))) for i in range(8)]
+        heart = self.at(np.array(0.0), 0, .7)
+        tri = [((lo[i], lo[(i + 1) % 8], hi[i]), ("a", min(i, 7 - i))) for i in range(8)] + [((hi[i], hi[i - 1], lo[i]), ("b", min(i, 8 - i))) for i in range(8)]
+        for T_, k in tri:
+            T_ = np.array(T_)
+            i, j = cell[k]
+            j = j if j == 0 else j + 1
+            U, V = np.array([[i + .05, i + .95], [i + .5, i + .5]]) / 4, np.array([[j + .05] * 2, [j + .95] * 2]) / 4
+            fl = np.cross(T_[1] - T_[0], T_[2] - T_[0]) @ (T_.mean(0) - heart) < 0
+            put(np.array([[T_[0], T_[1]], [T_[2], T_[2]]]), U, V, stone, fl)
+            g = heart + (T_ - heart) * 1.04
+            put(np.array([[g[0], g[1]], [g[2], g[2]]]), U * 0 + .5, V * 0 + .5, ink_box(1), not fl)
+        ring = np.array(hi + hi[:1])
+        mid_ = np.repeat(ring[:8].mean(0)[None] + (-.05, 0, .12), 9, 0)
+        a = np.radians(22.5 + 45 * np.arange(9))
+        U, V = np.stack([a * 0 + .25, .25 + .235 * np.cos(a)]), np.stack([a * 0 + .25, .25 + .235 * np.sin(a)])
+        put(np.stack([mid_, ring]), U, V, stone, True)
+        put(heart + (np.stack([mid_, ring]) - heart) * 1.04, U * 0 + .5, V * 0 + .5, ink_box(1), False)
+        # ---- a blue stud on each side, in a gold setting, over the seam between two windows
+        blue = f.spot(True)
+
+        def facets(u, v):
+            k = (u * 4).astype(int)
+            c = np.array([hexc(q) for q in ("d8ffff", "5cdcf8", "2fa8ec", "8ef0ff")])[np.minimum(k, 3)]
+            e = np.abs(u * 4 - np.round(u * 4))
+            c = mix(c, hexc("ffffff"), np.maximum(1 - step(.03, .10, e), step(.86, .94, v)) * .8)
+            return np.where((v < .30)[..., None], mix(np.ones(u.shape + (3,)) * hexc("ffd45a"), hexc("fff2b0"), step(.08, .20, v)) * 1.0, c)
+        s.sheet.paint(0, blue, facets)
+        gold_ = f.spot(True)
+        s.sheet.paint(0, gold_, lambda u, v: mix(fade(u, [(0, "d8861e"), (.3, "ffc53c"), (.7, "ffe27a"), (1, "fff6c4")]), hexc("e2942a"), step(.45, .55, np.abs(v * 2 % 2 - 1)) * .55))
+        for e in (1, -1):
+            g0 = e * PI / 2
+            D = [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 0)]
+            look = lambda k, o: np.array([self.band(np.array(g0 + e * x * k * .088), np.array(.52 + y * k * .36), o) for x, y in D])
+            back, girdle, inner, tip = look(1.50, .0), look(1.45, .14), look(1.05, .16), np.repeat(self.band(np.array(g0), np.array(.52), .30)[None], 5, 0)
+            for i in range(4):
+                c = slice(i, i + 2)
+                U = np.array([[i + .06, i + .94]]) / 4
+                P = np.stack([back[c], girdle[c], inner[c]])
+                put(P, np.repeat(U, 3, 0), np.repeat(np.array([[.04], [.14], [.26]]), 2, 1), blue, e < 0)
+                put(np.stack([inner[c], tip[c]]), np.repeat(U, 2, 0), np.repeat(np.array([[.36], [.96]]), 2, 1), blue, e < 0)
+                O_ = look(1.76, -.02), look(1.70, .165), np.repeat(self.band(np.array(g0), np.array(.52), .17)[None], 5, 0)
+                put(np.stack([q[c] for q in O_]), np.zeros((3, 2)) + .5, np.zeros((3, 2)) + .5, ink_box(1), e > 0)  # inside out, as every outline
+        # ---- spikes that sweep out from the front of the shell and from behind
+        for g, h, way, L, r in ((18, .96, (.50, .42, .62), .44, .16), (54, .90, (.42, .70, .50), .40, .14), (162, .55, (-.85, .30, .42), .42, .15), (126, .62, (-.55, .72, .42), .36, .13)):
+            for e in (1, -1):
+                a = self.band(np.array(math.radians(g) * e), np.array(h), -.02)
+                horn(s, a, np.array(way) * (1, e, 1), L, r, gold_, w)
+
+
+def horn(s, at, way, L, r, box, w, rim=.026):
+    """A curved gold blade with a sharp ridge, that sweeps up towards its tip."""
+    d = way / np.linalg.norm(way)
+    side = np.cross(d, Z)
+    side /= np.linalg.norm(side)
+    up = np.cross(side, d)
+    t = np.array([0, .35, .7, 1.0])
+    C = at + d * (t * L)[:, None] + up * (.22 * L * t ** 2)[:, None]
+    ring = [(1, 0), (0, .55), (-1, 0), (0, -.55), (1, 0)]
+    for grow, dark in ((0, False), (rim, True)):
+        P = np.array([[c + (side * x + up * y) * (r * k + (grow if k else 0)) + d * (grow * 1.8 if not k else 0) for x, y in ring] for c, k in zip(C, (1, .80, .42, 0))])
+        for i in range(4):  # flat faces
+            U = np.repeat(np.array([[.05], [.4], [.72], [.97]]), 2, 1)
+            V = np.repeat(np.array([[i / 4 + .02, i / 4 + .23]]), 4, 0)
+            s.rig.grid(P[:, i:i + 2], U * 0 + .5 if dark else U, V * 0 + .5 if dark else V, 0, ink_box(1) if dark else box, flip=not dark, weigh=lambda *_: w)
 
 
 def golden_turtle():
     ink = "4a240c"
-    C = np.array((-.55, 0, .02))
-    N = 10  # scallops round the edge of the shell
+    C = np.array((-.60, 0, .06))
+    shell = Shell(C)
 
-    def turn(p):
-        return np.arctan2(p[..., 1], p[..., 0] - C[0])
-    wave = lambda p: 1 + .085 * np.abs(np.cos(turn(p) * N / 2)) ** .7
-    windows = [(g, .30) for g in np.radians([-162, -126, -90, -54, -18, 18, 54, 90, 126, 162])]
-
-    def glass(p):
-        """How far each place is from the nearest window, against that window's size: below 1 inside."""
-        g, up = turn(p), p[..., 2] - C[2]
-        return np.min([np.hypot(np.angle(np.exp(1j * (g - a))) / .255, (up - .54) / .215) for a, _ in windows], 0)
-
-    def dome(p):
-        d = ball(p, C, (1.48, 1.28, 1.12))
-        d = d + .055 * step(1.05, .80, glass(p))  # the windows lie deeper than their frames
-        d = d - .035 * (1 - step(.05, .16, np.abs(glass(p) - 1.22)))
-        return -blend(-d, -(-(p[..., 2] - .02)), .05)
-
-    def rim_(p):
-        q = C + (p - C) / np.stack([wave(p), wave(p), np.ones(p.shape[:-1])], -1)
-        return ball(q, C + (-.04, 0, .06), (1.66, 1.44, .33))
+    def dome(p):  # only the dark core that shows in the seams of the armour
+        q = shell.back(p)
+        return blend(-blend(-ball(q, C + (-.05, 0, -.03), (1.33, 1.14, .96)), q[..., 2] - .02, .05), ball(q, C + (-.08, 0, .03), (1.60, 1.38, .13)), .05)
     belly = lambda p: ball(p, (-.35, 0, -.06), (1.35, 1.08, .46))
     neck = lambda p: rod(p, np.array([(.35, 0, -.02), (1.0, 0, .18), (1.55, 0, .50)]), np.array([.46, .45, .45]))
     H = np.array((1.64, 0, .60))
     head = lambda p: ball(p, H, (.74, .76, .72))
 
     def whole(p):
-        shell = blend(dome(p), rim_(p), .05)
-        return blend(blend(blend(shell, belly(p), .04), neck(p), .06), head(p), .10)
+        return blend(blend(blend(dome(p), belly(p), .04), neck(p), .06), head(p), .10)
     f = Free("golden-turtle", ink, (260, 190), 104, whole, (-2.35, 2.52, 1.62, -.6, 1.46), .42, 2.2, glide=.6, blink=3.3, bob=.16)
     s, rig = f.s, f.s.rig
     rig.bones[0]["swing"] = [[[0, 1, 0], 5, 1, 0, .4, 0], [[1, 0, 0], 3, 0, .6, 0, 0]]
@@ -290,66 +525,18 @@ def golden_turtle():
         g = np.degrees(np.arctan2(u[..., 1], u[..., 0] + 1e-9))
         for b in (6, 20, 34):  # tufts on the brow
             skin = mix(skin, hexc("eda43a"), stroke(np.stack([g, u[..., 2] * 100], -1), [(b - 7, 92), (b, 80), (b + 5, 92)], [.5, 3.2, .5], 1.6) * step(.1, .3, u[..., 0]) * .8)
-        # carved gold: each plate is lit from above, dark in the seams between the scallops
-        ang = turn(p) * N / (2 * PI)
-        seam = np.abs(ang - np.floor(ang) - .5)  # half a scallop from its middle: 0 at the seam
-        up = z - C[2]
-        gold_ = fade(up, [(-.16, "d8801c"), (-.02, "f0a42c"), (.10, "ffc93e"), (.22, "ffe27a"), (.30, "f2ac30"), (.45, "ffc640"), (.8, "ffdc68"), (1.0, "fff0a0")])
-        gold_ = mix(gold_, hexc("b8641a"), (1 - step(.012, .05, seam)) * step(.62, .30, up) * .85)
-        gold_ = mix(gold_, hexc("fff4bc"), (1 - step(.02, .05, np.abs(seam - .11))) * step(.34, .24, up) * .7)
-        e = glass(p)
-        gold_ = mix(gold_, hexc("fff2b0"), (1 - step(.03, .09, np.abs(e - 1.26))) * .8)
-        gold_ = mix(gold_, hexc("8a4414"), (1 - step(.06, .12, np.abs(e - 1.0))) * .95)
-        pane = fade(up, [(.32, "5fb4f8"), (.46, "5a78ec"), (.60, "5a52d0"), (.74, "7a5ce0")])
-        k = (turn(p) - np.array([w[0] for w in windows])[np.argmin([np.abs(np.angle(np.exp(1j * (turn(p) - w[0])))) for w in windows], 0)])
-        k = np.angle(np.exp(1j * k))
-        pane = mix(pane, hexc("a8d0ff"), step(.02, -.02, up - .52 - 1.1 * k) * .30)
-        pane = mix(pane, hexc("fff0b8"), star(k + .06, (up - .56) * .8, .055, .008))
-        gold_ = mix(gold_, pane, step(1.0, .94, e))
-        at_side = np.abs(np.abs(turn(p)) - PI / 2)  # a blue stud on each side
-        stud = at_side / .115 + np.abs(up - .50) / .26
-        gold_ = mix(gold_, hexc("fff0a8"), 1 - step(1.18, 1.26, stud))
-        gold_ = mix(gold_, mix(hexc("58e0f8"), hexc("c4fbff"), step(.01, -.01, turn(a) - PI / 2)), 1 - step(.96, 1.02, stud))
         low = fade(z, [(-.5, "d88a34"), (-.2, "eeb050"), (0, "f8cc70")])
         low = mix(low, hexc("c47a2c"), np.maximum(1 - step(.012, .03, np.abs(np.abs(x + .35) % .62 - .31)), 1 - step(.012, .03, y)) * .7)
-        c = mix(low, gold_, step(.03, -.03, np.minimum(dome(p), rim_(p)) - belly(p)))
-        off = np.minimum(np.minimum(dome(p), rim_(p)), belly(p))
+        c = mix(low, hexc("6e3812"), step(.03, -.03, dome(p) - belly(p)))
+        off = np.minimum(dome(p), belly(p))
         c = mix(c, skin, step(-.04, .04, off - np.minimum(head(p), neck(p))))
-        line_ = np.abs(np.minimum(dome(p), rim_(p)) - np.minimum(head(p), neck(p)))
+        line_ = np.abs(dome(p) - np.minimum(head(p), neck(p)))
         c = mix(c, hexc(ink), (1 - step(.02, .05, line_)) * step(-.12, -.06, z) * .85)
-        return mix(c, hexc(ink), (1 - step(.012, .035, np.abs(np.minimum(dome(p), rim_(p)) - belly(p)))) * step(.05, -.02, z) * step(-.25, -.15, z) * .8)
+        return mix(c, hexc(ink), (1 - step(.012, .035, np.abs(dome(p) - belly(p)))) * step(.05, -.02, z) * step(-.25, -.15, z) * .8)
     m = f.grin(.52, .80, start=.45)
-    f.body(colour, m, cheek=(2.12, .43, .15), shine=[], tongue="fb7060", step_=.043, tris=4600, rim_tris=1700, high=.2, ahead=.2)
-    # the great stone on its back: flat cut faces, set in gold thorns
-    W = {"Body": 1.0}
-    face, box = ["8fe4fb", "b9a4f6", "e6dcff", "7c62e6", "a6f0ff", "9a80f0", "fbf6ff", "6fc4f6", "c4b0fa", "8a6cea", "d2f6ff", "a890f4"], f.spot()
-    s.sheet.paint(0, box, lambda u, v: _cuts(u, v, face))
-    rings = [np.array([(C[0] + a * math.cos(2 * PI * (i + o) / 8), b * math.sin(2 * PI * (i + o) / 8), z) for i in range(8)]) for a, b, z, o in ((1.04, .90, .79, 0), (.88, .76, 1.22, .5), (.42, .36, 1.54, 0))]
-    top_ = np.array((C[0], 0, 1.59))
-    tri = []
-    for A, B, o in ((rings[0], rings[1], 0), (rings[1], rings[2], 1)):
-        for i in range(8):
-            j = (i + 1) % 8
-            up_ = B[i] if not o else B[j]
-            tri += [(A[i], A[j], up_), (A[j], B[j], B[i]) if not o else (A[i], B[j], B[i])]
-    tri += [(rings[2][i], rings[2][(i + 1) % 8], top_) for i in range(8)]
-    mid = np.array((C[0], 0, .8))
-    for n, t in enumerate(tri):
-        t = np.array(t)
-        if np.cross(t[1] - t[0], t[2] - t[0]) @ (t.mean(0) - mid) < 0:
-            t = t[[0, 2, 1]]
-        a, b = n * 5 % 12 % 4, n * 5 % 12 // 4
-        u = np.array([[a + .04, a + .96], [a + .5, a + .5]]) / 4
-        v = np.array([[b + .04, b + .04], [b + .96, b + .96]]) / 3
-        s.rig.grid(np.array([[t[0], t[1]], [t[2], t[2]]]), u, v, 0, box, weigh=lambda *_: W)
-        g = mid + (t - mid) * 1.045
-        s.rig.grid(np.array([[g[0], g[1]], [g[2], g[2]]]), u * 0 + .5, v * 0 + .5, 0, ink_box(1), flip=True, weigh=lambda *_: W)
-    thorn = f.spot(True)
-    s.sheet.paint(0, thorn, lambda u, v: fade(u, GOLD))
-    for i in range(10):
-        g = 2 * PI * (i + .5) / 10
-        o = np.array((C[0] + 1.10 * math.cos(g), .95 * math.sin(g), .69))
-        spike(s, o, (-math.cos(g) * .22, -math.sin(g) * .22, 1), .19, .27, thorn, W, sides=5)
+    f.body(colour, m, cheek=(2.12, .43, .15), shine=[], tongue="fb7060", step_=.043, tris=4200, rim_tris=1500, high=.2, ahead=.2)
+    shell.wear(f, ink)
+
     def flipper(seeds):
         def fn(q, d, a):
             e = cells(q, seeds)
@@ -363,21 +550,82 @@ def golden_turtle():
     s.fin("Side", f.spot(), front, flipper([(.05, -.02), (-.30, -.22), (.16, -.42), (-.14, -.56), (-.56, -.56), (-.40, -.88), (-.06, -.98), (-.90, -.86), (-.62, -1.24), (-1.10, -1.26), (-.96, -1.62)]), (.55, 1.02, -.04), u=(.90, -.42, .10), v=(-.08, -.66, .75), root=(0, 0), thick=.28, points=46, both=True, count=3, tip=(-1.0, -1.5), band=.07,
           swing=lambda e: lambda i: [((e, 0, 0), (20, 15, 12)[i], 1, 0, .6 * i), (Y, (8, 5, 3)[i], 1, 0, 1.3 + .6 * i)])
     hind = [(.24, .06), (.02, .20), (-.30, .12), (-.68, -.14), (-.94, -.44), (-.90, -.64), (-.62, -.66), (-.18, -.44), (.16, -.18)]
-    s.fin("Belly", f.spot(), hind, flipper([(-.02, .0), (-.30, -.06), (-.16, -.28), (-.48, -.26), (-.42, -.52), (-.74, -.40), (-.76, -.60)]), (-1.45, .80, -.08), u=(1, .05, .04), v=(.05, -.80, .55), root=(0, 0), thick=.22, points=30, both=True, count=2, tip=(-.88, -.5), band=.07,
+    s.fin("Belly", f.spot(), hind, flipper([(-.02, .0), (-.30, -.06), (-.16, -.28), (-.48, -.26), (-.42, -.52), (-.74, -.40), (-.76, -.60)]), (-1.28, .66, -.36), u=(1, .05, .12), v=(.05, -.80, .55), root=(0, 0), thick=.22, points=30, both=True, count=2, tip=(-.88, -.5), band=.07,
           swing=lambda e: lambda i: [((e, 0, 0), 12, 1, 0, 1.8 + .5 * i), (Z, 6 * e, 1, 0, .9 + .5 * i)])
-    s.fin("Tail", f.spot(True), [(.16, .07), (-.12, .09), (-.40, 0), (-.12, -.09), (.16, -.07)], lambda q, d, a: mix(hexc("fbcf58"), hexc(ink), 1 - step(.040, .055, d)), (-2.04, 0, -.10), u=(1, 0, 0), v=(0, 1, 0), root=(0, 0), thick=.14, points=16, count=1, tip=(-.36, 0), band=.07, swing=lambda e: lambda i: [(Z, 12, 1, 0, 1)])
+    s.fin("Tail", f.spot(True), [(.40, .13), (-.20, .13), (-.86, 0), (-.20, -.13), (.40, -.13)], lambda q, d, a: mix(hexc("fbcf58"), hexc(ink), 1 - step(.040, .055, d)), (-1.80, 0, -.34), u=(1, 0, .20), v=(0, 1, 0), root=(0, 0), thick=.14, points=16, count=1, tip=(-.80, 0), band=.07, swing=lambda e: lambda i: [(Z, 12, 1, 0, 1)])
     f.eyes(at=(2.20, .71, .235), look=(.88, .46, .08), turn=.4, bulge=.31, rise=-.09)
     return f.done()
 
 
-def _cuts(u, v, cols):
-    """Twelve flat faces side by side, each a triangle with light edges."""
-    a, b = np.minimum((u * 4).astype(int), 3), np.minimum((v * 3).astype(int), 2)
-    c = np.array([hexc(k) for k in cols])[a + 4 * b]
-    x, y = u * 4 - a, v * 3 - b
-    side = np.minimum(np.minimum(y - .04, (x - .04 - (y - .04) * .5) * .9), (.96 - x - (y - .04) * .5) * .9)
-    c = mix(c, hexc("ffffff"), step(.9, .2, y) * .18)
-    return mix(c, hexc("ffffff"), (1 - step(.02, .06, side)) * .85)
+class Gilt:
+    """Raised gold that lies on a fish's skin: bands and flat cut pieces that follow its surface and move with the skin beneath.
+    whole: the body's distance. skin(p): the bones that pull a place."""
+
+    def __init__(self, s, whole, skin, box, ink=1):
+        self.s, self.whole, self.skin, self.box, self.ink = s, whole, skin, box, ink
+        s.sheet.paint(0, box, self.colour)
+
+    @staticmethod
+    def colour(u, v):
+        """Across the box: the paint of a band, from its lower edge to its upper one. The right quarter is the light stone."""
+        c = fade(v, [(0, "ffe27c"), (.10, "ffd25a"), (.30, "ffcf50"), (.47, "ffe488"), (.50, "fff6cc"), (.53, "f2a836"), (.75, "ec9a2c"), (.93, "f6b444"), (1, "d9801f")])
+        return mix(c, fade(v, [(0, "fbf8ff"), (.45, "cfc4ff"), (.5, "ffffff"), (.55, "8f7ae8"), (1, "6a52cc")]), step(.74, .76, u))
+
+    def normal(self, P):
+        e = 2e-3
+        g = np.stack([self.whole(P + d) - self.whole(P - d) for d in np.eye(3) * e], -1)
+        return g / (np.linalg.norm(g, axis=-1, keepdims=True) + 1e-9)
+
+    def lay(self, P, n=6):
+        P = np.array(P, float)
+        for _ in range(n):
+            P = P - self.normal(P) * self.whole(P)[..., None] * .9
+        return P
+
+    def sheet_(self, P, H, U, V, m, dark=False):
+        """A grid of places on the skin, raised by H, on the side m."""
+        Q = self.lay(P)
+        N = self.normal(Q)
+        R, m = Q + N * np.array(H)[..., None], np.array((1, m, 1))
+        a, b, c = R[:-1, :-1] * m, R[:-1, 1:] * m, R[1:, 1:] * m
+        out = (np.cross(b - a, c - a) * N[:-1, :-1] * m).sum() < 0
+        if dark:
+            U = V = U * 0 + .5
+        self.s.rig.grid(R * m, U, V, 0, ink_box(self.ink) if dark else self.box, flip=bool(out), weigh=lambda i, j, p: self.skin(Q[i, j] * m))
+
+    def band(self, P, W, lift=.075, rim=.036, both=True, n=15):
+        """A bevelled strip along the places P, W wide to each side: light above its ridge, dark below."""
+        P = self.lay(P)
+        P = smooth_tube([tuple(q) for q in P], [0] * len(P), n)[0]
+        W = np.interp(np.linspace(0, 1, n + 1), np.linspace(0, 1, len(W)), W)
+        P = self.lay(P)
+        T = np.gradient(P, axis=0)
+        S = np.cross(self.normal(P), T)
+        S /= np.linalg.norm(S, axis=1, keepdims=True)
+        if S[:, 2].sum() < 0:
+            S = -S
+        put = lambda K: np.stack([P + S * k[:, None] for k in K], 1)
+        u = np.full((n + 1, 5), .3)
+        small = np.clip(W / max(W.max(), 1e-6) * 1.6, .35, 1)
+        for m in (1, -1) if both else (1,):
+            self.sheet_(put([W, W, W * 0, -W, -W]), np.stack([W * 0 - .05, .3 * lift * small, lift * small, .3 * lift * small, W * 0 - .05], 1), u, u * 0 + np.array([0, .04, .5, .96, 1]), m)
+            for e in (1, -1):
+                self.sheet_(put([e * W * .8, e * (W + rim * .8), e * (W + rim)]), np.stack([W * 0 + .022, W * 0 + .022, W * 0 - .06], 1), u[:, :3], u[:, :3], m, True)
+
+    def cut(self, at, L, where, rows, rim=.034):
+        """A flat cut piece with the outline L (from its middle), put on the skin by where(places). rows: (size, height, paint across, stone or gold)."""
+        L = np.vstack([L, L[:1]])
+        n = len(L)
+        far = np.linalg.norm(L, axis=1, keepdims=True)
+        side = np.where((np.arange(n) // max(1, (n - 1) // 8)) % 2 == 0, 0, 1)
+        for (k0, h0, v0, g0), (k1, h1, v1, g1) in zip(rows[:-1], rows[1:]):
+            P = np.stack([where(at + L * k0), where(at + L * k1)])
+            for i in range(n - 1):  # every facet has its own light
+                lit = side[i] == 0
+                q = [abs(v0 - (0 if lit else 1)), abs(v1 - (0 if lit else 1))]
+                self.sheet_(P[:, i:i + 2], np.array([[h0, h0], [h1, h1]]), np.full((2, 2), .87 if g0 else .3), np.array([[q[0]] * 2, [q[1]] * 2]), 1)
+        O = L * (1 + rim / far)
+        self.sheet_(np.stack([where(at + L * .9), where(at + O), where(at + O * 1.01)]), np.array([[.022] * n, [.022] * n, [-.06] * n]), np.zeros((3, n)), np.zeros((3, n)), 1, True)
 
 
 def kraken():
@@ -387,7 +635,7 @@ def kraken():
     rig.bones[0]["swing"] = [[[0, 1, 0], 4, 0, .8, 0, 0], [[1, 0, 0], 4, 0, 1.0, 1, 0], [[0, 0, 1], 5, 0, .5, 0, 0]]
     rig.bones[0]["slide"].append([[0, 0, 1], .16, 1, 0, 1.2])
     foot, way = np.array((-.10, 0, .92)), np.array((-.26, 0, .966))
-    hood_, wide = smooth_tube([(-.02, 0, .55), (-.26, 0, 1.10), (-.46, 0, 1.65), (-.50, 0, 2.18), (-.34, 0, 2.64), (.02, 0, 2.94), (.40, 0, 2.98)], [1.12, 1.18, .98, .66, .38, .18, .05], 24)
+    hood_, wide = smooth_tube([(-.06, 0, .80), (-.18, 0, 1.22), (-.27, 0, 1.62), (-.26, 0, 2.02), (-.13, 0, 2.40), (.08, 0, 2.72), (.27, 0, 2.96), (.40, 0, 3.12)], [1.12, 1.27, 1.19, .95, .64, .36, .16, .03], 28)
     rig.bone("Mantle", "Body", foot + way * .4, [(Y, 4, 0, .8, 1.1), (X, 4, 0, 1.1, 2.2), (Y, 3, 1, 0, 1.6)], [(Z, .05, 1, 0, 2.4)])
     rig.bone("MantleTip", "Mantle", foot + way * 1.35, [(Y, 8, 1, 0, 2.6), (X, 7, 0, 1.1, 2.9)])
 
@@ -398,16 +646,16 @@ def kraken():
     rig.skin = hold
     head = lambda p: blend(ball(p, (.12, 0, .66), (1.02, 1.05, .88)), ball(p, (0, 0, .02), (.86, .90, .64)), .35)
 
-    def rise(p):
-        """How far above the brim of the hood a place is. The brim dips to a point over the brow and at the temples."""
-        g = np.abs(np.arctan2(p[..., 1], p[..., 0] - foot[0]))
-        return (p - foot) @ way - .10 + .24 * np.exp(-(g / .16) ** 2) + .20 * step(.75, 1.30, g) - .10 * np.exp(-((g - .55) / .25) ** 2)
+    turn = lambda p: np.degrees(np.abs(np.arctan2(p[..., 1], p[..., 0] - np.interp(p[..., 2], hood_[:, 2], hood_[:, 0]))))
+    folds = [lambda z: 40 + 5 * np.sin((z - 1.2) * 1.9), lambda z: 66 + 9 * np.sin((z - 1.1) * 1.7)]  # where the two folds run up to the tip, in degrees from the front
 
     def mantle(p):
         d = rod(p, hood_, wide)
-        h = rise(p)
-        d = d - .055 * step(.0, .05, h) * step(.30, .24, h)  # the gold band stands out
-        return cut(d, h, .06)
+        g, z = turn(p), p[..., 2]
+        r = np.interp(z, hood_[:, 2], wide)
+        for k, deep in zip(folds, (.050, .035)):
+            d = d + deep * np.exp(-((g - k(z)) * PI / 180 * r / .05) ** 2) * step(1.0, 1.3, z) * step(2.9, 2.5, z)
+        return d
     plans = [(20, [(.30, .16), (.84, -.22), (1.14, -.86), (1.46, -1.44), (2.00, -1.60), (2.46, -1.20), (2.40, -.66), (2.02, -.56)], 1.0),
              (64, [(.35, .25), (1.16, .06), (2.00, -.30), (2.46, -.84), (2.36, -1.42), (1.90, -1.56), (1.66, -1.22), (1.88, -1.00)], 1.0),
              (110, [(.35, .26), (1.14, .10), (1.80, -.16), (2.30, .16), (2.40, .72), (2.04, 1.04), (1.76, .78), (1.92, .52)], .92),
@@ -417,7 +665,7 @@ def kraken():
     near = lambda p: np.minimum(head(p), mantle(p))
 
     def whole(p):
-        f = blend(head(p), mantle(p), .04)
+        f = blend(head(p), mantle(p), .22)
         for C, R, _ in arms:
             f = blend(f, rod(p, C, R), .18)
         return f
@@ -426,7 +674,6 @@ def kraken():
     arms, cups = suckers(arms, 1.12)
     rng = np.random.default_rng(6)
     marble = [(rng.uniform(-2.2, 2.2), rng.uniform(0, 2.2), rng.uniform(-1.6, 2.4), rng.uniform(.06, .17), rng.random() < .5) for _ in range(220)]
-    rune = [([(.34, 1.62), (.27, 1.72), (.33, 1.82)], [1.6, 2.4, 1.6]), ([(.40, 1.72), (.48, 1.72)], [1.2, 1.6])]
 
     def paint(p, n):
         c = fade(p[..., 2], [(-1.7, "9b96c8"), (-.6, "aaa7d6"), (.4, "bab8e2"), (1.2, "b0add8")])
@@ -440,79 +687,165 @@ def kraken():
             facing = (n * nn).sum(-1)
             on = (1 - step(.03, .08, e)) * step(.18, .28, a)
             c = mix(c, fade(facing, [(.2, "d884b4"), (.8, "f4a6c8")]), step(.18, .26, facing) * on)
-            if k == 0:  # a gold band with a point, on the two front arms
-                h = np.abs(a - .33)
-                g = (1 - step(.024, .030, h)) * (1 - step(.03, .08, e))
-                c = mix(c, hexc(ink), (1 - step(.032, .038, h)) * (1 - step(.03, .08, e)) * .9)
-                c = mix(c, fade(facing, [(-1, "fff0a0"), (0, "ffcf4c"), (1, "e8962a")]), g)
         for q, k in cups:
             r_ = np.linalg.norm(p - q, axis=-1)
             c = mix(c, hexc("b0587c"), (1 - step(k * 1.0, k * 1.12, r_)) * .7)
             c = mix(c, hexc("ffe0bc"), 1 - step(k * .92, k, r_))
             c = mix(c, hexc("f0988c"), 1 - step(k * .42, k * .5, r_))
-        # the hood: pale in front, deep violet at the sides, a gold band round its brim
-        h, g = rise(p), np.degrees(np.abs(np.arctan2(p[..., 1], p[..., 0] - foot[0])))
-        close = step(.12, .05, np.abs(mantle(p)))
-        on = step(-.012, .012, head(p) - mantle(p)) * step(-.12, -.03, h) * close
-        up = (p - foot) @ way
-        cloth = fade(up, [(.2, "a9a5d6"), (1.0, "bcbae6"), (2.0, "d4d6f4")])
-        S = np.stack([g, up * 50], -1)
-        side = region(S, [(46, 4), (54, 34), (62, 62), (76, 92), (110, 100), (150, 86), (186, 70), (186, 0), (100, 0)], 2.0)
-        cloth = mix(cloth, fade(up, [(.1, "3a1a80"), (.8, "4c2a9c"), (1.8, "7c6cc8")]), side)
-        cloth = mix(cloth, hexc("7f79b8"), (1 - step(1.2, 2.6, np.abs(g - 30 - 5 * np.sin(up * 3)))) * step(.4, .7, up) * step(2.2, 1.6, up) * .8)
-        for x, y, z, r, pink in marble[::2]:
-            d_ = np.sqrt(((p - (x, y, z)) ** 2 * (1, 1, 2.4)).sum(-1))
-            cloth = mix(cloth, hexc("e0e6fa"), (1 - step(r * .7, r * 1.1, d_)) * .40 * (1 - side))
-        y = np.abs(p[..., 1])
-        front = step(-.2, .1, p[..., 0] - foot[0])
-        ring = star(y, (up - 1.16) * .8, .46, .02)
-        cloth = mix(cloth, hexc("f0a830"), star(y, (up - 1.16) * .8, .50, .02) * front)
-        cloth = mix(cloth, hexc("ffdc6c"), ring * front)
-        cloth = mix(cloth, hexc("e8962a"), star(y, (up - 1.16) * .8, .22, .015) * front)
-        cloth = mix(cloth, hexc("fff6d0"), star(y, (up - 1.16) * .8, .15, .015) * front)
-        for pts, w in rune:
-            cloth = mix(cloth, hexc("f8cc58"), stroke(np.stack([y, up], -1) * 100, np.array(pts) * 100 - (0, 78), w) * front)
-        band = step(-.02, .0, h) * step(.29, .26, h)
-        cloth = mix(cloth, fade(h, [(0, "e08c24"), (.06, "f8b838"), (.15, "ffd65c"), (.22, "fff0a4"), (.27, "f0a830")]), band)
-        cloth = mix(cloth, hexc(ink), (1 - step(.010, .026, np.abs(h - .285))) * .85)
-        stone = y / .10 + np.abs(h - .15) / .13
-        cloth = mix(cloth, hexc(ink), (1 - step(1.15, 1.3, stone)) * front)
-        cloth = mix(cloth, mix(hexc("8f7cf0"), hexc("dcd4ff"), step(.0, .02, h - .15)), (1 - step(.92, 1.0, stone)) * front)
+        # the mantle: a pale leaf in front that runs up to the tip, a greyer strip beside it, and royal purple in the hollow behind
+        g, z = turn(p), p[..., 2]
+        r = np.interp(z, hood_[:, 2], wide) * PI / 180
+        a, b = ((g - k(z)) * r for k in folds)
+        soft = step(70, 100, g)  # behind, the purple fades into the skin of the head
+        on = step(.03, -.03, mantle(p) - .05) * step(-.16 * soft, .10 + .50 * soft, z - np.interp(g, [0, 33, 50, 62, 75, 100, 180], [1.05, 1.02, .90, .72, .62, .64, .72]))
+        leaf = fade(z, [(1.0, "a6a3d4"), (1.6, "b6b7e0"), (2.4, "c4c9ea"), (3.0, "d8dcf4")])
+        for x, y, zz, r_, pink in marble:
+            d_ = np.sqrt(((p - (x, y, zz + .9)) ** 2 * (1, 1, 1.8)).sum(-1))
+            leaf = mix(leaf, hexc("f0e2f6" if pink else "bcc2e6"), (1 - step(r_ * .7, r_ * 1.15, d_)) * .5)
+        strip = fade(z, [(1.0, "6f64b4"), (1.7, "8e88c8"), (2.5, "b0aedc")])
+        back = fade(z, [(.6, "3f2088"), (1.2, "44209a"), (1.85, "5030aa"), (2.3, "7a70bc"), (2.7, "a6a4d6")])
+        cloth = mix(mix(leaf, strip, step(-.02, .02, a)), back, step(-.02, .03, b))
+        cloth = mix(cloth, hexc("6a45c4"), (1 - step(.03, .14, np.abs(b - .16))) * step(2.1, 1.5, z) * .6)
+        for e, w in ((a, .024), (b, .018)):
+            cloth = mix(cloth, hexc("3a2468"), (1 - step(w * .5, w, np.abs(e))) * step(1.0, 1.2, z) * step(2.95, 2.5, z) * .9)
+        cloth = mix(cloth, hexc("eef2ff"), (1 - step(.01, .05, np.abs(a + .07))) * step(1.2, 1.5, z) * step(2.8, 2.3, z) * .6)
         c = mix(c, cloth, on)
-        gap = np.abs(head(p) - mantle(p))
-        c = mix(c, hexc(ink), (1 - step(.02, .045, gap)) * close * step(.10, .05, np.abs(head(p))) * .9)
         x, z = .80, .34
         c = blush(c, p, (x, s.skin_y(x, z), z), .20, "ff9ab0")
         return m.paint(c, p, whole, ink, edge=.034, inside="5a1430", tongue="ff7a6a")
-    s.body(whole, (-2.9, 0, -2.2), (3.1, 3.1, 3.15), paint, m, step_=.055, tris=7800, rim=.05, rim_tris=3000, skin=skin)
-    # gold flames that sweep up the sides of the hood from its band
+    s.body(whole, (-2.9, 0, -2.2), (3.1, 3.1, 3.15), paint, m, step_=.055, tris=6900, rim=.05, rim_tris=2500, skin=skin)
+    # the tiara: it arches over each eye, sweeps down behind it and up into two curling flames. All of it lies on the skin
     free = list(FIN)
-    flame = [(.30, -.16), (.34, .10), (.10, .34), (.06, .64), (.28, 1.14, 1), (-.10, .88), (-.24, .60), (-.36, .70), (-.40, 1.02, 1), (-.62, .64), (-.56, .34), (-.36, .14), (-.30, -.14)]
-    o = np.array((-.30, 0, 1.24))
-    ys = np.linspace(0, 1.8, 400)
+    smooth = lambda p: np.minimum(blend(head(p), rod(p, hood_, wide), .22), 9)  # without the folds and the arms, so that the gold runs straight over them
+    gilt = Gilt(s, smooth, skin, free.pop(0))
 
-    def lie(q):  # it follows the round of the hood, and its tips stand off a little
-        P = np.stack([np.repeat(o[:1] + q[:, :1], 400, 1), np.repeat(ys[None], len(q), 0), np.repeat(o[2] + q[:, 1:], 400, 1)], -1)
-        on = whole(P) < 0
-        return -(np.where(on, ys, 0).max(1) + .02 + .07 * step(.5, 1.0, q[:, 1]))
-    s.fin("Fin", free.pop(0), flame, gold(ink, [[(.10, .0), (-.02, .40), (.12, .84)], [(-.14, .10), (-.40, .40), (-.42, .78)]]), tuple(o), bend=lie, root=(0, 0), thick=.18, points=54, both=True, count=1, tip=(0, .9), band=.06, swing=lambda e: lambda i: [((e, 0, 0), 1.5, 1, 0, 1)])
+    def ring(W):  # places given as (degrees from the front, height)
+        W = np.array(W, float)
+        g = np.radians(W[:, 0])
+        o = np.stack([np.interp(W[:, 1], hood_[:, 2], hood_[:, 0]), W[:, 1] * 0, W[:, 1]], -1)
+        d, t = np.stack([np.cos(g), np.sin(g), g * 0], -1), np.linspace(0, 2, 500)
+        on = smooth(o[:, None] + d[:, None] * t[None, :, None]) < 0
+        return o + d * (on * t).max(1)[:, None]
+
+    def front(q):  # places given as (sideways, height)
+        t = np.linspace(-1, 2, 700)
+        P = np.stack([np.repeat(t[None], len(q), 0), np.repeat(q[:, :1], 700, 1), np.repeat(q[:, 1:], 700, 1)], -1)
+        return np.stack([np.where(smooth(P) < 0, t, -1).max(1), q[:, 0], q[:, 1]], -1)
+    gilt.band(ring([(3, 1.15), (10, 1.20), (20, 1.24), (32, 1.21), (44, 1.09), (54, .92), (61, .75), (66, .58)]), [.115, .092, .088, .094, .105, .100, .070, .014], lift=.085, n=17)
+    gilt.band(ring([(46, 1.03), (58, 1.09), (70, 1.12), (83, 1.22), (92, 1.40), (92, 1.62), (85, 1.84)]), [.04, .125, .135, .115, .090, .058, .008], lift=.095)
+    gilt.band(ring([(52, 1.06), (59, 1.26), (70, 1.44), (77, 1.66), (74, 1.94), (64, 2.18), (52, 2.40)]), [.04, .125, .130, .110, .088, .055, .008], lift=.095)
+    gilt.band(ring([(72, 1.42), (82, 1.56), (85, 1.74), (80, 1.96)]), [.04, .070, .048, .008], n=9)
+
+    def points(tips, waist, n=3):  # a star: its tips, and how far the hollows between them are from the middle
+        k = len(tips)
+        A = []
+        for i in range(k):
+            t, u = np.array(tips[i], float), np.array(tips[(i + 1) % k], float)
+            w = (t / np.linalg.norm(t) + u / np.linalg.norm(u)) / 2 ** .5 * waist
+            A += [t + (w - t) * j / n for j in range(n)] + [w + (u - w) * j / n for j in range(n)]
+        return np.array(A)
+    gilt.cut(np.array((0, 1.20)), points([(0, .36), (.31, 0), (0, -.33), (-.31, 0)], .185, 1), front, [(1, .03, 1, 0), (.62, .10, .55, 0), (.60, .10, .9, 1), (.0, .15, .55, 1)])
+    gilt.cut(np.array((0, 1.93)), points([(0, .62), (.42, 0), (0, -.33), (-.42, 0)], .155, 2), front, [(1, .02, 1, 0), (.52, .075, .6, 0), (.46, .06, .92, 0), (.0, .11, .45, 0)])
+    for a in ([(.24, 1.62), (.27, 1.50), (.38, 1.50), (.42, 1.62), (.35, 1.68)], [(.27, 2.22), (.33, 2.32), (.29, 2.44)], [(.47, 2.10), (.53, 2.18), (.50, 2.28)]):
+        gilt.band(front(np.array(a)), [.012, .042, .044, .012], lift=.045, rim=.02, n=6)
+    # a thorned cuff that curls round each front arm
+    C, R, N = arms[0]
+    hug = Gilt(s, whole, skin, gilt.box)
+
+    def round_(W):  # places given as (how far along the arm, degrees round it from its back)
+        out = []
+        for a, g in W:
+            i, g = a * 32, math.radians(g)
+            c, n_, t = (np.array([np.interp(i, range(33), A[:, q]) for q in range(3)]) for A in (C, -N, np.gradient(C, axis=0)))
+            out.append(c + (n_ * math.cos(g) + np.cross(t / np.linalg.norm(t), n_) * math.sin(g)) * np.interp(i, range(33), R))
+        return np.array(out)
+    hug.band(round_([(.27, -125), (.345, -85), (.385, -40), (.385, 5), (.36, 50), (.31, 90), (.25, 120)]), [.008, .06, .10, .115, .10, .06, .008], n=15)
+    hug.band(round_([(.375, -34), (.325, -42), (.28, -34), (.235, -14)]), [.06, .085, .055, .008], n=8)
     s.eyes(.90, .64, .285, look=(.90, .55, .04), turn=.5)
     return s.done()
 
 
-def web(tips, ink, cols=("1f9a98", "3cc8b8", "8ee6c8", "fbeec0"), root=(0, 0)):
-    """The paint of a dragon's fin: teal to cream skin between gold ribs. tips: where the ribs end, in fin space."""
+def web(ribs, ink, close, brown="5e3a1a", cols=("1c8f94", "36bfb6", "8ce4cc", "fdf0c6")):
+    """The paint of a dragon's fin: teal at the body, cream at the edge, with long curved ribs, each dark teal with gold beside it.
+    ribs: their lines, from the body out, in fin space. close(q): how far out each place is, 0 at the body, 1 at the tips."""
     def fn(q, d, a):
-        c = fade(a, [(i / (len(cols) - 1), k) for i, k in enumerate(cols)])
-        for t in tips:
-            t, o = np.array(t, float), np.array(root, float)
-            side = (t - o)[::-1] * (-1, 1)
-            mid = (o + t) / 2 + side * .06
-            c = mix(c, hexc("fff6d2"), stroke(q * 100, np.array([o, mid, t]) * 100 + side * 5, [2, 6, 1], 3) * .35)
-            c = mix(c, hexc("e8b040"), stroke(q * 100, np.array([o, mid, t]) * 100, [2.6, 2.2, 1.0]) * .95)
-        c = mix(c, hexc("fff3c4"), step(.05, .09, d) * step(.15, .11, d) * step(.25, .5, a) * .7)
-        return mix(c, hexc(ink), 1 - step(.036, .050, d))
+        far = close(q)
+        rim_ = step(.50, .10, d) * step(.05, .40, far)  # cream follows the edge
+        c = fade(np.maximum(far ** 1.2, rim_), [(i / (len(cols) - 1), k) for i, k in enumerate(cols)])
+        q = q * 100
+        for t in ribs:
+            t = np.array(t, float) * 100
+            w = np.gradient(t, axis=0)[:, ::-1] * (-1, 1)
+            w /= np.linalg.norm(w, axis=1, keepdims=True)
+            n = np.linspace(0, 1, len(t))
+            c = mix(c, hexc("e4fbe6"), stroke(q, t - w * 13, 1 + 10 * np.sin(n * PI), 5) * .40)
+            c = mix(c, hexc("f4b63e"), stroke(q, t + w * 3.2, 3.6 - 2.6 * n) * .95)
+            c = mix(c, fade(far, [(0, "0f5a68"), (.6, "1c7a80"), (1, "8a6a30")]), stroke(q, t, 3.0 - 2.0 * n))
+        return mix(c, fade(far, [(.1, ink), (.75, brown)]), 1 - step(.052, .066, d))
     return fn
+
+
+def coiled(rig, coil, C, R, K, spine, share):
+    """Webbed fins with a long foot, on a body made by `eel_spine`. They are drawn where they lie on the picture, where the body is coiled up,
+    and laid back from there on to the straight body. The foot bends with the body; further out a few bones of the fin's own, spread along the
+    foot, share the pull. Returns fin(name, reach, feet, high, swing, guide, lean), which gives (close, place) for `web` and `Sculpt.fin`.
+    reach: which part of the body its foot takes, 0 the head and 1 the tail. feet: where its own bones stand; close together, the fin
+    keeps the width it has on the picture. high: how far from the body it counts as all fin. guide: a line (x, z, place on the body) that
+    says which part of the body holds each place, for a fin that goes round the end of it. lean: how many degrees it lies back as it swims."""
+    bones, M = {b["name"]: b for b in rig.bones}, {"Body": np.eye(3)}
+    turn = lambda g, x, z: np.array([[math.cos(g), -math.sin(g), x - math.cos(g) * x + math.sin(g) * z], [math.sin(g), math.cos(g), z - math.sin(g) * x - math.cos(g) * z], [0, 0, 1]])
+    for n in spine:  # how each bone lies on the picture, in side view
+        M[n] = M[bones[n]["parent"]] @ turn(math.radians(-bones[n]["still"][1]), bones[n]["pivot"][0], bones[n]["pivot"][2])
+    pull = lambda w: sum(v * M[n] for n, v in w.items())
+    line_ = np.linspace(0, 1, 401)
+    there = np.array([(pull(share(q)) @ (np.interp(q * K, range(K + 1), C[:, 0]), np.interp(q * K, range(K + 1), C[:, 2]), 1))[:2] for q in line_])  # where the body really lies
+    drawn = np.stack([np.interp(line_ * K, range(K + 1), coil[:, j]) for j in (0, 1)], -1)
+
+    def fin(name, reach, feet, high, swing, guide=None, lean=0):
+        on = (line_ >= reach[0]) & (line_ <= reach[1])
+        hold_, far_ = (drawn[on], line_[on]) if guide is None else (lambda g: (g[:, :2], g[:, 2]))(np.stack([np.interp(np.linspace(0, len(guide) - 1, 300), range(len(guide)), np.array(guide)[:, j]) for j in range(3)], -1))
+        feet = np.array(feet)
+        wide = (feet[1] - feet[0]) * .62 if len(feet) > 1 else 1
+        for i, q in enumerate(feet):
+            w = share(q)
+            hold = max(w, key=w.get)
+            M[f"{name}{i + 1}"] = M[hold]
+            rig.bone(f"{name}{i + 1}", hold, [float(np.interp(q * K, range(K + 1), C[:, j])) for j in range(3)], swing(i), live=[0, -lean, 0])
+
+        def foot(q):  # the nearest place of the body, without jumps
+            d = np.linalg.norm(q[..., None, :] - hold_, axis=-1)
+            e = np.exp(-(d - d.min(-1, keepdims=True)) / .05)
+            e /= e.sum(-1, keepdims=True)
+            return (e * far_).sum(-1), np.linalg.norm(q[..., None, :] - drawn, axis=-1).min(-1)
+
+        def far(q):
+            a, d = foot(q)
+            return np.clip((d - np.interp(a * K, range(K + 1), R) * .9) / high, 0, 1)
+
+        def close(q):
+            lo, hi = q.reshape(-1, 2).min(0), q.reshape(-1, 2).max(0)  # it changes slowly: worked out on a coarse grid
+            x, z = np.linspace(lo[0], hi[0], 64), np.linspace(lo[1], hi[1], 64)
+            return RegularGridInterpolator((x, z), far(np.stack(np.meshgrid(x, z, indexing="ij"), -1)))(q)
+
+        def place(Q):
+            a, _ = foot(Q)
+            P, W = [], []
+            for q, a_, f in zip(Q, a, far(Q)):
+                k = float(step(0, .6, f))
+                g = ((a_ - feet) / wide) ** 2
+                g = np.exp(g.min() - g)
+                w = {n: v * (1 - k) for n, v in share(a_).items()}
+                w.update({f"{name}{i + 1}": k * float(v) for i, v in enumerate(g / g.sum()) if v / g.sum() > .02})
+                all_ = sum(w.values())
+                w = {n: v / all_ for n, v in w.items()}
+                J = pull(w)
+                x = q + [np.interp(a_, line_, there[:, j] - drawn[:, j]) for j in (0, 1)]
+                r = np.linalg.solve(J[:2, :2], x - J[:2, 2])
+                P.append((r[0], 0, r[1]))
+                W.append(w)
+            return np.array(P), W
+        return close, place
+    return fin
 
 
 def sea_serpent():
@@ -533,13 +866,13 @@ def sea_serpent():
     long, share, at = eel_spine(rig, coil, C2, C, R, K, N, np.linspace(.17, .96, N), reach=38, lift=18, waves=.55)
     where = lambda a: float(np.interp(a * K, range(K + 1), R))
     spot = lambda x, z: (T.one(x, z)[0], 0, T.one(x, z)[1])
-    skull, snout, brow, chin_ = spot(336, 140), spot(378, 158), spot(330, 112), spot(358, 178)
-    head = lambda p: blend(blend(blend(ball(p, skull, (.80, .64, .62)), ball(p, snout, (.42, .42, .27)), .16), ball(p, spot(404, 146), (.15, .22, .12)), .09), ball(p, chin_, (.58, .46, .25)), .14)
+    skull, snout, brow, chin_ = spot(334, 140), spot(357, 169), spot(328, 112), spot(338, 176)
+    head = lambda p: blend(blend(blend(ball(p, skull, (.80, .64, .62)), ball(p, snout, (.45, .43, .44)), .14), ball(p, spot(383, 141), (.17, .26, .16)), .07), ball(p, chin_, (.44, .46, .33)), .12)
 
     def whole(p):
         return blend(rod(p, C, R), head(p), .16)
-    m = Mouth(s, "side", T([(358, 168, 1), (372, 166), (392, 166), (440, 158, 1), (440, 186, 1), (396, 186), (380, 187), (366, 180)]), depth=.24, lip=.012, wide=.04, smile=.07, half=.42, gum=.06, meet=.75, seam=(-.06, -.05),
-              tongue=((spot(378, 188)[0], 0, spot(378, 187)[2]), (.22, .20, .08)), reach=.35)
+    m = Mouth(s, "side", T([(346, 163, 1), (358, 166), (374, 165), (430, 158, 1), (430, 174, 1), (390, 179), (372, 184), (354, 178)]), depth=.24, lip=.015, wide=.05, smile=.02, half=.44, gum=.06, meet=.7, seam=(-.07, -.05),
+              tongue=((spot(362, 185)[0], 0, spot(362, 185)[2]), (.20, .24, .07)), reach=.3)
     m.steep, m.half_way = .7, (.3, .5, .7, .85)
 
     def paint(p, n):
@@ -568,7 +901,7 @@ def sea_serpent():
         top = mix(top, hexc("e8f4b8"), np.max([stroke(q, w, [.4, 3, .4]) for w in ([(318, 104), (334, 100), (350, 106)], [(352, 112), (364, 116), (374, 126)], [(300, 116), (308, 108), (318, 112)])], 0) * .8)
         top = mix(top, hexc("238a90"), stroke(q, [(272, 128), (282, 156), (276, 184)], [.6, 2.4, .6]) * .7)
         c = mix(c, top, h)
-        c = mix(c, hexc(ink), ovals(q, [(405, 143, 2.8, 2.1)]) * h)
+        c = mix(c, hexc(ink), ovals(q, [(389, 136, 2.8, 2.1)]) * h)
         x, _, z = spot(312, 168)
         c = blush(c, p, (x, s.skin_y(x, z), z), .21, "ff9aa0")
         return m.paint(c, p, whole, ink, edge=.028, lips="c8f4de", lipw=.05, inside="6e1a2c", tongue="ff6a56")
@@ -584,36 +917,99 @@ def sea_serpent():
     rig.grid(Q, Q[..., 0] * 0 + .5, Q[..., 0] * 0 + .5, 0, ink_box(1), flip=True)
     free = list(FIN)
 
-    def sail(name, a, shape, tips, up, size=1.0, box=None, count=3, deg=7, thick=.13):
-        """A tall webbed fin on the back (up 1) or under the belly (up -1), a of the way along. Its foot bends with the body."""
-        o = at(a) + np.array((0, 0, up * (where(a) - .08)))
-        S = [(x * size, z * size * up, *r) for x, z, *r in shape]
-        s.fin(name, box or free.pop(0), S, web([(x * size, z * size * up) for x, z in tips], ink, root=(.25 * size, 0)), tuple(o), root=(0, 0), thick=thick, points=64, count=count, tip=tuple(np.array(tips[1]) * size * (1, up)), band=.055,
-              swing=lambda e: lambda i: [(X, deg, 1, 0, .8 + .7 * i), (Z, deg * .7, 1, 0, .4 + .7 * i)])
-    wing = [(.95, -.10), (.80, .55), (.30, 1.20), (-.40, 1.62), (-1.10, 1.78, 1), (-.98, 1.40), (-1.05, 1.16), (-1.72, 1.06, 1), (-1.38, .82), (-1.34, .60), (-1.86, .36, 1), (-1.36, .20), (-1.05, -.10), (0, -.20)]
-    sail("Fin", .25, wing, [(-1.02, 1.68), (-1.60, 1.02), (-1.72, .36)], 1, 1.0)
-    keel = [(.80, -.10), (.66, .44), (.18, .96), (-.46, 1.26, 1), (-.42, .92), (-.52, .74), (-1.08, .78, 1), (-.86, .50), (-.90, .30), (-1.30, .10, 1), (-.80, -.08), (0, -.18)]
-    sail("FinB", .56, keel, [(-.40, 1.16), (-1.0, .74), (-1.2, .10)], -1, 1.05)
-    # the tail ends in a wide fan with two hooked lobes
-    fan = [(.50, .10), (.10, .34), (-.30, .82), (-.92, 1.18), (-1.52, 1.22), (-1.20, .92), (-1.16, .66), (-1.78, .56), (-1.36, .28), (-1.30, .02), (-1.90, -.28), (-1.24, -.30), (-1.16, -.52), (-1.56, -.92), (-.92, -.86), (-.30, -.52), (.10, -.24), (.50, -.10)]
-    o = at(.955)
-    s.fin("Tail", free.pop(0), fan, web([(-1.42, 1.16), (-1.66, .55), (-1.78, -.27), (-1.46, -.86)], ink, root=(.2, 0)), tuple(o), root=(0, 0), thick=.13, points=66, count=3, tip=(-1.7, 0), band=.055, swing=lambda e: lambda i: [(Z, 12, 1, 0, 2.4 + .7 * i)])
-    keep, rig.skin = rig.skin, lambda p: {"Body": 1.0}
-    # fin-shaped ears, and long horns that sweep back over them
-    ear = [(.34, -.10), (.30, .16), (-.10, .40), (-.70, .66), (-1.36, .82, 1), (-1.04, .50), (-1.00, .32), (-1.34, .10, 1), (-.92, .02), (-.80, -.16), (-1.02, -.50, 1), (-.52, -.40), (-.10, -.34), (.22, -.28)]
-    o = spot(298, 136)
-    s.fin("Side", free.pop(0), ear, web([(-1.24, .76), (-1.20, .10), (-.94, -.45)], ink, ("3cc0b4", "9ee8cc", "fbf0c4", "ffe49a"), root=(.2, 0)), (o[0], s.skin_y(o[0], o[2]) - .05, o[2]), u=(.84, -.54, -.02), v=(0, .16, 1), root=(.1, 0), thick=.13, points=60, both=True, count=2, tip=(-1.2, .3), band=.055,
-          swing=lambda e: lambda i: [((0, 0, e), 8, 1, 0, .9 * i), ((-e, 0, 0), 6, 1, 0, 1.2 + .9 * i)])
-    horn = lambda u, v: mix(fade(u, [(0, "2f9c9c"), (.35, "38c4c4"), (.75, "2a8088"), (1, "1c4a54")]), hexc("f2bc4c"), step(.52, .66, v) * step(1.0, .8, u))
+    big = lambda P: [(*T.one(q[0] * 467 / 1100, q[1] * 467 / 1100)[:2], *q[2:]) for q in P]  # from pixels of the icon drawn 1100 wide
+    lay = coiled(rig, coil, C, R, K, [f"Spine{i + 1}" for i in range(N)], share)
+
+    def sail(name, box, shape, ribs, reach, feet, high, deg=7, points=84, thick=.15, late=0.0, guide=None, lean=0):
+        close, place = lay(name + "Rib", reach, feet, high, lambda i: [(X, deg, 1, 0, late + .8 + .5 * i), (Z, deg * .9, 1, 0, late + .4 + .5 * i)], guide and [(*big([q])[0][:2], q[2]) for q in guide], lean)
+        s.fin(name, box, big(shape), web([line(big(r), 4, closed=False) for r in ribs], ink, close), thick=thick, points=points, band=.075, place=place)
+    def wing(name, box, a, up, shape, ribs, feet, high, size=1.0, deg=7, points=80, late=0.0, thick=.15, open_=0):
+        """A webbed fin with a long foot, drawn on the straight body: x along it from the place a, z out from its surface, on the back (up 1) or
+        the belly (-1). The foot bends with the body, and bones of its own along the foot open it like a fan where the body curls. open_: how many degrees further out it stands on the picture."""
+        o = at(a)
+        feet = np.array(feet)
+        wide = (feet[1] - feet[0]) * .75 if len(feet) > 1 else 1
+        for i, q in enumerate(feet):
+            w = share(q)
+            rig.bone(f"{name}{i + 1}", max(w, key=w.get), at(q), [(X, deg, 1, 0, late + .8 + .5 * i), (Z, deg * .8, 1, 0, late + .4 + .5 * i)], still=[0, open_ * up, 0])
+
+        def far(q):
+            return np.clip(q[..., 1] * up / high, 0, 1)
+
+        def foot(q):  # it sweeps back, so each place belongs to a part of the foot further ahead
+            x = o[0] + q[..., 0] + .55 * np.maximum(q[..., 1] * up, 0)
+            return np.interp(-x, -C[:, 0], np.arange(K + 1) / K)
+
+        def place(Q):
+            P, W = [], []
+            for q, a_, f in zip(Q, foot(Q), far(Q)):
+                k = float(step(0, .7, f))
+                g = ((a_ - feet) / wide) ** 2
+                g = np.exp(g.min() - g)
+                w = {n: v * (1 - k) for n, v in share(float(a_)).items()}
+                w.update({f"{name}{i + 1}": k * float(v) for i, v in enumerate(g / g.sum()) if k * v / g.sum() > .02})
+                all_ = sum(w.values())
+                x = o[0] + q[0]
+                b_ = float(np.interp(-x, -C[:, 0], np.arange(K + 1)))
+                P.append((x, 0, float(np.interp(b_, range(K + 1), C[:, 2])) + up * (float(np.interp(b_, range(K + 1), R)) - .04) + q[1]))
+                W.append({n: v / all_ for n, v in w.items()})
+            return np.array(P), W
+        put = lambda P: [(q[0] * size, q[1] * size * up, *q[2:]) for q in P]
+        s.fin(name, box, put(shape), web([line(put(r), 4, closed=False) for r in ribs], ink, far), thick=thick, points=points, band=.075, place=place)
+    # the mane: its foot runs down the whole neck, and it sweeps back to three hooks
+    wing("Fin", free.pop(0), .27, 1, [(1.35, -.12), (1.05, .42), (.55, .95), (-.10, 1.36), (-.85, 1.62), (-1.75, 1.66), (-1.42, 1.38), (-1.36, 1.10), (-1.62, .96), (-2.30, .92), (-1.90, .72), (-1.76, .50), (-1.98, .34), (-2.55, .14), (-1.75, .02), (-1.15, -.14), (0, -.16)],
+         [[(.95, .05), (.40, .70), (-.45, 1.22), (-1.60, 1.62)], [(.35, .02), (-.25, .52), (-1.10, .82), (-2.15, .91)], [(-.35, .0), (-.95, .22), (-1.65, .26), (-2.40, .15)]], (.265,), 1.35, size=1.04, open_=34)
+    # the second sail, on the outer side of the next bend, with a small hook in front
+    wing("FinB", free.pop(0), .56, -1, [(1.25, -.12), (1.08, .22), (.92, .62), (.72, .42), (.52, .48), (.10, .82), (-.50, 1.08), (-1.20, 1.14), (-.94, .90), (-.90, .70), (-1.12, .60), (-1.66, .56), (-1.34, .38), (-1.28, .20), (-1.70, .06), (-1.05, -.12), (0, -.16)],
+         [[(.60, .02), (.20, .45), (-.35, .80), (-1.10, 1.10)], [(.10, .0), (-.35, .32), (-.90, .50), (-1.55, .55)], [(-.50, .0), (-.95, .10), (-1.50, .06)]], (.53,), .95, late=.9, size=.90, open_=20)
+    # the tail: a low sail with hooks before its end, and a long lobe with a fork at the very end that keeps its shape when the body lies straight
+    c = free.pop(0)
+    c, d = (c[0], c[1], 128, 256), (c[0] + 128, c[1], 128, 256)
+    wing("TailTop", c, .815, 1, [(.95, -.10), (.70, .34), (.25, .70), (-.30, .92), (-.95, .94), (-.68, .74), (-.66, .56), (-.86, .46), (-1.30, .40), (-1.00, .22), (-.90, .0), (-.60, -.10), (0, -.14)],
+         [[(.45, .04), (.10, .42), (-.35, .72), (-.86, .91)], [(-.05, .02), (-.45, .28), (-.80, .36), (-1.20, .39)]], (.83,), .8, deg=6, late=1.5, points=60, open_=-6)
+    sail("Tail", d, [(290, 1000), (330, 1060), (376, 1108), (440, 1142), (510, 1158), (580, 1160), (640, 1178), (705, 1222), (690, 1150), (660, 1090), (628, 1050), (646, 1010), (690, 962), (610, 972), (540, 1000), (470, 1010), (415, 1012), (365, 1000), (330, 970)],
+         [[(400, 1060), (490, 1092), (590, 1118), (690, 1200)], [(420, 1040), (510, 1040), (600, 1010), (672, 972)]], (.90, .96), (.955,), .55, deg=11, late=2.0, thick=.15, points=60)
+    # a slim gold leaf lies along its back
     x, y, w, h = free.pop(0)
-    H_ = [(*spot(322, 108)[:1], .24, spot(322, 108)[2] - .08), (spot(290, 78)[0], .34, spot(0, 82)[2]), (spot(246, 48)[0], .48, spot(0, 52)[2]), (spot(196, 28)[0], .62, spot(0, 30)[2]), (spot(146, 24)[0], .72, spot(0, 26)[2]), (spot(104, 40)[0], .78, spot(0, 42)[2])]
-    stalk(s, "Horn", H_, [.15, .13, .11, .085, .06, .025], (x, y, w // 2, h // 2), horn, lambda e: lambda j: [(Y, 1.5, 1, 0, 1 + .5 * j)], n=2, rings=16, sides=8, rim=.035, both=True)
-    s.fin("FinC", (x + w // 2, y, w // 2, h // 2), [(.30, -.10), (.12, .10), (-.20, .34), (-.46, .40, 1), (-.30, .16), (-.50, .10, 1), (-.32, -.12)], gold(ink), tuple(on_skin(whole, brow[0] - .10, 16, skull[2]) - (0, 0, .03)), u=(1, 0, .05), v=(0, .28, .96), root=(0, -.06), thick=.12, points=26, both=True, count=1, tip=(-.45, .3), band=.05, swing=lambda e: lambda i: [((e, 0, 0), 3, 1, 0, 1)])
-    s.fin("Beard", (x, y + h // 2, w // 2, h // 2), [(.16, .06), (-.06, .02), (-.34, -.20, 1), (-.02, -.18), (.14, -.10)], plain(ink, ["8ee0c8", "c8f4de"], "f4fff0"), (spot(300, 0)[0], .30, spot(0, 192)[2] + .04), u=(.96, -.2, 0), v=(0, -.25, .97), root=(0, 0), thick=.12, points=16, both=True, count=1, tip=(-.3, -.18), band=.05, swing=lambda e: lambda i: [((e, 0, 0), 5, 1, 0, 1)])
+    quarter = [(x + i * w // 2, y + j * h // 2, w // 2, h // 2) for i in (0, 1) for j in (0, 1)]
+    s.sheet.paint(0, quarter[0], lambda u, v: mix(fade(1 - v, [(0, "c86f16"), (.35, "f0a32c"), (.62, "ffd257"), (1, "fff2ac")]), hexc("fff8d0"), stroke(np.stack([u, v], -1) * 100, [(15, 26), (50, 16), (85, 24)], [.5, 4, .5]) * .8))
+    A_ = np.linspace(.585, .775, 15)
+    t = (A_ - A_[0]) / (A_[-1] - A_[0])
+    r_ = np.interp(t, [0, .12, .35, .6, .85, 1], [.012, .09, .15, .14, .075, .008])
+    th = np.linspace(0, 2 * PI, 11)
+    ridge = np.array([at(q) + np.array((0, 0, where(q) + .05 + .20 * max(u - .62, 0) ** 1.4 * 2.6)) for q, u in zip(A_, t)])
+    for grow_, dark in ((0, False), (.042, True)):
+        P = ridge[:, None] + np.sin(th)[None, :, None] * np.array((0, 1, 0)) * (r_[:, None, None] * 1.05 + grow_) + np.cos(th)[None, :, None] * np.array((0, 0, 1)) * (r_[:, None, None] * .95 + grow_)
+        P[0], P[-1] = P[0].mean(0) + (grow_ * 1.6, 0, 0), P[-1].mean(0) - (grow_ * 1.6, 0, 0)
+        P[:, -1] = P[:, 0]
+        u, v = np.repeat(t[:, None], 11, 1), np.repeat((1 - np.abs(1 - th / PI))[None], 15, 0)
+        rig.grid(P, u * 0 + .5 if dark else u, v * 0 + .5 if dark else v, 0, ink_box(1) if dark else quarter[0], flip=dark, weigh=lambda i, j, p: share(float(A_[i])))
+    keep, rig.skin = rig.skin, lambda p: {"Body": 1.0}
+    # long horns, and a webbed ear that hangs from each. Both lean out by the same angle, so the ear stays on its horn
+    slope, x0 = .36, spot(322, 0)[0]
+    side_ = lambda x: .30 + slope * (x0 - x)
+    H_ = [(q[0], side_(q[0]) * .92 + .02, q[1]) for q in big([(790, 290), (690, 212), (592, 142), (490, 92), (385, 64), (295, 62), (228, 108)])]
+    horn = lambda u, v: mix(mix(fade(u, [(0, "2a9ea2"), (.3, "3ccfd2"), (.6, "2c98a0"), (.8, "2a6468"), (1, "4a3a20")]), hexc("b4f8f0"), (1 - step(.08, .2, np.abs(v - .22))) * step(.75, .5, u) * .7), hexc("f2b440"), step(.60, .72, v) * step(.95, .7, u))
+    stalk(s, "Horn", H_, [.20, .185, .16, .13, .10, .07, .02], quarter[1], horn, lambda e: lambda j: [(Y, 1.5, 1, 0, 1 + .5 * j)], n=2, rings=18, sides=8, rim=.04, both=True)
+    f_ = math.hypot(1, slope)
+    o = big([(690, 270)])[0]
+
+    def flat_(P):  # the picture's places on the leaning ear
+        return [((q[0] - o[0]) * f_, q[1] - o[1], *q[2:]) for q in big(P)]
+
+    def ear(name, box, shape, ribs, high, points, cols, dy=0.0, tip=(410, 270), deg=6):
+        s.fin(name, box, flat_(shape), web([flat_(q) for q in ribs], ink, lambda q: np.clip(np.hypot(q[..., 0] + .0, q[..., 1]) / high, 0, 1), cols=cols), (o[0], side_(o[0]) + dy, o[1]), u=(1, -slope, 0), v=(0, .06, 1), root=(0, 0), thick=.15, points=points, both=True, count=2, tip=flat_([tip])[0][:2], band=.06,
+              swing=lambda e: lambda i: [((0, 0, e), deg, 1, 0, .9 * i), ((-e, 0, 0), deg * .7, 1, 0, 1.2 + .9 * i)])
+    ear("Side", free.pop(0), [(745, 260), (640, 178), (520, 112), (534, 172), (505, 215), (450, 222), (385, 196, 1), (424, 262), (492, 312), (512, 345), (490, 366), (440, 370, 1), (500, 402), (585, 400), (660, 366), (735, 340)],
+        [[(700, 270), (610, 205), (545, 150)], [(690, 300), (600, 285), (500, 255), (410, 210)], [(690, 330), (610, 332), (540, 355), (462, 372)]], 1.45, 62, ("3cbcb4", "b4ecd0", "fdf0c8", "ffe6a4"))
+    ear("Back", quarter[2], [(560, 200), (470, 168), (400, 160), (332, 170, 1), (392, 200), (440, 236), (540, 270)], [[(540, 215), (450, 196), (360, 178)]], 1.9, 26, ("1f8f94", "2ba6a8", "38b8b4", "4cc4bc"), dy=-.06, tip=(340, 172), deg=5)
+    # small webbed spikes between horn and brow
+    x, y, w, h = quarter[3]
+    e_ = on_skin(whole, brow[0] - .06, 14, skull[2])
+    s.fin("FinC", (x, y, w, h // 2), [(.42, -.12), (.26, .10), (.02, .30), (-.36, .52, 1), (-.26, .28), (-.34, .20), (-.66, .24, 1), (-.48, .02), (-.44, -.14)], web([[(.16, -.04), (-.06, .22), (-.30, .46)], [(-.10, -.04), (-.34, .10), (-.58, .21)]], ink, lambda q: np.clip(np.hypot(q[..., 0] - .2, q[..., 1]) / .8, 0, 1), cols=("3cbcb4", "d4f0cc", "fbe8a8", "f8d070")),
+          tuple(e_ - (0, 0, .04)), u=(1, 0, .02), v=(0, .20, .98), root=(0, -.06), thick=.12, points=30, both=True, count=1, tip=(-.5, .35), band=.05, swing=lambda e: lambda i: [((e, 0, 0), 3, 1, 0, 1)])
+    s.fin("Beard", (x, y + h // 2, w, h // 2), [(.16, .06), (-.06, .02), (-.34, -.20, 1), (-.02, -.18), (.14, -.10)], plain(ink, ["8ee0c8", "c8f4de"], "f4fff0"), (spot(300, 0)[0], .30, spot(0, 192)[2] + .04), u=(.96, -.2, 0), v=(0, -.25, .97), root=(0, 0), thick=.12, points=16, both=True, count=1, tip=(-.3, -.18), band=.05, swing=lambda e: lambda i: [((e, 0, 0), 5, 1, 0, 1)])
     rig.skin = keep
-    ridge = [(.62, -.10), (.34, .14), (-.04, .32), (-.62, .46, 1), (-.36, .22), (-.38, .06), (-.44, -.12), (0, -.16)]
-    o = at(.70) + np.array((0, 0, where(.70) + .02))
-    s.fin("Crest", (x + w // 2, y + h // 2, w // 2, h // 2), ridge, gold(ink), tuple(o), root=(0, 0), thick=.20, points=28, count=1, tip=(-.5, .4), band=.05, swing=lambda e: lambda i: [(X, 2, 1, 0, 1)])
     x, _, z = spot(340, 142)
     s.eyes(x, z, .275, look=(.42, 1, .06), turn=.38)
     return s.done()

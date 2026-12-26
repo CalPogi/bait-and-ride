@@ -59,6 +59,12 @@ Kiel must recognise every fish from its icon at a glance. Put the model beside i
 - Face: small eyes well forward, big cheeks, a high bright smile.
 - `board/looks.json` holds each fish's icon angle (`yaw, pitch, lean, still`). The stills use it, and the close-up opens at it.
 
+## Shells, gold and long fins
+- `legends.py` has `Shell` (raised plates on a turtle's back), `Gilt` (gold lines that lie on the skin and move with its bones) and `horn`. Use them for any armour or crown, so that nothing floats off the body.
+- Draw a long fin on the straight, swimming body, never on the coiled picture pose. The Sea Serpent's fins were first drawn on the coil and bunched up small as soon as it swam. `Sculpt.fin(place=...)` gives such a fin a long foot that bends with the body.
+- Judge the swimming view as well as the picture. A fish can match its icon and still look wrong in the tank.
+- Several fish at once: one git worktree and one copy of the scratch files for each helper. Merge function by function, not by patch.
+
 ## What makes a fish feel alive
 - The eyes blink at uneven times and look around. The mouth moves all the time, with a big gulp now and then.
 - The body bends along a spine. Fins and tips follow late, so nothing swings as a stiff plate.

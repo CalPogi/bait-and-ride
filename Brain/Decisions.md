@@ -2,6 +2,12 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: The Megalodon and Coelacanth are Epic, and two new Legendaries take their place.** Both lost the gold aura, on the model and on the icon, and moved to Epic in `Fish.luau`. The new Legendaries are the Pearl Nautilus and the Treasure Crab (a royal crab carrying a chest of gold); Kiel sees their icons before any model is made. The Galaxy Manta is kept as an idea for a later Mythic. The Roblox icons still show the aura until their upload is approved.
+  **Why:** Kiel: "megalodon and coelacanth doesnt have that legendary worthy", picked "Two new Legendary fish", and "galaxy manta sounds like a mythic one".
+
+- **2026-12-27: Four Legendaries reshaped after Kiel's look.** The Golden Turtle has a shell of thick gold plates with a gem on top. The Blue Whale is a new model. The Kraken's headpiece is fine gold lines lying on a tall hood. The Sea Serpent has large webbed fins with gold edges. See [[Fish models]]. ![[fish-legendaries-2-2026-12-27.jpg]]
+  **Why:** Kiel: "sea serpent fins isnt accurate", "the shell of the golden turtle isnt accurate", "the whole model of blue whale isnt accurate", "krakens headpiece isnt accurate as well".
+
 - **2026-12-27: All 6 Legendary fish are sculpted, and the Narwhal is longer.** Megalodon, Blue Whale, Coelacanth, Golden Turtle, Kraken and Sea Serpent got their own bodies, paint and movement, checked beside their icons. The Narwhal got the longer body the Orca and Beluga have. 62 of the 64 fish are now sculpted; the two Mythics left (Sakura Bream, Storm Swordfish) stay on hold. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-legendaries-2026-12-27.jpg]]
   **Why:** Kiel: "yeah fix that as well. adter that proceed to legendary".
 

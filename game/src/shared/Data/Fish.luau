@@ -89,6 +89,8 @@ add(0, "Reef", "Rare", {
 add(0, "Deep sea", "Epic", {
 	{ "oarfish", "Oarfish", 50, 270 },
 	{ "giant-squid", "Giant Squid", 100, 900 },
+	{ "coelacanth", "Coelacanth", 50, 120 },
+	{ "megalodon", "Megalodon", 20000, 60000 },
 })
 add(0, "Open sea", "Epic", {
 	{ "sawfish", "Sawfish", 100, 600 },
@@ -101,8 +103,6 @@ add(0, "Open sea", "Epic", {
 	{ "beluga", "Beluga", 700, 1600 },
 })
 add(0, "Deep sea", "Legendary", {
-	{ "megalodon", "Megalodon", 20000, 60000 },
-	{ "coelacanth", "Coelacanth", 50, 120 },
 	{ "kraken", "Kraken", 10000, 50000 },
 	{ "sea-serpent", "Sea Serpent", 5000, 30000 },
 	{ "golden-turtle", "Golden Turtle", 100, 500 },

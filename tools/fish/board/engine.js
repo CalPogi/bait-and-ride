@@ -273,6 +273,7 @@ class FishView {
   // Everything a fish gives off, drawn after all the fish. where(age) and bones(age) say where it was and how it held itself
   effects(f, bones, where, t) {
     const kind = effect(f), out = [];
+    if (this.bare) return;
     if (kind === 'fire') this.mythicFire(f, bones, where, t); else if (kind) this[kind](out, f, bones, where, t);
     if (f.glow) { const now = bones(0), M = where(0), k = Math.hypot(M[0], M[1], M[2]); for (const [bone, at, big, colour, power] of f.glow) this.card(out, place(M, place(now[f.index[bone]], at)), big * k, power * (.85 + .15 * Math.sin(t * 2.3)), 9, colour); }
     if (out.length) this.burn(out, t);

@@ -102,7 +102,7 @@ def flying_fish(sheet, cell):
     k = Kit(sheet, cell, body, skin, [feather, fin("2a62d8", "7ab8ff", "1c46a8", None, 5)], 1.4, 4.2, (4, 14), 6, 3, mouth=(.4, .35, 2.4), blink=3.0, glide=.65, rings=16)
     for s in (1, -1):
         side = "LR"[s < 0]
-        for name, t, z, path, w, deg, lag in (("Wing", .66, .16, [(-.45, 1.0, .35), (-1.1, 1.9, .55), (-1.9, 2.5, .5)], 1.25, 17, 0), ("Belly", .36, -.2, [(-.3, .5, -.15), (-.7, .95, -.3), (-1.1, 1.15, -.4)], .72, 13, 1)):
+        for name, t, z, path, w, deg, lag in (("Wing", .66, .16, [(-.45, .9, .75), (-1.1, 1.6, 1.4), (-1.9, 1.9, 2.0)], 1.3, 17, 0), ("Belly", .36, -.2, [(-.3, .45, -.35), (-.7, .75, -.75), (-1.1, .85, -1.1)], .72, 13, 1)):
             at = k.side(t, z, s)
             P = [at] + [at + np.array(q) * (1, s, 1) for q in path]
             k.leaf(name + side, P, lambda a, w=w: w * (.42 + .58 * math.sin(PI * min(1, .1 + a * .75))) * (1 - a ** 5), A, X, .08, 7, 5, 3, lambda i, s=s, deg=deg, lag=lag: [((s, 0, 0), deg, 1, 0, lag + .8 * i, 4 if not i else 0), (Y, 6, 1, 0, lag + 1.2 + .8 * i, 0)])

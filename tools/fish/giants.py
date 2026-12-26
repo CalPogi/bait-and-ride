@@ -53,7 +53,7 @@ def ray(sheet, cell, back, deep, belly, spots_, span=3.0, chord=2.5, rise=.5, ho
     k.leaf("Fin", [q + (.25, 0, -.12), q + (.0, 0, .2), q + (-.35, 0, .48)], blade(.5), C_, thick=.12, n=4)
     if horns:  # the two scoops beside the mouth, curling in
         for s in (1, -1):
-            at = np.array((L[1] - .30, s * .66, -.22))
+            at = np.array((L[1] - .30, s * .72, -.32))
             k.leaf("Horn" + "LR"[s < 0], [at, at + (.45, s * .10, .02), at + (.80, s * .02, -.18), at + (.85, -s * .16, -.5)], lambda a: .42 * (1 - a ** 2.4) ** .6 + .03, A, Z, .2, 6, 3, 2, lambda i, s=s: [((0, 0, s), 8, 0, 1.3, .8 * i, 0), (Y, 6, 0, 1.0, .8 * i, 0)], under=B)
     return k, k.face(eye, (L[1] - .10, .04, .50, .40, (1, 0, .05)), look=(1, .62, .22), cheek=(eye[0] + .16, eye[1] - eye[2] * 1.15), turn=.2)
 
@@ -205,7 +205,7 @@ def crown(k, t, r, h, n=7, gem=None, box=B, tilt=0.0):
     out = np.stack([ring(np.full(2 * n + 1, r), np.zeros(2 * n + 1)), ring(np.full(2 * n + 1, r * 1.08), np.full(2 * n + 1, .25 * h)), ring(np.full(2 * n + 1, r * 1.2), top), ring(np.full(2 * n + 1, r * .98), np.full(2 * n + 1, .25 * h)), ring(np.full(2 * n + 1, r * .9), np.zeros(2 * n + 1)), ring(np.full(2 * n + 1, r), np.zeros(2 * n + 1))])
     a = np.repeat(np.array([0, .35, 1, .35, 0, 0])[:, None], 2 * n + 1, 1)
     own = k.rig.skin(q)
-    k.rig.grid(out, a, np.repeat((np.arange(2 * n + 1) / (2 * n))[None], 6, 0), k.cell, box, flip=True, weigh=lambda i, j, p: own)
+    k.rig.grid(out, a, np.repeat((np.arange(2 * n + 1) / (2 * n))[None], 6, 0), k.cell, box, weigh=lambda i, j, p: own)
     if gem:
         k.cone(q + (0, 0, -.05), (-tilt, 0, 1), r * .5, h * 1.7, gem, 6)
         k.cone(q + (0, 0, -.05), (-tilt, .5, 1), r * .35, h * 1.1, gem, 5)
@@ -314,7 +314,7 @@ def giant_squid(sheet, cell):
         ch = rig.chain("Fin" + "LR"[s < 0], P, 2, lambda i, s=s: [(Z, s * 16, 1, 0, .8 * i), ((s, 0, 0), 9, 1, 0, 1 + .8 * i)], "Top")
         leaf(rig, cell, finp, P, lambda a: 2.1 * (1 - a ** 1.6) ** .8 + .04, (-.28, 0, 1), .16, 5, 4, ch=ch)
     arms(rig, sheet, cell, "d83422", "ff6a44", "ffc4a0", "f07a50", 8, .95, .42)
-    return look_out(rig, (1.0, .52, .36), (.95, .82, -.06), (1.05, .10), .54, .48, .36)
+    return look_out(rig, (1.0, .52, .36), (.95, .82, -.06), (1.05, .04), .42, .40, .34)
 
 
 def kraken(sheet, cell):
@@ -343,8 +343,8 @@ def kraken(sheet, cell):
         th = abs(w)
         p = head.at(np.array(.60 + (.05 if i == 3 else 0)), np.array(th)) * (1, 1 if w >= 0 else -1, 1)
         o = np.array((p[0] + .1, p[1], .55))
-        k.cone(p - o / np.linalg.norm(o) * .10, o, .22, .85 if i == 3 else .55, (176, 128, 16, 128), 5)
-    return look_out(rig, (1.10, .62, .52), (1.12, .95, .02), (1.28, .22), .62, .54, .41)
+        k.cone(p - o / np.linalg.norm(o) * .24, o, .24, .85 if i == 3 else .55, (176, 128, 16, 128), 5)
+    return look_out(rig, (1.10, .62, .52), (1.12, .95, .02), (1.28, .16), .50, .44, .39)
 
 
 def moon_jelly(sheet, cell):

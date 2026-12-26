@@ -1,34 +1,41 @@
-// Pictures for the design board: NODE_PATH=$(npm root -g) node shots.js BOARD_JSON OUT_DIR  (needs Playwright)
+// Pictures for the design board: NODE_PATH=$(npm root -g) node shots.js BOARD_DIR ICON_DIR OUT_DIR  (needs Playwright)
+// two posters, and for each rarity one picture with every fish beside its icon: six to a row, each cell 300 x 200, drawn at twice that
 const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
-const [data, out] = process.argv.slice(2);
-const VIEWS = { front: [.8, .18, 1.3], side: [.08, .08, .6], face: [1.52, .06, 1.6], back: [-.8, .45, 1.9] };
+const [data, icons, out] = process.argv.slice(2);
 const page = `<body style="margin:0"><canvas id=c style="display:block;width:1600px;height:900px"></canvas><script>${fs.readFileSync(path.join(__dirname, 'engine.js'), 'utf8')}
-window.start = async () => { window.v = new FishView(document.getElementById('c')); await v.load('data'); };
-window.shot = (js, w, soft) => { eval(js); if (!w) return v.c.toDataURL('image/webp', .9);
-  // crop to the fish, then fit it in a 5:4 picture
-  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = v.c.width; c.height = v.c.height; x.drawImage(v.c, 0, 0);
+window.start = async () => { window.v = new FishView(document.getElementById('c')); await v.load((n) => '/data/' + n); lids = () => 0; gulp = () => 1; return v.list; };  // nobody blinks in a photo
+window.poster = async (names, js) => { await v.need(...names); eval(js); return v.c.toDataURL('image/webp', .9); };
+// the fish cut out of a big picture and fitted in w x h: its place is measured without effects, then a Mythic gets room for its own
+function cut(y, X, Y, w, h, draw, mythic) {
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  v.bare = true; draw(); c.width = v.c.width; c.height = v.c.height; x.drawImage(v.c, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height).data; let l = 1e9, r = 0, t = 1e9, b = 0;
-  for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) if (d[(j * c.width + i) * 4 + 3] > (soft ? 90 : 200)) { l = Math.min(l, i); r = Math.max(r, i); t = Math.min(t, j); b = Math.max(b, j); }
-  const k = Math.max((r - l) / 1.25, b - t) * (soft ? 1.12 : 1.04), o = document.createElement('canvas'); o.width = w; o.height = w * .8;
-  const y = o.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(v.c, (l + r) / 2 - k * .625, (t + b) / 2 - k / 2, k * 1.25, k, 0, 0, w, w * .8);
-  // the Mythic's glow fades out before the edge of the picture
-  if (soft) { y.globalCompositeOperation = 'destination-in'; for (const g of [y.createLinearGradient(0, 0, w, 0), y.createLinearGradient(0, 0, 0, w * .8)]) { [[0, 0], [.1, 1], [.9, 1], [1, 0]].forEach(([a, q]) => g.addColorStop(a, 'rgba(0,0,0,' + q + ')')); y.fillStyle = g; y.fillRect(0, 0, w, w * .8); } }
-  return o.toDataURL('image/webp', .9); };</script>`;
+  for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) if (d[(j * c.width + i) * 4 + 3] > 200) { l = Math.min(l, i); r = Math.max(r, i); t = Math.min(t, j); b = Math.max(b, j); }
+  if (mythic) { const q = b - t; l -= .3 * (r - l); t -= .08 * q; b += .08 * q; }
+  v.bare = false; draw(); x.clearRect(0, 0, c.width, c.height); x.drawImage(v.c, 0, 0);
+  if (mythic) { x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(l, 0, l + .3 * (r - l), 0); g.addColorStop(0, 'transparent'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); }  // the trail fades out
+  const k = Math.min(w / (r - l), h / (b - t)), W = (r - l) * k, H = (b - t) * k;
+  y.drawImage(c, l, t, r - l, b - t, X + (w - W) / 2, Y + (h - H) / 2, W, H);
+}
+window.rows = async (names) => {
+  const o = document.createElement('canvas'), y = o.getContext('2d'); o.width = 3600; o.height = Math.ceil(names.length / 6) * 400; y.imageSmoothingQuality = 'high';
+  for (const [i, n] of names.entries()) {
+    await v.need(n); const X = i % 6 * 600, Y = Math.floor(i / 6) * 400, m = v.list[n].rarity === 'Mythic', im = new Image(); im.src = '/icons/' + n + '.png'; await im.decode();
+    const k = Math.min(210 / im.width, 230 / im.height); y.drawImage(im, X + 30 + (210 - im.width * k) / 2, Y + 60 + (230 - im.height * k) / 2, im.width * k, im.height * k);
+    v.plain = true; const wide = /ray$|jelly|octopus|squid|kraken/.test(n); const flat = /sunfish|idol|angelfish|butterfly/.test(n); cut(y, X + 250, Y + 40, 330, 270, () => drawClose(v, n, n === 'phoenix-fish' ? 5 : 1.3, wide ? 1.15 : flat ? .35 : .62, wide ? .22 : .16), m);
+  }
+  return o.toDataURL('image/webp', .88);
+};</script>`;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const s = http.createServer((q, r) => { r.setHeader('content-type', q.url === '/data' ? 'application/json' : 'text/html'); r.end(q.url === '/data' ? fs.readFileSync(data) : page); }).listen(0);
+  const s = http.createServer((q, r) => { const [, kind, name] = q.url.split('/'); if (!name) { r.setHeader('content-type', 'text/html'); return r.end(page); } r.end(fs.readFileSync(path.join(kind === 'icons' ? icons : data, path.basename(name)))); }).listen(0);
   await new Promise((r) => s.once('listening', r));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 1600, height: 900 } });
   p.on('pageerror', (e) => console.log('Error', e));
   await p.goto(`http://127.0.0.1:${s.address().port}/`);
-  await p.evaluate('start()');
-  await p.evaluate('lids = () => 0');  // nobody blinks in a photo
-  const save = async (name, js, w, soft) => fs.writeFileSync(`${out}/${name}.webp`, Buffer.from((await p.evaluate(([j, k, q]) => shot(j, k, q), [js, w, soft])).split(',')[1], 'base64'));
-  await save('poster-tank', 'drawTank(v, 4, .28, .16)');
-  await save('poster-close', "drawClose(v, 'phoenix-fish', .2, .6, .18)");
-  for (const n of Object.keys(JSON.parse(fs.readFileSync(data)).fish)) for (const [view, [yaw, pitch, t]] of Object.entries(VIEWS)) {
-    const mythic = n === 'phoenix-fish', open = view === 'front' || view === 'face';  // 9.9: wings of fire open; 5: at rest
-    await save(`${n}-${view}`, `v.plain = true; drawClose(v, '${n}', ${mythic ? (open ? 9.9 : 5) : t}, ${mythic && view === 'front' ? .35 : yaw}, ${pitch})`, view === 'front' ? 600 : 300, mythic);
-  }
+  const list = await p.evaluate('start()'), save = (name, url) => fs.writeFileSync(`${out}/${name}.webp`, Buffer.from(url.split(',')[1], 'base64'));
+  save('poster-tank', await p.evaluate("poster(FIRST.map(([n]) => n), 'drawTank(v, 4, .28, .16)')"));
+  save('poster-close', await p.evaluate(`poster(['phoenix-fish'], "drawClose(v, 'phoenix-fish', .2, .6, .18)")`));
+  for (const rarity of new Set(Object.values(list).map((f) => f.rarity))) save(`all-${rarity.toLowerCase()}`, await p.evaluate((n) => rows(n), Object.keys(list).filter((n) => list[n].rarity === rarity)));
   await b.close(); s.close();
 })();

@@ -100,14 +100,14 @@ def angelfish(sheet, cell):
 
 
 def moorish_idol(sheet, cell):
-    body = body5(-1.35, 1.75, [.22, .95, 1.3, 1.1, .5, .22], [.22, .9, 1.2, 1.0, .42, .18], [.12, .36, .52, .54, .36, .2], [0, 0, 0, 0, -.1, -.15], nose=7, tail=5)
+    body = body5(-1.65, 1.85, [.22, .95, 1.3, 1.1, .5, .22], [.22, .9, 1.2, 1.0, .42, .18], [.12, .36, .52, .54, .36, .2], [0, 0, 0, 0, -.1, -.15], nose=7, tail=5)
 
     def skin(t, v, p):
         x, z = p[..., 0], p[..., 2]
         s = x + .16 * np.cos(z * 1.6)
         c = tones(v, "fffdf6", "fbf6ff", "e6dcf5", .75, .15)
-        c = mix(c, hexc("ffd22a"), band(s, -.42, .16) + (1 - step(-1.22, -1.12, x)))
-        c = mix(c, hexc("26244a"), np.maximum(band(s, -.80, .21), band(s, .78, .34)))
+        c = mix(c, hexc("ffd22a"), band(s, -.36, .20) + (1 - step(-1.45, -1.35, x)))
+        c = mix(c, hexc("26244a"), np.maximum(band(s, -.92, .30), band(s, .82, .34)))
         c = mix(c, hexc("6a68a0"), band(s, .60, .05, .05) * (1 - step(.3, .5, v)) * .5)
         return shade(c, v, .08, .05)
     k = Kit(sheet, cell, body, skin, [fin("fbf6ff", "ffffff", "cfc8e8", None, 5), fin("ffc41c", "ffe250", "e09a08", "2c2a50", 5, .82), fin("26244a", "3a3868", "15142e", None, 5)], 1.15, 2.4, (3, 13), 7, 4, mouth=(.4, .4, 2.3), blink=3.5, glide=.45)
@@ -300,7 +300,7 @@ def pufferfish(sheet, cell):
     k = Kit(sheet, cell, body, skin, [fin("ffa21a", "ffc648", "e07e08", None, 5), fin("ff9a10", "ffe08a"), fin("f5cf90", "fff6e0")], 1.6, 1.5, (0, 0), 0, 0, mouth=(.5, .4, 2.4), blink=2.7, glide=.3, bob=.14, rings=14, sides=18)
     k.rig.bones[0]["swing"] = [[[0, 0, 1], 6, 1, 0, 0, 0], [[1, 0, 0], 5, 0, 1.1, 1, 0], [[0, 1, 0], 5, 0, .8, 0, 0]]
     # spikes all round, kept off the face
-    n = 64
+    n = 52
     for i in range(n):
         z = 1 - 2 * (i + .5) / n
         a = i * 2.39996
@@ -309,7 +309,7 @@ def pufferfish(sheet, cell):
             continue
         P = d * (1.4, 1.36, 1.3)
         r = (abs(P[0] / 1.45) ** 2.3 + (P[1] / 1.36) ** 2 + (P[2] / 1.3) ** 2) ** -.5
-        k.cone(P * r * .95, d, .17, .36, B if d[2] > -.12 else C_, 5)
+        k.cone(P * r * .95, d, .23, .52, B if d[2] > -.12 else C_, 5)
     k.tail(.85, 1.5, A, deg=24)
     k.pecs(.46, -.1, .62, A, 32, 2, 1.8, (-.5, 1, 0))
     return k.face((1.05, .22, .33), (1.4, -.12, .48, .36), look=(.9, .7, .05))
@@ -336,7 +336,7 @@ def seahorse(sheet, cell):
     k = Kit.__new__(Kit)
     k.cell, k.body, k.rig, k.L = cell, head, rig, 1.34
     ch = rig.chain("Trunk", C, 6, lambda i: [(Y, [3, 4, 6, 9, 12, 14][i], 1, 0, .8 + .6 * i), (Y, [2, 3, 4, 6, 8, 8][i], 0, .8, .5 * i), (Z, 4, 0, .7, .5 * i)], "Body")
-    fat = curve([(0, .40), (.12, .50), (.25, .58), (.38, .46), (.55, .28), (.8, .2), (1, .12)])
+    fat = curve([(0, .50), (.12, .64), (.25, .76), (.38, .62), (.55, .40), (.8, .27), (1, .15)])
     tube(rig, cell, (0, 128, 192, 128), C, lambda a: float(fat(a)), Y, 9, ch)
     # snout: a short pipe with a bell at the end
     S = through([(.6, 0, 1.12), (1.05, 0, 1.0), (1.4, 0, .98), (1.6, 0, 1.0)], 5)
@@ -387,8 +387,8 @@ def mandarinfish(sheet, cell):
     def skin(t, v, p):
         a = np.sin(t * 19 + 2.6 * np.sin(v * 9)) + np.cos(v * 15 + 2.2 * np.sin(t * 13))
         c = mix(flat(t, "1458e0"), hexc("1f86f5"), step(.3, .7, v))
-        c = mix(c, hexc("0c2a90"), band(a, .25, .72, .15) * .7)
-        c = mix(c, hexc("ff9e1e"), band(a, .25, .46, .1))
+        c = mix(c, hexc("0c2a90"), band(a, .3, .92, .15) * .7)
+        c = mix(c, hexc("ff9e1e"), band(a, .3, .64, .1))
         c = mix(c, hexc("4fe0cc"), step(.70, .8, t) * step(.48, .58, v))
         return shade(c, v, .08, .05)
 
@@ -398,12 +398,12 @@ def mandarinfish(sheet, cell):
         c = mix(c, hexc("ff5a28"), rays(b, 6) * .7 * step(.2, .4, a))
         return mix(c, hexc("1440c0"), np.maximum(step(.86, .92, a), step(.43, .47, np.abs(b - .5))))
     k = Kit(sheet, cell, body, skin, [wavy, fin("18a0e8", "ffae2a", "1440c0", "1440c0", 6, .86)], 1.25, 1.9, (3, 14), 8, 4, mouth=(.45, .4, 2.3), blink=2.9, glide=.5)
-    k.crest("Fin", .30, .62, hump(1.0), .6, deg=12, m=10, n=4)
+    k.crest("Fin", .30, .62, hump(1.3), .6, deg=12, m=10, n=4)
     p = k.p(.70)
     k.leaf("Horn", [p + (.1, 0, -.1), p + (0, 0, .4), p + (-.2, 0, .75)], petal(.36), A, count=1)
-    k.crest("FinC", .16, .44, hump(.6), .6, deg=12, m=8, bottom=True)
-    k.tail(1.15, 1.7, A)
-    k.pecs(.58, -.15, .9, B, 26, 1.5, 1.8, (-.75, .75, -.3))
+    k.crest("FinC", .16, .44, hump(.8), .6, deg=12, m=8, bottom=True)
+    k.tail(1.4, 1.9, A)
+    k.pecs(.58, -.15, 1.1, B, 26, 1.5, 1.8, (-.75, .75, -.3))
     k.pecs(.66, -.5, .85, A, 18, 1, 1.7, (-.35, .6, -1), name="Belly", across=X, m=6)
     return k.face((.92, .22, .30), (1.46, -.14, .42, .32))
 
@@ -488,7 +488,7 @@ def grouper(sheet, cell):
 
 
 def cuttlefish(sheet, cell):
-    body = body5(-2.2, 1.3, [.3, .62, .82, .8, .72], [.25, .5, .62, .64, .62], [.4, .82, 1.0, .9, .8], [0, 0, 0, 0, -.05], nose=2.6, tail=2.6)
+    body = body5(-2.2, 1.3, [.36, .80, 1.05, 1.0, .86], [.28, .58, .74, .78, .74], [.44, .92, 1.12, 1.04, .92], [0, 0, 0, 0, -.05], nose=2.6, tail=2.6)
 
     def skin(t, v, p):
         c = tones(v, "e07a3a", "f0a062", "ffe0ba", .62, .14)
@@ -498,7 +498,7 @@ def cuttlefish(sheet, cell):
         return shade(gloss(c, t, v, "fff0dc", items=[(.68, .12, .035, .07), (.62, .2, .015, .035)]), v, .1)
 
     def arm(u, v):
-        return mix(mix(flat(u, "f0a062"), hexc("fbbd84"), step(.1, .8, u)), hexc("ffd9b0"), step(.62, .7, v))
+        return mix(mix(flat(u, "ea8a48"), hexc("f8ae70"), step(.1, .8, u)), hexc("ffd9b0"), step(.62, .7, v))
     k = Kit(sheet, cell, body, skin, [fin("b8a8f0", "eae4ff", "8a86e0", None, 14), fin("f0a062", "ffd2a0"), arm], .8, 1.5, (3, 7), 5, 4, mouth=(.4, .3, 1.8), blink=3.1, glide=.4, bob=.12, sides=16)
     # a skirt that ripples along both sides
     n, m = 2, 18
@@ -526,7 +526,7 @@ def cuttlefish(sheet, cell):
         at = np.array((1.05 - .12 * j, s * (.14 + .17 * j), -.34 - .03 * j))
         P = [at, at + (.42, s * .06 * j, -.12), at + (.62, s * .10 * j, -.55), at + (.45, s * .12 * j, -1.0 + .08 * j), at + (.60, s * .12 * j, -1.2 + .08 * j)]
         k.tube(f"Arm{i}", P, lambda a: .19 * (1 - a) ** .5 + .05, C_, Y, 3, lambda q, i=i: [(Y, 7 + 5 * q, 1, 0, .7 * q + .8 * i), (X, 5 + 3 * q, 0, 1.2, .8 * q + i)], 6, "Body")
-    return k.face((.55, .16, .33), None, look=(.35, 1, .12), cheek=(.62, -.26))
+    return k.face((.58, .24, .38), None, look=(.45, 1, .12), cheek=(.62, -.28))
 
 
 REEF = {"blue-tang": blue_tang, "yellow-tang": yellow_tang, "butterflyfish": butterflyfish, "damselfish": damselfish, "angelfish": angelfish, "moorish-idol": moorish_idol,

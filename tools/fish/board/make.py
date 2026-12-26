@@ -1,4 +1,4 @@
-"""Write the three design board artboards: python make.py OUT_DIR urls.json  (urls.json: file name -> uploaded address)"""
+"""Write the three design board artboards: python make.py OUT_DIR urls.json fish-core.json  (urls.json: file name -> uploaded address)"""
 import json
 import os
 import sys
@@ -36,14 +36,15 @@ def page(title, body, script, w=1600, h=900):
 """
 
 
-def live(draw, yaw, pitch, clamp, low):
+def live(tank, draw, yaw, pitch, clamp, low):
     s = logic
-    for k, v in {"__DATA__": urls["fish-board.json"], "__DRAW__": draw, "__YAW__": yaw, "__PITCH__": pitch, "__CLAMP__": clamp, "__LOW__": low}.items():
+    files = json.dumps({k: v for k, v in urls.items() if k.startswith("fish-")})
+    for k, v in {"__FILES__": files, "__TANK__": tank, "__DRAW__": draw, "__YAW__": yaw, "__PITCH__": pitch, "__CLAMP__": clamp, "__LOW__": low}.items():
         s = s.replace(k, v)
     return engine + s
 
 
-BTN = "font: 600 24px Fredoka, sans-serif; min-height: 56px; padding: 0 26px; border: 0; border-radius: 28px; cursor: pointer"
+BTN = "font: 600 24px Fredoka, sans-serif; min-height: 52px; padding: 0 22px; border: 0; border-radius: 26px; cursor: pointer"
 ROOT = "position: relative; width: 1600px; height: 900px; overflow: hidden; background: #cfe6f4; color: #173a47; font-family: Fredoka, sans-serif"
 LAYER = "position: absolute; inset: 0; width: 1600px; height: 900px"
 
@@ -53,37 +54,52 @@ def stage(poster, alt):
 <canvas ref="{{{{ hold }}}}" onPointerDown="{{{{ down }}}}" onPointerMove="{{{{ drag }}}}" onPointerUp="{{{{ up }}}}" onPointerCancel="{{{{ up }}}}" aria-hidden="true" style="{LAYER}; background: #cfe6f4; opacity: 0; touch-action: none; cursor: grab"></canvas>"""
 
 
+PRESS = 'type="button" onClick="{{{{ {0} }}}}"'
 tank = f"""<div style="{ROOT}">
-{stage("poster-tank.webp", "The six fish swimming in the island tank")}
-<p style="position: absolute; left: 40px; bottom: 32px; margin: 0; padding: 12px 24px; border-radius: 999px; background: #ffffff; font-size: 24px; font-weight: 500; pointer-events: none">Drag to look around</p>
+{stage("poster-tank.webp", "Six of the fish swimming in the island tank")}
+<div style="position: absolute; left: 40px; right: 40px; bottom: 32px; display: flex; gap: 14px; align-items: center">
+<button {PRESS.format("back")} style="{BTN}; background: #ffffff; color: #173a47">Back</button>
+<button {PRESS.format("next")} style="{BTN}; background: #0f5f73; color: #ffffff">Next fish</button>
+<p style="margin: 0; padding: 11px 24px; border-radius: 26px; background: #ffffff; font-size: 24px; line-height: 30px; font-weight: 500; pointer-events: none">{{{{ count }}}}: {{{{ who }}}}</p>
+</div>
 </div>"""
 close = f"""<div style="{ROOT}">
 {stage("poster-close.webp", "The Phoenix Fish trailing fire in deep water")}
-<div style="position: absolute; left: 40px; right: 40px; bottom: 32px; display: flex; gap: 14px; align-items: center">
-<sc-for list="{{{{ tabs }}}}" as="tab" hint-placeholder-count="6">
-<button type="button" onClick="{{{{ tab.pick }}}}" aria-pressed="{{{{ tab.pressed }}}}" style="{BTN}; background: {{{{ tab.look.background }}}}; color: {{{{ tab.look.color }}}}">{{{{ tab.label }}}}</button>
+<div style="position: absolute; left: 40px; right: 40px; top: 32px; display: flex; gap: 12px; align-items: center">
+<sc-for list="{{{{ rarities }}}}" as="tab" hint-placeholder-count="6">
+<button {PRESS.format("tab.pick")} aria-pressed="{{{{ tab.pressed }}}}" style="{BTN}; background: {{{{ tab.look.background }}}}; color: {{{{ tab.look.color }}}}">{{{{ tab.id }}}}</button>
 </sc-for>
-<button type="button" onClick="{{{{ slow }}}}" aria-pressed="{{{{ slowOn }}}}" style="{BTN}; margin-left: auto; background: {{{{ slowLook.background }}}}; color: {{{{ slowLook.color }}}}">Slow motion</button>
+<button {PRESS.format("slow")} aria-pressed="{{{{ slowOn }}}}" style="{BTN}; margin-left: auto; background: {{{{ slowLook.background }}}}; color: {{{{ slowLook.color }}}}">Slow motion</button>
 </div>
-<p style="position: absolute; left: 40px; top: 32px; margin: 0; font-size: 26px; font-weight: 500; color: {{{{ hint }}}}; pointer-events: none">Pick a fish, then drag to turn it</p>
+<div style="position: absolute; left: 40px; top: 104px; color: {{{{ hint }}}}; pointer-events: none">
+<h2 style="margin: 0; font-size: 44px; line-height: 52px; font-weight: 600">{{{{ name }}}}</h2>
+<p style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 500">{{{{ note }}}}</p>
+</div>
+<div style="position: absolute; left: 40px; right: 40px; bottom: 32px; display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{{{ tabs }}}}" as="tab" hint-placeholder-count="4">
+<button {PRESS.format("tab.pick")} aria-pressed="{{{{ tab.pressed }}}}" style="{BTN}; background: {{{{ tab.look.background }}}}; color: {{{{ tab.look.color }}}}">{{{{ tab.label }}}}</button>
+</sc-for>
+</div>
 </div>"""
 
-NAMES = {"clownfish": "Clownfish", "bluefin-tuna": "Bluefin Tuna", "hammerhead": "Hammerhead", "moray-eel": "Moray Eel", "octopus": "Octopus", "phoenix-fish": "Phoenix Fish"}
-cards = ""
-for n, label in NAMES.items():
-    small = "".join(f'<img src="{urls[f"{n}-{v}.webp"]}" alt="{label} from the {w}" style="width: 150px; height: 120px">' for v, w in (("side", "side"), ("face", "front"), ("back", "back")))
-    cards += f"""<div style="box-sizing: border-box; padding: 20px 24px; border-radius: 28px; background: #e4f2fa; display: flex; flex-direction: column; gap: 6px">
-<h2 style="margin: 0; font-size: 32px; font-weight: 600; line-height: 40px">{label}</h2>
-<div style="display: flex; align-items: center; gap: 12px">
-<img src="{urls[f"{n}-icon.webp"]}" alt="{label} icon" style="width: 150px; height: 150px; object-fit: contain">
-<img src="{urls[f"{n}-front.webp"]}" alt="{label} 3D model" style="width: 300px; height: 240px">
-</div>
-<div style="display: flex; gap: 6px">{small}</div>
+# every fish beside its icon: one picture a rarity, six to a row, each cell 300 x 200 with the icon on the left
+info = json.load(open(sys.argv[3]))["fish"]
+rows, H = "", 0
+for rarity in ("Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"):
+    names = [n for n, f in info.items() if f["rarity"] == rarity]
+    lines = -(-len(names) // 6)
+    cells = "".join(f'<p style="margin: 0; height: 40px; padding-top: 160px; text-align: center; font-size: 24px; line-height: 30px; font-weight: 500">{info[n]["name"]}</p>' for n in names)
+    rows += f"""<h2 style="margin: 0 0 12px; font-size: 36px; line-height: 44px; font-weight: 600">{rarity}</h2>
+<div role="img" aria-label="{rarity} fish, each icon beside its 3D model" style="width: 1800px; height: {lines * 200}px; margin-bottom: 32px; border-radius: 28px; background: #e4f2fa url(\'{urls[f"all-{rarity.lower()}.webp"]}\') 0 0 / 1800px {lines * 200}px no-repeat; display: grid; grid-template-columns: repeat(6, 300px); grid-auto-rows: 200px">
+{cells}
 </div>
 """
-sheet = f"""<div style="width: 1600px; height: 1000px; box-sizing: border-box; padding: 40px; background: #cfe6f4; color: #173a47; font-family: Fredoka, sans-serif; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
-{cards}</div>"""
+    H += 44 + 12 + lines * 200 + 32
+H += 80
+sheet = f"""<div style="width: 1880px; height: {H}px; box-sizing: border-box; padding: 40px; background: #cfe6f4; color: #173a47; font-family: Fredoka, sans-serif">
+{rows}</div>"""
 
-open(f"{out}/FishModels.dc.html", "w").write(page("Six test fish beside their icons", sheet, "class Component extends DCLogic {\nrenderVals() { return {}; }\n}", 1600, 1000))
-open(f"{out}/FishTank.dc.html", "w").write(page("Swimming in the island tank", tank, live("drawTank(this.v, this.t, this.yaw, this.pitch);", ".28", ".16", "Math.max(-1.1, Math.min(1.1, a - (e.clientX - x) * .005))", "-.05")))
-open(f"{out}/FishClose.dc.html", "w").write(page("Each fish up close", close, live("drawClose(this.v, this.state.fish, this.t, this.yaw, this.pitch);", ".6", ".18", "a - (e.clientX - x) * .008", "-.8")))
+open(f"{out}/FishModels.dc.html", "w").write(page("All 64 base game fish beside their icons", sheet, "class Component extends DCLogic {\nrenderVals() { return {}; }\n}", 1880, H))
+open(f"{out}/FishTank.dc.html", "w").write(page("Swimming in the island tank", tank, live("true", "drawTank(this.v, this.t, this.yaw, this.pitch, this.lanes);", ".28", ".16", "Math.max(-1.1, Math.min(1.1, a - (e.clientX - x) * .005))", "-.05")))
+open(f"{out}/FishClose.dc.html", "w").write(page("Each fish up close", close, live("false", "drawClose(this.v, this.shown[0], this.t, this.yaw, this.pitch);", ".6", ".18", "a - (e.clientX - x) * .008", "-.8")))
+print("6.1 is", H, "high")

@@ -687,34 +687,20 @@ local function build()
 	)
 	ui.toast = { Frame = toast, Icon = toastIcon, Title = toastTitle, Sub = toastSub }
 
-	-- Cast button ------------------------------------------------------------------------
-	local castSize = if phone then S.castPhone else S.cast
-	local ring = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(castSize + 24, castSize + 24),
-		Visible = false,
-		Parent = canvas,
-	}, { Kit.round() })
-	local ringStroke = Kit.stroke(8, Theme.GOLD)
-	ringStroke.Parent = ring
-	-- Icon-only cast button: hud-cast-face, the rope ring over it, then the hook, concentric, in the
-	-- mock's proportions (ring 355 wide = castSize, face 263.2, hook 149.2 offset +2, -4). No "CAST" text
-	-- (the user found it confusing); the label only appears mid-cast (Release / Reel / Hook!).
+	-- Cast prompt: one line of text at the bottom of the screen says what to do in each phase (Kiel,
+	-- 2026-12-26: no hook icon, only text). It is also the button on touch, so its press area is larger
+	-- than the words.
+	local castHeight = if phone then 84 else 76
 	local cast = Kit.make("TextButton", {
 		Text = "",
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(castSize, castSize),
+		Size = UDim2.fromOffset(if phone then 640 else 760, castHeight),
 		Parent = canvas,
 	})
-	local castSurface, mid, unit = Canvas.on(cast), castSize / 2, castSize / 355
-	at(castSurface, "hud-cast-face", mid, mid, 263.2 * unit)
-	at(castSurface, "hud-cast-ring", mid, mid, castSize)
-	at(castSurface, "hud-hook", mid + 2 * unit, mid - 4 * unit, 149.2 * unit)
-	ui.castLabel = Kit.title("", T.display, nil, {
-		AnchorPoint = Vector2.new(0.5, 1), -- on the button's lower rim: below it is off the screen
-		Position = UDim2.fromScale(0.5, 1),
-		ZIndex = 4,
+	ui.castLabel = Kit.title("", T.title, nil, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
 		Parent = cast,
 	})
 	-- MouseButton1Down fires for mouse and touch even when the press lands on the art inside.
@@ -727,7 +713,7 @@ local function build()
 		end
 	end)
 	cast.MouseButton1Up:Connect(Actions.release)
-	ui.cast, ui.ring, ui.ringStroke, ui.castSize = cast, ring, ringStroke, castSize
+	ui.cast, ui.castHeight = cast, castHeight
 
 	-- Focus: power / waiting panel (bottom centre) ---------------------------------------
 	local power = Kit.card({
@@ -1045,9 +1031,8 @@ local function position()
 	-- Cast: in the hotbar's place (it only shows at the throwing line, where the hotbar hides); the
 	-- power meter sits above it.
 	place(ui.cast, 0.5, 1, 0, -S.edge)
-	place(ui.ring, 0.5, 1, 0, -S.edge + 12)
 
-	place(ui.power, 0.5, 1, 0, -(S.edge + ui.castSize + 24))
+	place(ui.power, 0.5, 1, 0, -(S.edge + ui.castHeight + 12))
 	place(ui.dist, 0.5, 0, 0, below + (if phone then 0 else 40))
 	place(ui.fight, 0.5, 0, 0, below)
 
@@ -1254,6 +1239,21 @@ local function renderProfile()
 	ui.rideSub.Text = `Ramps pay ×{ride.rampMult} coins`
 end
 
+-- What to do right now, in the words of the input the player is using.
+local function castWords(phase: string): string
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	if phase == "Charging" then
+		return "Let go to cast"
+	elseif phase == "Waiting" then
+		return if touch then "Tap here to reel in" else "Press R to reel in"
+	elseif phase == "Bite" then
+		return if touch then "Tap now to hook it!" else "Click now to hook it!"
+	end
+	return if touch
+		then "Hold here, then let go to cast"
+		else "Hold left click, then let go to cast"
+end
+
 local function renderPhase()
 	local phase = State.phase
 	local data = State.phaseData
@@ -1268,7 +1268,7 @@ local function renderPhase()
 	ui.dist.Visible = phase == "Waiting" or phase == "Bite"
 	ui.fight.Visible, ui.steerL.Visible, ui.steerR.Visible, ui.ride.Visible = tow, tow, tow, tow
 	ui.cast.Visible = not tow and (atLine or not idle)
-	ui.ring.Visible = phase == "Charging"
+	ui.castLabel.Text = castWords(phase)
 	if not idle then
 		ui.stock.Visible = false
 	end
@@ -1282,16 +1282,13 @@ local function renderPhase()
 	ui.track.Visible = phase == "Charging"
 	ui.wait.Visible = phase == "Waiting" or phase == "Bite"
 	if phase == "Charging" then
-		ui.castLabel.Text = "RELEASE"
 		ui.powerHint.Text =
 			'Hold to charge. Let go in the <font color="#b77a00">gold zone</font> for a Perfect cast and ×1.5 distance.'
 	elseif phase == "Waiting" then
-		ui.castLabel.Text = "REEL"
 		ui.powerTitle.Text = if data.perfect then "Perfect cast" else "Nice cast"
 		ui.wait.Text = "Waiting for a bite…"
 		ui.wait.BackgroundColor3 = Theme.PAPER2
-		ui.powerHint.Text =
-			'Tap <font color="#b77a00">Reel</font> to pull the line in and cast again.'
+		ui.powerHint.Text = "Reel in to cast again."
 		local band = Rarities.byId[data.band or "Common"]
 		ui.distText.Text = Format.distance(data.distanceM or 0, true)
 		ui.bandPill.Text = string.upper(band.id) .. " WATER"
@@ -1301,12 +1298,10 @@ local function renderPhase()
 			`Best {Format.distance(math.max(data.bestCastM or 0, data.distanceM or 0), true)}`
 		Kit.pop(ui.distText)
 	elseif phase == "Bite" then
-		ui.castLabel.Text = "HOOK!"
-		ui.wait.Text = "BITE! Tap HOOK now!"
+		ui.wait.Text = "BITE!"
 		ui.wait.BackgroundColor3 = Color3.fromRGB(255, 226, 214)
 		Kit.pop(ui.cast)
 	else
-		ui.castLabel.Text = ""
 		if idle and data.escaped then
 			notice("It got away…")
 		end
@@ -1388,7 +1383,6 @@ local function onFrame()
 		ui.fill.Size = UDim2.fromScale(power, 1)
 		ui.marker.Position = UDim2.fromScale(power, 0.5)
 		ui.powerTitle.Text = `Power {math.floor(power * 100)}%`
-		ui.ringStroke.Transparency = 1 - power
 	elseif State.phase == "Towing" then
 		local total = State.phaseData.seconds or 5
 		local left = math.max(0, total - (os.clock() - State.phaseStartedAt))
@@ -1488,6 +1482,7 @@ function Hud.start()
 		end
 	end)
 	State.PhaseChanged:Connect(renderPhase)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(renderPhase)
 	-- Walking up to or away from the throwing line swaps the hotbar and the Cast button.
 	task.spawn(function()
 		local player = Players.LocalPlayer :: Player

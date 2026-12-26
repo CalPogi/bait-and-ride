@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-26: No hook button; casting is explained by one line of text at the bottom of the screen.** The words follow the phase and the input: "Hold left click, then let go to cast", "Let go to cast", "Press R to reel in", "Click now to hook it!" (touch: hold or tap the text itself; a bite takes a tap anywhere). The floating card stays only as the "Fishing spot" marker from a distance. Replaces the icon-only cast button of 2026-12-04. ![[cast-text-2026-12-26.jpg]]
+  **Why:** Kiel: "i dont want the icon anymore, so a text below the screen only".
+
 - **2026-12-26: The island tanks are clear and empty, and stair ropes are solid.** The build skips the tank's sand, rock, kelp and coral meshes, tints the water only faintly and adds a flat pale floor. The small treasure chest is still there: it is part of the frame's mesh, so removing it needs an upload (Kiel's yes first). All four staircases have rope walls. ![[clear-tank-2026-12-26.jpg]]
   **Why:** Kiel: "i need a clear aquarium, no teraformation inside", and on the passable bridge ropes, "same as the rope in the stairs".
 

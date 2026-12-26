@@ -1,7 +1,7 @@
 --!strict
--- Says where to fish and how: a small card over the water at the nearest throwing line (a part tagged
--- CastZone, whose +Z looks out to sea). From a distance it names the spot; on the line it explains the
--- cast. It leaves while a line is out or a screen is open.
+-- Says where to fish: a small card over the water at the nearest throwing line (a part tagged CastZone,
+-- whose +Z looks out to sea). It leaves once the player stands on the line, where the HUD's text at the
+-- bottom of the screen explains the cast, and while a line is out or a screen is open.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -42,12 +42,12 @@ function CastTip.start()
 	local card = Kit.card({ AutomaticSize = Enum.AutomaticSize.XY, Parent = float.Holder })
 	Kit.pad(16, 10).Parent = card
 	Kit.list(Enum.FillDirection.Vertical, 2, Enum.HorizontalAlignment.Center).Parent = card
-	local title = Kit.text(
-		"",
+	Kit.text(
+		"Fishing spot",
 		20,
 		{ TextColor3 = Theme.ORANGE2, Font = Theme.DISPLAY, LayoutOrder = 1, Parent = card }
 	)
-	local line = Kit.text("", 19, { LayoutOrder = 2, Parent = card })
+	Kit.text("Walk to the edge to cast", 19, { LayoutOrder = 2, Parent = card })
 
 	RunService.RenderStepped:Connect(function()
 		local char = player.Character
@@ -55,16 +55,9 @@ function CastTip.start()
 		if char and State.phase == "Idle" and not Router.isOpen() then
 			zone, spot = nearest(char:GetPivot().Position)
 		end
-		if not zone then
+		if not zone or CastZone.playerNear(player) then
 			float.Holder.Visible = false
 			return
-		end
-		if CastZone.playerNear(player) then
-			title.Text = "Ready to fish"
-			line.Text = "Hold the hook button, then let go to cast"
-		else
-			title.Text = "Fishing spot"
-			line.Text = "Walk to the edge to cast"
 		end
 		float.place(spot + zone.CFrame.LookVector * -5 + Vector3.new(0, 6, 0))
 	end)

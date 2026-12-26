@@ -47,6 +47,7 @@ Generate 3 directions as full 16:9 HUD mockups over a gameplay scene, one per ma
 **My pick:** B as the base, plus C's idea as motion: the life ring spins and the rope tightens while charging.
 
 **User's pick (2026-12-04): A Boardwalk.** "love this but different cast and dont name it cast, it's kinda confusing and use the right icon". So:
+- **Replaced 2026-12-26:** there is no cast button any more, only a line of text at the bottom of the screen (see [[Decisions]]). The two points below are history.
 - The cast button has **no text label**; it's an icon-only button.
 - It uses the game's own cast icon (the hook, `assets/art/icons/ui-cast.png`), not a fish.
 - It keeps the boardwalk material (wood ring, rope, brass rivets) but needs a new shape.

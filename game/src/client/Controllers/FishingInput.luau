@@ -1,6 +1,5 @@
 --!strict
--- World input for the core loop. The Cast button on the HUD is the main control (and the only
--- one on touch); on desktop the player can also hold the left mouse anywhere on the world.
+-- World input for the core loop. The cast text at the bottom of the HUD is the control on touch; on desktop the player can also hold the left mouse anywhere on the world.
 --   Space while towing → ramp (until tow physics exist), R → reel in.
 -- Studio-only dev keys: G sell Common + Uncommon, P place best fish, C collect tank, B next rod.
 
@@ -57,7 +56,12 @@ function FishingInput.start()
 		if processed then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		local t = input.UserInputType
+		-- a bite is short, so on touch a tap anywhere hooks the fish
+		if
+			t == Enum.UserInputType.MouseButton1
+			or (t == Enum.UserInputType.Touch and State.phase == "Bite")
+		then
 			Actions.press()
 		elseif input.KeyCode == Enum.KeyCode.Space then
 			Actions.ramp()

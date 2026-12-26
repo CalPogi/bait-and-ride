@@ -66,8 +66,6 @@ return table.freeze({
 		tile = 46, -- stock tile
 		tileIcon = 36,
 		pill = 24, -- count / tag pills
-		cast = 320,
-		castPhone = 210,
 		-- Buttons: three heights only.
 		btnSm = 40, -- inside cards and tiles
 		btn = 48, -- bars, detail cards, dialogs

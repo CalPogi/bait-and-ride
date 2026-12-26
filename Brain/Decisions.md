@@ -2,8 +2,11 @@
 
 Newest first. Each one has a date and a **Why**.
 
-- **2026-12-26: A Mythic fish carries its own effects, and they flow; no flame-shaped stickers.** The phoenix has fire streaming off every fin and two wings of fire that open every seven seconds. This replaced a first try with flame pictures, a sun wheel and a ring. Mouths on all fish lie flush with the face. On the design board only, waiting for approval. See [[Fish models]]. ![[phoenix-fire-2026-12-26.jpg]]
-  **Why:** Kiel: "phoenix fish not that much effect to distinguish it as mythical"; on the first try, "the effects of the phoenix looks shit", "its like fire emojis just yk"; and "the mouths of the fish are too far out to the body".
+- **2026-12-26: Fish fins beat to the real swimming speed, and a blink folds the eye itself.** On all six test fish, fins and tail speed up and slow down with the fish. The separate eyelid is gone; the eye closes into a curved line on the face. On the design board only, waiting for approval. See [[Fish models]].
+  **Why:** Kiel: "match the fin movement to the speed", "not just the phoenix but all of em"; and "blinking animation of all looks off".
+
+- **2026-12-26: A Mythic fish carries its own effects, and they flow; no flame-shaped stickers.** Every fin of the phoenix leaves a trail of fire that stays in the water, and two wings of fire open every seven seconds. This replaced a first try with flame pictures, a sun wheel and a ring. Mouths on all fish lie flush with the face. On the design board only, waiting for approval. See [[Fish models]]. ![[phoenix-fire-2026-12-26.jpg]]
+  **Why:** Kiel: "phoenix fish not that much effect to distinguish it as mythical"; on the first try, "the effects of the phoenix looks shit", "its like fire emojis just yk"; on the second, "when the phoenix fins moves, the fire follows. the fire should be like a trail, but i like the amount and idea"; and "the mouths of the fish are too far out to the body".
 
 - **2026-12-26: Fish models and their animation go on the design board before anything is built in the game.** Fish must look alive: eyes blink and look, mouths move, and bodies bend with bones instead of stiff parts. Mythics must look special. The six test fish were rebuilt this way and wait for approval. How: [[Fish models]]. ![[fish-models-2026-12-26.jpg]]
   **Why:** Kiel: "U have to show me the models in the design board before u build it, as well as the animation"; on the first version: "doesnt look alive, eyes and mouth should be moving, some animation looks stiff", and on the phoenix, "looks shit for a mythic one".

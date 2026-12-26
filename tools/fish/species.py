@@ -53,7 +53,7 @@ def clownfish(sheet, cell):
         return mix(c, ink, edge)
     sheet.paint(cell, A, fin)
 
-    rig = Rig(1.25, glide=.55, mouth=(.45, .4, 2.6), bob=.10, blink=2.9)
+    rig = Rig(1.25, 2.5, glide=.55, mouth=(.45, .4, 2.6), bob=.10, blink=2.9)
     rig.spine([.05, -.55, -1.05], [9, 13, 15], .55, head=9, roll=4)
     body.add(rig, cell, 14, 16)
     top = rig.chain("Fin", [(.3, 0, 1.0), (0, 0, 1.9)], 2, sway(7, lag=.6))
@@ -109,7 +109,7 @@ def bluefin_tuna(sheet, cell):
     sheet.paint(cell, A, fin)
     sheet.paint(cell, B, bluefin)
 
-    rig = Rig(1.55, glide=.6, mouth=(.35, .35, 3.1), bob=.06, blink=3.7)
+    rig = Rig(1.55, 4.0, glide=.6, mouth=(.35, .35, 3.1), bob=.06, blink=3.7)
     rig.spine([.35, -.35, -.95, -1.45, -1.85], [2.5, 5, 9, 13, 15], .5, head=5, roll=3)
     body.add(rig, cell, 17, 14)
     taper = lambda w, p=.8: (lambda a: w * (1 - a) ** p + .02)
@@ -167,7 +167,7 @@ def hammerhead(sheet, cell):
     sheet.paint(cell, A, fin)
     sheet.paint(cell, B, head)
 
-    rig = Rig(.72, glide=.45, mouth=(.4, .4, 1.5), bob=.12, blink=4.1)
+    rig = Rig(.72, 2.6, glide=.45, mouth=(.4, .4, 1.5), bob=.12, blink=4.1)
     rig.spine([.3, -.35, -.95, -1.45, -1.85], [5, 8, 11, 13, 14], .55, head=11, roll=6)
     body.add(rig, cell, 16, 14)
     # the hammer: a rounded bar across the front
@@ -194,7 +194,7 @@ def hammerhead(sheet, cell):
     fin("TailB", [(-1.95, 0, .05), (-2.2, 0, -.25), (-2.35, 0, -.5), (-2.6, 0, -.8)], taper(.5), (-1, 0, 0), .18, 5, lambda i: [(Z, 12, 1, 0, 3.2 + .6 * i), (X, -8, 1, 0, 3.2 + .6 * i)])
     f = Face(rig)
     for s in (1, -1):
-        f.eye((1.9, s * 1.12, .1), (.9, s * .42, .06), .29, open=130, tuck=(-.25, -s * .95, -.05))
+        f.eye((1.9, s * 1.12, .1), (.9, s * .42, .06), .29)
         f.sticker("cheek", (2, s * .7, -.16), (1, s * .1, -.15), .3, .2, n=8, m=2)
     f.sticker("mouth", (2.1, 0, -.16), (1, 0, -.3), .5, .34)
     return rig
@@ -230,7 +230,7 @@ def moray_eel(sheet, cell):
     def ridge(t):
         return .62 * step(.0, .10, t) * (1 - step(.66, .84, t))
 
-    rig = Rig(.5, glide=.35, mouth=(.5, .5, 1.3), bob=.10, blink=3.9)
+    rig = Rig(.5, 1.7, glide=.35, mouth=(.5, .5, 1.3), bob=.10, blink=3.9)
     xs = [.7, -.1, -.9, -1.7, -2.5, -3.3, -4.1, -4.75]
     rig.spine(xs, [11, 14, 16, 17, 18, 20, 22, 24], .72, head=12, roll=5)
     for i in range(1, len(xs) + 1):  # a slower wave up and down, so it curls in every direction
@@ -269,7 +269,7 @@ def octopus(sheet, cell):
     sheet.paint(cell, (0, 128, 192, 128), arm)
     sheet.paint(cell, C_, cup)
 
-    rig = Rig(.42, glide=.3, mouth=(.55, .4, 2.1), bob=.16, blink=3.2)
+    rig = Rig(.42, 1.35, glide=.3, mouth=(.55, .4, 2.1), bob=.16, blink=3.2)
     rig.bones[0]["swing"] = [[[0, 1, 0], 5, 0, .8, 0, 0], [[1, 0, 0], 5, 0, 1.1, 1, 0], [[0, 0, 1], 6, 0, .5, 0, 0]]
     rig.bones[0]["slide"].append([[0, 0, 1], .16, 1, 0, 1.2])
     # the soft top of the head trails behind and squashes with every stroke
@@ -342,7 +342,7 @@ def phoenix_fish(sheet, cell):
     sheet.paint(cell, B, flame("f23a0a", "ff8412", "ffbe26", "ffdc7a"))
     sheet.paint(cell, C_, plume)
 
-    rig = Rig(.6, glide=.5, mouth=(.45, .4, 1.6), bob=.16, blink=3.5)
+    rig = Rig(1.05, 5.6, glide=.25, mouth=(.45, .4, 1.6), bob=.16, blink=3.5)
     rig.spine([.35, -.4, -1.1, -1.7], [6, 9, 11, 12], .6, head=8, roll=6)
     body.add(rig, cell, 17, 16)
     lick = lambda w: (lambda a: w * 1.12 * math.sin(PI * min(1, .2 + .8 * a ** .8)) ** 1.15 + .012)
@@ -412,7 +412,7 @@ def phoenix_fish(sheet, cell):
             lobe((.42, s * (y - .06), z), (-1, s * .42, g), (0, 0, 1), ln, .3, .12, B, rig.chain(f"Cheek{side}{k + 1}", [(.4, s * y, z), (-.3, s * y, z)], 1, lambda i: [((0, 0, -s), 9, 0, 1.6, .5 * k, 6)]), .09, 4, 2)
     f = Face(rig)
     for s in (1, -1):
-        f.eye((1.0, s * .45, .2), (.6, s * .8, .1), .29, open=165, tuck=.75)
+        f.eye((1.0, s * .45, .2), (.6, s * .8, .1), .29)
         f.sticker("cheek", (.97, s * .5, -.19), (.5, s * .85, -.05), .32, .21, n=8, m=2)
     f.sticker("mouth", (1.32, 0, -.27), (1, 0, -.5), .4, .3)
     return rig

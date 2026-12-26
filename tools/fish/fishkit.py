@@ -74,10 +74,10 @@ def uv(cell, box, u, v):
 class Rig:
     """The mesh, its bones, and which bones pull each corner."""
 
-    def __init__(self, beat, glide=0.4, mouth=(0.45, 0.35, 1.7), bob=0.08, blink=3.4):
-        """beat: tail beats a second. glide: how much it speeds up and coasts. mouth: how open, how far it moves, how fast."""
+    def __init__(self, beat, cruise, glide=0.4, mouth=(0.45, 0.35, 1.7), bob=0.08, blink=3.4):
+        """beat: tail beats a second at cruise speed (studs a second); slower or faster swimming slows or quickens them alike. glide: how much it speeds up and coasts. mouth: how open, how far it moves, how fast."""
         self.v, self.f, self.t, self.w = [], [], [], []
-        self.move = {"beat": beat, "glide": glide, "mouth": mouth, "blink": blink}
+        self.move = {"beat": beat, "cruise": cruise, "glide": glide, "mouth": mouth, "blink": blink}
         self.bones = []
         self.skin = lambda p: {"Body": 1.0}
         self.bone("Body", None, (0, 0, 0), slide=[((0, 0, 1), bob, 0, 1.1, 0)])
@@ -155,7 +155,7 @@ class Rig:
         at = {b["name"]: i for i, b in enumerate(self.bones)}
         out = []
         for w in self.w:
-            top = sorted(((q, at[b]) for b, q in w.items() if q > 0.004), reverse=True)[:4]
+            top = sorted(((q, at[b]) for b, q in w.items() if q > 0.002), reverse=True)[:4]
             total = sum(q for q, _ in top)
             out.append([(i, q / total) for q, i in top])
         return out
@@ -333,9 +333,9 @@ class Face:
             self.part.f[k:] = [q[::-1] for q in self.part.f[k:]]
             self.part.t[k:] = [q[::-1] for q in self.part.t[k:]]
 
-    def eye(self, target, direction, r, bulge=0.34, turn=0.5, open=130, tuck=0.5):
-        """An eyeball that can look around, and a lid that swings down over it.
-        turn: 0 = lies flat on the skin, 1 = looks straight along `direction`. open, tuck: how far the lid swings up and sinks into the head (or a vector to slide by)."""
+    def eye(self, target, direction, r, bulge=0.34, turn=0.5):
+        """An eye that looks around and blinks. To blink, the eye itself folds into a curved line on the skin: one bone pulls
+        its top down, one its bottom up, and one sinks its bulge. turn: 0 = lies flat on the skin, 1 = looks straight along `direction`."""
         rig, name = self.part, "L" if target[1] > 0 else "R"
         p, nrm = self.hit(target, direction)
         d0 = np.array(direction, float) / np.linalg.norm(direction)
@@ -343,7 +343,7 @@ class Face:
         R = (1 + bulge**2) / (2 * bulge) * r
         rim = math.asin(r / R)
         mid = p + d * (bulge * r - R + 0.10 * r)
-        th = np.linspace(0, 2 * PI, 17)
+        th = np.linspace(0, 2 * PI, 25)
 
         def cap(k, angles):
             g = np.array(angles)[:, None, None]
@@ -352,30 +352,32 @@ class Face:
             return np.concatenate([P, P[-1:] - d * 0.7 * r])  # a straight wall down into the skin keeps the outline round
         q = np.array([0, 0.42, 0.78, 1.0, 1.0])
         q = np.minimum(q, 0.985)[:, None]
-        self.lay(cap(1, [0, 0.42 * rim, 0.78 * rim, rim]), 0.5 + q * np.cos(th) * 0.5, 0.5 - q * np.sin(th) * 0.5, COMMON["eye"], d)
         # the highlights slide over the ball, so the eye looks around while its outline stays put
         ball = rig.bone("Eye" + name, "Body", mid)
+        far = 5 * r  # long slides on small weights leave the rest of the weight to the head
+        top, low, sink = (rig.bone(n + name, "Body", mid, fold=(way * far).tolist()) for n, way in (("LidT", -up), ("LidB", up), ("LidS", -d)))
+
+        def fold(home, lift=0.045, height=0.15):
+            def weigh(i, j, v):
+                x, y, z = (float(np.dot(v - p, e)) for e in (right, up, d))
+                bow = max(0.0, 1 - (x / r) ** 2)
+                line = (0.12 - 0.42 * bow) * r  # shut, it is a smile-shaped line
+                thick = height * r * bow ** 0.5
+                y1 = line + max(-1.0, min(1.0, (y - line) / (0.8 * r))) * thick
+                skin, _ = self.hit(p + right * x * 0.94 + up * y1, d)
+                floor = float(np.dot(skin - p, d)) if skin is not None else 0.0
+                z1 = floor + lift * r if z > -0.1 * r else z
+                w = {top: max(0.0, y - y1) / far, low: max(0.0, y1 - y) / far, sink: max(0.0, z - z1) / far}
+                return {**w, home: 1 - sum(w.values())}
+            return weigh
+        self.lay(cap(1, [0, 0.42 * rim, 0.78 * rim, rim]), 0.5 + q * np.cos(th) * 0.5, 0.5 - q * np.sin(th) * 0.5, COMMON["eye"], d, fold("Body"))
         fwd = 1 if right[0] >= 0 else -1  # the big highlight sits up and forward
         for x, y, size in ((0.26 * fwd, 0.36, 0.33), (-0.36 * fwd, -0.36, 0.14)):
             e = d + right * x * math.sin(rim) + up * y * math.sin(rim)
             e, a, c = self.frame(e)
-            k, g = np.linspace(0, 2 * PI, 11), np.array([0, size * rim])[:, None, None]
+            k, g = np.linspace(0, 2 * PI, 15), np.array([0, size * rim])[:, None, None]
             P = mid + (e * np.cos(g) + (a * np.cos(k)[None, :, None] + c * np.sin(k)[None, :, None]) * np.sin(g)) * R * 1.025
-            self.lay(P, np.full((2, 11), 0.5), np.full((2, 11), 0.5), COMMON["shine"], d, lambda i, j, p: {ball: 1})
-        # the lid takes the skin's colour just above the eye
-        self.hit(p + up * r * 1.25, d)
-        tone = np.mean(rig.t[self.last], 0) if self.last is not None else np.array([0.5, 0.5])
-        lid = rig.bone("Lid" + name, "Body", mid, axis=[float(x) for x in right], open=-open, tuck=(np.array(tuck, float) if np.ndim(tuck) else d * -tuck * r).tolist())
-        k = len(rig.f)
-        self.lay(cap(1.09, [0, 0.3, 0.55, rim + 0.09]), np.zeros((5, 17)), np.zeros((5, 17)), COMMON["eye"], d, lambda i, j, p: {lid: 1})
-        rig.t[k:] = [[tuple(tone)] * len(f) for f in rig.f[k:]]
-        # the closed-eye line on the lid
-        x = np.linspace(-0.92, 0.92, 9) * rim
-        P = []
-        for w in (0.055, -0.055):
-            y = -0.42 * rim * (1 - (x / rim) ** 2) + 0.05 + w * (1 - 0.5 * (x / rim) ** 2)
-            P.append(mid + (d * (np.cos(x) * np.cos(y))[:, None] + right * (np.sin(x) * np.cos(y))[:, None] + up * np.sin(y)[:, None]) * R * 1.12)
-        self.lay(np.array(P), np.full((2, 9), 0.5), np.full((2, 9), 0.06), COMMON["eye"], d, lambda i, j, p: {lid: 1})
+            self.lay(P, np.full((2, 15), 0.5), np.full((2, 15), 0.5), COMMON["shine"], d, fold(ball, lift=0.10, height=0))
 
     def sticker(self, kind, target, direction, w, h, lift=0.02, n=8, m=3):
         """Lays a flat shape on the skin: 'mouth' (open smile) or 'cheek' (oval)."""

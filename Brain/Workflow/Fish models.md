@@ -11,6 +11,7 @@ How the 3D fish are made. Scripts are in `tools/fish/`. Status on 2026-12-26: si
 - The eyes blink at uneven times and look around. The mouth moves all the time, with a big gulp now and then.
 - The body bends along a spine. Fins and tips follow late, so nothing swings as a stiff plate.
 - Speed comes in bursts and glides, and the body curves into turns.
+- **Fins and tail follow the real swimming speed.** They beat faster and wider when the fish speeds up and slow down when it coasts or turns. Never run them on the clock.
 - A Mythic has to look special in its shape, not only its colour: layered fins, a crown, plumes, a glow.
 
 ## How it is built
@@ -18,26 +19,28 @@ How the 3D fish are made. Scripts are in `tools/fish/`. Status on 2026-12-26: si
 - `python build.py OUT [--fish a,b] [--glb NAME] [--board FILE]`. It stops on faces that point inward.
 - Each fish is one mesh with bones, 1 unit to a stud, +x forward. All six share one 1024 px sheet.
 - Bones only turn and slide, never scale, so a script can set the same motion through `Bone.Transform` with no animation upload.
-- Each bone carries its motion as numbers (`swing`, `slide`, `open`, `shut`). `pose()` in `board/engine.js` turns them into movement and is the reference for the Luau version.
-- The eyeball stays still; only its highlights slide. Lids swing 130 degrees and tuck into the head when open.
+- Each bone carries its motion as numbers (`swing`, `slide`, `fold`, `shut`). `pose()` in `board/engine.js` turns them into movement and is the reference for the Luau version.
+- `Rig(beat, cruise)`: tail beats a second at a cruising speed in studs a second. `pose()` takes the distance swum (in seconds of cruising) and the pace now, so studs per beat stay the same at any speed. In the game, feed it the distance the fish really moved.
+- The eyeball stays still; only its highlights slide.
+- A blink folds the eye itself into a curved line on the skin: `LidT` pulls the top down, `LidB` the bottom up, `LidS` sinks the bulge. **Do not use a separate eyelid ball.** It popped out of the head and its lash line floated like an eyebrow.
 - The mouth lies flush on the skin, just under the nose, on a fine grid. Closing also pulls the lip inward by as much as the skin bulges, or it stands off the face.
 
 ## Mythic fire
 The phoenix's fire is drawn by `mythicBack` and `mythicFire` in `board/engine.js`, not modelled. ![[phoenix-fire-2026-12-26.jpg]]
-- Each fin has a strip of fire that runs along its bones, streams off the tip and follows the fish's path. A noise scrolls along the strip, so it flows and tears like fire.
+- Each fin leaves a true trail: the fire stays in the water where the fin was and does not swing along with it. The big fins leave three trails each. Up close the fish swims in place, so the water carries the fire back at the speed the fins beat for.
 - Every seven seconds the fire swells and two wings of fire open from the shoulders.
 - Up close it is shown in deep dark water, because glow hardly shows on light blue.
-- **Do not use flame-shaped pictures, sun wheels or rings.** The first version did, and Kiel called it "fire emojis".
-- In Roblox this is the plan: Beams and Trails with a scrolling fire texture, one spark emitter and one PointLight. Not tried there yet.
+- **Do not use flame-shaped pictures, sun wheels or rings.** The first version did, and Kiel called it "fire emojis". The second had strips along the fins, and Kiel saw that "the fire follows" the fins.
+- In Roblox this is the plan: a Trail on each fin's last bone and Beams for the wings, with a scrolling fire texture, one spark emitter and one PointLight. Not tried there yet.
 
 | Fish | Triangles | Bones |
 |---|---|---|
-| Clownfish | 1970 | 24 |
-| Bluefin Tuna | 1668 | 27 |
-| Hammerhead | 1662 | 23 |
-| Moray Eel | 1518 | 14 |
-| Octopus | 3482 | 47 |
-| Phoenix Fish | 4372 | 69 |
+| Clownfish | 1842 | 28 |
+| Bluefin Tuna | 1540 | 31 |
+| Hammerhead | 1534 | 27 |
+| Moray Eel | 1390 | 18 |
+| Octopus | 3354 | 51 |
+| Phoenix Fish | 4244 | 73 |
 
 The plan was 1,500 for a normal fish and 3,000 for a Legendary or Mythic, so some are over.
 

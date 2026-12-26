@@ -2,6 +2,18 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-26 (third pass): open decks, running, floating dialogue, bigger boards, lighter client.**
+  - Walking speed 20, running 38 (`Config`): hold Shift, tap the Run button, or press the left stick. Roblox's shift lock is off because it uses the same key. Rope rails have an invisible wall so runners do not fall off the decks; a jump clears them.
+  - Keepers talk in a speech bubble beside their head with the choices under it (`Controllers/Dialogue`). The full-screen Talk page is gone. See [[Stall keepers]].
+  - Leaderboards are 1.5x bigger and list the top 6 (`Controllers/WorldBoards`). Two flank the cave pier, Richest Tank stands on the plaza's right edge.
+  - Furniture and crates stand along the rails; the middle of the plaza and both front decks stays empty.
+  - Casting works only at the front decks' middle stretches and the island docks, within 3 studs of the line, each marked by a floating rod.
+  - Rowboats have plank floors above the water and stay out of the fishing spots. Brass collars cover the rope loops on the tank posts.
+  - Boats and buoys move only within 220 studs of the camera; small and far pieces cast no shadow; streaming target 600 studs (was 1024).
+  - Pictures: ![[plaza-2026-12-26.jpg]] ![[keeper-dialogue-2026-12-26.jpg]] ![[rowboat-2026-12-26.jpg]]
+  - No upload was needed.
+  - **Why:** Kiel: "leaderboards too small", "rope is cut out", "some of these pop out outside the real thing", "game is too laggy", "add a run mechanic", "is this boat even real", "why am I able to pull here", "not walkable enough", "i need simple dialogue similar to grow a garden, a floating one beside the npc".
+
 - **2026-12-26 (second pass): the leaderboards stand clear of the cave pier, the rebirth kiosk faces the stairs, and vines hang only on measured cliff faces.** Boards at x -22.5, -11.5 and 18, turned toward the arriving player. Kiosk at (38.5, 75.2) on the summit. Vines cut from 18 to 8.
   - Also: keepers visible from the player camera (higher awnings and beams at the fish market, surf shack, gift hut, kiosk), no palm in the left staircase, wider cave pier rail, railed landing, tank rocks inside the glass, a second plot sign facing the bridge, a ramp at each bridge end, ramps inside the lanes, whale bones open to ride through, stream lowered onto its rock.
   - One upload of the 39 changed pieces: Model 80481897380711 (`fix-2026-12-26b.glb`). Studio saved as v106.

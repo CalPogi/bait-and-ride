@@ -11,9 +11,10 @@ local CollectionService = game:GetService("CollectionService")
 local CastZone = {}
 
 CastZone.TAG = "CastZone"
--- How far outside a zone part (studs, measured flat) still counts as at the line; the server allows a
+-- How far outside a zone part (studs, measured flat) still counts as at the line (6 let players cast from
+-- dock corners, facing other docks); the server allows a
 -- little more for lag.
-CastZone.MARGIN = 6
+CastZone.MARGIN = 3
 CastZone.SERVER_SLACK = 4
 
 -- Flat distance from pos to the part's box (0 inside it); the part's height is ignored.

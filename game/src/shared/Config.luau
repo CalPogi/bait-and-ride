@@ -12,6 +12,10 @@ return table.freeze({
 	-- Highest released content update (0 = base game, 1 = Frozen Fjord, 2 = Abyssal Trench).
 	RELEASED_UPDATE = 0,
 
+	-- Studs per second (Roblox's default walk is 16). Running: client/Controllers/Run.
+	WALK_SPEED = 20,
+	RUN_SPEED = 38,
+
 	PLOTS_PER_SERVER = 8,
 	BASE_BAG_SIZE = 40,
 	BIGGER_BAG_BONUS = 40,

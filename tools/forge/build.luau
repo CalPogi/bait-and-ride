@@ -92,6 +92,19 @@ local function face(parent: Instance, cf: CFrame, w: number, h: number): Surface
 end
 
 -- ---- pieces
+-- shadows nobody would miss: far scenery, things on or under the water, thin ropes and small plants
+local NO_SHADOW: { [string]: boolean } = {
+	Far = true,
+	Lanes = true,
+	Reef = true,
+	Rope12 = true,
+	RailPost = true,
+	PierPostPlain = true,
+	Flower = true,
+	Boulder1 = true,
+	Boulder2 = true,
+	Boulder3 = true,
+}
 local missing, placed, half = {}, 0, CFrame.Angles(0, math.pi, 0)
 for _, e in DATA.list do
 	local info = DATA.pieces[e.p]
@@ -135,7 +148,9 @@ for _, e in DATA.list do
 			p.CastShadow = false
 		end
 		if
-			e.p == "Foam"
+			NO_SHADOW[e.g]
+			or NO_SHADOW[e.p]
+			or e.p == "Foam"
 			or e.p == "Waterfall"
 			or e.p == "Whirlpool"
 			or e.p == "FishShadow"
@@ -177,6 +192,53 @@ for _, e in DATA.list do
 			Parent = p,
 		})
 	end
+	if e.p == "Rope12" then
+		-- the ropes hold walkers back (now that players run, they ran straight through and off the deck); a jump clears them
+		local q = part(parent, "RopeWall", frame * CFrame.new(0, -1.3, 0), Vector3.new(12 * s.X, 3.4, 0.4))
+		q.CanCollide = true
+	end
+	if e.p == "Rowboat" then
+		-- a plank floor just above the water: the painted hull's own floor lies under the sea, so the boat looked empty.
+		-- inside() is the hull's half width at the underside of the planks (same curve as Rowboat in lib-sea.js; t 0 bow, 1 stern)
+		local function inside(t: number): number
+			local b = 2.5 * (if t < 0.5 then math.sin(t * math.pi) ^ 0.7 else 1 - 0.4 * ((t - 0.5) / 0.5) ^ 2)
+			local top, deep = 1.3 + 0.55 * (1 - t) ^ 2.2 + 0.1 * t, 0.95 - 0.2 * t
+			local j = ((top - 0.1) / (top + deep)) ^ (1 / 0.95)
+			return b * math.sqrt(1 - j ^ 2.4) - 0.3
+		end
+		local n, from, to = 12, 0.07, 0.97
+		local step = (to - from) / n
+		for i = 1, n do
+			local t = from + (i - 1) * step
+			local w = math.min(inside(t), inside(t + step))
+			local q = part(
+				parent,
+				"Floor",
+				frame * CFrame.new(0, 0.2, 6 - (t + step / 2) * 12),
+				Vector3.new(w * 2, 0.2, step * 12 - 0.05)
+			)
+			q.Transparency, q.Material = 0, Enum.Material.Wood
+			q.Color = if i % 2 == 0 then Color3.fromHex("#c98f5a") else Color3.fromHex("#b87d4b")
+			q.CanCollide, q.CanQuery = true, true
+		end
+	end
+	if e.p == "TankReef" then
+		-- brass collars over the rope loops on the posts: the round loops stood off the square posts
+		for _, x in { -14.4, 14.4 } do
+			for _, z in { -8.6, 8.6 } do
+				for _, y in { 2.4, 16.2 } do
+					local q = part(
+						parent,
+						"Collar",
+						frame * CFrame.new(Vector3.new(x, y, z) * s),
+						Vector3.new(3.36, 0.5, 3.36) * s
+					)
+					q.Transparency, q.Material = 0, Enum.Material.SmoothPlastic
+					q.Color = Color3.fromHex("#e0a338")
+				end
+			end
+		end
+	end
 	if e.glass and info.spots.waterCorner then
 		-- a glass box tank: tinted water from the centre spot out to the corner spot, a lighter surface on top
 		local c, k = vec(info.spots.water) * s, vec(info.spots.waterCorner) * s
@@ -209,24 +271,27 @@ for _, e in DATA.list do
 			Enum.Material.Glass, Color3.fromRGB(150, 220, 240), 0.45, 0.12
 	end
 	if e.board then
-		-- ponytail: a title and a picture; the prompt opens the real Top 100
-		local g = face(parent, frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)), 6.8, 6.8)
+		-- the title here; Controllers/WorldBoards writes the top names into Rows, the prompt opens the Top 100
+		local side = 6.8 * s.X
+		local g = face(parent, frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)), side, side)
+		g.MaxDistance = 160
+		local plate = g.Parent
+		plate:SetAttribute("Board", e.board.id)
 		local top = make("Frame", {
-			Size = UDim2.fromScale(1, 0.22),
+			Size = UDim2.fromScale(1, 0.2),
 			BackgroundColor3 = Color3.fromHex(e.board.color),
 			BorderSizePixel = 0,
 			Parent = g,
 		})
 		words(top, e.board.title, Color3.new(1, 1, 1), UDim2.fromScale(0.92, 0.7), UDim2.fromScale(0.04, 0.15))
-		make("ImageLabel", {
-			Size = UDim2.fromScale(0.5, 0.5),
-			Position = UDim2.fromScale(0.25, 0.26),
+		make("Frame", {
+			Name = "Rows",
+			Size = UDim2.fromScale(1, 0.8),
+			Position = UDim2.fromScale(0, 0.2),
 			BackgroundTransparency = 1,
-			ScaleType = Enum.ScaleType.Fit,
-			Image = icon("ui-trophy"),
 			Parent = g,
 		})
-		words(g, "Top 100", Color3.fromHex("#6b3f1d"), UDim2.fromScale(0.8, 0.16), UDim2.fromScale(0.1, 0.79))
+		CollectionService:AddTag(plate, "BoardFace")
 	end
 	if e.plot then
 		local g = face(parent, frame * CFrame.new(vec(info.spots.face) * s + Vector3.new(0, 0, 0.12)), 3, 2)
@@ -302,12 +367,14 @@ for _, q in DATA.spots do
 			part(parent, "ThrowingLine", cf * CFrame.new(0, 1, 0), Vector3.new(q.size[1], 2, q.size[2])),
 			"CastZone"
 		)
+		-- a rod sign over the water in front of the line shows where to cast
+		floating(parent, "fishing-rod", cf * CFrame.new(0, 7, 3.5), 3.2, 140)
 	elseif q.name == "Fish" and q.box then
 		-- the island's glass box tank (lib-tank.js): water from 3.4 to 16 studs up, 24.8 wide
 		local mid = cf * CFrame.new(0, 9.6, 0)
 		local at = { Vector3.new(-7.5, 1.4, 1.5), Vector3.new(0.5, -1.6, 2.5), Vector3.new(7.5, 2.2, 1.5) }
 		for i, id in FISH[(q.plot - 1) % 4 + 1] do
-			floating(group("Plot" .. q.plot), id, mid * CFrame.new(at[i]), 4.2, 260)
+			floating(group("Plot" .. q.plot), id, mid * CFrame.new(at[i]), 4.2, 160)
 		end
 	elseif q.name == "Fish" then -- the old round bowl
 		local TANK = q.scale or 1.5 -- the island tank's scale (layout.js)

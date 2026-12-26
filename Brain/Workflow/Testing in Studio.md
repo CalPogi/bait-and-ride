@@ -32,3 +32,8 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - `user_mouse_input` counts y from below Roblox's top bar: subtract 58 from the y seen in a screenshot.
 - For a phone, set the device in Edit mode with `StudioDeviceSimulatorService:SetDeviceAsync`, then start Play. Call `StopSimulationAsync` afterwards.
 - With no `CastZone` part in the place, a click on the hotbar's spot casts. Add a temporary client-side one far away to test the hotbar.
+
+## Measuring lag
+- Frame rate read through the MCP is not reliable: Studio slows down when its window is not in front, and most of the frame is then `Present`. Compare script time instead, with LibMP (`rbx-perf-profiling` skill): `Script_Client` and `$namecall` on the main thread.
+- 2026-12-26: `Script_Client` went from 5.7 ms to 1.5 ms a frame after `Bobbing` stopped moving all 94 boats and buoys. The laptop had 0.8 GB of its 7.7 GB memory free during the test, which slows Studio on its own.
+- `MoveTo` walks in a straight line and gives up after 8 seconds: add waypoints round corners, and log the height, or a fall into the water looks like a blocked path.

@@ -4,13 +4,15 @@
 --   Screen = "Leaderboards" (or "Shop", "Surf", "Tank", "Daily", ...)
 --   Label  = "View leaderboards" (optional prompt text)
 -- e.g. the three leaderboards at the spawn plaza (board 2.4).
--- Stall keepers: a part tagged "Npc" with attribute Npc = key in shared/Data/Npcs gets a Talk prompt.
+-- Stall keepers: a part tagged "Npc" with attribute Npc = key in shared/Data/Npcs gets a Talk prompt
+-- that opens the floating speech bubble (Controllers/Dialogue).
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Npcs = require(ReplicatedStorage.Shared.Data.Npcs)
 
+local Dialogue = require(script.Parent.Dialogue)
 local Router = require(script.Parent.Parent.Ui.Router)
 
 local WorldPrompts = {}
@@ -52,7 +54,7 @@ local function attachNpc(part: Instance)
 	prompt.MaxActivationDistance = 14
 	prompt.RequiresLineOfSight = false
 	prompt.Triggered:Connect(function()
-		Router.open("Talk", { npc = key })
+		Dialogue.open(key :: string, part)
 	end)
 	prompt.Parent = part
 end

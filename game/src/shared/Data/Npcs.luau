@@ -1,6 +1,6 @@
 --!strict
 -- Stall keepers: who stands at each stall, what they say, and the choices they offer.
--- The map's Npc spots (tools/forge/layout.js) carry the key; the Talk screen reads this table.
+-- The map's Npc spots (tools/forge/layout.js) carry the key; Controllers/Dialogue reads this table.
 -- `look` dresses a Roblox R15 rig (tools/forge/build.luau): skin and torso colours as hex, Roblox catalog item ids
 -- for hat, hair, face accessory, neck, classic shirt and pants.
 
@@ -8,7 +8,6 @@ export type Choice = {
 	label: string,
 	screen: string?, -- opens this screen; none = say goodbye
 	args: any?,
-	style: string?, -- plank colour (Widgets.PLANKS)
 }
 
 export type Look = {
@@ -30,7 +29,7 @@ export type Npc = {
 	choices: { Choice },
 }
 
-local BYE: Choice = { label = "Bye!", style = "grey" }
+local BYE: Choice = { label = "Bye!" }
 
 local Npcs: { [string]: Npc } = {
 	Rod = {
@@ -49,8 +48,8 @@ local Npcs: { [string]: Npc } = {
 			"Every legend started with a bamboo rod. What'll it be?",
 		},
 		choices = {
-			{ label = "Show me rods", screen = "Shop", args = { tab = "Rods" }, style = "orange" },
-			{ label = "Show me bait", screen = "Shop", args = { tab = "Bait" }, style = "teal" },
+			{ label = "Show me rods", screen = "Shop", args = { tab = "Rods" } },
+			{ label = "Show me bait", screen = "Shop", args = { tab = "Bait" } },
 			BYE,
 		},
 	},
@@ -73,9 +72,8 @@ local Npcs: { [string]: Npc } = {
 				label = "Sell all fish",
 				screen = "Bag",
 				args = { tab = "Fish", bulk = true },
-				style = "green",
 			},
-			{ label = "Let me pick", screen = "Bag", args = { tab = "Fish" }, style = "teal" },
+			{ label = "Let me pick", screen = "Bag", args = { tab = "Fish" } },
 			BYE,
 		},
 	},
@@ -96,7 +94,7 @@ local Npcs: { [string]: Npc } = {
 			"Surf's up! Want to see the boards?",
 		},
 		choices = {
-			{ label = "Show me rides", screen = "Surf", style = "teal" },
+			{ label = "Show me rides", screen = "Surf" },
 			BYE,
 		},
 	},
@@ -116,8 +114,8 @@ local Npcs: { [string]: Npc } = {
 			"Bounties done? Your chest is waiting!",
 		},
 		choices = {
-			{ label = "Daily gift", screen = "Daily", style = "orange" },
-			{ label = "Rewards and codes", screen = "Rewards", style = "purple" },
+			{ label = "Daily gift", screen = "Daily" },
+			{ label = "Rewards and codes", screen = "Rewards" },
 			BYE,
 		},
 	},
@@ -136,7 +134,7 @@ local Npcs: { [string]: Npc } = {
 			"Rebirth keeps your tank and your Index, and every coin after that comes faster.",
 		},
 		choices = {
-			{ label = "Rebirth", screen = "Rebirth", style = "gold" },
+			{ label = "Rebirth", screen = "Rebirth" },
 			BYE,
 		},
 	},
@@ -154,8 +152,8 @@ local Npcs: { [string]: Npc } = {
 			"The sea spirits follow those who catch with care.",
 		},
 		choices = {
-			{ label = "Draws", screen = "Draws", style = "purple" },
-			{ label = "Spirits", screen = "Spirits", style = "teal" },
+			{ label = "Draws", screen = "Draws" },
+			{ label = "Spirits", screen = "Spirits" },
 			BYE,
 		},
 	},

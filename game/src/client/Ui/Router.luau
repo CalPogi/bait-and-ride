@@ -147,7 +147,7 @@ local function layout()
 		-- of it, top-left; the size still leaves a strip as high as the top bar free below.
 		local top = GuiService.TopbarInset.Height
 		canvasScale.Scale = math.min(size.X / CANVAS.X, (size.Y - top) / CANVAS.Y)
-		canvasHost.Position = UDim2.new(0.5, 0, 0, (CANVAS.Y / 2 - 5) * canvasScale.Scale)
+		canvasHost.Position = UDim2.new(0.5, 0, 0, -5 * canvasScale.Scale)
 		return
 	end
 	local design = SIZES[current.size]
@@ -193,8 +193,9 @@ local function ensureGui()
 	canvasHost = Kit.make("Frame", {
 		Name = "Canvas",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		-- held by its top edge: scaled from the middle, the opening pop pulled the rope ends into view
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromOffset(CANVAS.X, CANVAS.Y),
 		Visible = false,
 		Parent = dim,
@@ -391,6 +392,7 @@ local function ensureGui()
 	blur.Name = "ScreensBlur"
 	blur.Parent = Lighting
 	g:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(layout)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.Escape and current then
 			Router.close()
@@ -494,7 +496,9 @@ function Router.open(name: string, args: any?)
 		local so = if isCanvas then canvasScale else scaleObj
 		local target = so.Scale
 		so.Scale = target * 0.85
-		TweenService:Create(so, Theme.POP, { Scale = target }):Play()
+		local pop = TweenService:Create(so, Theme.POP, { Scale = target })
+		pop.Completed:Once(layout) -- the window may have changed size during the pop
+		pop:Play()
 	end
 	local profile = State.profile
 	if profile and (screen :: Screen).render then

@@ -1,9 +1,12 @@
 --!strict
 -- Boats and buoys ride the terrain water: every model tagged "Bob" (set by the map build) rises,
 -- falls and rocks a little around where it was placed. Client only, so it costs the server nothing.
+-- Only those near the camera move: driving all 94 every frame was the client's biggest script cost.
 
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
+
+local RANGE = 220 -- studs from the camera; past this the motion is too small to see
 
 local Bobbing = {}
 
@@ -27,8 +30,16 @@ function Bobbing.start()
 		live[inst :: Model] = nil
 	end)
 	RunService.RenderStepped:Connect(function()
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		local eye = camera.CFrame.Position
 		local t = os.clock()
 		for m, e in live do
+			if (e.base.Position - eye).Magnitude > RANGE then
+				continue
+			end
 			local w = t * 1.3 + e.phase
 			m:PivotTo(
 				e.base

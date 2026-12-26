@@ -134,9 +134,6 @@ for _, e in DATA.list do
 		parent = m
 	end
 	for k, mesh in info.meshes do
-		if e.p == "TankReef" and (k == "N" or k == "S") then
-			continue -- a clear tank (Kiel, 2026-12-26): no sand slope, rocks, kelp (N) or corals (S)
-		end
 		local src = kit:FindFirstChild(e.p .. "_" .. k)
 		if not src then
 			missing[e.p .. "_" .. k] = true

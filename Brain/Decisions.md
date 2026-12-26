@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-26: The leaderboards leave the ways to the shops open.** Heaviest Catch and Robux Spent flank the cave pier at x -18.5 and 18.5, in front of the lagoon; Richest Tank stands on the right front deck at (44, -90) with its back to the sea. The opening to the fish market is about 33 studs wide (was 23). Walked in play: both shops, both side walkways, the two front bridges, the cave pier and the ferry. ![[boards-spacing-2026-12-26.jpg]]
+  **Why:** Kiel: "the spacing bruh, almost covered the way".
+
 - **2026-12-26: Cream cards over the world are see-through.** `Theme.GLASS` 0.5 for the card and `GLASS2` 0.35 for key caps, chips and dialogue choices; `Kit.halo` puts a thin cream edge round the text so it reads over dark wood and rock, and the orange name line is darker (`Theme.NAME`). It covers Run, the E prompt, the dialogue, the "Fishing spot" card and the HUD's power, fight, ride, toast, weather and stock cards. Full screens stay solid. ![[glass-cards-2026-12-26.jpg]] ![[glass-dialogue-2026-12-26.jpg]]
   **Why:** Kiel: "I need somthing with more transparency, same with the other things that has the same design".
 - **2026-12-26: No fishing from the hub decks.** The two throwing lines on the plaza's railed front decks are gone; casting is only from the open end of the eight island docks. This drops the shared hub fishing of the Party Pier idea in [[World map]].

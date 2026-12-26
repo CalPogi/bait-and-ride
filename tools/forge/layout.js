@@ -69,8 +69,8 @@ for(const [k,p,yaw] of [['Rod',[-36.8,-13.7,6.1]],['Sell',[48.5,-3.8,6.3]],['Sur
 // walkability (user ask 2026-12-26): furniture stands along the rails, the middle of every deck stays open
 put('TikiBar',[-76,-78,5]); put('TableSet',[-25,-79,5]); put('TableSet',[-25,-92,5],1); put('TableSet',[25,-77,5],2);
 // positive r turns the board's front (-y) toward +x; each prompt spot is 6 studs out along that front
-// 2.4 times the first size (user, 2026-12-26: "too small", twice). Two flank the cave pier; the third stands on the right edge: on the left it would hide the rod shop.
-[[[-22,-34.4,5],.22,[-20.7,-40.3,5],'heaviest','Heaviest Catch','#f5b02e'],[[22,-34.4,5],-.22,[20.7,-40.3,5],'robux','Robux Spent','#f06fb0'],[[58,-44,5],-1.27,[52.2,-45.8,5],'tank','Richest Tank','#35b6b4']].forEach(([at,r,sp,id,title,color])=>{ put('BoardFrame',at,r,2.4,{board:{id,title,color}}); spot('Leaderboards',sp,{screen:'Leaderboards',label:'Top 100'}); });
+// 2.4 times the first size (user, 2026-12-26: "too small", twice). Two flank the cave pier, in front of the lagoon, so both shops and the walkways stay open (Kiel, 2026-12-26: "almost covered the way"); the third stands on the right front deck with its back to the sea.
+[[[-18.5,-34.4,5],.22,[-17.2,-40.3,5],'heaviest','Heaviest Catch','#f5b02e'],[[18.5,-34.4,5],-.22,[17.2,-40.3,5],'robux','Robux Spent','#f06fb0'],[[44,-90,5],-2.62,[41,-84.8,5],'tank','Richest Tank','#35b6b4']].forEach(([at,r,sp,id,title,color])=>{ put('BoardFrame',at,r,2.4,{board:{id,title,color}}); spot('Leaderboards',sp,{screen:'Leaderboards',label:'Top 100'}); });
 put('Ferry',[74.5,-46,0]); put('Rowboat',[14,-18,.35],.8); put('Rowboat',[-101,-84,.35],.3); put('Rowboat',[-74,-50,.35],.15); /* was (42,-111): right in front of the fishing spot */
 for(const s of [-1,1]) put('BannerPost',[s*7.2,-125.2,5],s<0?Math.PI:0); /* the cloth hangs outside the pier */
 for(const p of [[-33,20,22],[69,23,22],[37.4,20.8,22],[13,57,48]]) put('LampTall',p);

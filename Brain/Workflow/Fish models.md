@@ -7,6 +7,13 @@ How the 3D fish are made. Scripts are in `tools/fish/`. Status on 2026-12-26: al
 2. Put the models and their animation on the design board, section 6 of [Bait & Ride Concepts](https://claude.ai/artifact/1YmpfBMHSMyYhpsT4GqkBQ).
 3. Wait for approval. Only then upload (each upload needs its own yes) and touch the game.
 
+## Next: build from the icon art
+Kiel wants every fish 1 to 1 with its icon, mouth included, and rejected the parts-built models (reviewers: 3.1 out of 10 on average). The plan waits for Kiel's go: [Plan: fish that match their icons 1 to 1](https://claude.ai/artifact/CG6eU817BcPLqnz83EL22a). ![[fish-from-icon-test-2026-12-27.jpg]]
+- Fit a symmetric 3D body to the icon's outline from the icon's own camera angle, then project the icon's paint on it and mirror it to the unseen side. A flat relief mirrored front to back gives three-quarter icons four eyes, so do not use it.
+- `tools/fish/trace/icons.json` holds, for each fish, the review, the view and rough outlines of body, fins, eyes, cheeks and mouth in icon pixels. `trace/proto.py` is the throwaway test for the clownfish and great white, with hand input in `fishdef.py`. `trace/pairs.js` draws the review pictures.
+- A side-view icon gives no front of the face; projecting it splits the mouth in two. Design that part by hand.
+- 14 icons have see-through holes in the animal (octopus, kraken, crystal marlin and sakura bream worst). Repair them before using their paint.
+
 ## Looking like the icon
 Kiel must recognise every fish from its icon at a glance. Put the model beside its icon, at the icon's angle, and fix whatever differs before showing it.
 - **Shape and pose first**, then colour, then pattern. A straight, stiff fish does not read as a curled icon.

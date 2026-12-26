@@ -16,7 +16,9 @@ const kelp=(N,{at,len,seed,band='leaf'})=>{ const q=rng(seed); for(let i=0;i<5;i
 
 // everything that lives inside the glass. pts are places on the floor (x,y), floor height z0.
 function reef(N,S,W,{z0,spots}){ const [bk,mid,front]=spots;
-  for(const [x,y,h,w,d,s] of bk) rock(N,{size:[w,d,h],seed:s,at:[x,y,z0-.3],cuts:6,bevel:.3,taper:.22});
+  // back rockwork: stacks of rounded stones, each smaller and nudged as it goes up (single tall blocks read as blue pillars in Studio)
+  for(const [x,y,h,w,d,s] of bk){ const q=rng(s), n=Math.max(1,Math.round(h/2.7)); let z=z0-.4;
+    for(let k=0;k<n;k++){ const f=1-k/(n+1.4)*.75, sh=h/n*(1.25+q()*.2); rock(N,{size:[w*f*(.9+q()*.2),d*f*(.9+q()*.2),sh],seed:s*13+k,at:[x+(q()-.5)*w*.25,y+(q()-.5)*.6,z],rot:(q()-.5)*1.2,cuts:11,bevel:.55,taper:.3}); z+=sh*.72; } }
   for(const [x,y,h,band,s] of mid) coral(S,{at:[x,y,z0],h,band,seed:s,n:4,spread:1.25});
   for(const [x,y,r,band] of front) brain(S,{at:[x,y,z0],r,band}); }
 
@@ -50,6 +52,8 @@ piece('TankReef',(W,N,L,S)=>{ const GX=12.4, GY=6.6, Z0=3.4, Z1=16, PX=14.4, PY=
     [[-9.5,4.4,8.5,4.2,3,171],[-5.6,4.9,6,3.6,2.6,172],[-1.6,4.7,4.2,3.4,2.6,173],[2.4,4.9,7.4,3.8,2.8,174],[6.6,4.5,5.2,4,3,175],[10,4.8,9,3.2,2.6,176],[-10.6,1.2,3.2,2.4,2.2,177],[8.4,1.8,2.6,2.6,2,178]],
     [[-7.4,1.6,4.6,'coralpink',181],[-3,2.6,3.6,'coralviolet',182],[4.4,2.2,4.4,'coralorange',183],[9.6,-1,3.4,'coralpink',184],[-10.4,-2.6,2.8,'coralorange',185],[.8,3.6,3,'coralpink',186]],
     [[-5,-3.6,1.2,'coralviolet'],[6.4,-3.2,1,'coralpink'],[1.6,-1.2,.8,'coralorange'],[-1.4,-4.6,.7,'coralpink']]]});
+  // a low wall of stones along the back glass, so the back reads as rockwork and not as the island behind
+  for(let i=0;i<9;i++){ const x=-11+i*2.75, h=3.2+((i*7)%5)*.7; rock(N,{size:[3.6,2,h],seed:240+i,at:[x,GY-1.1,Z0+.2],rot:(i%3-1)*.25,cuts:10,bevel:.5,taper:.3}); }
   rock(N,{size:[6.4,1.6,1.4],seed:190,at:[-3.6,3.2,Z0+3.9],cuts:5,bevel:.3}); // ledge between two back rocks
   for(const [x,y,len,s] of [[-11.2,4.6,9,201],[-8,3,7,202],[-.2,5.2,8.5,203],[5,3.6,6,204],[11.2,3.6,8,205],[-3.8,-1.8,3.6,206],[8,-4.2,3.2,207]]) kelp(N,{at:[x,y,Z0+.5],len,seed:s,band:s%2?'leaf':'palm'});
   // a little sunken treasure chest, front left

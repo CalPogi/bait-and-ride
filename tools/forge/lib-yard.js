@@ -1,5 +1,5 @@
 // The hub's floors, stairs, waterfall and cave. Positions are hub positions (origin = middle of the hub, spawn towards -y).
-import {Mesh,deck,slat,board,tube,sag,blade,rock,turf,tuft,rng,uvBand,post} from './forge.js';
+import {Mesh,deck,slat,board,tube,sag,blade,rock,turf,tuft,rng,uvBand,post,lathe} from './forge.js';
 import {piece} from './pieces.js';
 const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
 const floor=(x0,y0,x1,y1,z)=>({at:[(x0+x1)/2,(y0+y1)/2,z-1.5],size:[x1-x0,y1-y0,1.5]});
@@ -27,6 +27,17 @@ piece('Waterfall',(W,N,L,S)=>{ const q=rng(6); const sheet=(x0,x1,z0,z1,y,seed)=
   for(let i=0;i<11;i++){ const a=i/11*6.28; rock(N,{size:[3+q()*3,2.6+q()*2,2.6+q()*2],seed:50+i,at:[Math.cos(a)*11,-6+Math.sin(a)*3.4-(Math.sin(a)<0?1.5:0),-45.5],cuts:9,bevel:.2}); } });
 piece('Foam',(W,N,L,S)=>{ const r=rng(3); for(let i=0;i<22;i++){ const a=i/22*6.283+r()*.3,d=8+r()*5; blade(S,{from:[Math.cos(a)*3,Math.sin(a)*2,.25],dir:[Math.cos(a),Math.sin(a)*.6],len:d,w:2.6,curl:.02,band:'snow',n:3,lift:.0,fold:0,seed:i}); } });
 // cave shell: inner walls and roof that close the gap between the cliff blocks. Opening faces -y, floor z=0, 15 wide, 13 high, 22 deep
-piece('CaveShell',(W,N)=>{ const r=rng(12); for(let i=0;i<4;i++) for(const s of [-1,1]) rock(N,{size:[6,7.4,16+r()*3],seed:80+i*3+s,at:[s*(10.4+r()*.6),2.6+i*6,-5],rot:(r()-.5)*.2,bevel:.4}); for(let i=0;i<3;i++) rock(N,{size:[9,6,17],seed:95+i,at:[-8+i*8,27,-5],rot:(r()-.5)*.2,bevel:.4}); for(let i=0;i<4;i++) rock(N,{size:[25,7.6,7],seed:105+i,at:[0,2.4+i*6.4,12.4+r()],rot:(r()-.5)*.08,bevel:.5});
-  rock(N,{size:[24,30,6],seed:120,at:[0,13,-6],cuts:4,bevel:.3}); for(let i=0;i<9;i++){ const x=-7+r()*14,y=1+r()*22,l=1.6+r()*2.6; tube(N,{path:[[x,y,13.4],[x,y,13.4-l]],r:t=>.8*(1-t)+.06,sides:6,band:'rock',around:1,jitter:.2,seed:i}); } },
+// Walls, back and roof are stacks of stones about 6 studs each: one 17-stud block per column stretched the rock row into long streaks (audit 2026-12-21).
+piece('CaveShell',(W,N)=>{ const r=rng(12);
+  for(const s of [-1,1]) for(let i=0;i<5;i++){ let z=-5; for(let k=0;k<3;k++){ const h=5.6+r()*1.6; rock(N,{size:[5.4+r()*1.4,5.8+r()*1.2,h],seed:80+i*7+k*3+s,at:[s*(10.4+r()*.8-k*.25),1.6+i*5.2+(r()-.5)*.8,z],rot:(r()-.5)*.6,cuts:10,bevel:.6,taper:.2}); z+=h*.86; } }
+  for(let i=0;i<4;i++){ let z=-5; for(let k=0;k<3;k++){ const h=5.6+r()*1.6; rock(N,{size:[6.6+r()*1.2,5.6,h],seed:140+i*5+k,at:[-9+i*6+(r()-.5),27+(r()-.5)*.8,z],rot:(r()-.5)*.6,cuts:10,bevel:.6,taper:.2}); z+=h*.86; } }
+  for(let i=0;i<5;i++) for(let j=0;j<3;j++) rock(N,{size:[9+r()*2,6.6+r()*1,6+r()],seed:160+i*3+j,at:[-8.5+j*8.5,1.8+i*6.2,12.2+r()*.8],rot:(r()-.5)*.5,cuts:9,bevel:.6});
+  // cobbled floor: flat stones with their tops at the floor height, so the floor reads as stone, not one stretched slab
+  for(let i=0;i<6;i++) for(let j=0;j<4;j++) rock(N,{size:[5.6+r()*.8,5+r()*.6,1.6],seed:190+i*4+j,at:[-8.4+j*5.6+(r()-.5)*.6,.4+i*4.6+(r()-.5)*.5,-1.55+r()*.1],rot:(r()-.5)*.4,cuts:6,bevel:.35,taper:.05});
+  rock(N,{size:[24,30,4],seed:120,at:[0,13,-6],cuts:4,bevel:.3}); for(let i=0;i<9;i++){ const x=-7+r()*14,y=1+r()*22,l=1.6+r()*2.6; tube(N,{path:[[x,y,13.4],[x,y,13.4-l]],r:t=>.8*(1-t)+.06,sides:6,band:'rock',around:1,jitter:.2,seed:i}); } },
  {solids:[{at:[0,13,-2],size:[22,28,2]},{at:[-10.4,12,-3],size:[5,28,17]},{at:[10.4,12,-3],size:[5,28,17]},{at:[0,27,-3],size:[26,5,17]},{at:[0,12,13],size:[26,28,3]}]});
+// the Spirit Spring inside the cave: a glowing pool in a ring of stones, beside the walk to the keeper's kiosk. Origin = middle of the pool, floor z=0.
+piece('CaveSpring',(W,N,L)=>{ const r=rng(31); for(let i=0;i<11;i++){ const a=i/11*Math.PI*2+r()*.2, d=2.7+r()*.3; rock(N,{size:[1.7+r()*.5,1.3+r()*.4,.9+r()*.5],seed:300+i,at:[Math.cos(a)*d,Math.sin(a)*d,-.15],rot:a+(r()-.5)*.4,cuts:8,bevel:.3,taper:.25}); }
+  lathe(L,{profile:[[0,.45],[2.75,.45],[2.85,.2],[0,.2]],at:[0,0,0],sides:18});
+  for(const [x,y,h] of [[-1.9,1.9,1.4],[2.2,1.4,1],[.9,2.6,.8]]) lathe(L,{profile:[[0,0],[.28,.1],[.24,h*.75],[0,h]],at:[x,y,.3],sides:6}); },
+ {L:[.45,.9,1],solids:[{at:[0,0,0],size:[6.4,6.4,1.2]}],lights:[{at:[0,0,1.6],range:9,color:[.5,.85,1]}]});

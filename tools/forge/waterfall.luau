@@ -45,7 +45,10 @@ end
 -- slightly different speeds so the water never scrolls as one flat sheet
 for i = 0, 5 do
 	local x = -17.6 + i * 3.05
-	local lipY, lipZ = 45 - (i % 2) * 0.6, -20.6
+	-- the two outer strips are narrower, start lower and fade at their edge, so the curtain has ragged sides, not a ruled rectangle
+	local edge = i == 0 or i == 5
+	local nar = if edge then 0.62 else 1
+	local lipY, lipZ = 45 - (i % 2) * 0.6 - (if edge then 1.4 else 0), -20.6
 	for layer = 0, 1 do
 		local front = layer == 1
 		local z0 = lipZ + (if front then 0.5 else 0)
@@ -55,8 +58,8 @@ for i = 0, 5 do
 			-Vector3.yAxis
 		)
 		ribbon(top, low, {
-			Width0 = if front then 3.4 else 3.9,
-			Width1 = if front then 4.4 else 4.8,
+			Width0 = (if front then 3.4 else 3.9) * nar,
+			Width1 = (if front then 4.4 else 4.8) * (if edge then 0.8 else 1),
 			CurveSize0 = 4.5,
 			CurveSize1 = 9,
 			-- the back is plain water colour (no texture): clear cyan at the lip, deeper in the middle, whiter as it lands
@@ -76,7 +79,7 @@ for i = 0, 5 do
 					NumberSequenceKeypoint.new(0.8, 0),
 					NumberSequenceKeypoint.new(1, 0.3),
 				})
-				else NumberSequence.new(0.08),
+				else NumberSequence.new(if edge then 0.3 else 0.08),
 			LightEmission = if front then 0.25 else 0.05,
 			ZOffset = if front then 1 else 0,
 		})
@@ -105,6 +108,34 @@ for i = 0, 2 do
 			LightEmission = 0.3,
 		}
 	)
+end
+
+-- a band of white water rolling over the lip, and a ring of foam where the curtain lands, so neither end is a hard straight edge
+local function flat(a: Vector3, b: Vector3, width: number, speed: number, trans: number)
+	local d = (b - a).Unit
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Parent, a1.Parent = base, base
+	a0.WorldCFrame = CFrame.fromMatrix(a, d, d:Cross(Vector3.yAxis).Unit)
+	a1.WorldCFrame = CFrame.fromMatrix(b, d, d:Cross(Vector3.yAxis).Unit)
+	ribbon(a0, a1, {
+		Width0 = width,
+		Width1 = width,
+		TextureLength = 6,
+		TextureSpeed = speed,
+		Color = ColorSequence.new(Color3.fromRGB(250, 255, 255)),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.15, trans),
+			NumberSequenceKeypoint.new(0.85, trans),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		LightEmission = 0.35,
+		ZOffset = 2,
+	})
+end
+flat(Vector3.new(-19.2, 45.35, -20.4), Vector3.new(-1.8, 45.35, -20.4), 1.6, 0.8, 0.2)
+for k = 0, 2 do
+	flat(Vector3.new(-21 + k * 0.6, 0.55 + k * 0.03, -15.6 + k * 1.3), Vector3.new(0 - k * 0.6, 0.55 + k * 0.03, -15.2 + k * 1.3), 2.6 - k * 0.5, -(0.5 + k * 0.25), 0.15 + k * 0.2)
 end
 
 -- white water where it pours over the lip

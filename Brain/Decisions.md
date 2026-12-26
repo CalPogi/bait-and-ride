@@ -132,3 +132,9 @@ Newest first. Each one has a date and a **Why**.
 - Uploaded as Model 139281363258194. Studio saved as v102.
 - **Why:** Kiel's look-check: rims looked like boxes with green lids, vines looked like a grid, plants grew out of the deck, islands were bare.
 - Pictures: ![[lookfix-plot.jpg]] ![[lookfix-hub.jpg]] ![[lookfix-vines.jpg]]
+- **2026-12-26: Map asset audit: misplaced pieces moved, weak models remade.** Kiel asked to "find off positioned assets and fix em, also assets that looks shit. remake them".
+  - Placement (`layout.js`): plot dressing now turns with its plot (`yaw+R()*6`), so all 8 plots match plot 1 to 0.04 studs (they were rotated in world space before). Every bridge has two spans (plot 8 had one). Bushes moved out of the barrel, the plot sign and the tank glass; a doubled flower and boulder dropped; rim bushes lifted off the slope; water-line and back-mountain stones stand on the sand; plaza-edge stones no longer poke through the deck or planters.
+  - Remade: cave (stacked-stone walls, roof and cobbled floor, new `CaveSpring` pool, CaveGlow light cut from range 34 to 11 so the shops are no longer lavender), tank reef rocks (stacked rounded stones and a low back wall), waterfall (ragged outer strips, foam over the lip and at the landing), Ferry (painted red and white hull, clean cabin, glass windows), KioskLight (gabled roof, rebirth sign, open front), market fish and NetCrate net, Buoy (painted dome, rarity-coloured glowing lantern), Wreck1-3 (curved lofted hulls), IcePeak1/2 (painted snow), WhaleBones spine, Ramp (framed wave panel, no grey plank).
+  - One upload of the 17 changed pieces plus the cave pier: Model 120741866912167 (`fix-2026-12-26.glb`). Studio saved as v103.
+  - **Why:** the two audits (one by look, one by measurement) found these; Kiel approved the single upload ("continue brotha").
+  - Pictures: ![[assetfix-cave.jpg]] ![[assetfix-ferry.jpg]] ![[assetfix-plot.jpg]]

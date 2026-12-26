@@ -114,18 +114,24 @@ function fishCrate(W,S,x,y,rot,seed,sx=3.2,sy=2.4,zb=0){ const c=Math.cos(rot),s
   for(let i=0;i<3;i++) fish(S,{at:P(-.95+i*.95,(r()-.5)*.2,1.5),len:1.9,yaw:rot+Math.PI/2+(r()-.5)*.3,band:['snow','falls','coralorange'][(i+seed)%3],side:true,seed:seed+i});
   for(let i=0;i<2;i++) fish(S,{at:P(-.5+i*1,(r()-.5)*.3,1.9),len:1.9,yaw:rot+Math.PI/2+(r()-.5)*.5,band:['coralpink','snow','falls'][(i+seed)%3],side:true,seed:seed+7+i}); }
 piece('FishCrate',(W,N,L,S)=>fishCrate(W,S,0,0,0,3));
-// rope net draped over an open crate (half sizes hx, hy, rim height h): rests on the rim, sags a little between, hangs down the outside
-function netOver(W,{hx,hy,h,seed=1}){ const top=h+.14, zt=(x,y)=>top-.12*(1-(x/hx)**2)*(1-(y/hy)**2)+Math.sin(x*3+y*2)*.012, ex=.17, hang=1.0, rr=.06;
-  const run=(a,b,n=7)=>{ const p=[]; for(let i=0;i<=n;i++) p.push(a+(b-a)*i/n); return p; };
-  // ropes along x (one per y), tied over the rim and hanging at both ends
-  for(const y of [-1.0,-.67,-.33,0,.33,.67,1.0]) rope(W,[[-hx-ex,y,hang],[-hx-ex,y,h*.8],[-hx-ex+.04,y,top-.05],...run(-hx+.2,hx-.2).map(x=>[x,y,zt(x,y)]),[hx+ex-.04,y,top-.05],[hx+ex,y,h*.8],[hx+ex,y,hang]],rr,4,y*9+seed+3);
-  // ropes along y (one per x), a hair above the first set
-  for(const x of [-1.05,-.7,-.35,0,.35,.7,1.05]) rope(W,[[x,-hy-ex,hang],[x,-hy-ex,h*.8],[x,-hy-ex+.04,top-.05+.09],...run(-hy+.2,hy-.2).map(y=>[x,y,zt(x,y)+.09]),[x,hy+ex-.04,top-.05+.09],[x,hy+ex,h*.8],[x,hy+ex,hang]],rr,4,x*9+seed+5);
-  // hem rope tying the hanging ends together (rounded corners)
-  const X=hx+ex+.03, Y=hy+ex+.03, c=.35, hp=[[-X+c,-Y],[X-c,-Y],[X,-Y+c],[X,Y-c],[X-c,Y],[-X+c,Y],[-X,Y-c],[-X,-Y+c],[-X+c,-Y]].map(p=>[p[0],p[1],hang-.04]); rope(W,hp,rr*1.1,4,seed+11); rope(W,hp.map(p=>[p[0],p[1],h*.82]),rr*1.1,4,seed+12); }
+// thin rope net thrown over an open crate (half sizes hx, hy, rim height h): a diamond mesh that sags onto the heap inside, rolls over the rim
+// and hangs down the front (-y) and right (+x) sides, with a hem rope and a few floats. The sheet is laid out in (u,v) and folded over the box.
+function netOver(W,S,{hx,hy,h,seed=1,heap=.14}){ const R=rng(seed), U0=-hx-.05, U1=hx+1.0, V0=-hy-1.0, V1=hy+.05, top=h+.12, rr=.035;
+  const map=(u,v)=>{ const dx=Math.max(0,u-hx), dy=Math.max(0,-hy-v), sw=.03*Math.sin(u*5.3+v*3.1);
+    if(!dx&&!dy) return [u,v,top-.02+(heap+.07*Math.sin(u*3.4+1)*Math.cos(v*2.7))*(1-(u/hx)**2)*(1-(v/hy)**2)+sw];
+    return [dx?hx+.12+.05*Math.min(dx,.5)+sw:u,dy?-hy-.12-.05*Math.min(dy,.5)+sw:v,top-Math.max(dx,dy)-.25*Math.min(dx,dy)-.04*Math.sin(u*4+v*6)]; };
+  const line=(p,d)=>{ let t0=-1e9,t1=1e9; for(const [a,lo,hi] of [[0,U0,U1],[1,V0,V1]]){ if(Math.abs(d[a])<1e-6) continue; const ta=(lo-p[a])/d[a], tb=(hi-p[a])/d[a]; t0=Math.max(t0,Math.min(ta,tb)); t1=Math.min(t1,Math.max(ta,tb)); }
+    if(t1-t0<.3) return; const n=Math.max(2,Math.ceil((t1-t0)/.3)), pts=[]; for(let i=0;i<=n;i++){ const t=t0+(t1-t0)*i/n; pts.push(map(p[0]+d[0]*t,p[1]+d[1]*t)); } rope(W,pts,rr,3,R()*99|0); };
+  const k=Math.SQRT1_2, step=.62; for(let c=U0-V1;c<=U1-V0;c+=step) line([c,0],[k,k]); for(let c=U0+V0;c<=U1+V1;c+=step) line([c,0],[k,-k]);
+  // hem rope round the sheet's edge
+  const hem=[]; const edge=(a,b,n)=>{ for(let i=0;i<n;i++){ const t=i/n; hem.push(map(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)); } };
+  edge([U0,V0],[U1,V0],10); edge([U1,V0],[U1,V1],9); edge([U1,V1],[U0,V1],8); edge([U0,V1],[U0,V0],9); hem.push(hem[0]); rope(W,hem,.055,4,seed+11);
+  // cork floats tied along the hanging hem
+  for(const [u,v,b] of [[U1,-.55,'red'],[U1,.55,'coralorange'],[-.6,V0,'coralorange'],[.55,V0,'red'],[U1,V0,'red']]){ const p=map(u,v), o=u>=U1?[.14,0,0]:[0,-.14,0]; ball(b==='red'?W:S,p[0]+o[0],p[1]+o[1],p[2]-.12,.2,b); } }
 // crate with a rope net thrown over it: lies on the rim, sags a little in the middle, hangs down the outside
-piece('NetCrate',(W,N,L,S)=>{ crt(W,{at:[0,0,0],sx:2.8,sy:2.4,h:1.7,seed:5}); bb(S,{at:[0,0,1.0],size:[2.5,2.1,.3],band:'snow'}); for(let i=0;i<3;i++) fish(S,{at:[-.8+i*.8,0,1.5],len:2,yaw:Math.PI/2+(i-1)*.25,band:['falls','snow','coralorange'][i],side:true,seed:i+4});
-  netOver(W,{hx:1.4,hy:1.2,h:1.7}); });
+piece('NetCrate',(W,N,L,S)=>{ crt(W,{at:[0,0,0],sx:2.8,sy:2.4,h:1.7,seed:5}); iceBed(S,{x0:-1.22,x1:1.22,y0:-1.02,y1:1.02,h:()=>1.3,nx:5,ny:4,seed:4,amp:.1,skirt:.4});
+  for(const [x,y,yw,b,fl] of [[-.78,-.05,.25,'falls',1],[.05,.08,-.2,'red',-1],[.8,-.08,.15,'coralorange',1]]) pfish(b==='red'?W:S,W,{at:[x,y,1.38],len:1.55,yaw:Math.PI/2+yw,band:b,flip:fl,fat:.62,seed:Math.round(x*9)+12});
+  netOver(W,S,{hx:1.4,hy:1.2,h:1.7,seed:3}); });
 piece('BarrelSet',(W)=>{ barrelB(W,{at:[-1,0,0],seed:1}); barrelB(W,{at:[.95,.25,0],h:2.4,seed:2}); barrelB(W,{at:[-.1,-1.75,0],h:1.9,r:.8,seed:3}); });
 piece('CratesStack',(W)=>{ crt(W,{at:[-1.3,0,0],sx:2.5,sy:2.4,h:1.9,seed:2,rot:.05}); crt(W,{at:[1.3,.1,0],sx:2.4,sy:2.4,h:1.9,seed:4,rot:-.08}); crt(W,{at:[-.2,.05,1.9],sx:2.4,sy:2.2,h:1.7,seed:6,rot:.25}); crt(W,{at:[3.4,-.7,0],sx:1.9,sy:1.9,h:1.5,seed:8,rot:.3}); });
 piece('TableSet',(W)=>{ rev(W,{profile:[[0,3.5],[2.6,3.5],[2.72,3.35],[2.72,3.12],[2.6,3.05],[0,3.05]],at:[0,0,0],sides:16,band:'brown',reps:4,caps:true}); pole(W,{a:[0,0,0],b:[0,0,3.1],r:.42,sides:8,band:'dark',seed:3}); beam(W,[-1.5,0,.12],[1.5,0,.12],.5,.24,{band:'dark'}); beam(W,[0,-1.5,.12],[0,1.5,.12],.5,.24,{band:'dark',seed:2});
@@ -222,10 +228,31 @@ piece('RodShop',(W,N,L,S)=>{ const bx=9.5, by=6.5, E=10.4, H=20.2, hx=11, hy=8.1
 
 // ================= FishMarket =================
 // sloped tray with a bed of ice and rows of fish
+// puffed fish lying on its flank: lathed body (dorsal edge to +y before yaw), forked tail, fins and an eye. at = point on the bed under its middle,
+// tilt = slope of the bed about x. Body in M (its band), eye in E (wood sheet). About 70 triangles
+function pfish(M,E,{at,len=1.6,yaw=0,tilt=0,band='falls',seed=1,flip=1,fat=.55,sides=6}){ const R=rng(seed), D=len*.38, T=D*fat, c=Math.cos(yaw), s=Math.sin(yaw), ct=Math.cos(tilt), st=Math.sin(tilt), lift=T/2+.02, u0=R();
+  const PL=(x,y,z)=>{ y*=flip; z+=lift; const wx=x*c-y*s, wy=x*s+y*c; return [at[0]+wx,at[1]+wy*ct-z*st,at[2]+wy*st+z*ct]; };
+  const ST=[[.43,.58,.62],[.27,.93,.96],[.04,1,1],[-.24,.62,.66],[-.4,.17,.24]], v=[PL(.5*len,0,-T*.05)], vu=[[u0+.5*len*K*1.6,uvBand(band,.5)]];
+  for(const [x,df,tf] of ST) for(let k=0;k<sides;k++){ const a=k/sides*TAU+.0, ca=Math.cos(a); v.push(PL(x*len,ca*D/2*df*(ca<0?1.08:1),Math.sin(a)*T/2*tf)); vu.push([u0+x*len*K*1.6,uvBand(band,.08+.84*(1-ca)/2)]); }
+  v.push(PL(-.44*len,0,0)); vu.push([u0-.44*len*K*1.6,uvBand(band,.5)]); const tip=v.length-1, F=[], UV=[], id=(i,k)=>1+i*sides+(k%sides), q=a=>a.map(i=>vu[i]);
+  for(let k=0;k<sides;k++){ F.push([0,id(0,k+1),id(0,k)]); for(let i=0;i+1<ST.length;i++) F.push([id(i,k),id(i,k+1),id(i+1,k+1),id(i+1,k)]); F.push([tip,id(ST.length-1,k),id(ST.length-1,k+1)]); }
+  M.solid(v,F,F.map(q));
+  const fin=(pts,vs)=>M.open(pts,[[...pts.keys()]],[pts.map((_,i)=>[u0+i*.03,uvBand(band,vs[i])])]);
+  fin([PL(-.37*len,D*.1,0),PL(-.63*len,D*.4,-T*.45),PL(-.53*len,0,-T*.32)],[.2,.1,.5]); fin([PL(-.37*len,D*.1,0),PL(-.53*len,0,-T*.32),PL(-.37*len,-D*.1,0)],[.2,.5,.8]); fin([PL(-.37*len,-D*.1,0),PL(-.53*len,0,-T*.32),PL(-.63*len,-D*.4,-T*.45)],[.8,.5,.9]);
+  fin([PL(.12*len,D*.47,0),PL(-.2*len,D*.36,0),PL(-.1*len,D*.5+D*.26,-T*.25)],[.1,.1,.05]); fin([PL(.24*len,-D*.05,T*.45),PL(.12*len,-D*.32,T*.3),PL(.1*len,D*.02,T*.52)],[.6,.85,.6]);
+  const ex=.33*len, ey=D*.12, ez=T/2*.88+.02, e=.04*len; E.open([PL(ex-e,ey,ez),PL(ex,ey-e,ez),PL(ex+e,ey,ez),PL(ex,ey+e,ez)],[[0,1,2,3]],[[uvTile('iron',-.5,-.5),uvTile('iron',.5,-.5),uvTile('iron',.5,.5),uvTile('iron',-.5,.5)]]); }
+// lumpy crushed ice: a bumpy sheet over a rectangle with its edges tucked down; h(x,y) = height of the bed under it
+function iceBed(S,{x0,x1,y0,y1,h,nx=8,ny=6,amp=.14,seed=1,skirt=.3}){ const r=rng(seed), v=[], vu=[], f=[];
+  for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++){ const ed=i===0||j===0||i===nx||j===ny, x=x0+(x1-x0)*i/nx+(ed?0:(r()-.5)*.18), y=y0+(y1-y0)*j/ny+(ed?0:(r()-.5)*.18); v.push([x,y,h(x,y)+(ed?.03:.1+r()*amp)]); vu.push([x*K*1.4+r()*.03,uvBand('snow',.12+.76*r())]); }
+  const id=(i,j)=>j*(nx+1)+i; for(let j=0;j<ny;j++) for(let i=0;i<nx;i++) f.push([id(i,j),id(i+1,j),id(i+1,j+1),id(i,j+1)]);
+  const rim=[]; for(let i=0;i<nx;i++) rim.push(id(i,0)); for(let j=0;j<ny;j++) rim.push(id(nx,j)); for(let i=nx;i>0;i--) rim.push(id(i,ny)); for(let j=ny;j>0;j--) rim.push(id(0,j));
+  const o=v.length; rim.forEach(i=>{ v.push([v[i][0],v[i][1],v[i][2]-skirt]); vu.push([vu[i][0],uvBand('snow',.9)]); }); rim.forEach((a,k)=>{ const b=rim[(k+1)%rim.length]; f.push([b,a,o+k,o+(k+1)%rim.length]); });
+  S.open(v,f,f.map(q=>q.map(i=>vu[i]))); }
 function fishTray(W,S,{cx,y0=-2.9,y1=2.5,z0=2.9,z1=4.3,w=7.4,seed=1,rows=4,per=4}){ const r=rng(seed), zt=y=>z0+(z1-z0)*(y-y0)/(y1-y0);
   beam(W,[cx,y0,z0-.2],[cx,y1,z1-.2],w,.45,{band:'brown',seed}); for(const s of [-1,1]) beam(W,[cx+s*(w/2-.15),y0-.1,z0+.2],[cx+s*(w/2-.15),y1,z1+.2],.4,.7,{band:'dark',seed:seed+s,up:[s,0,0]});
-  beam(W,[cx,y0+.1,z0+.1],[cx,y1-.1,z1+.1],w-.8,.3,{band:'dark',seed:seed+3}); beam(S,[cx,y0+.2,z0+.38],[cx,y1-.2,z1+.38],w-.9,.3,{band:'snow',seed});
-  for(let k=0;k<rows;k++){ const y=y0+.85+k*(y1-y0-1.6)/(rows-1); for(let i=0;i<per;i++){ const fl=(i+k)%2, x=cx-(per-1)/2*1.7+i*1.7+(r()-.5)*.15; fish(S,{at:[x,y+(r()-.5)*.15,zt(y)+.78],len:1.65,yaw:fl?Math.PI:0,band:['snow','falls','coralorange','snow','coralpink','falls'][Math.floor(r()*6)],side:true,seed:seed*20+k*5+i,pitch:-.25*(1)}); } } }
+  beam(W,[cx,y0+.1,z0+.1],[cx,y1-.1,z1+.1],w-.8,.3,{band:'dark',seed:seed+3}); // crushed ice and rows of puffed fish lying on it (W bands go in the wood mesh)
+  const tl=Math.atan((z1-z0)/(y1-y0)); iceBed(S,{x0:cx-w/2+.42,x1:cx+w/2-.42,y0:y0+.15,y1:y1-.15,h:(x,y)=>zt(y)+.24,seed,amp:.16});
+  for(let k=0;k<rows;k++){ const y=y0+.85+k*(y1-y0-1.6)/(rows-1); for(let i=0;i<per;i++){ const fl=(i+k)%2, x=cx-(per-1)/2*1.7+i*1.7+(r()-.5)*.15, b=['falls','coralorange','grey','red','coralpink','falls','grey','coralviolet'][Math.floor(r()*8)]; pfish(['grey','red'].includes(b)?W:S,W,{at:[x,y+(r()-.5)*.15,zt(y)+.4],len:1.6,yaw:(fl?Math.PI:0)+(r()-.5)*.2,tilt:tl,band:b,flip:r()<.5?1:-1,fat:.62+r()*.14,seed:seed*20+k*5+i}); } } }
 piece('FishMarket',(W,N,L,S)=>{ const r=rng(5), hy=6.4, cxs=[-8.6,0,8.6], zA=[8.3,9.2,7.9], fall=2.0;
   // back wall and top beam
   vwallX(W,{x0:-12.9,x1:12.9,y:hy,z0:0,z1:7.4,dir:-1,w:1.85,seed:3}); beam(W,[-13.2,hy-.2,7.5],[13.2,hy-.2,7.5],.9,.7,{band:'dark',up:[0,-1,0],seed:2}); beam(W,[-13.1,hy-.25,.45],[13.1,hy-.25,.45],.7,.5,{band:'dark',up:[0,-1,0],seed:4});
@@ -404,13 +431,37 @@ piece('Lighthouse',(W,N,L,S)=>{ const rT=z=>5.05-(z-1.2)*(1.35/22.1), SD=24, ban
 
 // ================= Ferry =================
 const stay=(W,a,b,drop,seed)=>{ const pts=[...Array(6).keys()].map(i=>{ const t=i/5; return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t-drop*4*t*(1-t)]; }); rope(W,pts,.09,4,seed); };
+// clean paint: u windows of each row that are free of chips and blotches (measured on the sheet)
+const CLEAN={white:[[.11,.23],[.42,.58],[.8,.95]],red:[[.18,.39],[.46,.77]]};
+// board from a to b, w across, t thick along `up`; chamfered on the `up` face (c=0: plain box). uv stays inside a clean window of its row
+function pboard(M,a,b,w,t,{band='white',up=[0,0,1],seed=1,c=.1,vr=[.22,.78]}={}){ const y=norm(sub(b,a)); if(Math.abs(dot(y,up))>.97) up=[1,0,0]; const x=norm(cross(y,up)), z=cross(x,y), L=len3(sub(b,a)), r=rng(seed*7+3), wins=CLEAN[band]||[[0,1]], [w0,w1]=wins[Math.floor(r()*wins.length)], span=Math.min(w1-w0,Math.max(.02,L*K*.5)), u0=w0+r()*(w1-w0-span), hw=w/2, ht=t/2, cc=Math.min(c,hw*.45,ht*.9);
+  const S=cc>0?[[-hw,-ht],[-hw,ht-cc],[-hw+cc,ht],[hw-cc,ht],[hw,ht-cc],[hw,-ht]]:[[-hw,-ht],[-hw,ht],[hw,ht],[hw,-ht]], n=S.length, per=[0]; for(let i=0;i<n;i++){ const p=S[i],q=S[(i+1)%n]; per.push(per[i]+Math.hypot(q[0]-p[0],q[1]-p[1])); }
+  const P=per[n], Vv=s=>{ const tt=(s/P*2)%2; return uvBand(band,vr[0]+(vr[1]-vr[0])*(tt>1?2-tt:tt)); }, v=[],f=[],uv=[];
+  for(const e of [a,b]) for(const [p,q] of S) v.push(add(e,add(mul(x,p),mul(z,q))));
+  for(let k=0;k<n;k++){ const k2=(k+1)%n; f.push([k,k2,n+k2,n+k]); uv.push([[u0,Vv(per[k])],[u0,Vv(per[k+1])],[u0+span,Vv(per[k+1])],[u0+span,Vv(per[k])]]); }
+  const cap=k=>[u0+(S[k][0]/hw+1)*.01,uvBand(band,(vr[0]+vr[1])/2+S[k][1]/ht*(vr[1]-vr[0])*.3)];
+  f.push([...Array(n).keys()].reverse()); uv.push([...Array(n).keys()].reverse().map(cap)); f.push([...Array(n).keys()].map(k=>n+k)); uv.push([...Array(n).keys()].map(cap));
+  return M.solid(v,f,uv); }
+// window: glass pane (sea sheet, painted water reads as glass) in a chunky bevelled wooden frame. c = centre on the wall face, n = outward normal
+function fwin(W,S,{c,n,w,h,f=.34,d=.32,sill=false,cross:cr=false,band='tan',seed=1}){ const s=norm(cross([0,0,1],n)), P=(a,b,o)=>add(c,add(mul(s,a),add([0,0,b],mul(n,o)))), r=rng(seed), u0=r(), v=[],F=[],uv=[];
+  const rect=(hx,hz,o)=>E4.map(([i,j])=>P(i*hx,j*hz,o)); v.push(...rect(w/2+f,h/2+f,0),...rect(w/2+f,h/2+f,d),...rect(w/2,h/2,d),...rect(w/2,h/2,.06));
+  const ring=[[0,4,.1,.3],[4,8,.3,.75],[8,12,.75,.9]]; for(const [A,B,va,vb] of ring) for(let k=0;k<4;k++){ const k2=(k+1)%4, l=len3(sub(v[A+k2],v[A+k]))*K; F.push([A+k,A+k2,B+k2,B+k]); uv.push([[u0,uvBand(band,va)],[u0+l,uvBand(band,va)],[u0+l,uvBand(band,vb)],[u0,uvBand(band,vb)]]); }
+  W.open(v,F,uv); const g=rect(w/2,h/2,.07), gu=r()*.5; S.open(g,[[0,1,2,3]],[[[gu,uvBand('falls',.5)],[gu+w*K*1.4,uvBand('falls',.5)],[gu+w*K*1.4,uvBand('falls',.08)],[gu,uvBand('falls',.08)]]]);
+  if(cr){ pboard(W,P(0,-h/2,.12),P(0,h/2,.12),.16,.14,{band,up:n,c:0,seed:seed+1}); pboard(W,P(-w/2,0,.12),P(w/2,0,.12),.16,.14,{band,up:n,c:0,seed:seed+2}); }
+  if(sill) pboard(W,P(-w/2-f-.15,-h/2-f-.1,.3),P(w/2+f+.15,-h/2-f-.1,.3),.6,.24,{band:'brown',c:0,seed:seed+3}); }
+// wall of clean painted vertical boards across x (outer face at y, facing dir) or across y (outer face at x)
+function cwall(W,{ax='x',a0,a1,at,z0,z1,dir,w=1.5,t=.34,band='white',seed=1}){ const n=Math.max(1,Math.round((a1-a0)/w)), bw=(a1-a0)/n;
+  for(let i=0;i<n;i++){ const q=a0+bw*(i+.5), o=at-dir*t/2, A=ax==='x'?[q,o,z0]:[o,q,z0], B=ax==='x'?[q,o,z1]:[o,q,z1]; pboard(W,A,B,bw-.08,t,{band,up:ax==='x'?[0,dir,0]:[dir,0,0],seed:seed*50+i}); } }
 piece('Ferry',(W,N,L,S)=>{ const ts=[0,.08,.2,.34,.46,.55,.63,.7,.76,.81,.86,.9,.94,.97,1], zs=[-3,-1.4,0,3.6,5.6,6.2], fw=[.32,.8,.95,1,1.04,1.04], Y0=20, Y1=[-15.5,-16.8,-18.2,-19.4,-20.4,-20.6], DK=5.0, r=rng(6);
   const Bw=t=>7*(t<.12?.8+.2*(t/.12):t<.55?1:Math.pow(Math.max(0,1-Math.pow((t-.55)/.45,2)),.85)), sheer=(t,j)=>j>=4?1.5*Math.pow(t,3.2):0;
   const Y=(t,j)=>Y0+(Y1[j]-Y0)*t, X=(t,j,sd)=>sd*Bw(t)*fw[j], Zl=(t,j)=>zs[j]+sheer(t,j), V=(t,j,sd)=>[X(t,j,sd),Y(t,j),Zl(t,j)];
-  const seg=(M,j,band,sdv,vr=[.3,.7])=>{ for(const sd of [-1,1]) for(let i=0;i+1<ts.length;i++){ const a=V(ts[i],j,sd), b=V(ts[i+1],j,sd), c=V(ts[i+1],j+1,sd), d=V(ts[i],j+1,sd), u0=Math.abs(a[1])*K*1.0, u1=Math.abs(b[1])*K; M.open([a,b,c,d],[[0,1,2,3]],[[[u0,uvBand(band,vr[0])],[u1,uvBand(band,vr[0])],[u1,uvBand(band,vr[1])],[u0,uvBand(band,vr[1])]]]); } };
-  seg(W,0,'red'); seg(W,1,'red'); seg(L,2,'tan'); seg(W,3,'white',0,[.42,.58]); seg(W,4,'brown');
+  const seg=(M,j,band,sdv,vr=[.3,.7])=>{ for(const sd of [-1,1]) for(let i=0;i+1<ts.length;i++){ const a=V(ts[i],j,sd), b=V(ts[i+1],j,sd), c=V(ts[i+1],j+1,sd), d=V(ts[i],j+1,sd), u0=HU(band,a[1]), u1=HU(band,b[1]); M.open([a,b,c,d],[[0,1,2,3]],[[[u0,uvBand(band,vr[0])],[u1,uvBand(band,vr[0])],[u1,uvBand(band,vr[1])],[u0,uvBand(band,vr[1])]]]); } };
+  // painted hull: red below the rubbing strake, clean white above; u stretched along the hull inside the clean stretch of each row
+  const HU=(band,y)=>band==='red'?.47+(y+21)/42*.28:band==='white'?.43+(y+21)/42*.14:Math.abs(y)*K;
+  seg(W,0,'red'); seg(W,1,'red'); seg(W,2,'red',0,[.22,.78]); seg(W,3,'white',0,[.25,.75]); seg(W,4,'brown');
+  for(const sd of [-1,1]) tube(W,{path:ts.map(t=>{ const p=V(t,3,sd); return [p[0]+sd*.12*Math.min(1,(1-t)*8),p[1]-(t>.99?.12:0),p[2]]; }),r:.24,sides:5,band:'brown',around:1,seed:sd+20});
   for(let i=0;i+1<ts.length;i++){ const a=V(ts[i],0,-1), b=V(ts[i+1],0,-1), c=V(ts[i+1],0,1), d=V(ts[i],0,1); W.open([a,b,c,d],[[0,1,2,3]],[[[0,uvBand('red',.3)],[.3,uvBand('red',.3)],[.3,uvBand('red',.7)],[0,uvBand('red',.7)]]]); }
-  for(let j=0;j<5;j++){ const M=j<2?W:j===2?L:W, bd=j<2?'red':j===3?'white':'brown'; M.open([V(0,j,-1),V(0,j,1),V(0,j+1,1),V(0,j+1,-1)],[[0,1,2,3]],[[[0,uvBand(bd,.3)],[1,uvBand(bd,.3)],[1,uvBand(bd,.7)],[0,uvBand(bd,.7)]]]); }
+  for(let j=0;j<5;j++){ const bd=j<3?'red':j===3?'white':'brown'; W.open([V(0,j,-1),V(0,j,1),V(0,j+1,1),V(0,j+1,-1)],[[0,1,2,3]],[[[.48,uvBand(bd,.3)],[.57,uvBand(bd,.3)],[.57,uvBand(bd,.7)],[.48,uvBand(bd,.7)]]]); }
   // inner bulwark and gunwale cap
   const IN=.55, inner=(t,sd,z)=>[sd*(Bw(t)*fw[4]-IN),Y(t,4),z+sheer(t,4)];
   for(const sd of [-1,1]) for(let i=0;i+1<ts.length;i++){ const a=inner(ts[i],sd,DK), b=inner(ts[i+1],sd,DK), c=inner(ts[i+1],sd,6.2), d=inner(ts[i],sd,6.2), u0=Math.abs(a[1])*K,u1=Math.abs(b[1])*K; W.open([a,b,c,d],[[0,1,2,3]],[[[u0,uvBand('brown',.3)],[u1,uvBand('brown',.3)],[u1,uvBand('brown',.7)],[u0,uvBand('brown',.7)]]]);
@@ -418,17 +469,23 @@ piece('Ferry',(W,N,L,S)=>{ const ts=[0,.08,.2,.34,.46,.55,.63,.7,.76,.81,.86,.9,
   W.open([inner(0,-1,DK),inner(0,1,DK),inner(0,1,6.2),inner(0,-1,6.2)],[[0,1,2,3]],[[[0,uvBand('brown',.3)],[1,uvBand('brown',.3)],[1,uvBand('brown',.7)],[0,uvBand('brown',.7)]]]);
   tube(W,{path:[2,3,4,5].map(j=>[0,Y1[j]-.1,Zl(1,j)]).concat([[0,Y1[5]-.15,Zl(1,5)+.7]]),r:.38,sides:6,band:'dark',around:2,seed:3});
   // deck
-  const dl=ts.slice(0,14).map(t=>[-(Bw(t)*1.03-IN-.1),Y(t,4)]), dr=ts.slice(0,14).map(t=>[(Bw(t)*1.03-IN-.1),Y(t,4)]).reverse(); deck(W,[[...dl,...dr]],DK+.02,{w:1.9,max:12,seed:3,th:.4});
-  // deckhouse with windows
-  const hx=4.4, y0=-1.5, y1=9.5, zc=11.2, win=(x,y,z,w,h,dir,ax)=>{ const sx=ax==='x'?w:.28, sy=ax==='x'?.28:w; bb(L,{at:[x,y,z],size:[sx,sy,h],band:'tan'}); bb(W,{at:[x,y,z-.2],size:[ax==='x'?w+.5:.22,ax==='x'?.22:w+.5,h+.5],band:'tan',seed:x+y}); };
-  vwallX(W,{x0:-hx,x1:hx,y:y0,z0:DK,z1:zc,dir:-1,w:1.5,seed:61,bands:['white','white','tan','white']}); vwallX(W,{x0:-hx,x1:hx,y:y1,z0:DK,z1:zc,dir:1,w:1.5,seed:62,bands:['white','white','tan','white']}); vwallY(W,{y0,y1,x:-hx,z0:DK,z1:zc,dir:-1,w:1.5,seed:63,bands:['white','white','tan','white']}); vwallY(W,{y0,y1,x:hx,z0:DK,z1:zc,dir:1,w:1.5,seed:64,bands:['white','white','tan','white']});
-  for(const x of [-2.9,0,2.9]) win(x,y0-.15,7.1,1.9,2.4,-1,'x'); for(const y of [.2,2.8,5.4,8.0]) for(const sx of [-1,1]) win(sx*(hx+.15),y,7.0,1.6,2.4,sx,'y'); for(const x of [-2.2,2.2]) win(x,y1+.15,7.1,1.9,2.4,1,'x');
-  bb(W,{at:[0,(y0+y1)/2,zc-.1],size:[2*hx+1.2,y1-y0+1.2,.7],band:'white',vr:[.35,.65],seed:3}); for(const sy of [-1,1]) beam(W,[-hx-.6,sy>0?y1+.6:y0-.6,zc+.1],[hx+.6,sy>0?y1+.6:y0-.6,zc+.1],.55,.4,{band:'red',up:[0,sy,0],seed:sy+5}); for(const sx of [-1,1]) beam(W,[sx*(hx+.6),y0-.6,zc+.1],[sx*(hx+.6),y1+.6,zc+.1],.55,.4,{band:'red',up:[sx,0,0],seed:sx+7});
+  // deck: a plank margin under the whole deck, slats inset so no plank end pokes through the narrowing bow
+  const B3=y=>Bw(cl((Y0-y)/(Y0-Y1[3]),0,1)); // hull half width at deck height: the waterline row is the narrower one
+  for(let i=0;i+1<ts.length;i++){ const p=t=>[B3(Y(t,4))*.97-.04,Y(t,4)], [ax,ay]=p(ts[i]), [bx2,by2]=p(ts[i+1]), u0=.1+i*.07, u1=u0+Math.abs(by2-ay)*K; W.open([[-ax,ay,DK],[ax,ay,DK],[bx2,by2,DK],[-bx2,by2,DK]],[[0,1,2,3]],[[[u0,uvBand('brown',.2)],[u0,uvBand('brown',.8)],[u1,uvBand('brown',.8)],[u1,uvBand('brown',.2)]]]); }
+  const dl=ts.slice(0,14).map(t=>[-(B3(Y(t,4))-1.1),Y(t,4)]), dr=ts.slice(0,14).map(t=>[(B3(Y(t,4))-1.1),Y(t,4)]).reverse(); deck(W,[[...dl,...dr]],DK+.02,{w:1.9,max:12,seed:3,th:.4});
+  // deckhouse: clean white painted boards, brown corner posts, glass windows in wooden frames
+  const hx=4.4, y0=-1.5, y1=9.5, zc=11.2, win=(x,y,z,w,h,n,o={})=>fwin(W,S,{c:[x,y,z+h/2],n,w,h,seed:Math.round(x*7+y*3+z),...o});
+  const house=(X,Y0,Y1,z0,z1,w,sd)=>{ cwall(W,{ax:'x',a0:-X,a1:X,at:Y0,z0,z1,dir:-1,w,seed:sd}); cwall(W,{ax:'x',a0:-X,a1:X,at:Y1,z0,z1,dir:1,w,seed:sd+1}); cwall(W,{ax:'y',a0:Y0,a1:Y1,at:-X,z0,z1,dir:-1,w,seed:sd+2}); cwall(W,{ax:'y',a0:Y0,a1:Y1,at:X,z0,z1,dir:1,w,seed:sd+3});
+    for(const [x,y] of [[-X,Y0],[X,Y0],[-X,Y1],[X,Y1]]) pboard(W,[x,y,z0],[x,y,z1],.62,.62,{band:'brown',c:.12,up:[Math.sign(x),0,0],seed:sd+x+y}); };
+  house(hx,y0,y1,DK,zc,1.5,61);
+  for(const x of [-2.75,0,2.75]) win(x,y0,7.1,1.7,2.4,[0,-1,0],{sill:true,cross:true}); for(const y of [.2,2.8,5.4,8.0]) for(const sx of [-1,1]) win(sx*hx,y,7.0,1.5,2.4,[sx,0,0],{sill:true}); for(const x of [-2.2,2.2]) win(x,y1,7.1,1.9,2.4,[0,1,0],{sill:true});
+  pboard(W,[-hx-.6,(y0+y1)/2,zc+.25],[hx+.6,(y0+y1)/2,zc+.25],y1-y0+1.2,.7,{band:'white',c:.18,seed:3}); for(const sy of [-1,1]) pboard(W,[-hx-.65,sy>0?y1+.6:y0-.6,zc+.1],[hx+.65,sy>0?y1+.6:y0-.6,zc+.1],.55,.4,{band:'red',up:[0,sy,0],c:0,seed:sy+5}); for(const sx of [-1,1]) pboard(W,[sx*(hx+.6),y0-.6,zc+.1],[sx*(hx+.6),y1+.6,zc+.1],.55,.4,{band:'red',up:[sx,0,0],c:0,seed:sx+7});
+  for(const sx of [-1,1]) lamp(W,L,sx*(hx-.1),y0-.2,zc+.6,.75);
   // bridge
   const bxh=3.3, by0=1.0, by1=8.0, bz0=zc+.6, bz1=bz0+4.6;
-  vwallX(W,{x0:-bxh,x1:bxh,y:by0,z0:bz0,z1:bz1,dir:-1,w:1.65,seed:71,bands:['white','white','tan']}); vwallX(W,{x0:-bxh,x1:bxh,y:by1,z0:bz0,z1:bz1,dir:1,w:1.65,seed:72,bands:['white','white','tan']}); vwallY(W,{y0:by0,y1:by1,x:-bxh,z0:bz0,z1:bz1,dir:-1,w:1.75,seed:73,bands:['white','white','tan']}); vwallY(W,{y0:by0,y1:by1,x:bxh,z0:bz0,z1:bz1,dir:1,w:1.75,seed:74,bands:['white','white','tan']});
-  for(const x of [-2.2,0,2.2]) win(x,by0-.15,bz0+2.7,1.7,1.9,-1,'x'); for(const y of [2.4,4.5,6.6]) for(const sx of [-1,1]) win(sx*(bxh+.15),y,bz0+2.7,1.5,1.9,sx,'y'); bb(W,{at:[0,(by0+by1)/2,bz1-.1],size:[2*bxh+1.2,by1-by0+1.2,.6],band:'white',vr:[.35,.65],seed:5});
-  for(const sy of [-1,1]) beam(W,[-bxh-.6,sy>0?by1+.6:by0-.6,bz1+.1],[bxh+.6,sy>0?by1+.6:by0-.6,bz1+.1],.55,.4,{band:'red',up:[0,sy,0],seed:sy+9}); for(const sx of [-1,1]) beam(W,[sx*(bxh+.6),by0-.6,bz1+.1],[sx*(bxh+.6),by1+.6,bz1+.1],.55,.4,{band:'red',up:[sx,0,0],seed:sx+11});
+  house(bxh,by0,by1,bz0,bz1,1.65,71);
+  for(const x of [-2.05,0,2.05]) win(x,by0,bz0+1.9,1.2,1.9,[0,-1,0],{f:.3,cross:true}); for(const y of [2.4,4.5,6.6]) for(const sx of [-1,1]) win(sx*bxh,y,bz0+1.9,1.3,1.9,[sx,0,0],{f:.3}); pboard(W,[-bxh-.6,(by0+by1)/2,bz1+.2],[bxh+.6,(by0+by1)/2,bz1+.2],by1-by0+1.2,.6,{band:'white',c:.16,seed:5});
+  for(const sy of [-1,1]) pboard(W,[-bxh-.65,sy>0?by1+.6:by0-.6,bz1+.1],[bxh+.65,sy>0?by1+.6:by0-.6,bz1+.1],.55,.4,{band:'red',up:[0,sy,0],c:0,seed:sy+9}); for(const sx of [-1,1]) pboard(W,[sx*(bxh+.6),by0-.6,bz1+.1],[sx*(bxh+.6),by1+.6,bz1+.1],.55,.4,{band:'red',up:[sx,0,0],c:0,seed:sx+11});
   pole(W,{a:[0,5,bz1+.2],b:[0,5,bz1+3.2],r:.2,sides:6,band:'grey',caps:null,seed:3}); beam(W,[-1.3,5,bz1+2.5],[1.3,5,bz1+2.5],.3,.3,{band:'dark'}); bb(W,{at:[0,5,bz1+3.1],size:[.5,.5,.5],band:'dark'});
   for(const x of [-2.6,2.6]){ pole(W,{a:[x,8.9,zc+.3],b:[x,8.9,zc+3.4],r:.5,sides:8,band:'grey',caps:'iron',seed:x+3}); rev(W,{profile:[[.62,zc+3.2],[.55,zc+3.7],[0,zc+3.7]],at:[x,8.9,0],sides:8,band:'red',reps:2}); }
   // mast with stays
@@ -438,14 +495,14 @@ piece('Ferry',(W,N,L,S)=>{ const ts=[0,.08,.2,.34,.46,.55,.63,.7,.76,.81,.86,.9,
   for(const [sx,y] of [[1,-3.5],[1,5.5],[-1,2.5]]) ring(W,{at:[sx*(7.1+.5),y,3.9],R:1.45,r:.43,n:18,sides:6,stripes:8,axis:'x'});
   // deck gear: hatch, windlass, crates, barrels, rope coil
   bb(W,{at:[0,-10.5,DK],size:[4.4,3.6,.6],band:'brown',seed:3}); beam(W,[-2.4,-10.5,DK+.65],[2.4,-10.5,DK+.65],.5,.3,{band:'dark'}); bb(W,{at:[0,-13.8,DK],size:[2.4,1.6,1.1],band:'dark'}); rev(W,{profile:[[.55,DK+1.1],[.55,DK+2.1]],at:[0,-13.8,0],sides:8,band:'rope',reps:2}); rev(W,{profile:[[.55,DK+1.1],[.7,DK+1.15]],at:[0,-13.8,0],sides:8,band:'dark',reps:2});
-  for(const x of [-2.8,2.8]) pole(W,{a:[x,-16.5,DK],b:[x,-16.5,DK+1.5],r:.45,sides:7,seed:x+3,caps:'log1'});
-  crt(W,{at:[-4.2,-10.8,DK],sx:2.4,sy:2.2,h:1.8,seed:3,rot:.2}); crt(W,{at:[-4.3,-10.6,DK+1.8],sx:2,sy:2,h:1.5,seed:4,rot:-.15}); fishCrate(W,S,4.3,-9.8,.2,6,2.6,2.2,5.0); fishCrate(W,S,3.9,15.5,-.1,8,2.6,2.2,5.0);
+  for(const x of [-1.5,1.5]) pole(W,{a:[x,-16.5,DK],b:[x,-16.5,DK+1.5],r:.45,sides:7,seed:x+3,caps:'log1'});
+  crt(W,{at:[-3.75,-9.2,DK],sx:2.4,sy:2.2,h:1.8,seed:3,rot:.12}); crt(W,{at:[-3.8,-9.1,DK+1.8],sx:2,sy:2,h:1.5,seed:4,rot:-.15}); fishCrate(W,S,3.8,-9.0,.1,6,2.6,2.2,5.0); fishCrate(W,S,3.9,15.5,-.1,8,2.6,2.2,5.0);
   barrelB(W,{at:[-4.6,15.2,DK],seed:1}); barrelB(W,{at:[-3.2,16.5,DK],seed:2,h:2.4}); barrelB(W,{at:[-5.0,13.4,DK],seed:3,h:1.9}); coil(W,{R:1.1,r:.24,turns:3,at:[0,14.8,DK],seed:7,step:8});
   // railing around the deck with gangway gaps amidships
   const gap=t=>t>.5&&t<.72;
   for(const sd of [-1,1]) for(let i=0;i<ts.length;i++){ const t=ts[i]; if(t>.5&&t<.7) continue; const q=[sd*(Bw(t)*fw[5]-.28),Y(t,5),6.2+sheer(t,5)]; if(t<.99) bb(W,{at:q,size:[.4,.4,2.7],band:'tan',seed:i+sd}); if(i+1<ts.length&&!gap(ts[i])&&!(ts[i]>.45&&ts[i]<.72&&ts[i+1]>.5)&&ts[i+1]<=1){ const t2=ts[i+1], q2=[sd*(Bw(t2)*fw[5]-.28),Y(t2,5),6.2+sheer(t2,5)]; if(t2<=.97||true) for(const z of [2.3,1.15]) beam(W,add(q,[0,0,z]),add(q2,[0,0,z]),.3,.3,{band:z>2?'tan':'brown',seed:i+z}); } }
   { const a=[-(Bw(0)*fw[5]-.28),Y0,6.2],b=[Bw(0)*fw[5]-.28,Y0,6.2]; for(const z of [2.3,1.15]) beam(W,add(a,[0,0,z]),add(b,[0,0,z]),.3,.3,{band:'tan',seed:z}); for(const x of [-3.5,0,3.5]) bb(W,{at:[x,Y0-.28,6.2],size:[.4,.4,2.7],band:'tan',seed:x+3}); }
- },{L:[.04,.1,.28],glow:false,solids:[{a:[0,19.5,5.0],b:[0,-11.5,5.0],w:12.4},{a:[0,-11.5,5.0],b:[0,-17.5,5.0],w:7},{at:[0,4,5.0],size:[9.2,11.4,7]},{at:[-6.9,3.5,5.0],size:[.6,30,3.4]},{at:[6.9,3.5,5.0],size:[.6,30,3.4]},{at:[-4.6,-15.5,5.0],size:[.6,8,3.4],rot:.67},{at:[4.6,-15.5,5.0],size:[.6,8,3.4],rot:-.67}],spots:{deck:[0,-9,5]}});
+ },{L:[1,.78,.4],solids:[{a:[0,19.5,5.0],b:[0,-11.5,5.0],w:12.4},{a:[0,-11.5,5.0],b:[0,-17.5,5.0],w:7},{at:[0,4,5.0],size:[9.2,11.4,7]},{at:[-6.9,3.5,5.0],size:[.6,30,3.4]},{at:[6.9,3.5,5.0],size:[.6,30,3.4]},{at:[-4.6,-15.5,5.0],size:[.6,8,3.4],rot:.67},{at:[4.6,-15.5,5.0],size:[.6,8,3.4],rot:-.67}],spots:{deck:[0,-9,5]}});
 
 // ================= Keeper kiosks =================
 // small booth for the keepers that have no stall of their own (lighthouse, crystal cave): back and side walls, a front counter,
@@ -464,12 +521,35 @@ function kiosk(W,S,L,{bx=3.6,by=2.6,E=8.2,seed=1,stockFn}){ const FY=-by;
   beam(W,[-bx+.6,by-.7,4.6],[bx-.6,by-.7,4.6],.8,.3,{band:'tan',seed:seed+28}); lamp(W,L,bx-.9,FY+.2,3.3,.8);
   stockFn&&stockFn(FY); }
 const KS={solids:[{at:[0,2.6,0],size:[7.2,.8,8.2]},{at:[-3.6,0,0],size:[.8,5.2,8.2]},{at:[3.6,0,0],size:[.8,5.2,8.2]},{at:[0,-3.4,0],size:[7.2,1.6,3.2]}],lights:[{at:[2.7,-2.4,4],range:12,color:WARM}]};
-piece('KioskLight',(W,N,L,S)=>{ kiosk(W,S,L,{seed:3,stockFn:FY=>{
-  // logbook, rolled charts and a coil of rope on the counter; floats on the back shelf
-  bb(W,{at:[-1.6,FY-.55,3.4],size:[1.3,.95,.25],band:'red',seed:3}); bb(W,{at:[-1.6,FY-.55,3.66],size:[1.2,.85,.06],band:'white',seed:4});
-  for(let i=0;i<3;i++) pole(W,{a:[2.0+i*.35,FY-.95,3.45+i%2*.3],b:[2.0+i*.35,FY-.1,3.45+i%2*.3],r:.16,sides:6,band:'white',caps:'saw0',seed:i+6});
-  coil(W,{R:.5,r:.14,turns:3,at:[-2.8,FY-.55,3.4],seed:9,step:8});
-  for(const x of [-2.2,-.7,.8,2.3]) ball(S,x,2.6-.7,5.15,.42,['coralorange','snow','coralorange','snow'][Math.round(x+3)%4]); } }); },KS);
+// rebirth kiosk by the lighthouse: open front over a 3.2 counter so the keeper (standing at (0,.6) on a step, layout.js) shows from the waist up,
+// a red shingled gable roof with overhang, a picture sign in the front gable and a striped awning facing the front (-y)
+piece('KioskLight',(W,N,L,S)=>{ const bx=3.6, by=2.6, FY=-by, E=7.6, H=11.2, ex=4.5, yf=-by-1.3, yb=by+.8, m=(H-E)/bx, rz=x=>H-m*Math.abs(x), th=Math.atan(m), sn=Math.sin(th), cs=Math.cos(th), r=rng(13);
+  deck(W,[[[-bx+.1,-by+.1],[bx-.1,-by+.1],[bx-.1,by-.1],[-bx+.1,by-.1]]],.14,{w:1.9,max:13,seed:3,th:.4});
+  bb(W,{at:[0,.95,0],size:[3.6,2.7,.9],band:'brown',seed:5}); beam(W,[-1.8,-.42,.8],[1.8,-.42,.8],.3,.24,{band:'tan',seed:6});
+  // posts and walls
+  for(const sx of [-1,1]){ pole(W,{a:[sx*bx,FY,-.1],b:[sx*bx,FY,E+.1],r:.45,sides:8,seed:sx+3,taper:.93,caps:'log1'}); beam(W,[sx*bx,by,-.1],[sx*bx,by,E+.1],.9,.9,{band:'dark',seed:sx+5}); }
+  vwallX(W,{x0:-bx+.45,x1:bx-.45,y:by,z0:0,z1:E,dir:1,seed:14}); for(const sx of [-1,1]) vwallY(W,{y0:FY+.45,y1:by-.45,x:sx*bx,z0:0,z1:E,dir:sx,seed:15+sx});
+  for(const [y,dir,sd] of [[FY,-1,31],[by,1,32]]) vwallX(W,{x0:-bx+.4,x1:bx-.4,y,z0:E-.45,dir,seed:sd,w:1.4,top:(x,w)=>rz(Math.abs(x)+w*.45)-.75,bands:['tan','brown','tan','dark']});
+  for(const [y,dir] of [[FY+.3,1],[by-.3,-1]]) prismY(W,{pts:[[-bx,E-.5],[bx,E-.5],[0,H-.75]],y,th:.25,dir,band:'dark',seed:y}); for(const z of [1.6,5.6]) beam(W,[-bx+.4,by+.42,z],[bx-.4,by+.42,z],.5,.3,{band:'dark',up:[0,1,0],seed:z+11});
+  beam(W,[-bx,FY-.2,7.0],[bx,FY-.2,7.0],.7,.6,{band:'dark',up:[0,-1,0],seed:7});
+  // roof: slabs, red shingles, tan rake boards, ridge
+  for(const s of [-1,1]){ const n=[s*sn,0,cs], d=[s*cs,0,-sn], P=x=>add([s*x,(yf+yb)/2,rz(x)],mul(n,-.3)); beam(W,P(ex),P(0),yb-yf,.35,{band:'dark',seed:s+20});
+    const up=norm(sub(n,mul(d,.17))); for(let i=0;i<5;i++){ const x=ex-.3-i*1.0; let y=yf-.05; while(y<yb){ const l=Math.min(3.2+r()*1.4,yb+.05-y); if(l<.5) break; slat(W,[s*x,y,rz(x)+.04+(i%2)*.04],[s*x,y+l-.07,rz(x)+.04+(i%2)*.04],1.32,{th:.22,band:r()<.2?'brown':'red',seed:s*100+i*9+Math.round(y*3)+40,end:'saw'+i%3,up}); y+=l; } }
+    for(const y of [yf-.08,yb+.08]) beam(W,add([s*(ex+.2),y,rz(ex+.2)-.1],mul(n,-.15)),add([s*.1,y,H+.2],mul(n,-.15)),.95,.42,{band:'tan',up:[0,Math.sign(y),0],seed:s*7+y}); }
+  beam(W,[0,yf-.15,H+.12],[0,yb+.15,H+.12],1.05,.55,{band:'dark',up:[1,0,0],seed:8});
+  // sign in the front gable
+  prismY(W,{pts:arch(0,3.4,7.6,8.2,9.2,8),y:FY-.3,th:.35,dir:-1,band:'dark',seed:3}); prismY(W,{pts:arch(0,2.9,7.85,8.2,8.95,8),y:FY-.62,th:.15,dir:-1,band:'white',seed:4});
+  awning(W,{x0:-3.2,x1:3.2,y:FY-.5,z:7.05,out:1.6,fall:.75,lip:.4});
+  // counter: top at 3.2, front panel, end panels
+  beam(W,[-bx,FY-.35,3.02],[bx,FY-.35,3.02],1.5,.36,{band:'tan',seed:9}); vwallX(W,{x0:-bx+.45,x1:bx-.45,y:FY-.95,z0:0,z1:2.85,seed:33,w:1.5,bands:['brown','dark','brown']});
+  for(const z of [2.75,.25]) beam(W,[-bx+.3,FY-1.0,z],[bx-.3,FY-1.0,z],.4,.3,{band:'dark',up:[0,-1,0],seed:z*4}); for(const sx of [-1,1]) bb(W,{at:[sx*3.42,FY-.75,0],size:[.36,1.05,2.85],band:'brown',seed:sx+9});
+  // lantern hung from the header, stock on the counter (the middle stays clear for the keeper), floats on the back shelf
+  rope(W,[[2.6,FY+.3,6.66],[2.6,FY+.3,5.95]],.06,4); lamp(W,L,2.6,FY+.3,4.9,.7);
+  bb(W,{at:[-1.9,FY-.4,3.2],size:[1.2,.9,.24],band:'red',seed:3,rot:.12}); bb(W,{at:[-1.9,FY-.4,3.44],size:[1.1,.8,.06],band:'white',seed:4,rot:.12});
+  for(let i=0;i<2;i++) pole(W,{a:[2.0+i*.4,FY-.95,3.36+i*.04],b:[2.0+i*.4,FY+.1,3.36+i*.04],r:.16,sides:6,band:'white',caps:'saw0',seed:i+6});
+  box(W,{size:[.6,.6,.22],at:[-2.95,FY-.4,3.2],tile:'iron'}); box(W,{size:[.18,.18,.32],at:[-2.95,FY-.4,3.42],tile:'brass'}); box(W,{size:[.42,.42,.5],at:[-2.95,FY-.4,3.72],tile:'brass',taper:1.55});
+  beam(W,[-bx+.5,by-.7,4.55],[bx-.5,by-.7,4.55],.8,.3,{band:'tan',seed:10}); for(const x of [-2.4,-1.2,1.2,2.4]) ball(S,x,by-.7,5.12,.42,['coralorange','snow'][Math.round(x*2.5+9)%2]);
+ },{solids:[{at:[0,2.6,0],size:[7.2,.8,7.6]},{at:[-3.6,0,0],size:[.8,5.2,7.6]},{at:[3.6,0,0],size:[.8,5.2,7.6]},{at:[0,-2.95,0],size:[7.2,1.5,3.2]}],pics:[{icon:'bw-ico-rebirth',at:[0,-2.6-.8,8.45],face:[0,-1,0],h:1.35}],lights:[{at:[2.6,-2.3,5.4],range:12,color:WARM}]});
 piece('KioskCave',(W,N,L,S)=>{ kiosk(W,S,L,{seed:7,stockFn:FY=>{
   // a few glowing crystals on the counter and the back shelf
   const cry=(x,y,z,h,r)=>rev(S,{profile:[[0,z],[r,z+.15],[r,z+h*.7],[0,z+h]],at:[x,y,0],sides:6,band:'crystal',reps:1,caps:false});

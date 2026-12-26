@@ -33,3 +33,8 @@ Related: [[World map]], [[Testing in Studio]], [[Asset pipeline]], [[Map look au
 
 - Never stretch a rock piece far off its own proportions: a Cliff block scaled into a tall pillar reads as a box. Build the tall shape from stacked rocks at scale 1 instead (see RimRock in lib-deco.js). (2026-12-21)
 - Making the terrain water deeper far out barely changes its colour from above with WaterTransparency 0.55. The sea still reads as one turquoise. (2026-12-21)
+
+## Lessons (2026-12-26)
+- Inside the plot loop, give every rotation `yaw+`: a world-space `R()*6` makes plots 2-8 differ from plot 1 even with the same random stream. Check identity by comparing each piece's CFrame relative to the plot's `Isle` part.
+- A stretched single rock block streaks the rock row; stack 5-7 stud stones instead (cave walls, tank reef).
+- A PointLight's range over 15 tints everything near it; keep coloured lights small and deep inside.

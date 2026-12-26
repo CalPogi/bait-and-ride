@@ -21,7 +21,7 @@ function rail(pts,z,{open=[],kind='PierPost',gap=10,lampEvery=0}={}){ let c=0;
       for(let k=0;k<=n;k++){ const e=k===0?e0:k===n?e1:0; if(e!=='none') post(...P(k/n),e==='lamp'); }
       for(let k=0;k<n;k++){ if((s1-s0)/n<1.2) continue; const A=snap(...P(k/n)),B=snap(...P((k+1)/n)),len=Math.hypot(B[0]-A[0],B[1]-A[1]); if(len<.8) continue; put('Rope12',[(A[0]+B[0])/2,(A[1]+B[1])/2,z+(kind==='RailPost'?3.2:3)],Math.atan2(B[1]-A[1],B[0]-A[0]),[len/12,1,1]); } } } }
 // rope bridge from the hub end B to the island end A: the hub span ramps up 1 stud to the deck
-function bridge(A,B){ const dx=A[0]-B[0],dy=A[1]-B[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,yaw=Math.atan2(ux,-uy),n=Math.max(1,Math.round(L/25));
+function bridge(A,B){ const dx=A[0]-B[0],dy=A[1]-B[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,yaw=Math.atan2(ux,-uy),n=2; /* fixed: plot 8's shorter bridge rounded to one span and lost a span and a post */
   for(let k=0;k<n;k++) put(k?'BridgeSpan':'BridgeRamp',[B[0]+ux*L*k/n,B[1]+uy*L*k/n,0],yaw,[1,L/n/24,1]); for(let k=0;k<=n;k++) put('BridgePost',[B[0]+ux*L*k/n,B[1]+uy*L*k/n,0],yaw); }
 // the ring walkway round the back: 13 straight boards from 80 to 292 degrees; ringPt follows the straight edge of the nearest board
 const D=Math.PI/180, RA=80, RB=292, RN=13, cen=i=>RA+(RB-RA)*(i+.5)/RN;
@@ -95,13 +95,13 @@ const G=10.5; let gk=0; for(let gy=19;gy<96;gy+=G) for(let gx=-84;gx<=84;gx+=G){
      for(let q=0;q<3;q++) if(R()<.8){ const k=pick(['Bush1','Bush2','Bush1','Flower']), jx=jit(6), jy=jit(6), rot=R()*6.28, sc=1.2+R()*.8, fl=k==='Flower'; if(fl&&gk%3!==1) continue; /* thin: one grass cap in three keeps its flowers */ P2(k,[x+jx*(fl?.5:1),y+jy*(fl?.5:1),fl?h+1.9:h+.2],rot,sc); } } }
 // blocks over and beside the cave
 for(const [c,x,y,z,s] of [['Cliff5',15,25,19,[1.5,1.1,1.35]],['Cliff5',15,39,19,[1.5,1.2,1.4]],['Cliff3',1.5,27,-8,[.6,.8,1.8]],['Cliff3',15,31,32,[1.6,1.3,.85]],['Cliff6',-21,27,-9,[1,1,2.45]],['Cliff6',-29.5,24,-9,[.9,1,1.5]]]) put(c,[x,y,z],0,s);
-put('Cliff3',[60,65,-9],0,[1,1,2.42]); put('Grass3',[15,28,46.4],0,[1.1,1.2,1]); put('Grass2',[16,21.5,32],0,[1.3,.5,1]); put('CaveShell',[15,18,5]); 
+put('Cliff3',[60,65,-9],0,[1,1,2.42]); put('Grass3',[15,28,46.4],0,[1.1,1.2,1]); put('Grass2',[16,21.5,32],0,[1.3,.5,1]); put('CaveShell',[15,18,5]); put('CaveSpring',[19.6,22.5,5]); /* the Spirit Spring pool, right of the walk to the kiosk (x 15) */
 for(const [x,y,s] of [[9.5,36,1],[20,38,1.25],[15,41,1.5],[10,28,.7],[21,30,.8]]) put('CrystalSmall',[x,y,5],x,s); spot('Draws',[12,28,5],{screen:'Draws',label:'Draws',talk:true}); spot('Spirits',[18,28,5],{screen:'Spirits',label:'Spirits',talk:true}); spot('CaveGlow',[15,34,11]);
 // vines, bushes and stones on the cliff fronts
 for(const [x,y,z] of [[-25,19,30],[-19,20.5,41],[3,20,43],[8,18.6,31],[22,18.4,30],[-52,16.4,20],[-38,16.4,20],[44,20.4,20],[62,20.4,20],[30,50,44],[18,49.6,44],[-33,19,41],[12,19.4,45],[20,19.4,45],[-60,16.2,20],[36,20.2,20],[54,20.2,20],[2,20,26]]) put('VinesHang',[x,y,z],0,[1.5,1.5,1.3]);
-for(let i=0;i<26;i++){ const th=(95+170*i/25)*Math.PI/180; put('Boulder'+(1+i%3),polar(th,83+jit(3),0,-2.5),R()*6,1.1+R()*.6); } // ring pulled in from 91 so no stone touches the back walkway
-for(const [x,y] of [[-31,10],[-34,13],[-66,10],[-70,2],[-71,-8],[69,8],[70,-2],[-25,22],[1,16],[-22,14]]) put('Boulder'+pick([1,3]),[x,y,-3],R()*6,1.7+R()*.8);
-for(const [x,y,k] of [[-30,8,'Bush1'],[-52,8,'Flower'],[-33,-32,'Flower'],[30,-30,'Bush1'],[60,10,'Bush1'],[-57,-32,'Bush2'],[38,10,'Bush2'],[54,12,'Flower'],[-20,-66,'Bush1'],[20,-66,'Flower'],[-32,12,'Flower'],[-40,13,'Bush1'],[-47,13,'Bush2'],[50,15,'Bush1'],[46,11,'Flower'],[33,23,'Bush1']]) { const rot=R()*6; if(k!=='Flower'){ put('Planter',[x,y,5],rot,1.6); put(k,[x,y,6.9],rot,.95); } } /* flowers lay on the deck: dropped. Deck plants stand in planters (look-check 2026-12-21) */ for(const [x,y,k] of [[-34,12,1],[-67,10,3],[60,14,2],[38,14,1]]){ const rot=R()*6; put('Planter',[x,y,5],rot,1.4); put('Palm'+k,[x,y,6.6],rot,1.1); }
+for(let i=0;i<26;i++){ const th=(95+170*i/25)*Math.PI/180; put('Boulder'+(1+i%3),polar(th,83+jit(3),0,-6),R()*6,1.5+R()*.6); } // ring pulled in from 91 so no stone touches the back walkway
+for(const [x,y,keep] of [[-31,10,0],[-34,13,0],[-70,10,1],[-74,2,1],[-75,-8,1],[73,8,1],[74,-2,1],[-25,22,1],[1,16,0],[-22,14,1]]){ const k='Boulder'+pick([1,3]), rot=R()*6, sc=1.3+R()*.4; if(keep) put(k,[x,y,-3],rot,sc); } /* audit 2026-12-26: they poked through the deck and the planters */
+for(const [x,y,k] of [[-30,8,'Bush1'],[-52,8,'Flower'],[-33,-32,'Flower'],[30,-30,'Bush1'],[60,10,'Bush1'],[-57,-32,'Bush2'],[38,10,'Bush2'],[54,12,'Flower'],[-20,-66,'Bush1'],[20,-66,'Flower'],[-32,12,'Flower'],[-40,13,'Bush1'],[-47,13,'Bush2'],[50,15,'Bush1'],[46,11,'Flower'],[33,23,'Bush1']]) { const rot=R()*6; if(k!=='Flower'){ put('Planter',[x,y,5],rot,1.6); put(k,[x,y,6.9],rot,.95); } } /* flowers lay on the deck: dropped. Deck plants stand in planters (look-check 2026-12-21) */ for(const [x,y,k] of [[-34,12,1],[-60,10,3],[60,14,2],[38,14,1]]){ const rot=R()*6; put('Planter',[x,y,5],rot,1.4); put('Palm'+k,[x,y,6.6],rot,1.1); }
 for(const [x,y,z] of [[-66,24,22],[-33,40,22],[34,42,22],[68,30,22],[14,78,48],[42,78,48]]) put('Palm'+pick([1,2]),[x,y,z],R()*6,.9);
 // fish under the clear water
 for(let i=0;i<12;i++) put('FishShadow',[jit(18),-6+jit(15),-2.4-R()*2],R()*6,.45+R()*.4); for(let i=0;i<16;i++){ const th=jit(.9); put('FishShadow',polar(th,125+R()*60,0,-3),R()*6,.6+R()*.8); }
@@ -112,17 +112,17 @@ const PALMS=[[[-25,2],[24,16],[-22,24]],[[24,14],[-26,-12],[4,27]],[[24,14],[-25
 const NR0=NR;
 for(let i=1;i<=8;i++){ area='Plot'+i; const PR=rng(190), R=PR, pick=a=>a[Math.floor(PR()*a.length)], jit=k=>(PR()-.5)*2*k;
   const th=i*SLOT, at=(x,y,z=0)=>polar(th,190-y,x,z), yaw=th; put('Isle',at(0,0),yaw); const TC=[0,4]; /* no hut (user rule 2026-12-21): one big aquarium in the middle of the island (lib-tank.js, 30 x 18 studs) */ put('TankReef',at(TC[0],TC[1],3),yaw,1,{glass:true}); put('Dock',at(0,-24),yaw); put('SignPlot',at(6.5,-20,3),yaw,1,{plot:i});
-  PALMS[0].forEach(([x,y],k)=>put('Palm'+(1+k%3),at(x,y,2.4),R()*6,.9+R()*.2)); for(const [x,y,k] of [[20,-4,'Bush1'],[21,9,'Flower'],[-20,-16,'Bush2'],[-18,4,'Flower'],[8,-18,'Bush1']]) put(k,at(x,y,2.8),R()*6,.9);
+  PALMS[0].forEach(([x,y],k)=>put('Palm'+(1+k%3),at(x,y,2.4),yaw+R()*6,.9+R()*.2)); for(const [x,y,k] of [[24,-7,'Bush1'],[21,9,'Flower'],[-20,-16,'Bush2'],[-18,4,'Flower'],[13,-16,'Bush1']]) put(k,at(x,y,2.8),yaw+R()*6,.9);
   // rocky rim with grass, as painted: around the back and sides, open at the front (dock) and at the bridge landing
-  for(let k=0;k<26;k++){ const ang=k/26*TAU; const deg=ang*180/Math.PI; if(deg<25||deg>155) continue; if(Math.abs(deg-64)<13) continue; const rr=43+jit(2.5), x=Math.cos(ang)*rr, y=Math.sin(ang)*rr, hgt=deg>20&&deg<160?6+R()*4:3.5+R()*3, c=pick(CK), s=CL[c], w=10+R()*3, shut=Math.abs(deg-64)<21 /* the bridges to islands 1 and 8 come in at a slant and would land on the block at 83 degrees; kept open on every plot so all plots match */, PP=(...a)=>{ if(!shut) put(...a); }; const rk=1+k%4, rs=.9+R()*.35; PP('RimRock'+rk,at(x,y,0),yaw+ang+Math.PI/2+jit(.3),rs); /* look-check 2026-12-21: was a stretched Cliff block with a flat Grass lid */ if(R()<.55){ const kk=pick(['Bush1','Bush2','Flower']), rot=R()*6; if(kk!=='Flower') PP(kk,at(x*.86,y*.86,1.6),rot,1.1); } }
-  for(const [x,y] of [[-28,-30],[22,-32],[-36,-20],[34,-22],[-42,-4],[44,-6],[-40,10],[42,12],[-27,-44],[27,-44]]) put('Boulder'+pick([1,2,3]),at(x+jit(2),y+jit(2),-1.5),R()*6,1.3+R()*.9);
-  for(const [x,y,k] of [[-14,-12,'Bush1'],[16,-14,'Flower'],[26,4,'Bush1'],[-26,10,'Bush2'],[-24,-6,'Flower']]) put(k,at(x,y,3),R()*6,1.1);
-  { const r1=R()*6, r3=R()*6; put('Boulder1',at(29,-12,-1),r1,1.4); put('Boulder3',at(-30,-8,-1.6),r3,1.2); } put('BarrelSet',at(21,-3,3),yaw,.9);
+  for(let k=0;k<26;k++){ const ang=k/26*TAU; const deg=ang*180/Math.PI; if(deg<25||deg>155) continue; if(Math.abs(deg-64)<13) continue; const rr=43+jit(2.5), x=Math.cos(ang)*rr, y=Math.sin(ang)*rr, hgt=deg>20&&deg<160?6+R()*4:3.5+R()*3, c=pick(CK), s=CL[c], w=10+R()*3, shut=Math.abs(deg-64)<21 /* the bridges to islands 1 and 8 come in at a slant and would land on the block at 83 degrees; kept open on every plot so all plots match */, PP=(...a)=>{ if(!shut) put(...a); }; const rk=1+k%4, rs=.9+R()*.35; PP('RimRock'+rk,at(x,y,0),yaw+ang+Math.PI/2+jit(.3),rs); /* look-check 2026-12-21: was a stretched Cliff block with a flat Grass lid */ if(R()<.55){ const kk=pick(['Bush1','Bush2','Flower']), rot=yaw+R()*6; if(kk!=='Flower') PP(kk,at(x*.8,y*.8,2.4),rot,1.1); } }
+  for(const [x,y] of [[-28,-30],[22,-32],[-36,-20],[34,-22],[-42,-4],[44,-6],[-40,10],[42,12],[-27,-44],[27,-44]]) put('Boulder'+pick([1,2,3]),at(x+jit(2),y+jit(2),-2.5),yaw+R()*6,1.3+R()*.9);
+  for(const [x,y,k] of [[-14,-12,'Bush1'],[16,-14,'Flower'],[26,4,'Bush1'],[-26,10,'Bush2'],[-24,-6,'Flower']]) put(k,at(x,y,3),yaw+R()*6,1.1);
+  { const r1=R()*6, r3=R()*6; put('Boulder1',at(29,-12,-1),yaw+r1,1.4); put('Boulder3',at(-30,-8,-1.6),yaw+r3,1.2); } put('BarrelSet',at(21,-3,3),yaw,.9);
   // look-check 2026-12-21: the sand round the tank was bare. Lamps by the dock path, a crate corner, plants hugging the tank, a few stones and a palm.
   put('LampPost',at(-5,-20,2.6),yaw); put('LampPost',at(-5,-9,3),yaw); put('CratesStack',at(-12,-19,2.7),yaw+.3,.9); put('NetCrate',at(-15,-15,2.8),yaw-.4);
-  for(const [x,y,k,sc] of [[-17,-4,'Bush2',1],[17,-6,'Bush1',.9],[-18,13,'Bush1',1.1],[18,15,'Bush2',1],[-9,17,'Flower',1.1],[9,18,'Flower',1],[-17,4,'Flower',1],[14,-9,'Flower',.9],[0,19,'Bush1',1.2]]) put(k,at(x,y,3),R()*6,sc);
-  for(const [x,y,sc] of [[-28,18,1.1],[27,22,.9],[-20,-26,.8],[31,-16,1]]) put('Boulder'+pick([1,2,3]),at(x,y,1),R()*6,sc);
-  put('Palm2',at(-29,-14,2.2),R()*6,1);
+  for(const [x,y,k,sc] of [[-19.5,-3,'Bush2',.8],[19,-10,'Bush1',.8],[-19.5,14,'Bush1',.9],[19.5,15,'Bush2',.8],[-9,17,'Flower',1.1],[9,18,'Flower',1],[-9,-13,'Flower',1],[14,-9,'Flower',.9],[0,19,'Bush1',1.2]]) put(k,at(x,y,3),yaw+R()*6,sc);
+  for(const [x,y,sc] of [[-28,18,1.1],[27,22,.9],[-20,-26,.8],[32,-4,1]]) put('Boulder'+pick([1,2,3]),at(x,y,1),yaw+R()*6,sc);
+  put('Palm2',at(-29,-14,2.2),yaw+R()*6,1);
   spot('Home',at(9,-17,3),{plot:i,yaw}); spot('Tank',at(TC[0],TC[1]-17,3),{plot:i,yaw,screen:'Tank',label:'Your tank'}); spot('Line',at(0,-59,4),{plot:i,yaw,size:[16,3]}); spot('Fish',at(TC[0],TC[1],3),{plot:i,yaw,box:true});
   // bridge from the hub to the back of the island
   bridge(ISLE(i),HUBEND[i]);
@@ -141,7 +141,7 @@ for(let i=0;i<9;i++) far('IcePeak'+(1+i%2),i*40+20,1420+jit(60),(i*40+20)*deg+i*
 for(let i=0;i<26;i++){ const a=(i*13.85+7)%360; if(Math.abs(((a+20)%40)-20)<6) continue; far(i===3||i===11||i===19?'SeaArch':'SeaRock',a,330+((i*97)%620),i,1+R()); }
 
 // greenery between the stones at the water line, all round the mountain
-area='Hub'; for(const [x,y,z,k] of [[-24,18,1.5,'Bush1'],[-21,12,2,'Bush2'],[2,13,2.5,'Bush1'],[5,17,5,'Bush1'],[25,22,5,'Bush2'],[-27,15,3,'Bush1'],[8,20,14,'Bush1'],[23,21,15,'Bush2'],[-20,23,20,'Bush1'],[1,22,26,'Bush2'],[10,20,32,'Bush1'],[21,20,32,'Bush1'],[-27,20,30,'Bush2'],[-68,15,12,'Bush2'],[70,18,12,'Bush2'],[40,19,12,'Bush1'],[57,19,12,'Bush2'],[-45,15,12,'Bush1'],[-35,15,12,'Bush2']]) put(k,[x,y,z],R()*6,1.5); for(let i=0;i<30;i++){ const th=(92+176*i/29)*Math.PI/180; put(pick(['Bush1','Bush2','Bush1']),polar(th,88+jit(3),0,2+R()*7),R()*6,1.5+R()*.7); }
+area='Hub'; for(const [x,y,z,k] of [[-24,18,1.5,'Bush1'],[-21,12,2,'Bush2'],[2,13,2.5,'Bush1'],[5,17,5,'Bush1'],[25,22,5,'Bush2'],[-27,15,3,'Bush1'],[8,20,14,'Bush1'],[23,21,15,'Bush2'],[-20,23,20,'Bush1'],[1,22,26,'Bush2'],[10,20,32,'Bush1'],[21,20,32,'Bush1'],[-27,20,27.7,'Bush2'],[-68,15,12,'Bush2'],[70,18,12,'Bush2'],[40,19,12,'Bush1'],[57,19,12,'Bush2'],[-45,15,12,'Bush1'],[-35,15,12,'Bush2']]) put(k,[x,y,z],R()*6,1.5); for(let i=0;i<30;i++){ const th=(92+176*i/29)*Math.PI/180; put(pick(['Bush1','Bush2','Bush1']),polar(th,88+jit(3),0,2+R()*7),R()*6,1.5+R()*.7); }
 // throwing lines on the two public docks
 spot('Line',[-40,-102.6,5],{yaw:0,size:[42,3]}); spot('Line',[52,-96.6,5],{yaw:0,size:[62,3]}); spot('Spawn',[0,-134,5]);
 

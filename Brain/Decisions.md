@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Fish are sculpted in 3D with the icon as reference, mouth included.** Each gets its own smooth body, cut-in mouth, fins and paint; the icon picture is not pasted on. Six first (clownfish, great white, salmon, octopus, moray eel, phoenix), on the design board only, then the other 58 once Kiel likes them. See [[Fish models]]. ![[fish-sculpted-six-2026-12-27.jpg]]
+  **Why:** Kiel: "still unsatisfactory like 99% of em all. also match the mouth bro", "must be a 1 to 1 replicate", and on using the icon art itself, "well not exactly like that bro, u know what each fish really looks like".
+
 - **2026-12-27: Every fish model must be recognisable beside its icon.** All 64 were rebuilt against their icons: same pose, proportions, colours and face, with a dark outline built into the mesh and a resting curl in the body. The board shows each one at its icon's angle. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-all-64-2026-12-26.jpg]]
   **Why:** Kiel: "some models doesnt even remotely look like the one in their icons or pictures bro" and "improve models".
 

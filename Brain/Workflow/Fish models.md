@@ -7,12 +7,17 @@ How the 3D fish are made. Scripts are in `tools/fish/`. Status on 2026-12-26: al
 2. Put the models and their animation on the design board, section 6 of [Bait & Ride Concepts](https://claude.ai/artifact/1YmpfBMHSMyYhpsT4GqkBQ).
 3. Wait for approval. Only then upload (each upload needs its own yes) and touch the game.
 
-## Next: build from the icon art
-Kiel wants every fish 1 to 1 with its icon, mouth included, and rejected the parts-built models (reviewers: 3.1 out of 10 on average). The plan waits for Kiel's go: [Plan: fish that match their icons 1 to 1](https://claude.ai/artifact/CG6eU817BcPLqnz83EL22a). ![[fish-from-icon-test-2026-12-27.jpg]]
-- Fit a symmetric 3D body to the icon's outline from the icon's own camera angle, then project the icon's paint on it and mirror it to the unseen side. A flat relief mirrored front to back gives three-quarter icons four eyes, so do not use it.
-- `tools/fish/trace/icons.json` holds, for each fish, the review, the view and rough outlines of body, fins, eyes, cheeks and mouth in icon pixels. `trace/proto.py` is the throwaway test for the clownfish and great white, with hand input in `fishdef.py`. `trace/pairs.js` draws the review pictures.
-- A side-view icon gives no front of the face; projecting it splits the mouth in two. Design that part by hand.
-- 14 icons have see-through holes in the animal (octopus, kraken, crystal marlin and sakura bream worst). Repair them before using their paint.
+## Sculpted fish
+Kiel rejected the parts-built models ("unsatisfactory like 99% of em all") and wants them 1 to 1 with the icons, mouth included. Not with the icon picture pasted on ("well not exactly like that bro"): **a real 3D sculpt with its own paint, the icon as the reference, and you judge the quality before showing it.** Six are done (clownfish, great white, salmon, octopus, moray eel, phoenix) and wait for Kiel's look; the other 58 are still parts-built. ![[fish-sculpted-six-2026-12-27.jpg]]
+- `tools/fish/sculpt.py` is the tool, `sculpted.py` the fish. The body is a distance field made into one smooth mesh, mirrored, with its own 1024 px sheet (`fish-sheet-<name>.webp`). `DRAFT=1` builds faster with softer paint; build the final without it.
+- `Trace` turns icon pixels into fish space, so outlines are read straight off the icon. `trace/icons.json` has rough outlines, view and mouth for all 64.
+- **Mouths are cut into the head** (`Mouth`), with lips, tongue and teeth: `side` for an open jaw, `front` for a smile. In a smile each place rises just far enough to meet the upper lip; one equal lift crumples it.
+- **Keep snouts blunt.** End the body curve early and let the rounded cap close it. A curve that runs to a point leaves a dark spike.
+- **Each side of a fin needs its own rim.** With a shared rim, a tip triangle exists twice, Blender drops one, and the fin looks cut off from one side.
+- The dark outline is a coarse shell round the body only; fins have a painted rim.
+- Check each fish from the icon's angle, the front, above and the other side, with the mouth shut and mid-blink.
+- They cost 5,400 to 8,100 triangles each, against 2,100 to 6,000 before. Not tested for lag in Studio.
+- 14 icons have see-through holes in the animal (octopus, kraken, crystal marlin and sakura bream worst). The icons still need repair.
 
 ## Looking like the icon
 Kiel must recognise every fish from its icon at a glance. Put the model beside its icon, at the icon's angle, and fix whatever differs before showing it.

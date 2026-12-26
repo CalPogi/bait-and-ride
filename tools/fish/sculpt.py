@@ -1,0 +1,486 @@
+"""Sculpted fish: smooth bodies from signed distances, real mouths cut into the head, and fins drawn as outlines.
+
+A fish has its own 1024 px sheet: the common pictures in the top left 256 px (see fishkit.COMMON), the body in the 768 px square
+beside them, and six 256 px boxes for fins (FIN). Only the left half is modelled and painted; the right half mirrors it.
+Paint is a function of the place in 3D, so patterns stay crisp and have no seams.
+"""
+import math
+import os
+import numpy as np
+import fast_simplification
+import xatlas
+from matplotlib.path import Path
+from scipy import ndimage
+from scipy.interpolate import CubicSpline
+from scipy.spatial import cKDTree
+from skimage.measure import marching_cubes
+import bpy  # noqa: F401  (gives mathutils)
+from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
+
+from fishkit import COMMON, PI, SHEET, Face, Rig, Sheet, curve, hexc, ink_box, mix, step, uv
+
+DRAFT = bool(os.environ.get("DRAFT"))  # quicker, softer paint while trying things
+BODY = (256, 0, 768, 768)
+FIN = [(0, 768, 256, 256), (256, 768, 256, 256), (512, 768, 256, 256), (768, 768, 256, 256), (0, 256, 256, 256), (0, 512, 256, 256)]
+
+
+# ---- distances: negative inside, about right near the surface
+
+def ball(p, c, r):
+    q = (p - np.array(c, float)) / np.array(r, float)
+    k = np.linalg.norm(q, axis=-1)
+    return (k - 1) * k / (np.linalg.norm(q / np.array(r, float), axis=-1) + 1e-6)
+
+
+def rod(p, C, R):
+    """A smooth tube through the points C with radii R."""
+    C, R = np.array(C, float), np.array(R, float)
+    best = np.full(p.shape[:-1], 1e9)
+    for a, b, r, s in zip(C[:-1], C[1:], R[:-1], R[1:]):
+        d = b - a
+        t = np.clip(((p - a) @ d) / (d @ d + 1e-9), 0, 1)
+        best = np.minimum(best, np.linalg.norm(p - a - t[..., None] * d, axis=-1) - (r + (s - r) * t))
+    return best
+
+
+def held(points):
+    """A curve that stays level past its ends."""
+    f = curve(points)
+    return lambda x: f(np.clip(x, points[0][0], points[-1][0]))
+
+
+def loft(p, x0, x1, top, low, wide, square=2.0, ends=(0.5, 0.5)):
+    """A body along x between the curves top and low, as wide as `wide`. They are lists of (x, value). ends: how round each end is."""
+    top, low, wide = held(top), held(low), held(wide)
+    x = np.clip(p[..., 0], x0, x1)
+    cap = np.clip((x - x0) / (ends[0] * 2), 0, 1), np.clip((x1 - x) / (ends[1] * 2), 0, 1)
+    cap = np.sqrt(np.clip(1 - (1 - cap[0]) ** 2, 1e-4, 1)) * np.sqrt(np.clip(1 - (1 - cap[1]) ** 2, 1e-4, 1))
+    zt, zb = top(x), low(x)
+    mid, h = (zt + zb) / 2, np.maximum((zt - zb) / 2 * cap, 0.004)
+    w = np.maximum(wide(x) * cap, 0.004)
+    a, b = np.abs(p[..., 2] - mid), np.abs(p[..., 1])
+    k = ((a / h) ** square + (b / w) ** square) ** (1 / square)
+    out = k * (k - 1) / (((a / h / h) ** square + (b / w / w) ** square) ** (1 / square) + 1e-6)
+    return np.hypot(np.maximum(out, 0), np.abs(p[..., 0] - x)) + np.minimum(k - 1, 0) * np.minimum(h, w)
+
+
+def blend(a, b, k=0.15):
+    """Two shapes flowing into each other."""
+    h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1)
+    return b + (a - b) * h - k * h * (1 - h)
+
+
+def cut(a, b, k=0.03):
+    """a without b, with a soft edge."""
+    return -blend(-a, b, k)
+
+
+def line(points, n=14, closed=True):
+    """A smooth line through 2D points; a point with a third number is a sharp corner."""
+    pts = [tuple(q) for q in points]
+    sharp = [i for i, q in enumerate(pts) if len(q) > 2]
+    P = np.array([q[:2] for q in pts], float)
+    if closed and not sharp:
+        Q = np.vstack([P, P[:1]])
+        s = np.r_[0, np.cumsum(np.sqrt(np.linalg.norm(np.diff(Q, axis=0), axis=1)))]
+        return CubicSpline(s, Q, bc_type="periodic")(np.linspace(0, s[-1], n * len(P), endpoint=False))
+    if closed:
+        P = np.roll(P, -sharp[0], 0)
+        sharp = [i - sharp[0] for i in sharp] + [len(P)]
+        P = np.vstack([P, P[:1]])
+    else:
+        sharp = sorted({0, len(P) - 1, *sharp})
+    out = []
+    for a, b in zip(sharp[:-1], sharp[1:]):
+        Q = P[a : b + 1]
+        s = np.r_[0, np.cumsum(np.sqrt(np.linalg.norm(np.diff(Q, axis=0), axis=1)))]
+        t = np.linspace(0, s[-1], n * (b - a), endpoint=False)
+        out.append(CubicSpline(s, Q)(t) if len(Q) > 2 else Q[0] + (Q[1] - Q[0]) * (t / s[-1])[:, None])
+    if not closed:
+        out.append(P[-1:])
+    return np.vstack(out)
+
+
+def away(q, L, closed=True):
+    """The distance of 2D points q from the line L; negative inside it when it is closed."""
+    shape, q = q.shape[:-1], q.reshape(-1, 2)
+    d = np.full(len(q), 1e9)
+    M = np.roll(L, -1, 0) if closed else L[1:]
+    for a, b in zip(L if closed else L[:-1], M):
+        e = b - a
+        t = np.clip(((q - a) @ e) / (e @ e + 1e-12), 0, 1)
+        d = np.minimum(d, np.hypot(*(q - a - t[:, None] * e).T))
+    if closed:
+        d = np.where(Path(L).contains_points(q), -d, d)
+    return d.reshape(shape)
+
+
+def dots(p, items, soft=0.02):
+    """Round spots on the skin: (x, y, z, radius)."""
+    m = np.zeros(p.shape[:-1])
+    for x, y, z, r in items:
+        near = np.abs(p[..., 0] - x) < r + soft
+        d = np.linalg.norm(p[near] - (x, y, z), axis=-1)
+        m[near] = np.maximum(m[near], 1 - step(r - soft, r + soft, d))
+    return m
+
+
+class Sculpt:
+    def __init__(self, beat, cruise, ink="2a120e", **move):
+        self.rig = Rig(beat, cruise, **move)
+        self.rig.ink = ink
+        self.sheet = Sheet()
+        self.ink = ink
+        self.kids = 0
+        self.common(ink)
+
+    def common(self, ink):
+        s, dark = self.sheet, hexc(ink)
+
+        def eye(u, v):
+            x, y = u * 2 - 1, 1 - v * 2
+            c = np.broadcast_to(mix(dark, np.array([.10, .04, .07]), .55), u.shape + (3,))
+            glow = step(.25, .8, np.hypot(x, y)) * step(-.05, -.75, y) * (1 - step(.80, .92, np.hypot(x, y)))
+            return mix(c, hexc("7a4038"), glow * .55)
+        s.paint(0, ink_box(1), lambda u, v: np.broadcast_to(dark, u.shape + (3,)))
+        s.paint(0, COMMON["eye"], eye)
+        s.paint(0, COMMON["shine"], lambda u, v: np.ones(u.shape + (3,)))
+
+    # ---- body
+
+    def body(self, whole, low, high, paint, mouth=None, step_=0.04, tris=2400, skin=None, rim=.045, rim_tris=1000):
+        """whole(p): the body's distance. low, high: a box round it. mouth: see `Mouth`. paint(p, n): its colours. rim: how far the dark outline
+        stands off: a second, coarser skin turned inside out, so only its far side shows."""
+        self.whole = whole
+        f = (lambda p: mouth.carve(p, whole(p))) if mouth else whole
+        self.shape = f
+        ax = [np.arange(a, b + step_, step_) for a, b in zip(low, high)]
+        n = int(math.ceil(high[1] / step_)) + 1
+        ax[1] = np.arange(-n, n + 1) * step_
+        p = np.stack(np.meshgrid(*ax, indexing="ij"), -1)
+        half = self.sample(f, p[:, n:], step_)
+        F = np.concatenate([half[:, :0:-1], half], 1)
+        V, T = self.mesh(F, 0, step_, ax, tris, f)
+        atlas = xatlas.Atlas()
+        atlas.add_mesh(V.astype(np.float32), T.astype(np.uint32), self.normal(V, f).astype(np.float32))
+        co, po = xatlas.ChartOptions(), xatlas.PackOptions()
+        co.max_iterations, co.max_cost, co.normal_deviation_weight = 3, 6, 1.0
+        po.resolution, po.padding, po.bruteForce, po.create_image = 760, 6, True, False
+        atlas.generate(co, po)
+        old, F2, U = atlas[0]
+        U = U * (atlas.width, atlas.height) / max(atlas.width, atlas.height)
+        self.bake(V[old], F2, U, paint, self.normal(V, f)[old])
+        x, y, w, h = BODY
+        tx = np.stack([(x + 4 + U[:, 0] * (w - 8)) / SHEET, 1 - (y + 4 + U[:, 1] * (h - 8)) / SHEET], -1)
+        skin = skin or self.rig.skin
+        for s in (1, -1):
+            base, P = len(self.rig.v), V * (1, s, 1)
+            self.rig.v += [tuple(q) for q in P]
+            self.rig.at += [float(q[0]) for q in P]
+            self.rig.w += [self.jaw(q, skin(q), mouth) for q in P]
+            for tri, tri2 in zip(T, F2):
+                o = [0, 1, 2] if s > 0 else [2, 1, 0]
+                self.rig.f.append([base + int(old[tri2[i]]) for i in o])
+                self.rig.t.append([tuple(tx[tri2[i]]) for i in o])
+        x, y, w, h = ink_box(1)
+        dark = ((x + w / 2) / SHEET, 1 - (y + h / 2) / SHEET)
+        R, K = self.mesh(F, rim, step_, ax, rim_tris, lambda p: f(p) - rim)
+        for s in (1, -1):
+            base, P = len(self.rig.v), R * (1, s, 1)
+            self.rig.v += [tuple(q) for q in P]
+            self.rig.at += [float(q[0]) for q in P]
+            self.rig.w += [self.jaw(q, skin(q), mouth) for q in P]
+            self.rig.f += [[base + int(i) for i in (k[::-1] if s > 0 else k)] for k in K]
+            self.rig.t += [[dark] * 3 for _ in K]
+        self.normals = getattr(self, "normals", []) + [(V, self.normal(V, f)), (V * (1, -1, 1), self.normal(V, f) * (1, -1, 1))]
+        self.mouth = mouth
+        return self
+
+    def sample(self, f, p, step_, k=4):
+        """f on the grid, worked out finely only near the surface."""
+        rough = [np.minimum(np.arange(0, n + k, k), n - 1) for n in p.shape[:3]]
+        rough = [np.unique(a) for a in rough]
+        g = f(p[np.ix_(*rough)])
+        out = ndimage.map_coordinates(g, np.stack(np.meshgrid(*[np.interp(np.arange(n), a, range(len(a))) for a, n in zip(rough, p.shape)], indexing="ij")), order=1)
+        near = np.abs(out) < step_ * k * 1.5
+        out[near] = f(p[near])
+        return out
+
+    def mesh(self, F, level, step_, ax, tris, f):
+        """The left half of the surface at `level`, thinned out to about `tris` triangles for the whole."""
+        V, T, _, _ = marching_cubes(F, level, spacing=(step_,) * 3)
+        V += [a[0] for a in ax]
+        V, T = fast_simplification.simplify(V.astype(np.float32), T.astype(np.int32), target_count=min(tris, len(T)), agg=4)
+        V, T = halve(self.settle(np.array(V, float), f), np.array(T))
+        a, b, c = (V[T[:, i]] for i in range(3))
+        g = self.normal((a + b + c) / 3, f)
+        return V, T[:, ::-1] if np.einsum("ij,ij->i", np.cross(b - a, c - a), g).sum() < 0 else T
+
+    def settle(self, V, f):
+        for _ in range(2):  # back on to the true surface after thinning out
+            n = self.normal(V, f)
+            d = f(np.abs(V) * (0, 1, 0) + V * (1, 0, 1))
+            V = V - n * np.clip(d, -.03, .03)[:, None] * .8
+        return V
+
+    def normal(self, V, f, e=0.012):
+        g = np.stack([f(fold(V + e * np.eye(3)[i])) - f(fold(V - e * np.eye(3)[i])) for i in range(3)], -1)
+        return g / (np.linalg.norm(g, axis=1, keepdims=True) + 1e-9)
+
+    def jaw(self, p, w, mouth):
+        k = mouth.weight(p) if mouth and mouth.bone else 0
+        if k < .003:
+            return w
+        return {**{b: q * (1 - k) for b, q in w.items()}, mouth.bone: k}
+
+    def bake(self, V, T, U, paint, N):
+        x0, y0, w, h = BODY
+        S = 1 if DRAFT else 2  # paint at 2x, then shrink
+        W = w * S
+        pos, nor, on = np.zeros((W, W, 3)), np.zeros((W, W, 3)), np.zeros((W, W), bool)
+        X = (4 + U * (w - 8)) * S
+        for t in T:
+            a, b, c = X[t]
+            lo, hi = np.floor(np.min(X[t], 0)).astype(int) - 1, np.ceil(np.max(X[t], 0)).astype(int) + 2
+            lo, hi = np.maximum(lo, 0), np.minimum(hi, W)
+            gx, gy = np.meshgrid(np.arange(lo[0], hi[0]) + .5, np.arange(lo[1], hi[1]) + .5)
+            D = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+            if abs(D) < 1e-9:
+                continue
+            l0 = ((b[1] - c[1]) * (gx - c[0]) + (c[0] - b[0]) * (gy - c[1])) / D
+            l1 = ((c[1] - a[1]) * (gx - c[0]) + (a[0] - c[0]) * (gy - c[1])) / D
+            k = (l0 > -.02) & (l1 > -.02) & (l0 + l1 < 1.02)
+            l = np.stack([l0[k], l1[k], 1 - l0[k] - l1[k]], 1)
+            pos[gy[k].astype(int), gx[k].astype(int)] = l @ V[t]
+            nor[gy[k].astype(int), gx[k].astype(int)] = l @ N[t]
+            on[gy[k].astype(int), gx[k].astype(int)] = True
+        P, N = fold(pos[on]), nor[on]
+        N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+        col = np.concatenate([paint(P[i : i + 200000], N[i : i + 200000]) for i in range(0, len(P), 200000)])
+        img = np.zeros((W, W, 3))
+        img[on] = np.clip(col, 0, 1)
+        i = ndimage.distance_transform_edt(~on, return_distances=False, return_indices=True)
+        img = img[i[0], i[1]]
+        self.sheet.px[y0 : y0 + h, x0 : x0 + w] = img.reshape(h, S, w, S, 3).mean((1, 3))
+
+    # ---- fins
+
+    def fin(self, name, box, outline, paint, at=(0, 0, 0), u=(1, 0, 0), v=(0, 0, 1), root=(0, 0), thick=0.12, points=44, bend=None, swing=None, count=2, both=False, reach=None, parent=None, tip=None, puff=.5, fold_=0):
+        """A fin drawn as a closed outline in its own flat space, placed at `at` with the directions u and v. root: where it grows
+        from in that space. bend(q): how far each place stands off the flat. paint(q, d, a): q the place, d from the edge, a 0 root..1 tip.
+        both: a second one on the other side. swing(s)(i): its motion. fold_: turned about its root line, in degrees."""
+        L = line(outline)
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([L, L[:1]]), axis=0), axis=1))]
+        turn = np.abs(np.angle(np.exp(1j * (np.angle(np.roll(L, -1, 0) @ (1, 1j) - L @ (1, 1j)) - np.angle(L @ (1, 1j) - np.roll(L, 1, 0) @ (1, 1j))))))
+        dens = np.r_[0, np.cumsum(np.diff(s) / s[-1] + .9 * turn / turn.sum())]  # more corners where it turns
+        k = np.searchsorted(dens, np.linspace(0, dens[-1], points, endpoint=False))
+        B = L[np.unique(np.minimum(k, len(L) - 1))]
+        lo, hi = L.min(0), L.max(0)
+        g = max(hi - lo) / 7
+        G = np.stack(np.meshgrid(np.arange(lo[0], hi[0], g), np.arange(lo[1], hi[1], g * .87)), -1)
+        G[1::2, :, 0] += g / 2
+        G = G.reshape(-1, 2)
+        G = G[away(G, L) < -g * .42]
+        Q = np.vstack([B, G])
+        # triangles that keep to the outline, so thin tips are never cut off
+        q2, _, faces, *_ = delaunay_2d_cdt([Vector(q) for q in Q], [], [list(range(len(B)))], 1, 1e-6)
+        q2 = np.array([tuple(q) for q in q2])
+        same = cKDTree(Q).query(q2)[1]
+        T = same[np.array([f for f in faces if len(f) == 3])]
+        T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
+        e1, e2 = Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]]
+        area = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]
+        T = np.where(area[:, None] > 0, T, T[:, ::-1])
+        T = T[np.abs(area) > 1e-7]
+        d = np.r_[np.zeros(len(B)), -away(G, L)]
+        D = max(d.max(), 1e-6) * puff
+        h = thick / 2 * np.sqrt(np.clip(1 - (1 - np.minimum(d / D, 1)) ** 2, 0, 1))
+        root = np.array(root, float)
+        reach = reach or np.linalg.norm(L - root, axis=1).max()
+        x, y, w, hh = box
+        pad = 6 / 256 * max(hi - lo)
+        size = max(hi - lo) + 2 * pad
+        self.sheet.paint(0, box, lambda a, b: paint(*self.flat(np.stack([lo[0] - pad + a * size, hi[1] + pad - b * size], -1), L, root, reach)))
+        U, W = (Q[:, 0] - lo[0] + pad) / size, (hi[1] + pad - Q[:, 1]) / size
+        tx = np.stack(uv(0, box, U, W), -1)
+        u, v = np.array(u, float), np.array(v, float)
+        u, v = u / np.linalg.norm(u), v / np.linalg.norm(v)
+        off = bend(Q) if bend else np.zeros(len(Q))
+        for s in (1, -1) if both else (1,):
+            m = np.array((1, s, 1))
+            N = np.cross(u, v)
+            P = np.array(at) + Q[:, :1] * u + Q[:, 1:] * v + off[:, None] * N
+            path = np.array([np.array(at) + root[0] * u + root[1] * v] * 2)
+            far = tip or L[np.argmax(np.linalg.norm(L - root, axis=1))]
+            path[1] = np.array(at) + far[0] * u + far[1] * v
+            path = path * m
+            ch = self.rig.chain(name + ("LR"[s < 0] if both else ""), path, count, swing(s) if swing else (lambda i: [((1, 0, 0), 6, 1, 0, .5 * i)]), parent)
+            a = np.clip(np.linalg.norm(Q - root, axis=1) / reach, 0, 1)
+            W = [ch(q, p) for q, p in zip(a, P * m)]
+            n = len(self.rig.v)
+            nb = 0  # each side has its own rim, a hair apart: a triangle with all corners on one shared rim would be there twice, and one side would go missing
+            h = np.maximum(h, 4e-4)
+            top, bot = (P + h[:, None] * N) * m, (P - h[:, None] * N) * m
+            self.rig.v += [tuple(q) for q in top] + [tuple(q) for q in bot[nb:]]
+            self.rig.at += [float(path[0][0])] * (2 * len(P) - nb)
+            self.rig.w += W + W[nb:]
+            under = lambda i: i if i < nb else i + len(Q) - nb
+            for t in T.tolist():
+                p, q = t, [under(i) for i in t[::-1]]
+                if s < 0:
+                    p, q = p[::-1], q[::-1]
+                self.rig.f += [[n + i for i in p], [n + i for i in q]]
+                self.rig.t += [[tuple(tx[i]) for i in p], [tuple(tx[i if i < nb else i - len(Q) + nb]) for i in q]]
+        return self
+
+    def flat(self, q, L, root, reach):
+        return q, -away(q, L), np.clip(np.linalg.norm(q - root, axis=-1) / reach, 0, 1)
+
+    # ---- face
+
+    def eyes(self, x, z, r, look=(.6, .8, .1), turn=.55, bulge=.30):
+        """One on each side, on the skin at x and height z."""
+        F = Face(self.rig)
+        ys = np.linspace(0, 6, 1200)
+        inside = self.whole(np.stack([np.full(1200, x), ys, np.full(1200, z)], -1)) < 0
+        y = ys[inside].max() if inside.any() else 0
+        for s in (1, -1):
+            F.eye((x, s * y * .8, z), (look[0], s * look[1], look[2]), r, bulge=bulge, turn=turn)
+        return y
+
+    def skin_y(self, x, z):
+        ys = np.linspace(0, 6, 1200)
+        inside = self.whole(np.stack([np.full(1200, x), ys, np.full(1200, z)], -1)) < 0
+        return float(ys[inside].max()) if inside.any() else 0.0
+
+    def teeth(self, items, box=COMMON["shine"]):
+        """Small cones: (place, direction, width, length, on the jaw)."""
+        for at, d, r, h, low in items:
+            for s in (1, -1) if abs(at[1]) > 1e-3 else (1,):
+                m = np.array((1, s, 1))
+                a, e = np.array(at, float) * m, np.array(d, float) * m
+                e /= np.linalg.norm(e)
+                side = np.cross(e, (0, 0, 1) if abs(e[2]) < .8 else (1, 0, 0))
+                side /= np.linalg.norm(side)
+                up = np.cross(e, side)
+                th = np.linspace(0, 2 * PI, 6)
+                ring = a + (side * np.cos(th)[:, None] + up * np.sin(th)[:, None]) * r
+                P = np.stack([ring, np.repeat((a + e * h)[None], 6, 0)])
+                P[:, -1] = P[:, 0]
+                w = {self.mouth.bone: 1.0} if low else self.rig.skin(a)
+                self.rig.grid(P, np.full((2, 6), .5), np.full((2, 6), .5), 0, box, weigh=lambda i, j, p, w=w: w)
+
+    def done(self):
+        self.rig.sheet = self.sheet
+        self.rig.smooth = self.normals
+        return self.rig
+
+
+def fold(p):
+    return np.stack([p[..., 0], np.abs(p[..., 1]), p[..., 2]], -1)
+
+
+def halve(V, T):
+    """The left half (y >= 0), cut cleanly at y = 0."""
+    V = V.copy()
+    V[np.abs(V[:, 1]) < .012, 1] = 0
+    out, new, seen = [], list(V), {}
+
+    def mid(a, b):
+        k = (min(a, b), max(a, b))
+        if k not in seen:
+            t = V[a, 1] / (V[a, 1] - V[b, 1])
+            q = V[a] + (V[b] - V[a]) * t
+            q[1] = 0
+            seen[k] = len(new)
+            new.append(q)
+        return seen[k]
+    for t in T:
+        y = V[t, 1]
+        if (y >= 0).all():
+            if (y > 0).any():
+                out.append(list(t))
+            continue
+        if (y <= 0).all():
+            continue
+        poly = []
+        for i in range(3):
+            a, b = t[i], t[(i + 1) % 3]
+            if V[a, 1] >= 0:
+                poly.append(a)
+            if V[a, 1] * V[b, 1] < 0:
+                poly.append(mid(a, b))
+        out += [[poly[0], poly[i], poly[i + 1]] for i in range(1, len(poly) - 1)]
+    new, out = np.array(new), np.array(out)
+    keep, idx = np.unique(out, return_inverse=True)
+    return new[keep], idx.reshape(-1, 3)
+
+
+class Mouth:
+    """A mouth cut into the head. plane 'side': the outline is drawn in side view (x, z) and goes right across, as an open jaw;
+    'front': it is drawn from the front (y, z), as a smile on the face. depth: how deep it goes.
+    lip: how far the lips swell. The jaw bone closes it: hinge and end give x (or 0 and half the width) where the pull starts and is full."""
+
+    def __init__(self, sculpt, plane, outline, depth=.25, lip=.0, wide=.07, tongue=None, middle=0.0, shut=.8, start=-9, reach=.5, hinge=None, front=None):
+        self.L, self.plane, self.depth, self.lip, self.wide, self.tongue = line(outline), plane, depth, lip, wide, tongue
+        self.start, self.middle, self.reach = start, middle, reach
+        lo, hi = self.L.min(0), self.L.max(0)
+        self.box = lo, hi
+        self.hinge, self.front = hinge if hinge is not None else lo[0], front if front is not None else hi[0]
+        self.gap = hi[1] - lo[1]
+        self.bone = sculpt.rig.bone("Jaw", "Body", (self.hinge if plane == "side" else self.start + .5, 0, lo[1]), shut=[0, 0, self.gap * shut])
+
+    def flat(self, p):
+        q = p[..., [0, 2]] if self.plane == "side" else np.stack([np.abs(p[..., 1]), p[..., 2]], -1)
+        d = away(q, self.L)
+        return d if self.start < -8 else np.maximum(d, self.start - p[..., 0])
+
+    def carve(self, p, whole):
+        lo, hi = self.box
+        near = np.zeros(whole.shape, bool)
+        r = .35
+        a = p[..., 0] if self.plane == "side" else np.abs(p[..., 1])
+        near = (np.abs(whole) < .6) & (a > lo[0] - r) & (a < hi[0] + r) & (p[..., 2] > lo[1] - r) & (p[..., 2] < hi[1] + r) & (p[..., 0] > self.start - .3)
+        out = whole.copy()
+        if near.any():
+            q, w = p[near], whole[near]
+            d = self.flat(q)
+            f = w - self.lip * np.exp(-(((np.abs(d) - self.wide * .6) / self.wide) ** 2))  # lips swell round the edge
+            f = cut(f, np.maximum(d, -(w + self.depth)), .025)
+            if self.tongue:
+                f = blend(f, np.maximum(ball(q, *self.tongue), w + .05), .03)  # it never sticks out
+            out[near] = f
+        return out
+
+    def weight(self, p):
+        lo, hi = self.box
+        if self.plane == "side":
+            along = step(self.hinge, self.front, p[0])
+            line_ = self.middle + self.slope * (p[0] - self.hinge) if hasattr(self, "slope") else self.middle
+        else:  # every place rises just far enough to meet the upper lip above it, so a closed mouth is one smiling line
+            y = abs(p[1])
+            if p[0] <= self.start:
+                return 0.0
+            near = self.L[np.abs(self.L[:, 0] - min(y, hi[0] - .01)) < .035]
+            top, low = near[:, 1].max(), near[:, 1].min()
+            rise = np.clip((top - p[2]) / self.gap, 0, (top - low) / self.gap)
+            return float(rise * (1 - step(hi[0] + .02, hi[0] + .12, y)) * (1 - step(0, self.reach, max(0.0, low - p[2]))))
+        down = 1 - step(0, self.reach, max(0.0, lo[1] - p[2]))
+        return float(along * down) if p[2] < line_ else 0.0
+
+    def paint(self, c, p, whole, ink, lips=None, inside="8a2226", tongue="f0746a", edge=.028, lipw=.06):
+        """Draws the dark lip line, the lips and the inside over the skin's colours c."""
+        d, w = self.flat(p), whole(p)
+        lo, hi = self.box
+        r = .4
+        front = p[..., 0] > (self.start if self.plane == "front" else lo[0] - r)
+        inner = (step(-.012, -.05, w) * (1 - step(.01, .05, d))) * front
+        if lips is not None:
+            c = mix(c, hexc(lips), (1 - step(lipw * .85, lipw * 1.05, d)) * front)
+        c = mix(c, hexc(ink), (1 - step(edge * .7, edge * 1.2, np.abs(d))) * front * step(-.12, -.04, w + .05))
+        c = mix(c, hexc(inside), inner)
+        if self.tongue:
+            t = ball(p, *self.tongue)
+            c = mix(c, hexc(tongue), (1 - step(.01, .035, t)) * step(-.012, -.05, w))
+        return c

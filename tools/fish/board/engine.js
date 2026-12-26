@@ -60,7 +60,7 @@ function pose(f, t, [gone, pace], bend = 0) {
 const EFFECTS = { 'phoenix-fish': 'fire', 'sakura-bream': 'petals', 'crystal-marlin': 'crystal', 'storm-swordfish': 'storm' };
 const effect = (f) => EFFECTS[f.name] || (f.rarity === 'Legendary' ? 'gold' : '');
 // each fin's fire: half width, seconds it lasts, strength
-const STREAMS = { Tail: [.72, 1.4, .85], Fin: [.68, 1.25, .75], Plume: [.46, 1.7, 1], Wing: [.44, .9, .75], Crown: [.26, .7, .7] };
+const STREAMS = { Tail: [.60, 1.4, .62], Fin: [.50, 1.25, .55], Plume: [.46, 1.7, .62], Wing: [.44, .9, .75], Crown: [.26, .7, .7] };
 // the last bone of each fin, and a point near its tip: where the fire comes out
 function ends(bones) {
   const index = Object.fromEntries(bones.map((b, i) => [b.name, i])), parents = new Set(bones.map((b) => b.parent)), tips = [];
@@ -129,7 +129,7 @@ class FishView {
     const sh = (type, src) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s)); return s; };
     const p = this.p = g.createProgram();
     g.attachShader(p, sh(g.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 n;attribute vec2 t;attribute vec4 b,w;uniform mat4 V,M;uniform float k,S;uniform vec2 u;uniform vec3 E;uniform sampler2D B;varying vec3 N,L;varying vec2 T;vec4 r(float i,float j){return texture2D(B,vec2((j+.5)/4.,(i+.5)/128.));}void main(){vec4 q=vec4(p*k,1.);vec3 o=n;if(S>.5){vec4 x=vec4(0.),y=x,z=x;for(int i=0;i<4;i++){x+=w[i]*r(b[i],0.);y+=w[i]*r(b[i],1.);z+=w[i]*r(b[i],2.);}q=vec4(dot(x,q),dot(y,q),dot(z,q),1.);o=vec3(dot(x.xyz,n),dot(y.xyz,n),dot(z.xyz,n));}q=M*q;gl_Position=V*q;L=E-q.xyz;N=mat3(M)*o;T=t*u.y+u.x;T.y=1.-T.y;}'));
-    g.attachShader(p, sh(g.FRAGMENT_SHADER, 'precision highp float;uniform sampler2D s;uniform vec4 c;uniform float f;varying vec3 N,L;varying vec2 T;void main(){if(f>1.5){gl_FragColor=texture2D(s,T)*c;return;}if(f>.5){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}vec3 n=normalize(N),e=normalize(L),d=normalize(vec3(.35,-.55,.75));float l=.80+.13*n.z+.30*max(0.,dot(n,d)),h=pow(max(0.,dot(n,normalize(d+e))),40.)*.16;gl_FragColor=vec4(min(texture2D(s,T).rgb*c.rgb*l+h,1.),1.);}'));
+    g.attachShader(p, sh(g.FRAGMENT_SHADER, 'precision highp float;uniform sampler2D s;uniform vec4 c;uniform float f;varying vec3 N,L;varying vec2 T;void main(){if(f>1.5){gl_FragColor=texture2D(s,T)*c;return;}if(f>.5){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}vec3 n=normalize(N),e=normalize(L),d=normalize(vec3(.35,-.55,.75));float l=.87+.09*n.z+.20*max(0.,dot(n,d)),h=pow(max(0.,dot(n,normalize(d+e))),40.)*.16;gl_FragColor=vec4(min(texture2D(s,T).rgb*c.rgb*l+h,1.),1.);}'));
     ['p', 'n', 't', 'b', 'w'].forEach((n, i) => g.bindAttribLocation(p, i, n));
     g.linkProgram(p);
     g.useProgram(p);
@@ -354,6 +354,7 @@ class FishView {
     const M = where(0), k = Math.hypot(M[0], M[1], M[2]), out = [], more = surge(t), STEP = .1, past = [];
     for (let j = 0; j <= 17; j++) past.push([bones(j * STEP), where(j * STEP)]);
     for (const [name, tip] of f.tips) {
+      if (/^(Tail|Plume)R/.test(name)) continue;  // the pair burns as one
       const kind = name.match(/^[A-Z][a-z]+/)[0], [w, time, power] = STREAMS[kind], i = f.index[name], b = f.bones[i], up = f.bones[f.index[b.parent]], half = b.pivot.map((q, e) => (q + up.pivot[e]) / 2);
       // one trail from the tip, and more from further down the big fins
       for (const [at, seed, size] of [[tip, dice(i), 1], ...(w > .5 ? [[b.pivot, dice(i + 40), .9], [half, dice(i + 80), .75]] : [])]) {
@@ -445,7 +446,8 @@ function drawTank(v, t, yaw, pitch, group = FIRST) {
 function framing(f, name, aspect) {
   const [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = Math.tan(16 * RAD);
   if (f.rarity === 'Mythic') return [(a[0] + b[0]) / 2 - 1.0, 0, (a[2] + b[2]) / 2, Math.max(h, l / aspect) / 2 / k * 1.3 + 2];
-  return [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.max(h, Math.max(l, w) / aspect) / 2 / k * 1.4 + Math.min(l, w) / 2];
+  const reach = name === 'octopus' ? 1.3 : 1;  // its arms swing out lower than they rest
+  return [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2 - (reach - 1) * h * .3, Math.max(h, Math.max(l, w) / aspect) / 2 / k * 1.4 * reach + Math.min(l, w) / 2];
 }
 function drawClose(v, name, t, yaw, pitch, lean = 0) {
   const [x, y, z, near] = framing(v.fish[name], name, v.c.clientWidth / v.c.clientHeight), fov = v.plain ? 12 : 32, d = near * Math.tan(16 * RAD) / Math.tan(fov / 2 * RAD);  // a picture beside the icon is taken from far away, so the head doesn't look too big

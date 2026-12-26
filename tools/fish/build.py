@@ -16,8 +16,10 @@ import bmesh  # only exists once bpy is loaded
 import numpy as np
 from mathutils import Vector
 from PIL import Image
+from scipy.spatial import cKDTree
 
 from fishkit import AREAS, CELL, SHEET, Sheet, hexc, ink_box, paint_common
+from sculpted import SCULPTED
 from species import FISH
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
@@ -44,13 +46,18 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 want = o.fish.split(",")
-sheets = {i: Sheet() for i in sorted({place[n] // 15 for n in want})}
+old = [n for n in want if n not in SCULPTED]
+sheets = {place[n] // 15 + 1: Sheet() for n in old}
 for q in sheets.values():
     paint_common(q)
-built = {n: FISH[n](sheets[place[n] // 15], place[n] % 15 + 1) for n in want}
+built = {n: SCULPTED[n]() if n in SCULPTED else FISH[n](sheets[place[n] // 15 + 1], place[n] % 15 + 1) for n in want}
+# a sculpted fish has a sheet of its own
+key = {n: n if n in SCULPTED else place[n] // 15 + 1 for n in ROSTER}
+slot = {n: 1 if n in SCULPTED else place[n] % 15 + 1 for n in ROSTER}
+sheets.update({n: built[n].sheet for n in want if n in SCULPTED})
 # the dark outline of a fish: its own hue, almost black, as on the icons
-for n in want:
-    q, cell = sheets[place[n] // 15], place[n] % 15 + 1
+for n in old:
+    q, cell = sheets[key[n]], slot[n]
     x, y, w, h = AREAS["body"]
     c = q.px[cell // 4 * CELL + y : cell // 4 * CELL + y + h, cell % 4 * CELL + x : cell % 4 * CELL + x + w].reshape(-1, 3).mean(0)
     c = c / c.max()
@@ -79,13 +86,13 @@ def outline(bm, name, cell):
 
 mats = {}
 for i, q in sheets.items():
-    tex = os.path.join(o.out, f"fish-sheet-{i + 1}.png")
+    tex = os.path.join(o.out, f"fish-sheet-{i}.png")
     pic = Image.fromarray((np.clip(q.px, 0, 1) * 255 + 0.5).astype(np.uint8))
     pic.save(tex)
     if o.board:
         os.makedirs(o.board, exist_ok=True)
-        pic.save(os.path.join(o.board, f"fish-sheet-{i + 1}.webp"), quality=93)
-    mats[i] = mat = bpy.data.materials.new(f"FishSheet{i + 1}")
+        pic.save(os.path.join(o.board, f"fish-sheet-{i}.webp"), quality=93)
+    mats[i] = mat = bpy.data.materials.new(f"FishSheet{i}")
     mat.use_nodes = True
     nt = mat.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -101,7 +108,7 @@ for name in want:
     me.from_pydata(rig.v, [], rig.f)
     layer = me.uv_layers.new(name="UVMap")
     layer.data.foreach_set("uv", np.array([c for f in rig.t for c in f], float).ravel())
-    me.materials.append(mats[place[name] // 15])
+    me.materials.append(mats[key[name]])
     ob = objs[name] = bpy.data.objects.new(name, me)
     scene.collection.objects.link(ob)
     for b in rig.bones:
@@ -113,12 +120,16 @@ for name in want:
     bm.from_mesh(me)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
     bmesh.ops.triangulate(bm, faces=bm.faces)
-    if o.outline:
-        outline(bm, name, place[name] % 15 + 1)
+    if o.outline and name not in SCULPTED:  # a sculpted fish brings its own
+        outline(bm, name, slot[name])
     bm.to_mesh(me)
     bm.free()
     me.validate()  # drops doubled faces at the sharp tips
     me.shade_smooth()
+    if hasattr(rig, "smooth"):  # a sculpted body is lit by its true surface, not by its few triangles
+        near, normal = cKDTree(np.concatenate([a for a, _ in rig.smooth])), np.concatenate([b for _, b in rig.smooth])
+        gap, at = near.query([v.co[:] for v in me.vertices])
+        me.normals_split_custom_set_from_vertices([normal[a] if g < 1e-3 else v.normal[:] for a, g, v in zip(at, gap, me.vertices)])
     info[name] = {"tris": len(me.polygons), "size": (np.max(rig.v, 0) - np.min(rig.v, 0)).round(3).tolist(), "move": rig.move, "bones": rig.bones}
 def is_ink(me, f):
     q = me.uv_layers[0].data[f.loop_start].uv
@@ -226,4 +237,4 @@ if o.board:
     tank = {ob.name: pack(ob, np.array(ob.matrix_world)) for ob in set(bpy.data.objects) - before if ob.type == "MESH"}
     buf = io.BytesIO()
     Image.open(os.path.join(REPO, "assets/art/textures/trim-wood.png")).convert("RGB").save(buf, "JPEG", quality=85)
-    write("fish-core.json", {"tank": tank, "wood": b64(buf.getvalue()), "fish": {n: {**ROSTER[n], "file": f"fish-{place[n] // BUNDLE + 1}.json", "sheet": f"fish-sheet-{place[n] // 15 + 1}.webp"} for n in ROSTER}})
+    write("fish-core.json", {"tank": tank, "wood": b64(buf.getvalue()), "fish": {n: {**ROSTER[n], "file": f"fish-{place[n] // BUNDLE + 1}.json", "sheet": f"fish-sheet-{key[n]}.webp"} for n in ROSTER}})

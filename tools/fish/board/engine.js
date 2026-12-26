@@ -31,7 +31,11 @@ function gaze(t, seed) {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 }
 // how wide the mouth is: it breathes, and now and then takes a big gulp
-function gulp(t, [open, by, speed], seed) {
+function gulp(t, [open, by, speed], seed, rest) {
+  if (rest) {  // a sculpted fish keeps it shut in a smile, and once in about `rest` seconds it opens softly for a moment
+    const s = t + rest * dice(seed + 5), n = Math.floor(s / rest), a = (n + .1 + .7 * dice(n * 1.9 + seed)) * rest;
+    return open * smooth(a, a + .45, s) * (1 - smooth(a + .9, a + 1.5, s));
+  }
   const n = Math.floor(t / 5), a = (n + .2 + .5 * dice(n * 1.9 + seed)) * 5, big = smooth(a, a + .25, t) * (1 - smooth(a + .55, a + .9, t));
   // and every few seconds it shuts all the way and rests like that for a moment
   const c = Math.floor(t / 2.9), s = (c + .1 + .35 * dice(c * 2.3 + seed + 7)) * 2.9, shut = smooth(s, s + .3, t) * (1 - smooth(s + .95, s + 1.35, t));
@@ -44,7 +48,7 @@ const swim = (t, glide) => [t + glide / .8 * Math.sin(.8 * t), 1 + glide * Math.
 function pose(f, t, [gone, pace], bend = 0) {
   const m = f.move, seed = f.seed, beats = 2 * Math.PI * m.beat * gone, power = Math.min(1.2, .6 + .4 * pace);
   const wave = ([axis, deg, kb, kt, lag, rest = 0]) => axis.map((q) => q * (rest + deg * (kb ? power : 1) * Math.sin(kb * beats + kt * gone - lag)));
-  const shut = lids(t, m.blink, seed), [gx, gy] = gaze(t, seed), wide = gulp(t, m.mouth, seed), at = {};
+  const shut = lids(t, m.blink, seed), [gx, gy] = gaze(t, seed), wide = gulp(t, m.mouth, seed, m.rest), at = {};
   return f.bones.map((b) => {
     const up = b.parent && at[b.parent], v = [0, 0, 0], p = b.pivot.map((q, i) => q - (up ? up.pivot[i] : 0));
     const calm = f.posed && f.pose ? .12 : 1;  // coiled up as on its icon, it hardly moves

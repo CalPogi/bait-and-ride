@@ -31,6 +31,8 @@ Kiel rejected the parts-built models ("unsatisfactory like 99% of em all") and w
   - Set whale flukes deep into a thick tail stem, or they look joined by a stick. Flat tails vanish from the side: a `"<name> swims"` entry in `looks.json` opens the close-up from a little higher.
   - A very long tail (thresher) trails back while swimming and curls only in its picture. A fish that swims with its icon's curl looks like it carries a pole.
   - On a long body that coils (oarfish), long thin outline triangles turn over and leave dark streaks. Give the outline its own tube (`rim_from`) and cut long edges (`longest`).
+  - A tail with two lobes is one fin, never two parts that meet (thresher). `Sculpt.fin` takes `along`, the line its bones follow, and `pull`, which keeps the short lobe at the root while the long one curls. A wide box on the sheet keeps a long fin sharp.
+  - Check the real animal's build, not only the icon: suckers go on the under side of the arms, a whale shark is broad and flat, and orcas and belugas are long. Icons shorten bodies.
   - A squid needs its mantle open over the head with a collar, or it reads as an octopus.
   - A red outline must use `ink_box(2)`; the build only knows that patch as outline and otherwise reports the fish as inside out.
 - `tools/fish/sculpt.py` is the tool, `sculpted.py` the fish. The body is a distance field made into one smooth mesh, mirrored, with its own 1024 px sheet (`fish-sheet-<name>.webp`). `DRAFT=1` builds faster with softer paint; build the final without it.

@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Five Epics reshaped after Kiel's look.** The Giant Squid's suckers sit on the under side of its arms. The Thresher Shark's long and short tail fins are one piece. The Whale Shark is about a third wider. The Orca has the Dolphin's long body and side mouth, with a blunter snout, so it no longer copies its icon's round shape. The Beluga is longer. See [[Fish models]].
+  **Why:** Kiel: "why the suction cup of the squid is facing upwards", "the long fin isnt connected to the short fin of thresher shark", "whale shark aint wide enough", "orca should be similar to the dolphin", "beluga should be more lengthy".
+
 - **2026-12-27: All 10 Epic fish are sculpted.** The other nine (oarfish, giant squid, sawfish, thresher, tiger and whale sharks, narwhal, orca, beluga) got their own bodies, paint and movement, checked beside their icons. 56 of the 64 fish are now sculpted; six Legendaries and two Mythics are left. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-epics-2026-12-27.jpg]]
   **Why:** Kiel: "after fixing that proceed to epic".
 

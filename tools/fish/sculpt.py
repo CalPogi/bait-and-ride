@@ -317,11 +317,13 @@ class Sculpt:
 
     # ---- fins
 
-    def fin(self, name, box, outline, paint, at=(0, 0, 0), u=(1, 0, 0), v=(0, 0, 1), root=(0, 0), thick=0.12, points=44, bend=None, swing=None, count=2, both=False, reach=None, band=.085, parent=None, tip=None, puff=.5, fold_=0, other=None):
+    def fin(self, name, box, outline, paint, at=(0, 0, 0), u=(1, 0, 0), v=(0, 0, 1), root=(0, 0), thick=0.12, points=44, bend=None, swing=None, count=2, both=False, reach=None, band=.085, parent=None, tip=None, puff=.5, fold_=0, other=None, along=None, pull=None):
         """A fin drawn as a closed outline in its own flat space, placed at `at` with the directions u and v. root: where it grows
         from in that space. bend(q): how far each place stands off the flat. paint(q, d, a): q the place, d from the edge, a 0 root..1 tip.
         both: a second one on the other side. swing(s)(i): its motion. fold_: turned about its root line, in degrees.
-        other: (box, paint) for the face that looks away from u x v, when it has its own colours."""
+        other: (box, paint) for the face that looks away from u x v, when it has its own colours.
+        along: the line its bones follow, in the flat space, for a long fin that bends. A box that is not square stretches the fin to fill it.
+        pull(q, a): how far out each place counts for the bones, when that is not its distance from the root."""
         L = line(outline)
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([L, L[:1]]), axis=0), axis=1))]
         turn = np.abs(np.angle(np.exp(1j * (np.angle(np.roll(L, -1, 0) @ (1, 1j) - L @ (1, 1j)) - np.angle(L @ (1, 1j) - np.roll(L, 1, 0) @ (1, 1j))))))
@@ -359,12 +361,12 @@ class Sculpt:
         reach = reach or np.linalg.norm(L - root, axis=1).max()
         x, y, w, hh = box
         pad = 6 / 256 * max(hi - lo)
-        size = max(hi - lo) + 2 * pad
-        self.sheet.paint(0, box, lambda a, b: paint(*self.flat(np.stack([lo[0] - pad + a * size, hi[1] + pad - b * size], -1), L, root, reach)))
-        U, W = (Q[:, 0] - lo[0] + pad) / size, (hi[1] + pad - Q[:, 1]) / size
+        size = (hi - lo if w != hh else np.array([max(hi - lo)] * 2)) + 2 * pad
+        self.sheet.paint(0, box, lambda a, b: paint(*self.flat(np.stack([lo[0] - pad + a * size[0], hi[1] + pad - b * size[1]], -1), L, root, reach)))
+        U, W = (Q[:, 0] - lo[0] + pad) / size[0], (hi[1] + pad - Q[:, 1]) / size[1]
         tx = tx2 = np.stack(uv(0, box, U, W), -1)
         if other:
-            self.sheet.paint(0, other[0], lambda a, b: other[1](*self.flat(np.stack([lo[0] - pad + a * size, hi[1] + pad - b * size], -1), L, root, reach)))
+            self.sheet.paint(0, other[0], lambda a, b: other[1](*self.flat(np.stack([lo[0] - pad + a * size[0], hi[1] + pad - b * size[1]], -1), L, root, reach)))
             tx2 = np.stack(uv(0, other[0], U, W), -1)
         u, v = np.array(u, float), np.array(v, float)
         u, v = u / np.linalg.norm(u), v / np.linalg.norm(v)
@@ -376,9 +378,13 @@ class Sculpt:
             path = np.array([np.array(at) + root[0] * u + root[1] * v] * 2)
             far = tip or L[np.argmax(np.linalg.norm(L - root, axis=1))]
             path[1] = np.array(at) + far[0] * u + far[1] * v
+            if along is not None:
+                path = np.array(at) + np.array(along)[:, :1] * u + np.array(along)[:, 1:] * v
             path = path * m
             ch = self.rig.chain(name + ("LR"[s < 0] if both else ""), path, count, swing(s) if swing else (lambda i: [((1, 0, 0), 6, 1, 0, .5 * i)]), parent)
             a = np.clip(np.linalg.norm(Q - root, axis=1) / reach, 0, 1)
+            if pull:
+                a = pull(Q, a)
             for q in outline:
                 far_ = np.linalg.norm(np.array(q[:2]) - root) / reach
                 if len(q) > 2 and far_ > .5 and np.linalg.norm(L - (np.array(q[:2]) * 1.03 - root * .03), axis=1).min() > .02 and away(np.array([np.array(q[:2]) + (np.array(q[:2]) - root) * .03]), L)[0] > 0:

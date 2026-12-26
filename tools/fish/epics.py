@@ -69,9 +69,31 @@ def thresher_shark():
     turn = lambda P: np.stack([P[:, 0] * math.cos(g) + P[:, 1] * math.sin(g), P[:, 1] * math.cos(g) - P[:, 0] * math.sin(g)], 1)
     P = turn(A.fish - A.fish[-1])[::-1] + off
     k = np.linspace(0, len(P) - 1, 12).round().astype(int)
-    paint = lambda u, v: mix(fade(v, [(0, "7cc0f6"), (.16, "4a92e2"), (.40, "3474cc"), (.62, "2458ae"), (1, "1d4a9c")]), hexc("2f6cc4"), step(.12, .02, u) * .6)
     n = 10
-    stalk(s, "Tail", [(x, 0, z) for x, z in P[k]], [.17, .21, .235, .235, .225, .20, .16, .13, .10, .08, .055, .015], f.spot(), paint, lambda e: lambda i: [ripple(n, 40, .40, 2.2, 1.0, Z)(i), ripple(n, 9, .40, 1.0, .9, Y)(i)], n=n, rings=34, sides=10, flat=.42, rim=.04, cap=2.2)
+    # one piece: the long upper blade and the short lower lobe grow out of the same root
+    C, R = smooth_tube([(x, 0, z) for x, z in P[k]], [.20, .25, .26, .25, .235, .215, .185, .16, .14, .12, .10, .07], 40)
+    C, t = C[:, [0, 2]], np.gradient(C[:, [0, 2]], axis=0)
+    N = np.stack([t[:, 1], -t[:, 0]], 1) / np.linalg.norm(t, axis=1, keepdims=True)
+    N *= np.sign(N[20, 1])  # up
+    hi, lo = C + N * R[:, None], C - N * R[:, None]
+    J = C[0]
+    lobe = [J + w for w in np.array([(-.66, -.02), (-.60, -.30), (-.62, -.70), (-.72, -1.14), (-.44, -.98), (-.10, -.62), (.12, -.30)])]
+    S = [*hi[::4], C[-1] + (C[-1] - C[-2]) * 1.6, *lo[-1:4:-4], *lobe]
+    g = math.atan2(*(C[-1] - J)[::-1])  # laid level on the sheet, to use its whole width
+    U_, V_ = np.array((math.cos(g), math.sin(g))), np.array((-math.sin(g), math.cos(g)))
+    level = lambda w: np.stack([(w - J) @ U_, (w - J) @ V_], -1)
+    S = [(*w, 1) if i == len(S) - 4 else tuple(w) for i, w in enumerate(level(np.array(S)))]
+    base = plain(f.ink, ["2f6cc4", "2a62b8", "2f6cc4", "2458ae"], "7cbcf4")
+
+    def paint(q, d, a):
+        w = J + q[..., :1] * U_ + q[..., 1:] * V_
+        return base(q, d + .3 * step(.06, .02, f.whole(np.stack([w[..., 0], 0 * w[..., 0], w[..., 1]], -1))), a)
+
+    def stay(q, a):  # the lower lobe keeps to the root when the blade curls
+        return a + (np.minimum(a, .018) - a) * step(.22, .60, q[:, 1] - np.interp(q[:, 0], *level(C).T))
+    f.free.remove(FIN[0]), f.free.remove(FIN[1])
+    s.fin("Tail", (0, 768, 512, 256), S, paint, (J[0], 0, J[1]), u=(U_[0], 0, U_[1]), v=(V_[0], 0, V_[1]), root=(0, 0), thick=.26, points=110, band=.04, count=n, tip=tuple(level(C[-1:])[0]), along=level(C), pull=stay,
+          swing=lambda e: lambda i: [ripple(n, 40, .40, 2.2, 1.0, Z)(i), ripple(n, 9, .40, 1.0, .9, Y)(i)])
     way = (A.way - A.new)[::-1]
     at = [float(way[round(i / n * (len(way) - 1))]) for i in range(n + 1)]
     for b in rig.bones:
@@ -80,7 +102,6 @@ def thresher_shark():
             b["still"] = [0, -math.degrees(at[i + 1] - at[i]), 0]
     Q = np.array([w[:2] for part in f.parts.values() for w in f.T(part["polygon"])])
     rig.extra = {"pose": [[float(Q[:, 0].min()), -.8, float(Q[:, 1].min())], [float(Q[:, 0].max()), .8, float(Q[:, 1].max())]]}  # the room it takes when curled
-    f.fin("tail lower lobe", "FinD", plain(f.ink, ["2f6cc4", "2a60b4", "2458ae"], "7cbcf4"), "tail", points=30, thick=.22, deg=10, sharp=100)
     f.fin("dorsal", "Fin", plain(f.ink, ["2f66bc", "2a5cb0", "2f68c0"], "7cb4f0"), points=32, thick=.24, deg=4)
     f.fin("second dorsal", "FinB", plain(f.ink, ["2f66bc", "3a74c8"], "7cb4f0"), points=18, thick=.14, small=True, count=1, deg=4)
     f.fin("anal fin", "FinC", plain(f.ink, ["f0ebf4", "dcdaf0"], "ffffff"), "down", points=18, thick=.14, small=True, count=1, deg=4)
@@ -100,10 +121,10 @@ def whale_shark():
     ink = "26133f"
 
     def whole(p):
-        b = loft(p, -2.75, 1.62, [(-2.75, .17), (-2.0, .38), (-1.1, .74), (0, .98), (.8, .96), (1.62, .62)], [(-2.75, -.15), (-2.0, -.36), (-1.1, -.80), (0, -1.06), (.8, -1.06), (1.62, -.72)],
-                 [(-2.75, .11), (-2.0, .32), (-1.1, .78), (0, 1.10), (.8, 1.18), (1.62, .90)], 2.08, (.06, .46))
+        b = loft(p, -2.75, 1.62, [(-2.75, .17), (-2.0, .38), (-1.1, .74), (0, .94), (.8, .90), (1.62, .60)], [(-2.75, -.15), (-2.0, -.36), (-1.1, -.78), (0, -1.02), (.8, -1.02), (1.62, -.72)],
+                 [(-2.75, .13), (-2.0, .42), (-1.1, 1.02), (0, 1.44), (.8, 1.54), (1.62, 1.26)], 2.15, (.06, .46))
         return b
-    f = Free("whale-shark", ink, (300, 230), 104, whole, (-2.8, 1.62, 1.25, -1.1, 1.0), .75, 2.6, glide=.6, blink=3.5, bob=.10)
+    f = Free("whale-shark", ink, (300, 230), 104, whole, (-2.8, 1.62, 1.6, -1.1, 1.0), .75, 2.6, glide=.6, blink=3.5, bob=.10)
     s = f.s
     s.rig.spine([.0, -.85, -1.6, -2.25], [4, 8, 12, 15], .55, head=5, roll=4)
     ridges = (-2.05, -1.68, -1.30, -.92)
@@ -113,10 +134,10 @@ def whale_shark():
         side = side + .16 * step(.25, .75, x)
         return side + (.50 - .10 * np.cos(y * 3.6)) * step(.98, 1.36, x)
     rng, sp = np.random.default_rng(4), []
-    for x, n in ((-2.40, 2), (-1.86, 3), (-1.49, 3), (-1.11, 4), (-.70, 4), (-.32, 5), (.04, 5), (.40, 5), (.76, 5), (1.10, 5)):
+    for x, n in ((-2.40, 2), (-1.86, 3), (-1.49, 3), (-1.11, 4), (-.70, 4), (-.32, 5), (.04, 5), (.40, 5), (.76, 5), (1.10, 6)):
         for j in range(n):
             e = on_skin(whole, x + rng.uniform(-.10, .10), (j + rng.uniform(.1, .7)) * 100 / n)
-            if e[2] > line_z(e[0], e[1]) + .14 and np.linalg.norm(e - (1.20, .86, -.02)) > .52:
+            if e[2] > line_z(e[0], e[1]) + .14 and np.linalg.norm(e - (1.20, 1.16, -.02)) > .52:
                 sp.append((*e, (.078 if x > -1.3 else .055) * rng.uniform(.75, 1.25)))
 
     def colour(q, v, p):
@@ -132,7 +153,7 @@ def whale_shark():
         t = z - line_z(x, y)
         c = mix(cream, blue, step(-.015, .015, t))
         return mix(c, hexc("7fa4ea"), (1 - step(.02, .06, np.abs(t - .05))) * step(1.0, 1.3, x) * .6)
-    m = f.grin(.0, 1.3, start=.55, deep=.24, reach=.35, meet=.5)
+    m = f.grin(.0, 1.6, start=.55, deep=.24, reach=.35, meet=.5)
     m.steep, m.half_way = .8, (.3, .5, .7, .85)
     f.body(colour, m, cheek=(1.28, -.36, .20), shine=[], tongue="ff6a54", inside="7d1a22", step_=.04, tris=3800, rim_tris=1400, high=.2, ahead=.2)
     cols, hi = ["3a4fa2", "3f57ac", "465fb4"], "86a6e6"
@@ -146,9 +167,9 @@ def whale_shark():
     s.fin("FinB", f.spot(True), [(.22, -.10), (.06, .16), (-.10, .24), (-.22, .16), (-.24, -.10)], plain(ink, cols, hi), (-1.62, 0, .52), root=(0, 0), thick=.16, points=20, count=1, tip=(-.1, .24), band=.07, swing=lambda e: lambda i: [(X, 5, 1, 0, 1.6)])
     s.fin("Belly", f.spot(True), [(.18, .08), (-.06, .10), (-.28, -.12), (-.40, -.42), (-.20, -.40), (.12, -.16)], plain(ink, cols, hi), (-1.55, .28, -.48), u=(1, 0, 0), v=(0, -.5, .85), root=(0, 0), thick=.14, points=22, both=True, count=1, swing=lambda e: lambda i: [((e, 0, 0), 8, 1, 0, 1.5)])
     s.fin("Side", f.spot(), [(.40, .06), (.05, .18), (-.38, .10), (-.80, -.30), (-1.16, -.86), (-1.26, -1.22), (-1.06, -1.32), (-.62, -1.10), (-.10, -.76), (.28, -.36), (.44, -.06)],
-          spotty([(-.02, -.08, .07), (-.36, -.16, .065), (.10, -.36, .055), (-.24, -.46, .07), (-.62, -.44, .065), (-.52, -.78, .065), (-.86, -.76, .06), (-.90, -1.06, .055)]), (.15, .98, -.52), u=(.80, -.58, .06), v=(-.08, -.42, .90), root=(.05, 0), thick=.26, points=46, both=True, count=2, tip=(-1.15, -1.2), band=.07,
+          spotty([(-.02, -.08, .07), (-.36, -.16, .065), (.10, -.36, .055), (-.24, -.46, .07), (-.62, -.44, .065), (-.52, -.78, .065), (-.86, -.76, .06), (-.90, -1.06, .055)]), (.15, 1.28, -.48), u=(.80, -.58, .06), v=(-.08, -.42, .90), root=(.05, 0), thick=.26, points=46, both=True, count=2, tip=(-1.15, -1.2), band=.07,
           swing=lambda e: lambda i: [((e, 0, 0), 11, 1, 0, .8 * i), (Y, 6, 1, 0, 1 + .8 * i)])
-    f.eyes(at=(1.24, .02, .27), look=(.62, .78, .08), turn=.45, bulge=.34, rise=-.10)
+    f.eyes(at=(1.20, .02, .27), look=(.62, .78, .08), turn=.45, bulge=.36, rise=.02)
     return f.done()
 
 
@@ -279,38 +300,41 @@ def paddles(f, paint, at, grow=1.0, u=(.80, -.58, .06), v=(-.06, -.48, .88), thi
 
 
 def orca():
+    """Built like the dolphin: a long body and a short, blunt beak with the mouth along its side."""
     ink = "1c1430"
-    body = ([(-2.3, .20), (-1.6, .46), (-.8, .92), (0, 1.20), (.8, 1.14), (1.5, .74)], [(-2.3, -.14), (-1.6, -.36), (-.8, -.82), (0, -1.08), (.8, -1.04), (1.5, -.70)], [(-2.3, .17), (-1.6, .44), (-.8, .92), (0, 1.20), (.8, 1.24), (1.5, .92)])
-    f = whale("orca", ink, body, .95, 3.8, 66, glide=.6, blink=3.2, bob=.13)
+    body = ([(-3.0, .19), (-2.1, .42), (-1.1, .80), (-.1, 1.02), (.8, 1.00), (1.6, .62)], [(-3.0, -.13), (-2.1, -.34), (-1.1, -.70), (-.1, -.92), (.8, -.88), (1.6, -.52)], [(-3.0, .16), (-2.1, .40), (-1.1, .78), (-.1, 1.00), (.8, .98), (1.6, .68)])
+
+    def head(p, d):
+        d = blend(d, ball(p, (1.54, 0, .02), (.60, .66, .46)), .42)  # the beak
+        return blend(d, ball(p, (1.38, 0, -.30), (.70, .68, .40)), .16)  # the lower jaw
+    f = whale("orca", ink, body, 1.0, 4.0, 74, head, (-3.05, 2.35, 1.1, -1.0, 1.1), spine=(-.2, -1.1, -1.9, -2.55), glide=.6, blink=3.2, bob=.13)
     s = f.s
-    edge = held([(-2.3, -.02), (-1.6, -.33), (-.9, -.72), (-.2, -.88), (.35, -.78), (.70, -.42), (.88, -.02), (1.0, .10)])  # the top of the white belly
-    lobe = [(-1.62, -.40), (-1.50, -.02), (-1.16, .14), (-.82, .02), (-.62, -.24), (-.30, -.46), (-.10, -.80), (-.60, -1.0), (-.86, -.60), (-1.12, -.44), (-1.36, -.52)]
+    edge = held([(-3.0, -.02), (-2.2, -.24), (-1.3, -.58), (-.4, -.74), (.4, -.64), (.9, -.36), (1.25, -.14), (2.6, -.24)])  # the top of the white belly
+    lobe = [(-2.05, -.34), (-1.95, -.02), (-1.58, .14), (-1.18, .04), (-.88, -.18), (-.50, -.38), (-.20, -.70), (-.40, -.95), (-1.2, -.85), (-1.7, -.60), (-1.95, -.50)]
 
     def colour(q, v, p):
         a = fold(p)
         x, y, z = a[..., 0], a[..., 1], a[..., 2]
         w = np.stack([x, z], -1) * 100
-        dark = fade(z, [(-.8, "2b2c50"), (0, "2d2f55"), (.7, "353862"), (1.05, "474b7c")])
-        dark = mix(dark, hexc("7478b4"), np.max([1 - step(.88, 1.08, np.hypot((x - b) / r1, (z - g - k * (x - b)) / r2)) for b, g, r1, r2, k in ((.78, .92, .26, .085, -.35), (-.95, .72, .28, .075, .6), (-1.42, .36, .13, .055, .6))], 0) * .8)
-        cream = fade(z, [(-1.05, "cdbfd8"), (-.72, "e8dbe4"), (-.4, "fbf0e6"), (.4, "fff5ea")])
-        E = np.hypot((x - .30) / .50, (z - .42 - .16 * (x - .30)) / .27)  # the patch behind the eye
-        k = 1 - step(.965, 1.035, E)
-        k = np.maximum(k, region(w, [(b * 100, g * 100) for b, g in lobe], 1.4))
-        chin = np.where(x > .9, .03 + .035 * np.cos(y * 6.5), 9)
-        belly = step(.015, -.015, z - np.minimum(edge(x), chin))
-        return mix(dark, cream, np.maximum(k, belly))
-    m = f.grin(.02, 1.05, start=.5, deep=.2, meet=.70)
-    m.steep, m.half_way = .8, (.3, .5, .7, .85)
-    f.body(colour, m, cheek=(1.16, -.20, .19), shine=[], tongue="ff6f58", inside="7d1a22", step_=.045, tris=3400, rim_tris=1300, high=.2, ahead=.2)
+        dark = fade(z, [(-.8, "2b2c50"), (0, "2d2f55"), (.6, "353862"), (.95, "474b7c")])
+        dark = mix(dark, hexc("7478b4"), np.max([1 - step(.88, 1.08, np.hypot((x - b) / r1, (z - g - k * (x - b)) / r2)) for b, g, r1, r2, k in ((.86, .80, .26, .075, -.25), (-1.05, .62, .28, .07, .4), (-1.60, .38, .13, .05, .4))], 0) * .8)
+        cream = fade(z, [(-.95, "cdbfd8"), (-.65, "e8dbe4"), (-.35, "fbf0e6"), (.4, "fff5ea")])
+        E = np.hypot((x - .42) / .46, (z - .40 - .14 * (x - .42)) / .22)  # the patch behind the eye
+        k = np.maximum(1 - step(.965, 1.035, E), region(w, [(b * 100, g * 100) for b, g in lobe], 1.4))
+        return mix(dark, cream, np.maximum(k, step(.015, -.015, z - edge(x))))
+    m = Mouth(s, "side", [(1.24, -.13, 1), (1.42, -.13), (1.66, -.11), (2.8, -.05, 1), (2.8, -.34, 1), (1.84, -.38), (1.56, -.43), (1.38, -.31)], depth=.28, lip=.012, wide=.04, smile=.10, half=.6, gum=.08, meet=.80,
+              seam=(-.09, -.05), tongue=((1.52, 0, -.38), (.24, .32, .08)), reach=.4)
+    m.steep, m.half_way = .5, (.3, .5, .7, .85)
+    f.body(colour, m, cheek=(.98, -.12, .17), shine=[], tongue="ff6f58", inside="7d1a22", lips="fff5ea", lipw=.05, step_=.045, tris=3600, rim_tris=1400, high=.2, ahead=.2)
     cols, hi = ["2d2f55", "31345c", "363a66"], "666aa6"
     navy = plain(ink, cols, hi)
     # white under the flukes, with a dark front edge
-    white = lambda q, d, a: mix(mix(navy(q, d, a), hexc("fbf0e6"), step(-.02, .02, -q[..., 0] - .30 - .42 * np.abs(q[..., 1]) + .30 * step(.30, 0, np.abs(q[..., 1])) * step(-.6, -.3, q[..., 0]) * 0)), hexc(ink), 1 - step(.040, .055, d))
+    white = lambda q, d, a: mix(mix(navy(q, d, a), hexc("fbf0e6"), step(-.02, .02, -q[..., 0] - .30 - .42 * np.abs(q[..., 1]))), hexc(ink), 1 - step(.040, .055, d))
     flukes(f, navy, white, 1.05, still=(0, -10))
-    s.fin("Fin", f.spot(), [(.62, -.18), (.40, .22), (.05, .72), (-.36, 1.04), (-.62, 1.06), (-.66, .92), (-.46, .58), (-.38, .20), (-.40, -.18)], navy, (-.25, 0, 1.12), root=(0, -.1), thick=.30, points=36, count=2, tip=(-.5, 1.0), band=.07, swing=lambda e: lambda i: [(X, 4, 1, 0, .8 + .8 * i)])
-    paddles(f, navy, (.30, 1.02, -.50))
-    f.eyes(at=(1.10, .13, .28), look=(.72, .68, .08), turn=.45, bulge=.34, rise=-.10)
-    s.rig.extra = {"pose": [[-2.1, -1.2, -2.6], [1.6, 1.2, 2.1]]}
+    s.fin("Fin", f.spot(), [(.62, -.18), (.40, .22), (.05, .72), (-.36, 1.04), (-.62, 1.06), (-.66, .92), (-.46, .58), (-.38, .20), (-.40, -.18)], navy, (-.35, 0, .92), root=(0, -.1), thick=.30, points=36, count=2, tip=(-.5, 1.0), band=.07, swing=lambda e: lambda i: [(X, 4, 1, 0, .8 + .8 * i)])
+    paddles(f, navy, (.42, .84, -.44), .95)
+    f.eyes(at=(1.14, .20, .235), look=(.45, .88, .08), turn=.4, bulge=.32, rise=.0)
+    s.rig.extra = {"pose": [[-2.4, -1.2, -2.7], [2.3, 1.2, 2.0]]}
     return f.done()
 
 
@@ -365,13 +389,13 @@ def narwhal():
 
 def beluga():
     ink = "35193f"
-    body = ([(-2.3, .21), (-1.6, .44), (-.8, .74), (0, .98), (.8, 1.05), (1.45, .70)], [(-2.3, -.15), (-1.6, -.48), (-.8, -.94), (0, -1.14), (.8, -.98), (1.45, -.52)], [(-2.3, .18), (-1.6, .50), (-.8, .92), (0, 1.12), (.8, 1.02), (1.45, .74)])
+    body = ([(-3.3, .20), (-2.4, .40), (-1.3, .68), (-.2, .90), (.8, .98), (1.45, .70)], [(-3.3, -.14), (-2.4, -.40), (-1.3, -.78), (-.2, -.98), (.8, -.90), (1.45, -.52)], [(-3.3, .17), (-2.4, .42), (-1.3, .78), (-.2, .99), (.8, .96), (1.45, .74)])
 
     def head(p, d):
         d = blend(d, ball(p, (.98, 0, .62), (.86, .90, .84)), .16)  # the dome
         d = blend(d, ball(p, (1.56, 0, .16), (.50, .62, .28)), .20)  # the lip pad
         return blend(d, ball(p, (1.18, 0, -.36), (.78, .84, .56)), .16)  # the lower jaw
-    f = whale("beluga", ink, body, .9, 2.8, -74, head, (-2.35, 2.12, 1.2, -1.2, 1.46), glide=.6, blink=3.3, bob=.14)
+    f = whale("beluga", ink, body, .9, 2.8, -84, head, (-3.35, 2.12, 1.1, -1.1, 1.46), spine=(-.3, -1.3, -2.1, -2.8), glide=.6, blink=3.3, bob=.14)
     s = f.s
 
     def colour(q, v, p):
@@ -380,8 +404,8 @@ def beluga():
         c = fade(z, [(-1.1, "8f9cdc"), (-.80, "aab4ea"), (-.55, "cfcfee"), (-.25, "f2e2dc"), (.2, "fbe9d8"), (1.4, "fdeee0")])
         under_ = (1 - step(.0, .16, np.abs(z - .42 + .10 * y) )) * step(1.42, 1.62, x)  # a soft shade where the dome meets the lip pad
         c = mix(c, hexc("cdc8ec"), under_ * .75)
-        c = mix(c, hexc("c8c6ee"), step(-1.2, -2.2, x) * step(.25, -.1, z) * .7)
-        lit = np.max([1 - step(.86, 1.08, np.hypot((x - b) / r1, (z - g - k * (x - b)) / r2)) for b, g, r1, r2, k in ((.72, 1.12, .30, .10, .35), (.26, .86, .08, .10, 0), (-.95, .22, .26, .11, -.2), (-.48, .20, .13, .08, .2), (-1.42, .22, .08, .12, 0))], 0)
+        c = mix(c, hexc("c8c6ee"), step(-1.6, -3.0, x) * step(.25, -.1, z) * .7)
+        lit = np.max([1 - step(.86, 1.08, np.hypot((x - b) / r1, (z - g - k * (x - b)) / r2)) for b, g, r1, r2, k in ((.72, 1.12, .30, .10, .35), (.26, .86, .08, .10, 0), (-1.25, .22, .28, .10, -.2), (-.70, .24, .13, .08, .2), (-1.80, .18, .08, .10, 0))], 0)
         return mix(c, hexc("ffffff"), lit * .9)
     m = Mouth(s, "side", [(1.10, -.08, 1), (1.32, -.07), (1.62, -.03), (2.5, .04, 1), (2.5, -.30, 1), (1.78, -.36), (1.48, -.42), (1.26, -.28)], depth=.30, lip=.012, wide=.04, smile=.12, half=.75, gum=.08, meet=.80,
               seam=(-.13, -.10), tongue=((1.46, 0, -.36), (.24, .34, .09)), reach=.4)
@@ -389,9 +413,9 @@ def beluga():
     f.body(colour, m, cheek=(.76, -.14, .18), shine=[], tongue="ff8468", inside="7d1a26", lips="fff4ea", lipw=.05, step_=.045, tris=3800, rim_tris=1500, high=.2, ahead=.2)
     cols, hi = ["f6e6da", "f0e0e2", "c8caf0"], "ffffff"
     flukes(f, plain(ink, ["f9e8da", "f2e2e0", "dcd6ee"], hi), plain(ink, ["dcd8f0", "c6caf0", "b4bcea"], "e8e8fa"), 1.0, still=(38, 0))
-    paddles(f, plain(ink, cols, hi, "c0c6ee"), (.10, .98, -.52), 1.08)
+    paddles(f, plain(ink, cols, hi, "c0c6ee"), (.10, .86, -.46), 1.08)
     f.eyes(at=(.84, .26, .235), look=(.42, .90, .08), turn=.4, bulge=.30, rise=.0)
-    s.rig.extra = {"pose": [[-2.0, -1.2, -1.3], [2.2, 1.2, 2.1]]}
+    s.rig.extra = {"pose": [[-2.7, -1.2, -1.3], [2.2, 1.2, 2.6]]}
     return f.done()
 
 
@@ -610,7 +634,7 @@ def giant_squid():
         T_ = np.gradient(C, axis=0)
         T_ /= np.linalg.norm(T_, axis=1, keepdims=True)
         N = np.cross(T_, np.cross((0, 0, 1), o))
-        N *= np.sign((N[20] * ((C[26] + C[31]) / 2 - C[20])).sum())
+        N *= -np.sign((N[2] * (0, 0, 1)).sum())  # the under side, that looks at the mouth and away from the head
         for a, k in ((.36, .135), (.45, .15), (.54, .145), (.625, .13), (.70, .112), (.77, .095), (.835, .078), (.89, .062)):
             i = a * 32
             c, n_, r_ = (np.array([np.interp(i, range(33), A[:, q]) for q in range(3)]) for A in (C, N, np.repeat(R[:, None], 3, 1)))

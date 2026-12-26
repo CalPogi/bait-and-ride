@@ -584,15 +584,33 @@ def anglerfish():
             p = lip(deg, z)
             z = float(np.interp(p[0], m.at, line_)) + p[2] - float(m.height(p))
         return lip(deg, z)
-    for up, places in ((True, ((14, .105, .30), (42, .115, .34), (69, .095, .26))), (False, ((0, .10, .24), (28, .115, .32), (56, .10, .28)))):
+    # the lower lip is a thick roll that juts out a little, and the lower teeth grow out of the middle of it
+    gum = f.spot(True)
+    s.sheet.paint(0, gum, lambda u, v: fade(v, [(0, "f79a6c"), (.3, "f07c50"), (1, "e2683e")]))
+
+    def root(deg, line_, down):
+        g = math.radians(deg)
+        return edge(abs(deg), line_) * (1, math.copysign(1, deg) if abs(deg) > 1e-6 else 0, 1) + np.array((math.cos(g), math.sin(g), 0)) * .02 - (0, 0, down)
+    turns = np.linspace(-84, 84, 29)
+    C = np.array([root(g, m.low, .055) for g in turns])
+    hold = s.jaw(C, s.rig.skin, m)
+    R = .012 + .10 * np.sqrt(np.clip(1 - (turns / 84) ** 2, 0, 1)) ** .45
+    th = np.linspace(0, 2 * PI, 9)
+    for grow, ink in ((0, False), (.026, True)):
+        P = np.stack([c + np.outer(np.cos(th), (math.cos(math.radians(g)), math.sin(math.radians(g)), 0)) * (r + grow) + np.outer(np.sin(th), (0, 0, 1)) * (r * .95 + grow) for c, g, r in zip(C, turns, R)])
+        P[:, -1] = P[:, 0]
+        U = np.repeat(np.linspace(.05, .95, len(C))[:, None], len(th), 1)
+        V = np.repeat((.5 - .45 * np.sin(th))[None], len(C), 0)
+        s.rig.grid(P, U * 0 + .5 if ink else U, V * 0 + .5 if ink else V, 0, ink_box(1) if ink else gum, flip=not ink, weigh=lambda i, j, p: hold[i])
+    for up, places in ((True, ((13, .115, .30), (38, .125, .34), (62, .105, .27))), (False, ((0, .10, .24), (26, .115, .32), (50, .10, .28)))):
         for deg, w, h in places:
             shut = edge(deg, m.line)
             d = lip(deg, shut[2] + (h if up else -h)) - shut  # it follows the skin of the shut mouth
             out = np.array((math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0))
-            p = edge(deg, m.low if up else m.top) + out * (.015 if up else -.05) + (0, 0, -.05 if up else .05)
+            p = root(deg, m.low, .035) - out * (.05 + .00022 * deg) if up else edge(deg, m.top) - out * .05 + (0, 0, .05)
             if deg == 0:
                 p[1] = d[1] = 0
-            items.append((tuple(p), tuple(d + out * (.03 if up else -.02)), w, h + .05))
+            items.append((tuple(p), tuple(d + out * (.055 + .0004 * deg if up else -.02)), w, h + .10 if up else h + .05))
     s.teeth(items, box=ivory, fine=True)
     return f.done()
 

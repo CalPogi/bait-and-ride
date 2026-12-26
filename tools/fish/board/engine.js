@@ -331,9 +331,8 @@ class FishView {
     }
     f.tips.forEach(([name, tip], i) => { const c = t * .8 + dice(i) * 5, q = wrap(c, 1), on = dice(Math.floor(c) * 3.3 + i) < .55 + .4 * more ? Math.sin(Math.PI * Math.min(1, q * 2.2)) ** 2 : 0; if (on > .02) this.flake(out, place(M, place(now[f.index[name]], tip)), (.38 + .2 * more) * k * on, 0, 0, 1.1 * on, 8, 2); });
   }
-  // Storm Swordfish: lightning jumps off its fins inside a violet mist
+  // Storm Swordfish: lightning jumps off its fins
   storm(out, f, bones, where, t) {
-    this.shed(30, t, where, [1.1, 2.2], [[-2.6, -.7, -.8], [.4, .7, 1.2]], (p, q, r, a) => { const M = where(0), k = Math.hypot(M[0], M[1], M[2]); this.card(out, [p[0], p[1], p[2] + .15 * a * k], (1 + 1.1 * q) * k, Math.sin(Math.PI * q) * .34, 9, 1); });
     const k = this.silk(out, f, bones, where, t, { Tail: [.42, 1.3, .9], Fin: [.34, 1.0, .7], Wing: [.24, .8, .6] }, 1), M = where(0), more = surge(t), now = bones(0), N = 6 + Math.round(5 * more);
     for (let i = 0; i < N; i++) {
       const gap = .8 + .5 * dice(i + 9), c = t / gap + dice(i) * 7, n = Math.floor(c), a = (c - n) * gap, r = (j) => dice(n * 7.3 + i * 5.1 + j);

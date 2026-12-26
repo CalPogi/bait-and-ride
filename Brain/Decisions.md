@@ -2,6 +2,12 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: All 12 Rare fish are sculpted.** The other 11 got their own bodies, paint and movement, checked beside their icons. Of the 18 Epic and higher fish, only the Crystal Marlin and Storm Swordfish changed (next entry). On the design board only, waiting for approval. See [[Fish models]]. ![[fish-rares-2026-12-27.jpg]]
+  **Why:** Kiel: "next remodel, rare".
+
+- **2026-12-27: The Crystal Marlin has a new shape, and the Storm Swordfish has no thundercloud.** The Crystal Marlin's icon and model now dive with the bill down and the tail curled up, with a row of standing crystals for a back fin. Every other billfish leaps with the bill up. The Storm Swordfish's icon lost its cloud, and its model the violet mist; the lightning stays. The game still shows the old icons until their upload is approved. ![[billfish-icons-2026-12-27.jpg]]
+  **Why:** Kiel: "redesign crystal marlin coz its the same shape as the storm swordfish" and, on the Storm Swordfish, "remove the thunderclouds".
+
 - **2026-12-27: All 14 Uncommon fish are sculpted.** The other 12 got their own bodies, paint and movement, checked beside their icons. The 29 Rare and higher fish are unchanged. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-uncommons-2026-12-27.jpg]]
   **Why:** Kiel: "after that go with the uncommon".
 

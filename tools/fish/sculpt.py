@@ -396,14 +396,14 @@ class Sculpt:
 
     # ---- face
 
-    def eyes(self, x, z, r, look=(.6, .8, .1), turn=.55, bulge=.30):
+    def eyes(self, x, z, r, look=(.6, .8, .1), turn=.55, bulge=.30, rise=.10):
         """One on each side, on the skin at x and height z."""
         F = Face(self.rig)
         ys = np.linspace(0, 6, 1200)
         inside = self.whole(np.stack([np.full(1200, x), ys, np.full(1200, z)], -1)) < 0
         y = ys[inside].max() if inside.any() else 0
         for s in (1, -1):
-            F.eye((x, s * y * .8, z), (look[0], s * look[1], look[2]), r, bulge=bulge, turn=turn)
+            F.eye((x, s * y * .8, z), (look[0], s * look[1], look[2]), r, bulge=bulge, turn=turn, rise=rise)
         return y
 
     def skin_y(self, x, z):
@@ -412,7 +412,7 @@ class Sculpt:
         return float(ys[inside].max()) if inside.any() else 0.0
 
     def teeth(self, items, box=COMMON["shine"]):
-        """Small cones on the upper lip: (place, direction, width, length)."""
+        """Small cones on the lips: (place, direction, width, length). Those of the upper lip point down."""
         self.rig.bone("Teeth", "Body", items[0][0], shut=[0, 0, 4 * max(q[3] for q in items)])  # when the mouth shuts, the tips fold up to the lip
         for at, d, r, h in items:
             for s in (1, -1) if abs(at[1]) > 1e-3 else (1,):
@@ -427,7 +427,9 @@ class Sculpt:
                 P = np.stack([ring, np.repeat((a + e * h)[None], 6, 0)])
                 P[:, -1] = P[:, 0]
                 w, k = self.jaw(a[None], self.rig.skin, self.mouth)[0], h / max(q[3] for q in items) / 4
-                self.rig.grid(P, np.full((2, 6), .5), np.full((2, 6), .5), 0, box, weigh=lambda i, j, p, w=w, k=k: {**w, "Teeth": k, "Body": w["Body"] - k} if i else w)
+                if d[2] > 0:
+                    k = 0  # a tooth of the lower jaw stands in front of the upper lip instead
+                self.rig.grid(P, np.full((2, 6), .5), np.full((2, 6), .5), 0, box, weigh=lambda i, j, p, w=w, k=k: {**w, "Teeth": k, "Body": w.get("Body", 0) - k} if i and k else w)
 
     def done(self):
         self.rig.sheet = self.sheet

@@ -8,18 +8,25 @@ How the 3D fish are made. Scripts are in `tools/fish/`. Status on 2026-12-26: al
 3. Wait for approval. Only then upload (each upload needs its own yes) and touch the game.
 
 ## Sculpted fish
-Kiel rejected the parts-built models ("unsatisfactory like 99% of em all") and wants them 1 to 1 with the icons, mouth included. Not with the icon picture pasted on ("well not exactly like that bro"): **a real 3D sculpt with its own paint, the icon as the reference, and you judge the quality before showing it.** 35 are done: the six main ones (clownfish, great white, salmon, octopus, moray eel, phoenix), the other 17 Commons and the other 12 Uncommons. They wait for Kiel's look; the other 29 are still parts-built. ![[fish-uncommons-2026-12-27.jpg]] ![[fish-commons-2026-12-27.jpg]] ![[fish-sculpted-six-2026-12-27.jpg]] Swimming: ![[fish-swimming-2026-12-27.jpg]]
+Kiel rejected the parts-built models ("unsatisfactory like 99% of em all") and wants them 1 to 1 with the icons, mouth included. Not with the icon picture pasted on ("well not exactly like that bro"): **a real 3D sculpt with its own paint, the icon as the reference, and you judge the quality before showing it.** 47 are done: the six main ones (clownfish, great white, salmon, octopus, moray eel, phoenix), the other 17 Commons, the other 12 Uncommons the other 11 Rares and the Crystal Marlin. They wait for Kiel's look; the other 17 (Epic and higher) are still parts-built. ![[fish-rares-2026-12-27.jpg]] ![[fish-uncommons-2026-12-27.jpg]] ![[fish-commons-2026-12-27.jpg]] ![[fish-sculpted-six-2026-12-27.jpg]] Swimming: ![[fish-swimming-2026-12-27.jpg]]
 - `tools/fish/commons.py` holds the Commons and is the quickest way to add a normal fish: `Icon` reads the outline and fins from `trace/icons.json`, so a fish needs only its colours, markings (drawn in icon pixels), widths, mouth, eyes and beat.
   - A fish drawn turned towards you is really longer than its outline: set `long` (about 1.1) and `push`, which moves the markings forward so the face is not too big. Keep it narrow (`ROUND`, `PLUMP`), or the head becomes a ball.
   - A side mouth is drawn smaller than on the icon (`small`), since it goes round the snout; `seam` bends the shut line into a smile. A thin lower jaw needs a flatter one, or the chin folds (wrasse).
   - Paint no dark edge where a fin grows out of the body; `Icon.fin` does this.
-- `tools/fish/uncommons.py` holds the Uncommons and ends with `SCULPTED`, the list the builds use. For an animal that is not shaped like a fish:
+- `tools/fish/uncommons.py` holds the Uncommons and adds to `SCULPTED`. For an animal that is not shaped like a fish:
   - `Free` takes any distance function as its body (puffer ball, stingray, jelly bell, seahorse). `put` places a traced fin by hand. `stalk` makes round arms, tentacles and lures.
   - **A tube mouth is the only mouth.** Cowfish, seahorse and pipefish have an open hole at the end of the tube (`hole`) and no smile line, even where an icon shows one. `shell` keeps the outline out of the hole.
   - A thin body that bends (pipefish) needs slight ring ridges along it, or its long triangles break the outline in the bend.
   - **Nothing may look stuck on.** Kiel spotted a crest with a gap behind the head, feelers standing off the face, folded tentacles and a lantern swinging into the head. Start feelers and fins inside the skin (`feeler` in the lionfish finds the nearest skin), and look at each fish close up from the side, front and back at several moments of its swim, not only in its still picture.
   - A curled tail or tentacle: arms that touch at rest share one outline, which tears into dark webs when they move. Space them out. A curl needs a real gap between its loops too; closing it and painting the spiral on looked like one lump (seahorse; Kiel: "why is this part fully attached"). Bend the root little and the tip a lot.
   - Look at every mouth open, half open and shut. Dark flakes on the snout are outline triangles that turn over: raise `Mouth.steep`, set `half_way`, or draw the open mouth less high (grouper). A dark mark under the shut lip is the painted mouth edge: make `edge` thinner (frogfish).
+- `tools/fish/mythics.py` holds the Crystal Marlin and ends with `SCULPTED`, the list the builds use. Its crystals are real six-sided prisms, one bone each; its panes are straight-edged areas in icon pixels.
+- `tools/fish/rares.py` holds the Rares.
+  - `Arc` is for a fish that its icon shows bent (sailfish, swordfish, dolphin). Give it the middle line of the body in icon pixels. It models the fish nearly straight, still painted in icon pixels, and bends it back for its picture. `up=True` beats the tail up and down. In `looks.json`, lean it by the angle the icon's head points up.
+  - Give a fish with an open mouth its own `outline` with a closed, rounded nose. The traced one follows the open jaws and makes a flat, cut-off snout.
+  - Where the lower jaw is shorter than a bill, let the lower lip meet the bill at a flat angle, or the shut mouth leaves a gap at its tip (sailfish).
+  - Eyes on a round or wide head (turtle, manta, hammerhead): sink the rim into the skin (`rise` below 0, more `bulge`), or the far one shows as a black slab from the icon's angle. Do not turn them all the way forward: from the side, as in a tank, the fish then has no eye.
+  - Teeth that point up (`Sculpt.teeth`) belong to the lower jaw and stand in front of the shut lip (anglerfish).
 - `tools/fish/sculpt.py` is the tool, `sculpted.py` the fish. The body is a distance field made into one smooth mesh, mirrored, with its own 1024 px sheet (`fish-sheet-<name>.webp`). `DRAFT=1` builds faster with softer paint; build the final without it.
 - `Trace` turns icon pixels into fish space, so outlines are read straight off the icon. `trace/icons.json` has rough outlines, view and mouth for all 64.
 - **Mouths are cut into the head** (`Mouth`), with lips, tongue and teeth: `side` for an open jaw, `front` for a smile. **Shut, the head is the uncut head again** (`Mouth.moves`): both lips slide along the skin until they touch on one smooth line (`seam`, or `meet`), the inside goes behind them, and a dark line (`Sculpt.lips`) covers the join. Moving the lips straight up and down instead gave a loose chin, folds and red gaps. **The mouth rests shut in a smile** and opens softly about once in 12 seconds (`rest`); Kiel: "they dont need to constantly open and close it". `gum` keeps the red inside from showing under the snout. Teeth fold away as it shuts.
@@ -30,7 +37,7 @@ Kiel rejected the parts-built models ("unsatisfactory like 99% of em all") and w
 - **Model a long, bending fish straight.** The moray is a straight body with 15 spine bones; the icon's coil is only the `still` pose for its picture. A fish modelled coiled cannot swim. `ripple()` sends a wave from head to tail, for the eel, the octopus's arms and the phoenix's fins: each bone gets only the difference from the bone before it.
 - `live` adds degrees to a bone while swimming, `still` in its picture. `pose` in the exported file is the box that frames the picture.
 - They cost 4,900 to 12,800 triangles each (pipefish, cuttlefish and moon jelly are over 10,000), against 2,100 to 6,000 before. Not tested for lag in Studio.
-- 14 icons have see-through holes in the animal (octopus, kraken, crystal marlin and sakura bream worst). The icons still need repair.
+- 13 icons have see-through holes in the animal (octopus, kraken and sakura bream worst). The icons still need repair.
 
 ## Looking like the icon
 Kiel must recognise every fish from its icon at a glance. Put the model beside its icon, at the icon's angle, and fix whatever differs before showing it.
@@ -39,7 +46,7 @@ Kiel must recognise every fish from its icon at a glance. Put the model beside i
 - **Dark outline**: `build.py` adds a slightly larger, inside-out copy of the mesh, coloured from the fish's own hue (`rig.ink` overrides it, `rig.rim` sets the thickness). It is part of the same mesh, needs back faces hidden (Roblox's default), and doubles the triangles.
 - Face: small eyes well forward, big cheeks, a high bright smile.
 - `board/looks.json` holds each fish's icon angle (`yaw, pitch, lean, still`). The stills use it, and the close-up opens at it.
-- Loosest matches so far, all parts-built: the sea serpent's sails, the giant squid's pose, the wings of the manta, and the sawfish's side fins.
+- Loosest matches so far, all parts-built: the sea serpent's sails, the giant squid's pose, and the sawfish's side fins.
 
 ## What makes a fish feel alive
 - The eyes blink at uneven times and look around. The mouth moves all the time, with a big gulp now and then.

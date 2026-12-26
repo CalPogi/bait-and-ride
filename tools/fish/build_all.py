@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 here, out = os.path.dirname(os.path.abspath(__file__)), os.path.abspath(sys.argv[1])
 os.makedirs(out, exist_ok=True)
-names = subprocess.run([sys.executable, "-c", "from uncommons import SCULPTED as S; "
+names = subprocess.run([sys.executable, "-c", "from mythics import SCULPTED as S; "
                         "print(*S)"], cwd=here, capture_output=True, text=True, check=True).stdout.split("\n")[-2].split()
 import re  # noqa: E402
 roster, on = [], False

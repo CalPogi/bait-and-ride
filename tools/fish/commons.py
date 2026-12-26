@@ -82,16 +82,17 @@ class Long(Trace):
 
 
 class Icon:
-    def __init__(self, name, ink, deg, size, wide, beat, cruise, square=2.05, ends=(.12, .20), spine=(.55, 13), long=1.0, push=0, **move):
+    def __init__(self, name, ink, deg, size, wide, beat, cruise, square=2.05, ends=(.12, .20), spine=(.55, 13), long=1.0, push=0, trace=None, outline=None, **move):
         """deg: how far the icon's fish points up. size: icon pixels to a stud. wide: how thick the body is against its height, as
         (place from tail 0 to nose 1, share). long: how much longer than drawn, for a fish that is turned towards you.
-        push: how many pixels further forward its markings go, since its face goes round the front."""
+        push: how many pixels further forward its markings go, since its face goes round the front. trace: another way from pixels to
+        fish space. outline: a body outline to use in place of the traced one."""
         d = TRACED[name]
         self.parts = {p["name"]: p for p in d["parts"]}
         self.push = push
         self.eye, self.cheek, self.ink = d["eyes"][0], d["cheeks"][0], ink
-        body = np.array(next(p["polygon"] for n, p in self.parts.items() if n.startswith("body")), float)
-        self.T = T = Long(*((body.max(0) + body.min(0)) / 2), size, deg, long=long)
+        body = np.array(outline or next(p["polygon"] for n, p in self.parts.items() if n.startswith("body")), float)
+        self.T = T = trace or Long(*((body.max(0) + body.min(0)) / 2), size, deg, long=long)
         self.s = Sculpt(beat, cruise, ink, **move)
         L = line([q[:2] for q in T(body)], 10)
         self.x0, self.x1 = x0, x1 = L[:, 0].min() + .02, L[:, 0].max() - .01
@@ -102,11 +103,14 @@ class Icon:
         k = np.array([(b - a) / 2 for a, b in cuts])
         self.wide = [(x, float(h * share((x - x0) / (x1 - x0)))) for x, h in zip(xs, k)]
         self.whole = lambda p: loft(p, x0, x1, self.top, self.low, self.wide, square, ends, (.03, .05))
-        n, deg_ = 3, spine[1]
-        a = x0 + (x1 - x0) * spine[0]
-        self.s.rig.spine([a, a - (a - x0) * .45, x0 + (a - x0) * .12], [deg_ * .4, deg_ * .7, deg_], .55, head=7, roll=4)
+        self.back(*spine)
         self.s.whole = self.whole
         self.free = list(FIN)
+
+    def back(self, share, deg):
+        x0, x1 = self.x0, self.x1
+        a = x0 + (x1 - x0) * share
+        self.s.rig.spine([a, a - (a - x0) * .45, x0 + (a - x0) * .12], [deg * .4, deg * .7, deg], .55, head=7, roll=4)
 
     @staticmethod
     def cross(L, x):
@@ -129,7 +133,7 @@ class Icon:
 
     def body(self, colour, mouth=None, shine=(), cheek=None, tris=2000, rim=.04, step_=.036, extra=None, lips=None, lipw=.06, inside="8a2226", tongue="f0746a", high=.15, ahead=.15, rim_tris=900, hole=None, edge=.026):
         """colour(q, v, p): the paint, from icon pixels, the height from belly 0 to back 1, and the place itself. shine: small lights, as
-        (x, y, radius) in pixels. cheek: its place in studs, when the icon's own does not fit.
+        (x, y, radius) in pixels. cheek: its place in studs, (x, z, radius) or (x, y, z, radius), when the icon's own does not fit.
         hole(p): cut out of the body, for a mouth at the end of a tube."""
         s, T = self.s, self.T
         whole = self.whole = extra(self.whole) if extra else self.whole
@@ -138,7 +142,7 @@ class Icon:
         if hole:
             whole = lambda p, w=whole: cut(w(p), hole(p), .03)
         top, low = held(self.top), held(self.low)
-        cx = (cheek[0], s.skin_y(*cheek[:2]), *cheek[1:]) if cheek else (*self.skin(*self.cheek["c"]), self.cheek["rx"] * T.k)
+        cx = cheek if cheek and len(cheek) == 4 else (cheek[0], s.skin_y(*cheek[:2]), *cheek[1:]) if cheek else (*self.skin(*self.cheek["c"]), self.cheek["rx"] * T.k)
         light = [(*self.skin(a, b), r * T.k) for a, b, r in shine]
 
         def paint(p, n):
@@ -178,9 +182,9 @@ class Icon:
         m.steep = .5
         return m
 
-    def eyes(self, look=(.32, 1, .06), turn=.35, grow=.94, at=None, bulge=.20):
+    def eyes(self, look=(.32, 1, .06), turn=.35, grow=.94, at=None, bulge=.20, rise=.10):
         x, z, r = at or (*self.T.one(*self.eye["c"]), self.eye["rx"] * self.T.k * grow)
-        self.s.eyes(x, z, r, look=look, turn=turn, bulge=bulge)
+        self.s.eyes(x, z, r, look=look, turn=turn, bulge=bulge, rise=rise)
 
     # ---- fins
 

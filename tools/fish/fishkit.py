@@ -401,16 +401,17 @@ class Face:
             self.part.f[k:] = [q[::-1] for q in self.part.f[k:]]
             self.part.t[k:] = [q[::-1] for q in self.part.t[k:]]
 
-    def eye(self, target, direction, r, bulge=0.34, turn=0.5):
+    def eye(self, target, direction, r, bulge=0.34, turn=0.5, rise=0.10):
         """An eye that looks around and blinks. To blink, the eye itself folds into a curved line on the skin: one bone pulls
-        its top down, one its bottom up, and one sinks its bulge. turn: 0 = lies flat on the skin, 1 = looks straight along `direction`."""
+        its top down, one its bottom up, and one sinks its bulge. turn: 0 = lies flat on the skin, 1 = looks straight along `direction`.
+        rise: how far its rim stands off the skin, against r; below 0 on a head that is round and small, or the rim shows as a black slab."""
         rig, name = self.part, "L" if target[1] > 0 else "R"
         p, nrm = self.hit(target, direction)
         d0 = np.array(direction, float) / np.linalg.norm(direction)
         d, right, up = self.frame(nrm * (1 - turn) + d0 * turn)
         R = (1 + bulge**2) / (2 * bulge) * r
         rim = math.asin(r / R)
-        mid = p + d * (bulge * r - R + 0.10 * r)
+        mid = p + d * (bulge * r - R + rise * r)
         th = np.linspace(0, 2 * PI, 25)
 
         def cap(k, angles):
@@ -434,7 +435,7 @@ class Face:
                 y1 = line + max(-1.0, min(1.0, (y - line) / (0.8 * r))) * thick
                 skin, _ = self.hit(p + right * x * 0.94 + up * y1, d)
                 floor = float(np.dot(skin - p, d)) if skin is not None else 0.0
-                z1 = floor + lift * r if z > -0.1 * r else z
+                z1 = floor + lift * r if z > (rise - 0.2) * r else z
                 w = {top: max(0.0, y - y1) / far, low: max(0.0, y1 - y) / far, sink: max(0.0, z - z1) / far}
                 return {**w, home: 1 - sum(w.values())}
             return weigh

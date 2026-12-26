@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-26: Fish models and their animation go on the design board before anything is built in the game.** Fish must look alive: eyes blink and look, mouths move, and bodies bend with bones instead of stiff parts. Mythics must look special. The six test fish were rebuilt this way and wait for approval. How: [[Fish models]]. ![[fish-models-2026-12-26.jpg]]
+  **Why:** Kiel: "U have to show me the models in the design board before u build it, as well as the animation"; on the first version: "doesnt look alive, eyes and mouth should be moving, some animation looks stiff", and on the phoenix, "looks shit for a mythic one".
+
 - **2026-12-26: The Aquarium page is the approved mock, and tanks come in six sizes.** Fishbowl 3 fish (free), Small 5 (5K), Big 8 (250K), Reef 12 (25M, Rebirth 1), Deep 16 (100M, Rebirth 3), Ocean dome 24 (1B, Rebirth 5); the numbers live in `Data/Tanks.luau`. One Upgrade button replaces buying single slots. Old saves round up to the next size. The tank model on the island does not change with the size yet. ![[aquarium-page-2026-12-26.jpg]]
   **Why:** Kiel on the old page: "is this even remotely close to the mockup u made before"; on the mock: "yeah, there it is".
 

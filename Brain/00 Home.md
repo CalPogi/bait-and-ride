@@ -31,6 +31,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 ## How we work
 - [[Testing in Studio]]: MCP-only testing, push scripts, screenshot checks
 - [[Asset pipeline]]: generating, cutting and uploading art
+- [[Fish models]]: how the 3D fish are modelled, animated and shown for approval
 - [[Working with the user]]: feedback on how to work
 
 ## Conventions

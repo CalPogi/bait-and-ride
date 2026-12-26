@@ -1,0 +1,44 @@
+# Fish models
+
+How the 3D fish are made. Scripts are in `tools/fish/`. Status on 2026-12-26: six test fish are on the design board and wait for Kiel's approval. Nothing is uploaded to Roblox or in the game. ![[fish-models-2026-12-26.jpg]]
+
+## Order of work
+1. Model from the painted icon in `assets/art/icons/`.
+2. Put the models and their animation on the design board, section 6 of [Bait & Ride Concepts](https://claude.ai/artifact/1YmpfBMHSMyYhpsT4GqkBQ).
+3. Wait for approval. Only then upload (each upload needs its own yes) and touch the game.
+
+## What makes a fish feel alive
+- The eyes blink at uneven times and look around. The mouth moves all the time, with a big gulp now and then.
+- The body bends along a spine. Fins and tips follow late, so nothing swings as a stiff plate.
+- Speed comes in bursts and glides, and the body curves into turns.
+- A Mythic has to look special in its shape, not only its colour: layered fins, a crown, plumes, a glow.
+
+## How it is built
+- `fishkit.py` has the shape, bone and paint helpers, `species.py` the six fish, and `build.py` builds and exports them. It needs Python 3.13 with `bpy`, numpy, scipy and Pillow.
+- `python build.py OUT [--fish a,b] [--glb NAME] [--board FILE]`. It stops on faces that point inward.
+- Each fish is one mesh with bones, 1 unit to a stud, +x forward. All six share one 1024 px sheet.
+- Bones only turn and slide, never scale, so a script can set the same motion through `Bone.Transform` with no animation upload.
+- Each bone carries its motion as numbers (`swing`, `slide`, `open`, `shut`). `pose()` in `board/engine.js` turns them into movement and is the reference for the Luau version.
+- The eyeball stays still; only its highlights slide. Lids swing 130 degrees and tuck into the head when open.
+- The phoenix's glow and embers are not in the mesh. In the game they need a particle emitter and a light.
+
+| Fish | Triangles | Bones |
+|---|---|---|
+| Clownfish | 1882 | 24 |
+| Bluefin Tuna | 1580 | 27 |
+| Hammerhead | 1574 | 23 |
+| Moray Eel | 1442 | 14 |
+| Octopus | 3394 | 47 |
+| Phoenix Fish | 4284 | 69 |
+
+The plan was 1,500 for a normal fish and 3,000 for a Legendary or Mythic, so some are over.
+
+## Not proven yet
+- That the bones survive the Roblox import.
+- The frame rate in Roblox with full tanks.
+
+## Board tools
+- `board/make.py OUT_DIR urls.json` writes the three board pages, and `board/shots.js BOARD_JSON OUT_DIR` takes the still pictures.
+- Read the board's live version just before saving, because other work edits the same board.
+
+See also [[Painted 3D models]], [[Asset pipeline]] and [[Art style]].

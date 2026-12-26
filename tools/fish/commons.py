@@ -197,8 +197,9 @@ class Icon:
             return self.quarters.pop()
         return self.free.pop(0)
 
-    def fin(self, part, name, paint, kind="up", small=False, thick=.12, points=34, count=2, deg=None, lag=.8, deep=.12, out=None, root=None, sharp=88, grow=1.0, rate=1, side=None, tilt=None, tip=None):
-        """kind: 'tail', 'up' on the back, 'down' under the belly, 'side' for a breast fin and 'pelvic' for the pair below."""
+    def fin(self, part, name, paint, kind="up", small=False, thick=.12, points=34, count=2, deg=None, lag=.8, deep=.12, out=None, root=None, sharp=88, grow=1.0, rate=1, side=None, tilt=None, tip=None, pair=None, swing=None):
+        """kind: 'tail', 'up' on the back, 'down' under the belly, 'side' for a breast fin and 'pelvic' for the pair below.
+        pair: (y, degrees) makes two of a tail, back or belly fin, that far from the middle and leaning out by so much, so layers never share one plane."""
         T, s = self.T, self.s
         q = self.parts[part]
         P = np.array([w[:2] for w in T(q["polygon"])], float)
@@ -227,7 +228,14 @@ class Icon:
         far = max(S, key=lambda w: math.hypot(w[0], w[1]))
         opt = dict(points=points, thick=thick, count=count, root=(0, 0), tip=tip or far[:2], band=.07)
         box = self.spot(small)
-        if kind == "tail":
+        if pair:
+            y, g = pair[0], math.radians(pair[1])
+            m = deg or 8
+            s.fin(name, box, S, fn, (o[0], y, o[1]), u=(1, 0, 0), v=(0, math.sin(g), math.cos(g)), both=True,
+                  swing=swing or (lambda e: (lambda i: [((e, 0, 0), m * (1 + .4 * i), 1, 0, lag + .8 * i), (Z, m * .8, 1, 0, lag + .7 * i)])), **opt)
+        elif swing:
+            s.fin(name, box, S, fn, (o[0], 0, o[1]), swing=swing, **opt)
+        elif kind == "tail":
             m = deg or 14
             opt["tip"] = (min(w[0] for w in S), 0)
             s.fin(name, box, S, fn, (o[0], 0, o[1]), swing=lambda e: (lambda i: [(Z, m, 1, 0, 2.5 + .6 * i)]), **opt)

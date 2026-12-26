@@ -37,7 +37,8 @@ Kiel rejected the parts-built models ("unsatisfactory like 99% of em all") and w
 - **Model a long, bending fish straight.** The moray is a straight body with 15 spine bones; the icon's coil is only the `still` pose for its picture. A fish modelled coiled cannot swim. `ripple()` sends a wave from head to tail, for the eel, the octopus's arms and the phoenix's fins: each bone gets only the difference from the bone before it.
 - `live` adds degrees to a bone while swimming, `still` in its picture. `pose` in the exported file is the box that frames the picture.
 - They cost 4,900 to 12,800 triangles each (pipefish, cuttlefish and moon jelly are over 10,000), against 2,100 to 6,000 before. Not tested for lag in Studio.
-- 13 icons have see-through holes in the animal (octopus, kraken and sakura bream worst). The icons still need repair.
+- A jaw that runs into a bill: let the lower lip line end where the upper one does and set `Mouth.ends`, so the lip line and the red fade out. Otherwise a dark patch shows from below (Sailfish, 2026-12-27). Look at every mouth from below and at every tail from behind.
+- 12 icons have see-through holes in the animal (octopus and kraken worst). The icons still need repair.
 
 ## Looking like the icon
 Kiel must recognise every fish from its icon at a glance. Put the model beside its icon, at the icon's angle, and fix whatever differs before showing it.

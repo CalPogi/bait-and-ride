@@ -2,6 +2,12 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: The Mythics are not sculpted yet.** Drafts of the Sakura Bream and Storm Swordfish exist in `tools/fish/mythics.py` (`DRAFTS`), but no build uses them and the board keeps the old models. Wait for Kiel's go-ahead. See [[Fish models]].
+  **Why:** Kiel: "dont sculp the mythics yet".
+
+- **2026-12-27: The Sakura Bream and Storm Swordfish have new icons.** The bream curves through the water with long petal fins and blossoms; the swordfish arches, with four lightning blades on its back and no cloud. Two plainer versions were rejected ("that even looks worse than the first orig one"): a Mythic icon needs long, rich, flowing fins and our painted style. The game still shows the old icons until their upload is approved. ![[mythic-icon-options-2026-12-27.jpg]]
+  **Why:** Kiel asked for both to be redesigned in "the art style of our fishes", and picked option A for each.
+
 - **2026-12-27: All 12 Rare fish are sculpted.** The other 11 got their own bodies, paint and movement, checked beside their icons. Of the 18 Epic and higher fish, only the Crystal Marlin and Storm Swordfish changed (next entry). On the design board only, waiting for approval. See [[Fish models]]. ![[fish-rares-2026-12-27.jpg]]
   **Why:** Kiel: "next remodel, rare".
 

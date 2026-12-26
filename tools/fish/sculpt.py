@@ -411,8 +411,9 @@ class Sculpt:
         inside = self.whole(np.stack([np.full(1200, x), ys, np.full(1200, z)], -1)) < 0
         return float(ys[inside].max()) if inside.any() else 0.0
 
-    def teeth(self, items, box=COMMON["shine"]):
-        """Small cones on the lips: (place, direction, width, length). Those of the upper lip point down."""
+    def teeth(self, items, box=COMMON["shine"], fine=False):
+        """Small cones on the lips: (place, direction, width, length). Those of the upper lip point down.
+        fine: rounded teeth with a dark outline, for a fish that is all teeth."""
         self.rig.bone("Teeth", "Body", items[0][0], shut=[0, 0, 4 * max(q[3] for q in items)])  # when the mouth shuts, the tips fold up to the lip
         for at, d, r, h in items:
             for s in (1, -1) if abs(at[1]) > 1e-3 else (1,):
@@ -422,14 +423,17 @@ class Sculpt:
                 side = np.cross(e, (0, 0, 1) if abs(e[2]) < .8 else (1, 0, 0))
                 side /= np.linalg.norm(side)
                 up = np.cross(e, side)
-                th = np.linspace(0, 2 * PI, 6)
-                ring = a + (side * np.cos(th)[:, None] + up * np.sin(th)[:, None]) * r
-                P = np.stack([ring, np.repeat((a + e * h)[None], 6, 0)])
-                P[:, -1] = P[:, 0]
                 w, k = self.jaw(a[None], self.rig.skin, self.mouth)[0], h / max(q[3] for q in items) / 4
                 if d[2] > 0:
                     k = 0  # a tooth of the lower jaw stands in front of the upper lip instead
-                self.rig.grid(P, np.full((2, 6), .5), np.full((2, 6), .5), 0, box, weigh=lambda i, j, p, w=w, k=k: {**w, "Teeth": k, "Body": w.get("Body", 0) - k} if i and k else w)
+                rows = [(0, 1), (.5, .74), (.85, .34), (1, 0)] if fine else [(0, 1), (1, 0)]
+                for grow, ink in ((0, False), (.028, True)) if fine else ((0, False),):
+                    th = np.linspace(0, 2 * PI, 8 if fine else 6)
+                    P = np.stack([a + e * (h * u + 1.8 * grow * (u == 1)) + (side * np.cos(th)[:, None] + up * np.sin(th)[:, None]) * (r * v + grow * (v > 0)) for u, v in rows])
+                    P[:, -1] = P[:, 0]
+                    U = np.repeat(np.array([[u] for u, _ in rows]), len(th), 1)
+                    self.rig.grid(P, U * 0 + .5, U * 0 + .5 if ink or not fine else U, 0, ink_box(1) if ink else box, flip=ink,
+                                  weigh=lambda i, j, p, w=w, k=k: {**w, "Teeth": k * rows[i][0], "Body": w.get("Body", 0) - k * rows[i][0]} if i and k else w)
 
     def done(self):
         self.rig.sheet = self.sheet
@@ -489,6 +493,7 @@ class Mouth:
         self.L, self.plane, self.depth, self.lip, self.wide, self.tongue = line(outline), plane, depth, lip, wide, tongue
         self.start, self.reach = start, reach
         self.half_way = ()  # how far shut (0 to 1) to look for outline triangles that turn over on the way; for big mouths
+        self.ends = None  # four places in x: the lip line fades out between the first two and the inside between the last two, for a jaw that runs into a bill
         self.steep = .3  # outline triangles that stand steeper than this on the shut mouth are left out
         lo, hi = self.L.min(0), self.L.max(0)
         self.box = lo, hi
@@ -596,14 +601,18 @@ class Mouth:
         d, w = self.flat(p), whole(p)
         lo, hi = self.box
         r = .4
-        front = p[..., 0] > (self.start if self.plane == "front" else lo[0] - r)
+        front = (p[..., 0] > (self.start if self.plane == "front" else lo[0] - r)) * 1.0
+        line_ = front
+        if self.ends:
+            line_ = front * step(self.ends[1], self.ends[0], p[..., 0])
+            front = front * step(self.ends[3], self.ends[2], p[..., 0])
         up = step(.45, .6, (self.height(p) - lo[1]) / (hi[1] - lo[1])) * self.gum
         inner = (step(-.012, -.05, w + up) * (1 - step(.01, .05, d))) * front
         if lips is not None:
             c = mix(c, hexc(lips), (1 - step(lipw * .85, lipw * 1.05, d)) * front)
-        c = mix(c, hexc(ink), (1 - step(edge * .7, edge * 1.2, np.abs(d))) * front * step(-.12, -.04, w + .05))
+        c = mix(c, hexc(ink), (1 - step(edge * .7, edge * 1.2, np.abs(d))) * line_ * step(-.12, -.04, w + .05))
         c = mix(c, hexc(inside), inner)
         if self.tongue:
             t = ball(p, *self.tongue)
-            c = mix(c, hexc(tongue), (1 - step(.01, .035, t)) * step(-.012, -.05, w))
+            c = mix(c, hexc(tongue), (1 - step(.01, .035, t)) * step(-.012, -.05, w) * (front if self.ends else 1))
         return c

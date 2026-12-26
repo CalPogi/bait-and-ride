@@ -96,4 +96,142 @@ def crystal_marlin():
     return f.done()
 
 
+def zigzag(q, pts, half, soft=1.0):
+    """A bolt: like `stroke`, but its corners stay sharp. half: its half width at the start and at the end."""
+    P = np.array(pts, float)
+    H = np.linspace(*half, len(P))
+    out, m = np.zeros(q.shape[:-1]), max(half) + soft
+    near = ((q > P.min(0) - m) & (q < P.max(0) + m)).all(-1)
+    n, d = q[near], np.full(near.sum(), 1e9)
+    for a, b, g, h in zip(P[:-1], P[1:], H[:-1], H[1:]):
+        e = b - a
+        k = np.clip((n - a) @ e / (e @ e + 1e-9), 0, 1)
+        d = np.minimum(d, np.linalg.norm(n - a - k[:, None] * e, axis=1) - g - (h - g) * k)
+    out[near] = spread(n, d, soft)
+    return out
+
+
+def bolts(c, q, lines, col, glow, w=3.6, wide=7):
+    """Lightning painted on a fin or a side: a soft glow, then the bright bolt. Side branches (any line after the first) are thinner."""
+    for i, pts in enumerate(lines):
+        k = 1 if i == 0 else .72
+        c = mix(c, hexc(glow), zigzag(q, pts, (w * k + 2, w * k), wide) * .65)
+    for i, pts in enumerate(lines):
+        c = mix(c, hexc(col), zigzag(q, pts, ((w if i == 0 else w * .75), .7)))
+    return c
+
+
+def storm_swordfish():
+    # It arches like a leaping wave: its bill points down and its tail hangs.
+    ink = "14105e"
+    mid = [(73, 314), (72, 275), (92, 230), (135, 193), (185, 178), (245, 178), (300, 190), (350, 208), (400, 226), (446, 249), (502, 281)]
+    f = Arc("storm-swordfish", ink, mid, 98, [(0, .60), (.3, .68), (.55, .74), (.72, .80), (1, 1.0)], 1.3, 5.2, keep=.22, long=1.04, ends=(.08, .03), spine=(.52, 12), glide=.45, blink=3.3, bob=.12)
+    vein = [[(311, 200), (290, 178), (258, 166), (232, 165), (218, 171), (198, 171), (180, 185), (155, 188), (140, 199), (120, 203), (110, 220), (88, 240)], [(258, 166), (243, 151), (212, 146)], [(246, 154), (239, 142)],
+            [(200, 171), (185, 162), (157, 166)], [(291, 180), (281, 161)], [(288, 182), (257, 185)], [(224, 170), (210, 188)], [(182, 185), (167, 201)], [(155, 188), (138, 183)], [(144, 198), (140, 209)], [(113, 216), (112, 227)]]
+
+    def colour(q, v, p):
+        c = fade(v, [(0, "c9a6f0"), (.16, "d8bcf8"), (.32, "8f86ee"), (.46, "2f55e6"), (.66, "2434c6"), (.86, "3418a0"), (1, "4a22b8")])
+        L, deep, _ = scales(q, 19, 20)
+        c = mix(c, hexc("7fa8ff"), L * step(.25, .4, v) * step(.95, .8, v) * .22 * step(330, 305, q[..., 0]))
+        c = bolts(c, q, vein, "ffe98a", "2f8cff", 3.8, 6)
+        head = region(q, [(318, 196), (330, 176), (352, 168), (392, 186), (420, 214), (520, 280), (520, 300), (400, 262), (330, 256), (316, 226)], 3)
+        c = mix(c, fade(v, [(0, "ead2f4"), (.3, "f8e6f2"), (.52, "e2c6fa"), (.72, "8a62e0"), (1, "3a1ca8")]), head)
+        bill = step(404, 432, q[..., 0])
+        c = mix(c, fade(v, [(0, "bda8f4"), (.42, "e6dcff"), (.60, "56c4fa"), (1, "2450d8")]), bill)
+        c = gill(c, q, [(352, 172), (328, 186), (318, 208), (322, 230), (338, 246)], "d9b8ff", "24128a", 2.6)
+        return c
+    m = f.jaw([(374, 221, 1), (388, 231), (402, 236), (420, 243, 1), (424, 254, 1), (404, 249), (394, 248), (383, 245), (375, 234)], .30, small=1.0, smile=.0, meet=1.0, seam=None, lick=(.32, .30))
+    m.ends = [f.T.one(x, y)[0] for x, y in ((400, 240), (414, 245), (406, 244), (420, 248))]
+    f.body(colour, m, shine=[(340, 160, 6), (322, 152, 4), (362, 170, 3)], lips="f4e2fa", lipw=.04, tongue="ff6474", inside="6a0c2c", tris=2700)
+
+    def blade(lines, centre, n, **more):
+        over = lambda c, q, d, a: bolts(mix(c, hexc("7a2ae0"), step(.05, .25, a) * step(.55, .3, a) * .38), q, lines, "eafcff", "38b8ff")
+        return f.rays([(0, "2410a0"), (.2, "3016c4"), (.42, "2a54f0"), (.62, "1fa6fb"), (.80, "4fe6ff"), (1, "a8f8ff")], centre, n, over=over, streak="120a66", k=.45, w=.07, light="4c7cff")
+    back = dict(whole=True, count=3, points=40, deg=5, sharp=100)
+    f.fin("tail", "Tail", blade([[(61, 306), (57, 327), (44, 335), (38, 349), (48, 367), (38, 383), (35, 400), (17, 452)], [(38, 350), (20, 367)], [(48, 367), (52, 376)]] + [[(85, 316), (97, 335), (93, 356), (108, 376), (92, 410), (95, 428), (74, 474)], [(108, 376), (124, 394)], [(92, 410), (100, 402)]], (74, 280), 12), "tail", points=64, sharp=110, count=3, grow=1.22)
+    f.fin("dorsal1", "Fin", blade([[(363, 157), (345, 137), (342, 120), (310, 92), (315, 70), (285, 42), (263, 38), (248, 25), (200, 18)], [(308, 92), (272, 79)], [(343, 137), (326, 126)], [(285, 42), (266, 24)]], (400, 210), 16), points=48, **{k: v for k, v in back.items() if k != "points"})
+    f.fin("dorsal2", "Crown", blade([[(278, 127), (262, 112), (256, 98), (220, 87), (203, 63), (172, 61), (150, 52), (100, 57)], [(203, 63), (178, 48)], [(220, 87), (195, 90)], [(262, 112), (250, 108)]], (330, 200), 16), pair=(.10, 9), **back)
+    f.fin("dorsal3", "FinB", blade([[(222, 126), (200, 114), (168, 115), (147, 101), (110, 102), (62, 122)], [(168, 115), (142, 123)], [(147, 101), (134, 93)]], (300, 180), 16), **back)
+    f.fin("dorsal4", "CrownB", blade([[(148, 149), (105, 149), (80, 158), (36, 188)], [(112, 149), (92, 145)]], (230, 170), 14), pair=(.07, 11), small=True, **{**back, "points": 32})
+    f.fin("dorsal5", "FinC", blade([], (150, 150), 10), small=True, **{**back, "points": 20, "count": 1})
+    f.fin("pectoral2", "Belly", blade([], (330, 230), 14), "side", small=True, points=32, sharp=100, side=(.93, -.30, 0), tilt=-.42)
+    f.fin("pectoral1", "Side", blade([[(305, 224), (280, 244), (262, 250), (240, 279), (212, 285), (162, 325)], [(262, 248), (238, 251)], [(240, 279), (232, 292)]], (345, 205), 16), "side", points=46, sharp=100, tilt=-.30)
+    f.eyes()
+    return f.done()
+
+
+def blossom(c, q, x, y, r, turn=0.0, rim="a3134a", w=2.0):
+    """A cherry blossom painted flat: five notched petals, five gold stamens and a gold heart."""
+    near = (np.abs(q - (x, y)) < r * 1.2).all(-1)
+    if not near.any():
+        return c
+    n = q[near] - (x, y)
+    d, g = np.hypot(n[:, 0], n[:, 1]) / r, np.arctan2(n[:, 0], -n[:, 1]) - math.radians(turn)
+    e = np.abs((g / (2 * PI / 5) + .5) % 1 - .5) * 2  # 0 in the middle of a petal, 1 between two
+    edge = .50 + .50 * np.sqrt(np.clip(1 - e ** 2.4, 0, 1)) - .13 * step(.17, 0, e)
+    s = w / r
+    k = mix(np.ones((len(n), 3)) * hexc("ffd9e2"), hexc("ffeef0"), step(.45, .85, d))
+    k = mix(k, hexc("f58fb4"), step(.42, .12, d) * .8)
+    k = mix(k, hexc("f3a3bd"), step(.13, .03, e) * step(.2, .35, d) * step(.85, .6, d) * .5)
+    k = mix(k, hexc(rim), step(edge - s * 1.3, edge - s * .7, d))
+    k = mix(k, hexc(rim), step(1 - .10 / np.maximum(d, .1), 1 - .04 / np.maximum(d, .1), e) * step(.2, .3, d) * .75)
+    stem = np.abs(((g / (2 * PI / 5)) % 1) - .5) * d * 2 * PI / 5
+    k = mix(k, hexc("d98a10"), step(.032, .015, stem) * step(.42, .38, d))
+    a = (np.round(g / (2 * PI / 5) - .5) + .5) * 2 * PI / 5
+    k = mix(k, hexc("f2ae1c"), step(.075, .05, np.hypot(d * np.sin(g) - .40 * np.sin(a), d * np.cos(g) - .40 * np.cos(a))))
+    k = mix(k, hexc("d98a10"), step(.185, .165, d))
+    k = mix(k, hexc("ffc62e"), step(.155, .13, d))
+    old = c[near]
+    c[near] = mix(old, k, step(edge + s * .5, edge - s * .2, d))
+    return c
+
+
+def sakura_bream():
+    # Its body curves down into a tail of long petals.
+    ink = "7a0c36"
+    mid = [(174, 322), (174, 292), (190, 250), (222, 208), (268, 172), (322, 147), (375, 128), (420, 118), (464, 110)]
+    f = Arc("sakura-bream", ink, mid, 92, [(0, .50), (.25, .52), (.5, .58), (.75, .66), (1, .78)], .95, 4.2, keep=.28, long=1.0, ends=(.10, .24), spine=(.55, 14), glide=.35, blink=3.4, bob=.15)
+
+    def colour(q, v, p):
+        c = fade(v, [(0, "fbe2cc"), (.16, "fbd6c6"), (.34, "f8a8bc"), (.55, "f0608e"), (.8, "e63a74"), (1, "d82a66")])
+        L, deep, _ = scales(q, 25, 38)
+        on = step(372, 350, q[..., 0] + (q[..., 1] - 130) * .1)
+        c = mix(c, hexc("ffe9e2"), step(.25, .75, deep) * on * .42 * step(.98, .7, v))
+        c = mix(c, hexc("c81f5c"), L * on * step(.05, .3, v) * .45)
+        face = region(q, [(362, 118), (372, 84), (400, 62), (432, 62), (500, 90), (500, 150), (440, 180), (396, 172), (370, 150)], 7)
+        c = mix(c, fade(v, [(0, "ffeeda"), (.35, "ffe6d8"), (.6, "fbb4c4"), (.82, "ee6694"), (1, "e24a80")]), face)
+        c = gill(c, q, [(367, 108), (360, 126), (366, 148), (384, 163), (410, 166)], "ffc6d4", "a3134a", 2.6)
+        return blossom(c, q, 311, 160, 47, 0)
+    m = f.jaw([(424, 117, 1), (438, 110), (450, 100), (530, 84, 1), (530, 140, 1), (458, 135), (444, 133), (432, 126)], .42, small=.80, lick=(.50, .55))
+    m.steep, m.half_way = .85, (.5, .8)
+    f.body(colour, m, shine=[(392, 60, 8), (376, 62, 5), (412, 62, 4)], lips="ffe9dc", lipw=.065, tongue="ff7a72", inside="7a0c2c", tris=2500)
+
+    def petal(centre, n, flowers=(), lilac=.35):
+        def over(c, q, d, a):
+            c = mix(c, hexc("e9a4e4"), step(.45, .85, a) * step(.03, .16, d) * (.5 + .5 * np.sin(q[..., 0] * .035 + q[..., 1] * .05)) * lilac)
+            for x, y, r, g in flowers:
+                c = blossom(c, q, x, y, r, g)
+            return c
+        return f.rays([(0, "d3225f"), (.22, "ea4a84"), (.5, "f98db4"), (.78, "ffcfd8"), (1, "fff0e6")], centre, n, over=over, streak="e2487f", k=.55, w=.07, light="fff2ee", run=(.05, .9))
+    flow = lambda wide, high, lag, n: (lambda e: (lambda i: [ripple(n, wide, .8, lag, .7)(i), ripple(n, high, .8, lag + 1.1, .9, Y)(i), ripple(n, e * high * .7, .5, lag, .6, X)(i)]))
+    f.fin("tail2", "Tail", petal((178, 270), 13, [(123, 378, 30, 0)]), "tail", points=64, count=4, sharp=105, swing=flow(34, 10, 2.2, 4), tip=None)
+    f.fin("tail1", "Plume", petal((190, 300), 13), "tail", points=44, count=4, sharp=105, pair=(.05, 16), swing=flow(36, 14, 2.4, 4))
+    f.fin("tail3", "PlumeB", petal((172, 270), 13), "tail", points=52, count=4, sharp=105, pair=(.05, -16), swing=flow(36, 14, 2.0, 4))
+    crest = dict(whole=True, sharp=105)
+    f.fin("dorsal4", "Fin", petal((250, 150), 15), points=52, count=4, pair=(.10, 10), swing=flow(20, 14, 1.4, 4), **crest)
+    f.fin("dorsal3", "Crown", petal((300, 80), 15, [(150, 137, 22, 0)]), points=44, count=3, swing=flow(14, 12, 1.2, 3), small=True, **crest)
+    f.fin("dorsal2", "CrownB", petal((345, 70), 15, [(277, 67, 22, 0)]), points=36, count=3, pair=(.10, 10), swing=flow(12, 10, 1.0, 3), small=True, **crest)
+    f.fin("dorsal1", "CrownC", petal((400, 60), 15), points=32, count=2, small=True, deg=6, **crest)
+    f.fin("dorsal5", "FinB", petal((185, 200), 10), points=24, count=2, small=True, deg=8, **crest)
+    f.fin("belly2", "FinC", petal((270, 225), 12), "down", points=32, count=2, small=True, sharp=105)
+    f.fin("belly1", "Belly", petal((310, 220), 12), "pelvic", points=36, small=True, sharp=105, tilt=.55)
+    f.fin("pectoral2", "Wing", petal((385, 165), 12, lilac=.7), "side", points=36, count=2, small=True, sharp=105, side=(.98, -.10, 0), tilt=-.62)
+    f.fin("pectoral1", "Side", petal((388, 165), 13), "side", points=44, count=3, small=True, sharp=105, side=(.98, .14, 0), tilt=-.45)
+    f.eyes()
+    return f.done()
+
+
 SCULPTED = {**SCULPTED, "crystal-marlin": crystal_marlin}
+# Drafts that wait for Kiel's go-ahead (2026-12-27), so no build uses them yet. To use them, add them to SCULPTED and set their
+# poses in board/looks.json: storm-swordfish [0.25, 0.08, -0.5], sakura-bream [0.3, 0.08, 0.34].
+DRAFTS = {"storm-swordfish": storm_swordfish, "sakura-bream": sakura_bream}

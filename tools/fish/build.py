@@ -19,7 +19,7 @@ from PIL import Image
 from scipy.spatial import cKDTree
 
 from fishkit import AREAS, CELL, SHEET, Sheet, hexc, ink_box, paint_common
-from sculpted import SCULPTED
+from commons import SCULPTED
 from species import FISH
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")

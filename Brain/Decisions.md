@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: All 18 Common fish are sculpted.** The other 17 got their own bodies, fins, paint and a closed smile, checked beside their icons. The other 41 fish are unchanged. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-commons-2026-12-27.jpg]]
+  **Why:** Kiel: "focus on remodeling these guys first like what u did to the six main".
+
 - **2026-12-27: Sculpted fish rest with the mouth shut, and the Common fish are sculpted next.** The six main fish keep a closed smile and open it softly about once in 12 seconds. The other 58 stay as they are until each is sculpted; the 17 other Commons come first. On the design board only. See [[Fish models]].
   **Why:** Kiel: "mouths a bit awkward" and "they dont need to constantly open and close it"; "dont change the others yet, just the main ones coz the model of others are not that good"; and, on the Commons, "focus on remodeling these guys first like what u did to the six main".
 

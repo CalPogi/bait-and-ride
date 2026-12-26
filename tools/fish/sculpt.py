@@ -50,14 +50,16 @@ def held(points):
     return lambda x: f(np.clip(x, points[0][0], points[-1][0]))
 
 
-def loft(p, x0, x1, top, low, wide, square=2.0, ends=(0.5, 0.5)):
-    """A body along x between the curves top and low, as wide as `wide`. They are lists of (x, value). ends: how round each end is."""
+def loft(p, x0, x1, top, low, wide, square=2.0, ends=(0.5, 0.5), tall=None):
+    """A body along x between the curves top and low, as wide as `wide`. They are lists of (x, value). ends: how round each end is.
+    tall: the same for the height alone, when top and low already close the shape."""
     top, low, wide = held(top), held(low), held(wide)
     x = np.clip(p[..., 0], x0, x1)
-    cap = np.clip((x - x0) / (ends[0] * 2), 0, 1), np.clip((x1 - x) / (ends[1] * 2), 0, 1)
-    cap = np.sqrt(np.clip(1 - (1 - cap[0]) ** 2, 1e-4, 1)) * np.sqrt(np.clip(1 - (1 - cap[1]) ** 2, 1e-4, 1))
+    one = lambda k: np.sqrt(np.clip(1 - (1 - np.clip(k, 0, 1)) ** 2, 1e-4, 1))
+    round_ = lambda e: one((x - x0) / (e[0] * 2)) * one((x1 - x) / (e[1] * 2))
+    cap = round_(ends)
     zt, zb = top(x), low(x)
-    mid, h = (zt + zb) / 2, np.maximum((zt - zb) / 2 * cap, 0.004)
+    mid, h = (zt + zb) / 2, np.maximum((zt - zb) / 2 * (round_(tall) if tall else cap), 0.004)
     w = np.maximum(wide(x) * cap, 0.004)
     a, b = np.abs(p[..., 2] - mid), np.abs(p[..., 1])
     k = ((a / h) ** square + (b / w) ** square) ** (1 / square)
@@ -193,7 +195,7 @@ class Sculpt:
             K = K[~(((whole(fold(R)) < rim - .035) | (mouth.flat(R) < -.02))[K]).any(1)]
             S = R + mouth.moves(R, whole, rim)  # nor any that turns over when they shut
             n = np.cross(S[K[:, 1]] - S[K[:, 0]], S[K[:, 2]] - S[K[:, 0]])
-            K = K[(n * self.normal(S[K].mean(1), whole)).sum(1) > .3 * np.linalg.norm(n, axis=1)]
+            K = K[(n * self.normal(S[K].mean(1), whole)).sum(1) > mouth.steep * np.linalg.norm(n, axis=1)]
         for s in (1, -1):
             base, P = len(self.rig.v), R * (1, s, 1)
             self.rig.v += [tuple(q) for q in P]
@@ -477,6 +479,7 @@ class Mouth:
     def __init__(self, sculpt, plane, outline, depth=.25, lip=.0, wide=.07, tongue=None, shut=1.0, start=-9, reach=.5, smile=0.0, half=.6, gum=0.0, meet=.42, seam=None):
         self.L, self.plane, self.depth, self.lip, self.wide, self.tongue = line(outline), plane, depth, lip, wide, tongue
         self.start, self.reach = start, reach
+        self.steep = .3  # outline triangles that stand steeper than this on the shut mouth are left out
         lo, hi = self.L.min(0), self.L.max(0)
         self.box = lo, hi
         self.smile, self.half, self.gum, self.meet, self.run = smile, half, gum, meet, seam

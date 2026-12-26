@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 here, out = os.path.dirname(os.path.abspath(__file__)), os.path.abspath(sys.argv[1])
 os.makedirs(out, exist_ok=True)
-names = subprocess.run([sys.executable, "-c", "import re; from sculpted import SCULPTED as S; "
+names = subprocess.run([sys.executable, "-c", "from commons import SCULPTED as S; "
                         "print(*S)"], cwd=here, capture_output=True, text=True, check=True).stdout.split("\n")[-2].split()
 import re  # noqa: E402
 roster, on = [], False
@@ -20,6 +20,7 @@ for line in open(os.path.join(here, "../../game/src/shared/Data/Fish.luau")):  #
     if on:
         roster += [n for n, _ in re.findall(r'\{ "([a-z-]+)", "([^"]+)"', line)]
 parts = [[n] for n in names] + [[n for n in roster[i : i + 15] if n not in names] for i in range(0, len(roster), 15)]
+parts = [p for p in parts if p]
 env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
 with tempfile.TemporaryDirectory() as tmp:
     def run(i):

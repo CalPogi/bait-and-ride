@@ -29,6 +29,7 @@ end
 local function keyCap(prompt: ProximityPrompt, parent: Instance)
 	local cap = Kit.make("Frame", {
 		BackgroundColor3 = Theme.PAPER2,
+		BackgroundTransparency = Theme.GLASS2,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(KEY, KEY),
 		LayoutOrder = 1,
@@ -72,6 +73,7 @@ local function show(prompt: ProximityPrompt)
 		Text = "",
 		AutoButtonColor = false,
 		BackgroundColor3 = Theme.PAPER,
+		BackgroundTransparency = Theme.GLASS,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Parent = float.Holder,
 	}, {
@@ -91,10 +93,11 @@ local function show(prompt: ProximityPrompt)
 		Kit.text(
 			prompt.ObjectText,
 			18,
-			{ TextColor3 = Theme.ORANGE2, Font = Theme.DISPLAY, LayoutOrder = 1, Parent = words }
+			{ TextColor3 = Theme.NAME, Font = Theme.DISPLAY, LayoutOrder = 1, Parent = words }
 		)
 	end
 	Kit.text(prompt.ActionText, 22, { Font = Theme.DISPLAY, LayoutOrder = 2, Parent = words })
+	Kit.halo(card)
 
 	card.MouseButton1Down:Connect(function()
 		prompt:InputHoldBegin()

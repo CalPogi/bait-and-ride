@@ -1032,6 +1032,7 @@ end
 function Widgets.box(props: { [string]: any }?): Frame
 	local f = Kit.card(props or {})
 	f.BackgroundColor3 = Theme.PAPER
+	f.BackgroundTransparency = 0 -- boxes sit on a full screen, not over the world
 	Kit.pad(S.pad).Parent = f
 	return f
 end

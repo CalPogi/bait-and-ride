@@ -2,6 +2,11 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-26: Cream cards over the world are see-through.** `Theme.GLASS` 0.5 for the card and `GLASS2` 0.35 for key caps, chips and dialogue choices; `Kit.halo` puts a thin cream edge round the text so it reads over dark wood and rock, and the orange name line is darker (`Theme.NAME`). It covers Run, the E prompt, the dialogue, the "Fishing spot" card and the HUD's power, fight, ride, toast, weather and stock cards. Full screens stay solid. ![[glass-cards-2026-12-26.jpg]] ![[glass-dialogue-2026-12-26.jpg]]
+  **Why:** Kiel: "I need somthing with more transparency, same with the other things that has the same design".
+- **2026-12-26: No fishing from the hub decks.** The two throwing lines on the plaza's railed front decks are gone; casting is only from the open end of the eight island docks. This drops the shared hub fishing of the Party Pier idea in [[World map]].
+  **Why:** Kiel, on the card over the railed deck: "this aint a fising spot".
+
 - **2026-12-26: No hook button; casting is explained by one line of text at the bottom of the screen.** The words follow the phase and the input: "Hold left click, then let go to cast", "Let go to cast", "Press R to reel in", "Click now to hook it!" (touch: hold or tap the text itself; a bite takes a tap anywhere). The floating card stays only as the "Fishing spot" marker from a distance. Replaces the icon-only cast button of 2026-12-04. ![[cast-text-2026-12-26.jpg]]
   **Why:** Kiel: "i dont want the icon anymore, so a text below the screen only".
 

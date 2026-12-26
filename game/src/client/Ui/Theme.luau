@@ -10,6 +10,10 @@ return table.freeze({
 	INK2 = Color3.fromRGB(128, 98, 70),
 	PAPER = Color3.fromRGB(255, 250, 238),
 	PAPER2 = Color3.fromRGB(246, 236, 214),
+	-- Cream cards over the world are see-through (Kiel, 2026-12-26). Full screens stay solid.
+	GLASS = 0.5, -- the card
+	GLASS2 = 0.35, -- key caps, chips and choices on or beside a card
+	NAME = Color3.fromRGB(196, 84, 0), -- orange name line on a see-through card
 	PEARL = Color3.fromRGB(236, 120, 170), -- pearl prices and counts
 	GOLD = Color3.fromRGB(255, 210, 58),
 	CASH = Color3.fromRGB(255, 225, 90),

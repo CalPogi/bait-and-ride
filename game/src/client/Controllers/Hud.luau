@@ -389,7 +389,7 @@ local function buildWeatherRow(parent: Instance)
 	local texts = column(2, { LayoutOrder = 2, Parent = r })
 	ui.eventTitle = Kit.text("", T.body, { Font = Theme.DISPLAY, LayoutOrder = 1, Parent = texts })
 	ui.eventSub =
-		Kit.text("", T.caption, { TextColor3 = Theme.INK2, LayoutOrder = 2, Parent = texts })
+		Kit.text("", T.caption, { TextColor3 = Theme.INK, LayoutOrder = 2, Parent = texts })
 end
 
 local function buildStockBlock(parent: Instance): Frame
@@ -408,7 +408,7 @@ local function buildStockBlock(parent: Instance): Frame
 	Kit.text(
 		"BAIT STOCK",
 		T.caption,
-		{ Font = Theme.BODY_HEAVY, TextColor3 = Theme.INK2, Parent = header }
+		{ Font = Theme.BODY_HEAVY, TextColor3 = Theme.INK, Parent = header }
 	)
 	ui.restockText = Kit.text("", T.caption, {
 		Font = Theme.BODY_HEAVY,
@@ -683,7 +683,7 @@ local function build()
 	local toastSub = Kit.text(
 		"",
 		T.caption,
-		{ TextColor3 = Theme.INK2, RichText = true, LayoutOrder = 2, Parent = toastText }
+		{ TextColor3 = Theme.INK, RichText = true, LayoutOrder = 2, Parent = toastText }
 	)
 	ui.toast = { Frame = toast, Icon = toastIcon, Title = toastTitle, Sub = toastSub }
 
@@ -747,6 +747,7 @@ local function build()
 	local function chip(order: number): { [string]: any }
 		local c = Kit.make("Frame", {
 			BackgroundColor3 = Theme.PAPER2,
+			BackgroundTransparency = Theme.GLASS2,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, 44),
 			LayoutOrder = order,
@@ -816,6 +817,7 @@ local function build()
 		TextSize = T.title,
 		TextColor3 = Theme.INK,
 		BackgroundColor3 = Theme.PAPER2,
+		BackgroundTransparency = Theme.GLASS2,
 		Size = UDim2.new(1, 0, 0, 52),
 		Visible = false,
 		LayoutOrder = 3,
@@ -824,7 +826,7 @@ local function build()
 	ui.powerHint = Kit.text(
 		"",
 		T.caption,
-		{ TextColor3 = Theme.INK2, RichText = true, LayoutOrder = 4, Parent = powerBody }
+		{ TextColor3 = Theme.INK, RichText = true, LayoutOrder = 4, Parent = powerBody }
 	)
 	ui.power = power
 
@@ -888,7 +890,7 @@ local function build()
 	Kit.text(
 		"Steer into ramps to tire it out",
 		T.caption,
-		{ TextColor3 = Theme.INK2, LayoutOrder = 2, Parent = fightTop }
+		{ TextColor3 = Theme.INK, LayoutOrder = 2, Parent = fightTop }
 	)
 	local fightMid = Kit.make("Frame", {
 		BackgroundTransparency = 1,
@@ -896,7 +898,7 @@ local function build()
 		LayoutOrder = 2,
 		Parent = fightText,
 	})
-	ui.staminaText = Kit.text("", T.caption, { TextColor3 = Theme.INK2, Parent = fightMid })
+	ui.staminaText = Kit.text("", T.caption, { TextColor3 = Theme.INK, Parent = fightMid })
 	ui.snapText = Kit.text("", T.caption, {
 		Font = Theme.BODY_HEAVY,
 		TextColor3 = WARN,
@@ -968,12 +970,12 @@ local function build()
 	local rideText = column(2, { Position = UDim2.fromOffset(78, 14), Parent = ride })
 	ui.rideName = Kit.text("", T.body, { Font = Theme.DISPLAY, LayoutOrder = 1, Parent = rideText })
 	ui.rideSub =
-		Kit.text("", T.caption, { TextColor3 = Theme.INK2, LayoutOrder = 2, Parent = rideText })
+		Kit.text("", T.caption, { TextColor3 = Theme.INK, LayoutOrder = 2, Parent = rideText })
 	local streak = row(
 		8,
 		{ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Parent = ride }
 	)
-	Kit.text("Ramps", T.caption, { TextColor3 = Theme.INK2, LayoutOrder = 0, Parent = streak })
+	Kit.text("Ramps", T.caption, { TextColor3 = Theme.INK, LayoutOrder = 0, Parent = streak })
 	ui.pips = {}
 	for i = 1, 5 do
 		ui.pips[i] = Kit.make("Frame", {
@@ -989,6 +991,10 @@ local function build()
 	ui.comboText =
 		Kit.title("", T.title, Color3.fromRGB(242, 165, 22), { LayoutOrder = 6, Parent = streak })
 	ui.ride = ride
+
+	for _, card in { toast, power, fight, ride, ui.event, ui.stock } do
+		Kit.halo(card)
+	end
 
 	ui.rampPop = Kit.title(
 		"",

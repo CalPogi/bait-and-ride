@@ -56,6 +56,7 @@ function Run.start()
 		Position = UDim2.new(1, -18, 0.5, 0),
 		Size = UDim2.fromOffset(78, 58),
 		BackgroundColor3 = Theme.PAPER,
+		BackgroundTransparency = Theme.GLASS,
 		Parent = hud,
 	}, {
 		Kit.corner(18),
@@ -67,11 +68,12 @@ function Run.start()
 		}),
 	})
 	local hint = Kit.text("", 13, {
-		TextColor3 = Theme.INK2,
+		TextColor3 = Theme.INK,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.76),
 		Parent = button,
 	})
+	Kit.halo(button)
 	Kit.pressable(button, toggle)
 	local function relabel()
 		local p = UserInputService.PreferredInput

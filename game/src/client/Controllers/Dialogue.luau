@@ -78,7 +78,7 @@ function Dialogue.open(key: string, root: BasePart)
 	Kit.text(
 		npc.name,
 		20,
-		{ TextColor3 = Theme.ORANGE2, Font = Theme.DISPLAY, LayoutOrder = 1, Parent = bubble }
+		{ TextColor3 = Theme.NAME, Font = Theme.DISPLAY, LayoutOrder = 1, Parent = bubble }
 	)
 	local line = Kit.text(npc.lines[math.random(#npc.lines)], 19, {
 		Size = UDim2.fromScale(1, 0),
@@ -89,6 +89,7 @@ function Dialogue.open(key: string, root: BasePart)
 		LayoutOrder = 2,
 		Parent = bubble,
 	})
+	Kit.halo(bubble)
 
 	local buttons: { TextButton } = {}
 	for i, choice in npc.choices do
@@ -98,6 +99,7 @@ function Dialogue.open(key: string, root: BasePart)
 			Font = Theme.DISPLAY,
 			TextColor3 = Theme.INK,
 			BackgroundColor3 = Theme.PAPER2,
+			BackgroundTransparency = Theme.GLASS2,
 			AutoButtonColor = true,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, 44),

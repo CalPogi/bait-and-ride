@@ -112,7 +112,7 @@ function Kit.list(
 	})
 end
 
--- White rounded card with the dark outline.
+-- Rounded see-through cream card with the dark outline, for anything floating over the world.
 function Kit.card(props: Props): Frame
 	local radius = props.Radius or 20
 	local clean = table.clone(props)
@@ -120,6 +120,9 @@ function Kit.card(props: Props): Frame
 	local f = Kit.make("Frame", clean, { Kit.corner(radius), Kit.stroke(3) })
 	if props.BackgroundColor3 == nil then
 		f.BackgroundColor3 = Theme.PAPER
+	end
+	if props.BackgroundTransparency == nil then
+		f.BackgroundTransparency = Theme.GLASS
 	end
 	return f
 end
@@ -153,6 +156,26 @@ function Kit.title(text: string, size: number, color: Color3?, props: Props?): T
 		Parent = label,
 	})
 	return label
+end
+
+-- A thin cream edge around the plain text on a see-through card, so it reads over dark wood and rock.
+-- Call it once the card's text exists. Outlined titles and labels with their own fill are left alone.
+function Kit.halo(card: Instance)
+	for _, d in card:GetDescendants() do
+		if
+			d:IsA("TextLabel")
+			and d.BackgroundTransparency == 1
+			and not d:FindFirstChildWhichIsA("UIStroke")
+		then
+			Kit.make("UIStroke", {
+				Thickness = 2,
+				Color = Theme.PAPER,
+				Transparency = 0.15,
+				LineJoinMode = Enum.LineJoinMode.Round,
+				Parent = d,
+			})
+		end
+	end
 end
 
 local FALLBACK_COLORS = {

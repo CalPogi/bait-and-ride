@@ -45,9 +45,10 @@ function CastTip.start()
 	Kit.text(
 		"Fishing spot",
 		20,
-		{ TextColor3 = Theme.ORANGE2, Font = Theme.DISPLAY, LayoutOrder = 1, Parent = card }
+		{ TextColor3 = Theme.NAME, Font = Theme.DISPLAY, LayoutOrder = 1, Parent = card }
 	)
 	Kit.text("Walk to the edge to cast", 19, { LayoutOrder = 2, Parent = card })
+	Kit.halo(card)
 
 	RunService.RenderStepped:Connect(function()
 		local char = player.Character

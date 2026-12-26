@@ -11,7 +11,7 @@
 - There was no place for Draws, Spirits, Daily, bounties, codes, weather, rebirth or the updates.
 
 ## The new version
-1. **Nine slots, not eight.** Eight plots plus the **Party Pier** in the front slot, where up to eight players fish side by side.
+1. **Nine slots, not eight.** Eight plots plus the **Party Pier** in the front slot, where up to eight players fish side by side. (2026-12-26: no fishing on the hub any more, see [[Decisions]].)
 2. **A hub with height.** Plaza, then a hill with waterfalls, then the lighthouse on top, visible from anywhere at sea.
 3. **Every screen has a place.** See the table below.
 4. **Six waters you can see.** Each rarity band has its own landmark and a buoy line in its rarity colour.
@@ -37,7 +37,7 @@ Slots are 40 degrees apart. Plot `i` is at `i x 40` degrees; the Party Pier is a
 | Place | Tag | Attributes |
 |---|---|---|
 | Each plot's teleport spot | `Plot` | `Index` = 1 to 8 |
-| Edge of each dock and the Party Pier | `CastZone` | none |
+| Open end of each island dock | `CastZone` | none |
 | Rod & Bait | `OpensScreen`, `Spot:Shop` | `Screen` = Shop |
 | Fish Market | `OpensScreen`, `Spot:Sell` | `Screen` = Bag |
 | Surf Shack | `OpensScreen` | `Screen` = Surf |

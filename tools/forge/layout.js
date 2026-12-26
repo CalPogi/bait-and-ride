@@ -148,7 +148,7 @@ for(let i=0;i<26;i++){ const a=(i*13.85+7)%360; if(Math.abs(((a+20)%40)-20)<6) c
 area='Hub'; for(const [x,y,z,k] of [[-24,18,1.5,'Bush1'],[-21,12,2,'Bush2'],[2,13,2.5,null],[5,17,5,null],[25,22,5,null],[-27,15,3,'Bush1'],[8,20,14,null],[23,21,15,null],[-20,23,20,null],[1,22,26,null],[10,20,32,'Bush1'],[21,20,32,'Bush1'],[-27,20,27.7,null],[-68,15,12,'Bush2'],[70,18,12,'Bush2'],[40,19,12,'Bush1'],[57,19,12,'Bush2'],[-45,15,12,'Bush1'],[-35,15,12,'Bush2']]) (k?put:()=>{})(k,[x,y,z],R()*6,1.5); /* null: dropped, draw kept */ for(let i=0;i<30;i++){ const th=(92+176*i/29)*Math.PI/180; ([0,1,6,9,11,20,22,27,28,29].includes(i)?()=>{}:put)(pick(['Bush1','Bush2','Bush1']),polar(th,88+jit(3),0,2+R()*7),R()*6,1.5+R()*.7); }
 // throwing lines on the two public docks
 // short, and away from the corners, so every cast goes out over open water
-spot('Line',[-46,-102.6,5],{yaw:0,size:[28,3]}); spot('Line',[50,-96.6,5],{yaw:0,size:[34,3]}); spot('Spawn',[0,-134,5]);
+/* no throwing line on the hub: its decks are railed (Kiel, 2026-12-26), so casting is only from the open end of each island dock */ spot('Spawn',[0,-134,5]);
 
 // dress the plaza: stalls of goods along the edges, planters and benches, so it reads busy like the painting
 area='Hub'; for(const [k,x,y,r] of [['CratesStack',-59.5,-52,.3],['BarrelSet',-60,-59,0],['FishCrate',-60,-38,.2],['TableSet',-57.5,-45,0],['BarrelSet',60,-58,0],['NetCrate',-5.5,-116,0],['NetCrate',82,-76,1]]) put(k,[x,y,5],r);

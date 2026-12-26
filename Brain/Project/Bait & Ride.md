@@ -8,7 +8,7 @@ Roblox fishing simulator. Cast far → rarer fish. Bait boosts luck. Fish go in 
 | Rojo project (code) | `game/` (src/shared, src/server, src/client) |
 | Generated art | `assets/art/` (icons, ui, sheets); asset ids in `assets/art/icon-asset-ids.json` |
 | Early studies | `concepts/` |
-| Design canvas | https://claude.ai/artifact/1YmpfBMHSMyYhpsT4GqkBQ (35 boards, 5 sections) |
+| Design canvas | https://claude.ai/artifact/1YmpfBMHSMyYhpsT4GqkBQ (52 boards, 6 sections; how to refresh it: [[Updating the design board]]) |
 | Roblox place | "Bait & Ride", placeId 123585525999986, universe 10779789088 |
 
 ## Status (2026-12-04)

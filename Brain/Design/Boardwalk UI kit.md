@@ -7,7 +7,7 @@ The look for the HUD and **every page**, chosen 2026-12-04. It's pulled from the
 | ![[hud-ref-a2-boardwalk.png]] | ![[page-ref-shop.png]] | ![[page-ref-bag.png]] | ![[page-ref-reveal.png]] |
 
 ### All pages (round 3, 2026-12-04)
-On the design board as **section 6 · Boardwalk look**: https://claude.ai/artifact/1YmpfBMHSMyYhpsT4GqkBQ#artboard-BwHud
+On the design board as **section 4 · Boardwalk look**: https://claude.ai/artifact/1YmpfBMHSMyYhpsT4GqkBQ#artboard-BwHud
 
 | Claim | Aquarium | Index | Rebirth | Surf |
 |---|---|---|---|---|

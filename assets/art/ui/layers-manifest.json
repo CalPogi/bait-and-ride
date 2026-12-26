@@ -4354,6 +4354,314 @@
               ]
     },
     {
+        "name":  "pill-orange",
+        "path":  "assets/art/ui/layers/pill-orange.png",
+        "w":  444,
+        "h":  174,
+        "srcW":  444,
+        "srcH":  174,
+        "o":  [
+                  0,
+                  0,
+                  444,
+                  174
+              ]
+    },
+    {
+        "name":  "tank-scene",
+        "path":  "assets/art/ui/layers/tank-scene.png",
+        "w":  883,
+        "h":  270,
+        "srcW":  883,
+        "srcH":  270,
+        "o":  [
+                  0,
+                  0,
+                  883,
+                  270
+              ]
+    },
+    {
+        "name":  "tag-cream",
+        "path":  "assets/art/ui/layers/tag-cream.png",
+        "w":  478,
+        "h":  112,
+        "srcW":  478,
+        "srcH":  112,
+        "o":  [
+                  0,
+                  0,
+                  478,
+                  112
+              ]
+    },
+    {
+        "name":  "tank-card",
+        "path":  "assets/art/ui/layers/tank-card.png",
+        "w":  273,
+        "h":  368,
+        "srcW":  273,
+        "srcH":  368,
+        "o":  [
+                  0,
+                  0,
+                  273,
+                  368
+              ]
+    },
+    {
+        "name":  "tank-card-empty",
+        "path":  "assets/art/ui/layers/tank-card-empty.png",
+        "w":  269,
+        "h":  369,
+        "srcW":  269,
+        "srcH":  369,
+        "o":  [
+                  0,
+                  0,
+                  269,
+                  369
+              ]
+    },
+    {
+        "name":  "banner-common",
+        "path":  "assets/art/ui/layers/banner-common.png",
+        "w":  344,
+        "h":  62,
+        "srcW":  344,
+        "srcH":  62,
+        "o":  [
+                  0,
+                  0,
+                  344,
+                  62
+              ]
+    },
+    {
+        "name":  "banner-uncommon",
+        "path":  "assets/art/ui/layers/banner-uncommon.png",
+        "w":  344,
+        "h":  62,
+        "srcW":  344,
+        "srcH":  62,
+        "o":  [
+                  0,
+                  0,
+                  344,
+                  62
+              ]
+    },
+    {
+        "name":  "banner-rare",
+        "path":  "assets/art/ui/layers/banner-rare.png",
+        "w":  344,
+        "h":  62,
+        "srcW":  344,
+        "srcH":  62,
+        "o":  [
+                  0,
+                  0,
+                  344,
+                  62
+              ]
+    },
+    {
+        "name":  "banner-epic",
+        "path":  "assets/art/ui/layers/banner-epic.png",
+        "w":  343,
+        "h":  62,
+        "srcW":  343,
+        "srcH":  62,
+        "o":  [
+                  0,
+                  0,
+                  343,
+                  62
+              ]
+    },
+    {
+        "name":  "banner-legendary",
+        "path":  "assets/art/ui/layers/banner-legendary.png",
+        "w":  344,
+        "h":  63,
+        "srcW":  344,
+        "srcH":  63,
+        "o":  [
+                  0,
+                  0,
+                  344,
+                  63
+              ]
+    },
+    {
+        "name":  "banner-mythic",
+        "path":  "assets/art/ui/layers/banner-mythic.png",
+        "w":  344,
+        "h":  63,
+        "srcW":  344,
+        "srcH":  63,
+        "o":  [
+                  0,
+                  0,
+                  344,
+                  63
+              ]
+    },
+    {
+        "name":  "banner-divine",
+        "path":  "assets/art/ui/layers/banner-divine.png",
+        "w":  344,
+        "h":  63,
+        "srcW":  344,
+        "srcH":  63,
+        "o":  [
+                  0,
+                  0,
+                  344,
+                  63
+              ]
+    },
+    {
+        "name":  "banner-secret",
+        "path":  "assets/art/ui/layers/banner-secret.png",
+        "w":  343,
+        "h":  63,
+        "srcW":  343,
+        "srcH":  63,
+        "o":  [
+                  0,
+                  0,
+                  343,
+                  63
+              ]
+    },
+    {
+        "name":  "chip-teal",
+        "path":  "assets/art/ui/layers/chip-teal.png",
+        "w":  266,
+        "h":  97,
+        "srcW":  266,
+        "srcH":  97,
+        "o":  [
+                  0,
+                  0,
+                  266,
+                  97
+              ]
+    },
+    {
+        "name":  "chip-green",
+        "path":  "assets/art/ui/layers/chip-green.png",
+        "w":  278,
+        "h":  101,
+        "srcW":  278,
+        "srcH":  101,
+        "o":  [
+                  0,
+                  0,
+                  278,
+                  101
+              ]
+    },
+    {
+        "name":  "next-board",
+        "path":  "assets/art/ui/layers/next-board.png",
+        "w":  418,
+        "h":  523,
+        "srcW":  418,
+        "srcH":  523,
+        "o":  [
+                  0,
+                  0,
+                  418,
+                  523
+              ]
+    },
+    {
+        "name":  "tank-1-fishbowl",
+        "path":  "assets/art/icons/tank-1-fishbowl.png",
+        "w":  112,
+        "h":  108,
+        "srcW":  112,
+        "srcH":  108,
+        "o":  [
+                  0,
+                  0,
+                  112,
+                  108
+              ]
+    },
+    {
+        "name":  "tank-2-small",
+        "path":  "assets/art/icons/tank-2-small.png",
+        "w":  131,
+        "h":  129,
+        "srcW":  131,
+        "srcH":  129,
+        "o":  [
+                  0,
+                  0,
+                  131,
+                  129
+              ]
+    },
+    {
+        "name":  "tank-3-big",
+        "path":  "assets/art/icons/tank-3-big.png",
+        "w":  213,
+        "h":  154,
+        "srcW":  213,
+        "srcH":  154,
+        "o":  [
+                  0,
+                  0,
+                  213,
+                  154
+              ]
+    },
+    {
+        "name":  "tank-4-reef",
+        "path":  "assets/art/icons/tank-4-reef.png",
+        "w":  285,
+        "h":  220,
+        "srcW":  285,
+        "srcH":  220,
+        "o":  [
+                  0,
+                  0,
+                  285,
+                  220
+              ]
+    },
+    {
+        "name":  "tank-5-deep",
+        "path":  "assets/art/icons/tank-5-deep.png",
+        "w":  250,
+        "h":  382,
+        "srcW":  250,
+        "srcH":  382,
+        "o":  [
+                  0,
+                  0,
+                  250,
+                  382
+              ]
+    },
+    {
+        "name":  "tank-6-dome",
+        "path":  "assets/art/icons/tank-6-dome.png",
+        "w":  399,
+        "h":  469,
+        "srcW":  399,
+        "srcH":  469,
+        "o":  [
+                  0,
+                  0,
+                  399,
+                  469
+              ]
+    },
+    {
         "name":  "fx-glint",
         "path":  "assets/art/ui/fx/fx-glint.png",
         "w":  170,

@@ -66,7 +66,7 @@ log(("buy Driftwood (800K): coins %d -> %d, owned=%s"):format(c3, profile.coins,
 
 R.Rebirth:FireServer()
 task.wait(0.6)
-R.BuySlot:FireServer()
+R.UpgradeTank:FireServer()
 task.wait(0.6)
 log(("rebirths=%d tankSlots=%d"):format(profile.rebirths, profile.tankSlots))
 log("notices: " .. table.concat(notices, " | "))

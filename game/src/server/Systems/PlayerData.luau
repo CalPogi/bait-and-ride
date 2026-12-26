@@ -14,7 +14,7 @@ local RunService = game:GetService("RunService")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
-local Rebirth = require(ReplicatedStorage.Shared.Data.Rebirth)
+local Tanks = require(ReplicatedStorage.Shared.Data.Tanks)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Net = require(script.Parent.Parent.Net)
@@ -69,7 +69,7 @@ function PlayerData.default(): Profile
 		passes = {},
 		bag = {},
 		tank = {},
-		tankSlots = Rebirth.BASE_TANK_SLOTS,
+		tankSlots = Tanks.sizes[1].holds,
 		tankBank = 0,
 		tankSettledAt = now(),
 		index = {},
@@ -101,6 +101,8 @@ local function reconcile(data: { [string]: any }): Profile
 			data[key] = value
 		end
 	end
+	-- Tanks grow in sizes since 2026-12-26: an old slot count rounds up to a size.
+	data.tankSlots = Tanks.sizes[Tanks.indexFor(data.tankSlots)].holds
 	data.version = Config.PROFILE_VERSION
 	return data :: any
 end

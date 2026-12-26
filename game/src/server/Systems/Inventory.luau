@@ -10,6 +10,7 @@ local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local Rarities = require(ReplicatedStorage.Shared.Data.Rarities)
 local Sizes = require(ReplicatedStorage.Shared.Data.Sizes)
 local Rebirth = require(ReplicatedStorage.Shared.Data.Rebirth)
+local Tanks = require(ReplicatedStorage.Shared.Data.Tanks)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Net = require(script.Parent.Parent.Net)
@@ -114,7 +115,7 @@ local function onPlaceFish(player: Player, rawUid: unknown)
 			return
 		end
 		if #profile.tank >= profile.tankSlots then
-			Net.notice(player, "Your tank is full. Rebirth to unlock more slots.")
+			Net.notice(player, "Your tank is full. Upgrade it to hold more fish.")
 			return
 		end
 		table.insert(profile.tank, table.remove(profile.bag, i) :: FishItem)
@@ -275,25 +276,24 @@ local function onRebirth(player: Player)
 	Net.notice(player, `Rebirth {profile.rebirths} complete!`)
 end
 
-local function onBuySlot(player: Player)
+local function onUpgradeTank(player: Player)
 	if not RateLimit.allow(player, "slot", 0.5) then
 		return
 	end
 	PlayerData.update(player, function(profile)
-		local bought = profile.tankSlots - Rebirth.BASE_TANK_SLOTS
-		local nextUnlock = Rebirth.slotUnlocks[bought + 1]
-		if not nextUnlock then
+		local tank = Tanks.sizes[Tanks.indexFor(profile.tankSlots) + 1]
+		if not tank then
 			return
 		end
-		if profile.rebirths < nextUnlock.rebirth then
-			Net.notice(player, `Needs Rebirth {nextUnlock.rebirth}`)
+		if profile.rebirths < tank.rebirth then
+			Net.notice(player, `Needs Rebirth {tank.rebirth}`)
 			return
 		end
-		if profile.coins < nextUnlock.price then
+		if profile.coins < tank.price then
 			return
 		end
-		profile.coins -= nextUnlock.price
-		profile.tankSlots += 1
+		profile.coins -= tank.price
+		profile.tankSlots = tank.holds
 	end)
 end
 
@@ -306,7 +306,7 @@ function Inventory.init()
 	Net.on(Remotes.Buy, onBuy)
 	Net.on(Remotes.Equip, onEquip)
 	Net.on(Remotes.Rebirth, onRebirth)
-	Net.on(Remotes.BuySlot, onBuySlot)
+	Net.on(Remotes.UpgradeTank, onUpgradeTank)
 end
 
 return Inventory

@@ -20,7 +20,7 @@ Remotes.CollectTank = "CollectTank"
 Remotes.Buy = "Buy" -- (kind: "rod" | "bait" | "ride", id: string, packs: number?)
 Remotes.Equip = "Equip" -- (kind: "rod" | "bait" | "ride", id: string)
 Remotes.Rebirth = "Rebirth"
-Remotes.BuySlot = "BuySlot"
+Remotes.UpgradeTank = "UpgradeTank"
 Remotes.ClaimDaily = "ClaimDaily"
 Remotes.ClaimBounty = "ClaimBounty" -- (index: number)
 Remotes.ClaimBountyChest = "ClaimBountyChest"
@@ -54,7 +54,7 @@ Remotes.ALL = table.freeze({
 	"Buy",
 	"Equip",
 	"Rebirth",
-	"BuySlot",
+	"UpgradeTank",
 	"ClaimDaily",
 	"ClaimBounty",
 	"ClaimBountyChest",

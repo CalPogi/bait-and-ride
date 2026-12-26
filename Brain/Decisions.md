@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-26: The Aquarium page is the approved mock, and tanks come in six sizes.** Fishbowl 3 fish (free), Small 5 (5K), Big 8 (250K), Reef 12 (25M, Rebirth 1), Deep 16 (100M, Rebirth 3), Ocean dome 24 (1B, Rebirth 5); the numbers live in `Data/Tanks.luau`. One Upgrade button replaces buying single slots. Old saves round up to the next size. The tank model on the island does not change with the size yet. ![[aquarium-page-2026-12-26.jpg]]
+  **Why:** Kiel on the old page: "is this even remotely close to the mockup u made before"; on the mock: "yeah, there it is".
+
 - **2026-12-26: The leaderboards leave the ways to the shops open.** Heaviest Catch and Robux Spent flank the cave pier at x -18.5 and 18.5, in front of the lagoon; Richest Tank stands on the right front deck at (44, -90) with its back to the sea. The opening to the fish market is about 33 studs wide (was 23). Walked in play: both shops, both side walkways, the two front bridges, the cave pier and the ferry. ![[boards-spacing-2026-12-26.jpg]]
   **Why:** Kiel: "the spacing bruh, almost covered the way".
 
@@ -76,7 +79,7 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-15: The hook button only shows at the throwing line, in the hotbar's place.** The line is any part tagged `CastZone` (`shared/CastZone.luau`); the server checks it too. A place with no tagged parts allows casting anywhere. Both the hook and the hotbar are centred at the bottom.
   **Why:** the user said the hook "should only appear if the player is near to the throwing line, and the inventory would go invisible and the hook will replace it".
 
-- **2026-12-15: Screens are drawn from the approved mocks' own layers, at the mocks' numbers.** A screen with `canvas = true` draws on a 1672x941 board with `Ui/Canvas.luau`, which has the same helpers as `tools/ui-match/mock-lib.ps1`. Done: Claim, Shop, Surf, Store, Bag, Index, Rebirth, Daily, Rewards, Reveal. The HUD and Leaderboards followed on 2026-12-17. Not yet: Tank.
+- **2026-12-15: Screens are drawn from the approved mocks' own layers, at the mocks' numbers.** A screen with `canvas = true` draws on a 1672x941 board with `Ui/Canvas.luau`, which has the same helpers as `tools/ui-match/mock-lib.ps1`. Done: Claim, Shop, Surf, Store, Bag, Index, Rebirth, Daily, Rewards, Reveal. The HUD and Leaderboards followed on 2026-12-17, Tank on 2026-12-26.
   **Why:** the user asked to "check if ure even really using the assets in the mockups"; the game used 1 of about 220.
 
 - **2026-12-14: Leaderboards show the Top 100, not the top 10.** Each board (Heaviest Catch, Robux Spent, Richest Tank) is a scrolling list of 100, and the note reads "Top 100 across all servers, updates every 2 minutes." In the game since 2026-12-17, drawn from the mockup with players' real Roblox headshots. Only about 13 rows per board exist at a time and are reused while scrolling, so 300 rows stay cheap on phones.

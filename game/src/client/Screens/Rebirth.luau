@@ -1,12 +1,13 @@
 --!strict
 -- Rebirth (board 4.7): portal with requirements and the Rebirth button, what you gain, what you keep
--- and lose, and the rebirth road of tank-slot unlocks.
+-- and lose, and the rebirth road of tank unlocks.
 -- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-rebirth.ps1, in board px.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Rebirth = require(ReplicatedStorage.Shared.Data.Rebirth)
+local Tanks = require(ReplicatedStorage.Shared.Data.Tanks)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
@@ -77,7 +78,12 @@ function Screen.build(ctx)
 	band(641, "Rebirth Road")
 
 	-- road: cells across 714..851. Rope at the node line, nodes 56 at y 718..774, tags 124x58 at 784..842.
-	local slots = Rebirth.slotUnlocks
+	local slots = {}
+	for _, tank in Tanks.sizes do
+		if tank.rebirth > 0 then
+			table.insert(slots, tank)
+		end
+	end
 	local cw, ny = 845 / #slots, 746
 	local c0, c5 = 627 + cw / 2, 627 + cw * (#slots - 0.5)
 	local rs = Canvas.group(s, c0, ny - 8, c5 - c0, 16, { ClipsDescendants = true })
@@ -197,9 +203,24 @@ function Screen.build(ctx)
 		)
 
 		-- gain cards 202x196, 12 apart
-		local unlock = slots[nextRb] or slots[#slots]
+		-- the tank this rebirth opens, else the next one on the road
+		local unlock = slots[#slots]
+		for i = #slots, 1, -1 do
+			if slots[i].rebirth >= nextRb then
+				unlock = slots[i]
+			end
+		end
 		local gains = {
-			{ "teal", "0b4a52", `{unlock.slot} Unlocked`, "rb-tank", "to buy" },
+			{
+				"teal",
+				"0b4a52",
+				unlock.name,
+				"rb-tank",
+				if unlock.rebirth == nextRb
+					then "Unlocked to buy"
+					elseif unlock.rebirth > nextRb then `At Rebirth {unlock.rebirth}`
+					else "Already unlocked",
+			},
 			{
 				"green",
 				"1f5a12",
@@ -229,7 +250,7 @@ function Screen.build(ctx)
 		-- road nodes: gold = your next unlock, lock = far away
 		local names = {}
 		for i, u in slots do
-			names[i] = u.slot
+			names[i] = u.name
 		end
 		local ts = Canvas.rowSize(names, 21, 110)
 		for i, u in slots do
@@ -259,7 +280,7 @@ function Screen.build(ctx)
 				128,
 				58
 			)
-			Canvas.text(ds, u.slot, cx, 813, ts, WHITE, rim, 0)
+			Canvas.text(ds, u.name, cx, 813, ts, WHITE, rim, 0)
 		end
 	end
 

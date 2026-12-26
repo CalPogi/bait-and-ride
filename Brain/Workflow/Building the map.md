@@ -38,3 +38,10 @@ Related: [[World map]], [[Testing in Studio]], [[Asset pipeline]], [[Map look au
 - Inside the plot loop, give every rotation `yaw+`: a world-space `R()*6` makes plots 2-8 differ from plot 1 even with the same random stream. Check identity by comparing each piece's CFrame relative to the plot's `Isle` part.
 - A stretched single rock block streaks the rock row; stack 5-7 stud stones instead (cave walls, tank reef).
 - A PointLight's range over 15 tints everything near it; keep coloured lights small and deep inside.
+
+## Lessons (2026-12-26, second pass)
+- After adding a path or moving anything, walk it in a playtest: a script that calls `Humanoid:MoveTo` along waypoints and reports where it stops found a lamp in the way to the surf shack that no picture showed. Routes to test: each keeper, the summit, the ring, all eight bridges to the docks.
+- Judge a stall from the player's camera (about 9 up and 14 behind the counter), not from eye level: awnings hide heads.
+- A wide flat curtain (`VinesHang`) needs a flat cliff behind its whole width; measure the gap to the rock before placing it.
+- To find changed pieces, export the committed forge files and the new ones with one `rest` group each and compare the mesh data per name. This catches band-only changes too.
+- Render the whole map from walking height with `tools/forge/map-view.js` before an upload.

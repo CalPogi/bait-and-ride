@@ -7,12 +7,12 @@ const PI=Math.PI;
 
 // ---- rim rock: two or three rounded rocks stacked and turned, narrowing upward, a ragged mossy cap and a plant or two.
 // Stands from z=-6 (under water) to about z=h. Front faces -y. Placed at scale 1 (no stretching: stretched blocks read as boxes).
-function rimRock(N,{h,w,seed,plants=2}){ const r=rng(seed), n=h>8?3:2; let z=-6, x=0, y=0, zt=0, tw=w, td=w;
-  for(let k=0;k<n;k++){ const hh=(h+6)/n*(k?1:1.15)+(r()-.5)*.8, s=1-k*.22, sx=w*s*(.9+r()*.2), sy=w*.82*s*(.9+r()*.2);
+function rimRock(N,{h,w,seed,plants=2}){ const r=rng(seed), n=h>8?3:2, S=1.15+(n-2), tall=(.92*S+1)/(.72*S+1); /* stones sit deeper in each other; taller blocks keep the height */ let z=-6, x=0, y=0, zt=0, tw=w, td=w;
+  for(let k=0;k<n;k++){ const hh=((h+6)/n*(k?1:1.15)+(r()-.5)*.8)*tall, s=1-k*.22, sx=w*s*(.9+r()*.2), sy=w*.82*s*(.9+r()*.2);
     rock(N,{size:[sx,sy,hh+.6],seed:seed*11+k,at:[x,y,z],rot:(r()-.5)*.9,cuts:9,bevel:.6,taper:.24,v0:.15+k*.1,v1:.95});
-    zt=z+hh+.6; tw=sx*.76; td=sy*.76; if(k<n-1){ z+=hh*.92; x+=(r()-.5)*w*.18; y+=(r()-.5)*w*.14; } }
+    zt=z+hh+.6; tw=sx*.76; td=sy*.76; if(k<n-1){ z+=hh*.72; x+=(r()-.5)*w*.09; y+=(r()-.5)*w*.07; } }
   // mossy cap sits on the top rock, a little narrower than it, and spills over the edge
-  grassMat(N,{rx:tw*.42,ry:td*.42,h:.6,seed:seed+5,at:[x,y,zt-.55],drop:1.4,tufts:3});
+  grassMat(N,{rx:tw*.42,ry:td*.42,h:.6,seed:seed+5,at:[x,y,zt-.55],drop:.5,tufts:3});
   for(let p=0;p<plants;p++){ const a=r()*PI*2, d=r()*tw*.2; tuft(N,{at:[x+Math.cos(a)*d,y+Math.sin(a)*d,zt-.2],n:6,len:1.6+r()*1.2,seed:seed*3+p,band:p%2?'palm':'leaf',lift:.9}); }
   // a loose stone at the foot, half in the water
   rock(N,{size:[w*.38,w*.32,w*.26],seed:seed*7,at:[w*(r()<.5?-.46:.46),-w*.3,-1.2],rot:r()*3,cuts:9,bevel:.3,taper:.2}); }

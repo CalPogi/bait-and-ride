@@ -2,6 +2,12 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-26 (second pass): the leaderboards stand clear of the cave pier, the rebirth kiosk faces the stairs, and vines hang only on measured cliff faces.** Boards at x -22.5, -11.5 and 18, turned toward the arriving player. Kiosk at (38.5, 75.2) on the summit. Vines cut from 18 to 8.
+  - Also: keepers visible from the player camera (higher awnings and beams at the fish market, surf shack, gift hut, kiosk), no palm in the left staircase, wider cave pier rail, railed landing, tank rocks inside the glass, a second plot sign facing the bridge, a ramp at each bridge end, ramps inside the lanes, whale bones open to ride through, stream lowered onto its rock.
+  - One upload of the 39 changed pieces: Model 80481897380711 (`fix-2026-12-26b.glb`). Studio saved as v106.
+  - Pictures: ![[map-2026-12-26-boards.jpg]] ![[map-2026-12-26-kiosk.jpg]] ![[map-2026-12-26-vines.jpg]] ![[map-2026-12-26-island.jpg]]
+  - **Why:** Kiel found a board blocking the way to the cave keeper, a badly placed kiosk and floating vines after the first pass was reported as done. Kiel approved the upload ("ok").
+
 - **2026-12-19: The plaza waterfall is moving water, not a painted mesh.** Scrolling Beam ribbons in two layers (blue body, white streaks) pour over the lip, with foam, spray and mist particles and terrain water in the stream above (`tools/forge/waterfall.luau`). The painted Waterfall and Foam meshes are no longer placed.
   **Why:** the user said "the waterfall aint real" and was not satisfied with the first fix.
 - **2026-12-19: Bridges have walkable floors, stairs are kept clear of rock, and the island tank is 1.5x bigger.**

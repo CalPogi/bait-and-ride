@@ -45,7 +45,7 @@ Slots are 40 degrees apart. Plot `i` is at `i x 40` degrees; the Party Pier is a
 | Daily Gift (bounties too) | `OpensScreen` | `Screen` = Daily |
 | Rewards + codes board | `OpensScreen` | `Screen` = Rewards |
 | Spirit Spring | `OpensScreen` (two parts) | `Screen` = Draws, Spirits |
-| Lighthouse door | `OpensScreen` | `Screen` = Rebirth |
+| Kiosk beside the lighthouse | `OpensScreen` | `Screen` = Rebirth |
 
 Code to write: `Spot:Tank` goes to the first tagged part, so with eight plots it must go to the player's own. Nothing reads ramps, tank models, the Weather Bell or the ferry yet.
 

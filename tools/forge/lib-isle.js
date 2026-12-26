@@ -65,7 +65,7 @@ function moundV(M,{sh,h=3,sides=36,deep=-12}){ const rows=[[IFLAT*.5,h],[IFLAT,h
   return M.open(v,f,uv); }
 // keep the dock, the way up to the hut, the hut, the tank and the bridge landing free of loose dressing
 const lane=(x,y)=>{ const dx=11, dy=19, t=cl(((x)*dx+(y+24)*dy)/(dx*dx+dy*dy),0,1); return Math.hypot(x-dx*t,y+24-dy*t); };
-const FREE=(x,y)=>!((x>4&&x<22&&y>-5&&y<11)||Math.hypot(x+9,y+6)<10.5||(Math.abs(x)<7.5&&y<-18)||(x>5&&x<21&&y>17)||lane(x,y)<5.5);
+const FREE=(x,y)=>!((Math.abs(x)<17&&y>-8&&y<16)||(Math.abs(x)<7.5&&y<-18)||(x>5&&x<21&&y>17)||lane(x,y)<5.5);
 function ground(N,S,n,sol){ const sh=shape(n), o=OUTL[n], r=rng(n*91+5), {ISX,ISY}=sh, nearZ=(x,y,m=0)=>o.zone.some(([a,b,rr])=>Math.hypot(x-a,y-b)<rr+m);
   const mpos=(t,s)=>{ const k=IR*s*sh.rad(t); return [k*ISX*Math.cos(t),k*ISY*Math.sin(t)]; };
   const f0=N.f.length; moundV(N,{sh});
@@ -80,8 +80,8 @@ function ground(N,S,n,sol){ const sh=shape(n), o=OUTL[n], r=rng(n*91+5), {ISX,IS
   const nb=o.boulders??8;
   for(let i=0;i<nb;i++){ const t=i/nb*TAU+r()*.4+.3; if(Math.abs(Math.sin(t)+1)<.22&&Math.cos(t)<.5&&Math.cos(t)>-.5) continue; const p=mpos(t,.98+r()*.1); if(p[0]>5&&p[1]>16&&p[0]<22) continue; if(Math.abs(p[0])<15&&p[1]<-14) continue; if(nearZ(p[0],p[1],-2)) continue;
     rock(N,{size:[3.6+r()*3,3.2+r()*2.4,2.6+r()*2.2],seed:n*50+i,at:[p[0],p[1],-1.8],rot:r()*3,cuts:4,bevel:.3}); }
-  for(let i=0,c=0;c<5&&i<60;i++){ const x=(r()-.5)*54,y=(r()-.5)*54; if(sh.S(x,y)>.78||!FREE(x,y)||nearZ(x,y,2)||(x<-3&&y>5&&x>-27&&y<30)) continue; c++; rock(N,{size:[2.4+r()*1.6,2+r()*1.4,.5+r()*.3],seed:n*70+c,at:[x,y,2.85],rot:r()*3,cuts:2,bevel:.14}); }
-  for(let i=0,c=0;c<4&&i<60;i++){ const t=r()*PI*2, p=mpos(t,.88+r()*.08); if(!FREE(p[0],p[1])||nearZ(p[0],p[1])||Math.abs(p[0])<9&&p[1]<0) continue; c++; shell(S,[p[0],p[1],2.2],n*30+c); }
+  for(let i=0,c=0;c<5&&i<60;i++){ const x=(r()-.5)*54,y=(r()-.5)*54; if(sh.S(x,y)>.78||!FREE(x,y)||nearZ(x,y,2)||(x<-3&&y>5&&x>-27&&y<30)) continue; c++; r(); r(); r(); r(); } // flat grey stones on the sand removed (they read as litter); their draws are kept
+  for(let i=0,c=0;c<4&&i<60;i++){ const t=r()*PI*2, s=.88+r()*.08, p=mpos(t,s); if(!FREE(p[0],p[1])||nearZ(p[0],p[1])||Math.abs(p[0])<9&&p[1]<0) continue; c++; shell(S,[p[0],p[1],(s<.94?2.88-(s-.82)*9:1.8-(s-.94)*30)-.15],n*30+c); } // shells lie on the slope of the mound
   for(let i=0,c=0;c<7&&i<80;i++){ const x=(r()-.5)*58,y=(r()-.5)*58; if(sh.S(x,y)>.74||!FREE(x,y)||nearZ(x,y)) continue; c++; tuft(N,{at:[x,y,2.9],n:4,len:2+r()*1.3,seed:n*11+c,band:c%3?'leaf':'palm',lift:.5}); }
   return sh; }
 function shell(S,at,seed){ const q=rng(seed), s=.8+q()*.5; lathe(S,{profile:[[0,0],[.9*s,.25*s],[.7*s,.7*s],[0,.9*s]],at,sides:6,band:q()<.5?'coralpink':'bone',reps:1,seed}); }
@@ -91,7 +91,7 @@ OUTL[9]={amp:[.08,.05,.04],sx:1.2,sy:1.13,bump:[],need:[],zone:[]};
 
 // ---------------------------------------------------------------- the small pieces
 // sign: two posts and an empty cream panel
-piece('SignPlot',(W)=>{ for(const s of [-1,1]) post(W,{r:.27,h:6.2,at:[s*1.55,0,-.6],seed:12+s,sides:8,lean:.02});
+piece('SignPlot',(W)=>{ for(const s of [-1,1]) post(W,{r:.27,h:6.7,at:[s*1.55,.3,-.6],seed:12+s,sides:8,lean:.02});
   slat(W,[-1.9,-.22,3.6],[1.9,-.22,3.6],3,{up:[0,-1,0],th:.3,band:'white',seed:3}); for(const z of [5.2,2.0]) slat(W,[-2,-.3,z],[2,-.3,z],.5,{up:[0,-1,0],th:.4,band:'brown',seed:z});  slat(W,[-2,-.3,5.95],[2,-.3,5.95],.6,{up:[0,-1,0],th:.5,band:'dark',seed:9}); },{spots:{face:[0,-.45,3.6]}});
 
 // rope bridge span: along -y from 0 to -24, ends at z=4, sags 1.2
@@ -99,15 +99,15 @@ const bz=y=>4-1.2*4*(-y/24)*(1-(-y/24));
 const span=(name,up)=>piece(name,(W)=>{ const r=rng(21), h=y=>bz(y)+up*(1+y/24);  // up: extra height at the hub end (y=0), none at y=-24
   for(let j=0;j<20;j++){ const y=-.6-j*1.2, m=(h(y+.5)-h(y-.5))/1; slat(W,[-2.8+(r()-.5)*.1,y,h(y)],[2.8+(r()-.5)*.1,y,h(y)],1.02,{th:.34,up:norm([0,-m,1]),band:['brown','brown','tan','brown','brown'][j%5],seed:j+1,end:'saw'+j%3}); }
   for(const s of [-1,1]){ sag(W,{a:[s*2.95,0,7+up],b:[s*2.95,-24,7],drop:1.2,r:.16,seed:s+3,n:12}); sag(W,{a:[s*2.9,0,3.8+up],b:[s*2.9,-24,3.8],drop:1.2,r:.17,seed:s+9,n:12});
-    for(let k=1;k<10;k++){ const y=-k*2.4; tube(W,{path:[[s*2.95,y,h(y)+3.6],[s*2.95,y,h(y)+.1]],r:.06,sides:4,band:'rope',around:1,seed:k}); } } },{solids:[0,1,2,3].map(i=>{ const y0=-i*6,y1=-(i+1)*6, h2=y=>bz(y)+up*(1+y/24)+.17; return {a:[0,y0,h2(y0)],b:[0,y1,h2(y1)],w:5.6,th:.6}; })});
+    for(let k=1;k<10;k++){ const y=-k*2.4; tube(W,{path:[[s*2.95,y,h(y)+3.05],[s*2.95,y,h(y)+.1]],r:.06,sides:4,band:'rope',around:1,seed:k}); } } },{solids:[0,1,2,3].map(i=>{ const y0=-i*6,y1=-(i+1)*6, h2=y=>bz(y)+up*(1+y/24)+.17; return {a:[0,y0,h2(y0)],b:[0,y1,h2(y1)],w:5.6,th:.6}; })});
 span('BridgeSpan',0); span('BridgeRamp',1);
-piece('BridgePost',(W)=>{ for(const s of [-1,1]){ post(W,{r:.8,h:21,at:[s*3.5,0,-12],seed:30+s,sides:8,lean:.03,caps:'log0'}); coil(W,{R:.8,r:.22,turns:2,at:[s*3.5,0,6.3],seed:s+4,step:8}); coil(W,{R:.8,r:.22,turns:2,at:[s*3.5,0,3.2],seed:s+7,step:8}); }
+piece('BridgePost',(W)=>{ for(const s of [-1,1]){ post(W,{r:.8,h:21,at:[s*3.5,0,-12],seed:30+s,sides:8,lean:.03,caps:'log0'}); coil(W,{R:.8,r:.22,turns:2,at:[s*3.5,0,7.7],seed:s+2,step:6}); coil(W,{R:.8,r:.22,turns:2,at:[s*3.5,0,6.3],seed:s+4,step:6}); coil(W,{R:.8,r:.22,turns:2,at:[s*3.5,0,3.2],seed:s+7,step:6}); } // 7.7 meets the hub rail rope, 6.3 the bridge rope
  });
 
 // dock: 10 wide, 36 long (y 0 to -36), deck top at z=4, wider 16 x 8 end platform
 piece('Dock',(W)=>{ const r=rng(5), bands=['brown','brown','tan','brown'], Z=4, pick=a=>a[Math.floor(r()*a.length)];
   for(let i=0;i<5;i++) slat(W,[-4+i*2,0,3],[-4+i*2,-2.3,Z],1.92,{th:.45,band:pick(bands),seed:90+i}); // ramp from the beach (z=3) up to the deck
-  const plank=(x0,x1,y)=>{ const mid=x0+(x1-x0)*(.35+r()*.3), cut=(x1-x0)>9.5&&r()<.5; const seg=cut?[[x0,mid-.02],[mid+.02,x1]]:[[x0,x1]]; for(const [a,b] of seg) slat(W,[a+(r()-.5)*.5,y,Z+(r()-.5)*.05],[b+(r()-.5)*.5,y,Z+(r()-.5)*.05],1.86,{th:.45,band:pick(bands),seed:Math.floor(r()*1e5),end:'saw'+Math.floor(r()*3)}); };
+  const plank=(x0,x1,y)=>{ slat(W,[x0+(r()-.5)*.1,y,Z+(r()-.5)*.05],[x1+(r()-.5)*.1,y,Z+(r()-.5)*.05],1.86,{th:.45,band:pick(bands),seed:Math.floor(r()*1e5),end:'saw'+Math.floor(r()*3)}); }; // whole boards with even ends: split, ragged planks read as holes
   for(let y=-3.25;y>-28;y-=1.9) plank(-5,5,y); for(let y=-28.9;y>-36;y-=1.9) plank(-8,8,y);
   for(const x of [-3.8,0,3.8]) slat(W,[x,-.5,3.5],[x,-27.8,3.5],.8,{th:.7,band:'dark',seed:x+30}); for(const x of [-6,6]) slat(W,[x,-28.4,3.5],[x,-35.6,3.5],.8,{th:.7,band:'dark',seed:x+31});
   slat(W,[-8,-30,3.5],[8,-30,3.5],.8,{th:.7,band:'dark',seed:32}); slat(W,[-8,-34,3.5],[8,-34,3.5],.8,{th:.7,band:'dark',seed:33});
@@ -119,6 +119,9 @@ piece('Dock',(W)=>{ const r=rng(5), bands=['brown','brown','tan','brown'], Z=4, 
   const S=(a,b,d=.7)=>sag(W,{a:[a[0],a[1],5.3],b:[b[0],b[1],5.3],drop:d,r:.15,n:5,seed:a[0]+a[1]});
   for(const s of [-1,1]){ const q=[[s*5.3,-2.8],[s*5.3,-11.5],[s*5.3,-20.2],[s*5.3,-28.3]]; for(let i=0;i<3;i++) S(q[i],q[i+1]); S([s*5.3,-28.3],[s*8.3,-28.3],.3); S([s*8.3,-28.3],[s*8.3,-32],.4); S([s*8.3,-32],[s*8.3,-35.5],.4); } },
   {solids:[{a:[0,0,3],b:[0,-2.3,4],w:10,th:1},{a:[0,-2.3,4],b:[0,-28.5,4],w:10,th:1},{a:[0,-28.5,4],b:[0,-36,4],w:16,th:1}],spots:{line:[0,-36,4]}});
+
+// the last step of a bridge at the island end: three short boards from the span down to the sand. Origin = island end of the bridge, runs along -y like the spans.
+piece('BridgeEnd',(W)=>{ for(let i=0;i<3;i++){ const x=(i-1)*1.87; slat(W,[x,0,4.1],[x,-2.5,3],1.84,{th:.45,band:['brown','tan','brown'][i],seed:130+i,end:'saw'+i}); } },{solids:[{a:[0,0,4.1],b:[0,-2.5,3],w:5.6,th:.6}]});
 
 // wooden hut on short stilts: red plank roof, porch with striped awning, door, two shuttered windows
 const Zf=2.2;

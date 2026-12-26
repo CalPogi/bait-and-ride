@@ -305,7 +305,7 @@ for _, q in DATA.spots do
 	elseif q.name == "Fish" and q.box then
 		-- the island's glass box tank (lib-tank.js): water from 3.4 to 16 studs up, 24.8 wide
 		local mid = cf * CFrame.new(0, 9.6, 0)
-		local at = { Vector3.new(-7.5, 1.4, -1), Vector3.new(0.5, -1.6, 0.5), Vector3.new(7.5, 2.2, -0.5) }
+		local at = { Vector3.new(-7.5, 1.4, 1.5), Vector3.new(0.5, -1.6, 2.5), Vector3.new(7.5, 2.2, 1.5) }
 		for i, id in FISH[(q.plot - 1) % 4 + 1] do
 			floating(group("Plot" .. q.plot), id, mid * CFrame.new(at[i]), 4.2, 260)
 		end

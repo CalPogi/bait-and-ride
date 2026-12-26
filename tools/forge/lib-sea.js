@@ -114,12 +114,20 @@ piece('CoralViolet',(W,N,L,S)=>{ const band='coralviolet';
   fan(S,{at:[-.3,0,0],phi:.35,len:2.8,r:.5,band,seed:11,nr:7,z0:.8}); });
 
 // ---------- fish shadow, sea rock, buoy
-piece('FishShadow',(W,N,L)=>{ const o=[[0,-5],[.9,-3.8],[1.5,-1.8],[1.35,.5],[.65,2.4],[.5,3.2],[1.7,5],[0,4.2],[-1.7,5],[-.5,3.2],[-.65,2.4],[-1.35,.5],[-1.5,-1.8],[-.9,-3.8]];
-  const v=[[0,0,0],...o.map(([x,y])=>[x,y,0])], f=[], uv=[]; for(let i=0;i<o.length;i++){ f.push([0,1+(i+1)%o.length,1+i]); uv.push([[0,0],[0,0],[0,0]]); } L.open(v,f,uv);
-  },{L:[.05,.16,.28],glow:false});
+piece('FishShadow',(W,N,L)=>{ const half=[[.8,-4.55],[1.38,-3.2],[1.55,-1.5],[1.25,.6],[.52,2.9],[.9,4.1],[1.7,5.05]], n=half.length;
+  // body is a fan from the middle up to the narrow of the tail; the two tail lobes are triangulated by themselves so nothing overlaps
+  const v=[[0,0,0],[0,-5,0],...half.map(([x,y])=>[x,y,0]),[0,4.3,0],...half.map(([x,y])=>[-x,y,0])], R=i=>2+i, notch=2+n, Lf=i=>3+n+i, f=[], uv=[];
+  const T=(a,b,c)=>{ f.push([a,b,c]); uv.push([[0,0],[0,0],[0,0]]); };
+  const body=[1,...[0,1,2,3,4].map(R),...[4,3,2,1,0].map(Lf)]; for(let i=0;i<body.length;i++) T(0,body[(i+1)%body.length],body[i]);
+  T(R(4),Lf(4),notch); T(R(4),notch,R(5)); T(R(5),notch,R(6)); T(Lf(4),Lf(5),notch); T(Lf(5),Lf(6),notch);
+  L.open(v,f,uv); },{L:[.05,.16,.28],glow:false});
 piece('SeaRock',(W,N)=>{ rockAt(N,[8.4,7.2,6.4],[-2.2,0,-1.6],3,{cuts:4}); rockAt(N,[5.2,4.8,9.6],[3.4,.9,-1.6],8,{cuts:4,rot:.5}); rockAt(N,[4.2,3.6,3.6],[4.9,-2.7,-1.2],12,{cuts:4,rot:1});
-  grassMat(N,{rx:3.2,ry:2.9,h:.5,seed:2,at:[-2.1,.1,4.3],drop:1.6,sides:12,tufts:4}); grassMat(N,{rx:1.9,ry:1.8,h:.4,seed:5,at:[3.4,.9,7.8],drop:1.2,sides:12,tufts:4}); tuft(N,{at:[-3.5,.3,4.6],n:4,len:1.8,seed:3}); tuft(N,{at:[4,-2.6,2.3],n:3,len:1.4,seed:4}); },
+  grassMat(N,{rx:3.2,ry:2.9,h:.5,seed:2,at:[-2.1,.1,4.9],drop:1.6,sides:12,tufts:4}); grassMat(N,{rx:1.9,ry:1.8,h:.4,seed:5,at:[3.4,.9,8.1],drop:1.2,sides:12,tufts:4}); tuft(N,{at:[-3.5,.3,5.2],n:4,len:1.8,seed:3}); tuft(N,{at:[4,-2.6,2.3],n:3,len:1.4,seed:4}); },
   {solids:[{at:[-2.2,0,-1.4],size:[7,6,6.5]},{at:[3.4,.9,-1.4],size:[4.2,4,9.2]}]});
+// second outline for the same spots: one tall middle stack between a long low shelf and a shorter shoulder
+piece('SeaRock2',(W,N)=>{ rockAt(N,[5.6,5.2,11.2],[-.6,.6,-1.6],27,{cuts:5,rot:.3,taper:.2}); rockAt(N,[8.6,5.6,4.4],[3.1,-.9,-1.6],31,{cuts:4,rot:-.35}); rockAt(N,[5.4,4.8,7],[-4.3,-.7,-1.6],36,{cuts:4,rot:.8});
+  grassMat(N,{rx:2,ry:1.9,h:.45,seed:7,at:[-.6,.6,9.7],drop:1.2,sides:12,tufts:4}); grassMat(N,{rx:2.9,ry:1.9,h:.4,seed:9,at:[3.3,-.9,2.9],drop:1,sides:12,tufts:3}); tuft(N,{at:[-4.4,-.7,5.5],n:4,len:1.7,seed:6}); tuft(N,{at:[6,-1.2,2.9],n:3,len:1.4,seed:8}); },
+  {solids:[{at:[-.6,.6,-1.4],size:[4.6,4.4,10.8]},{at:[3.1,-.9,-1.4],size:[7.2,4.6,4],rot:-.35},{at:[-4.3,-.7,-1.4],size:[4.4,4,6.6],rot:.8}]});
 piece('Buoy',(W,N,L)=>{
   // painted float: red dome (wood sheet's chipped red paint), a proud white band, a dark post on top
   lathe(W,{profile:[[0,-.6],[1,-.5],[1.62,.1],[1.66,.8],[1.3,1.6],[.75,2.0],[.3,2.1]],sides:14,band:'red',reps:3,seed:3});
@@ -174,6 +182,9 @@ function curveAt(c,x){ let i=0; while(i<c.length-2&&x>c[i+1][0]) i++; const p0=c
 
 // ---------- 4. whale bones: ribs arch over a channel down the middle (rib bases at y=+-14.4), spine above it, skull at +x
 const ribX=[-33,-26,-19,-12,-5,2,9,16];
+// where the skull lies: its middle (x 43 in skull space) goes to (x,y), turned by yaw, nose tipped up by pitch, sunk by dz
+const SK={x:36,y:-40,yaw:-.5,pitch:.12,dz:-4};
+const skullAt=p=>{ const c=Math.cos(SK.pitch), s=Math.sin(SK.pitch), u=p[0]-43, x=u*c-p[2]*s, z=u*s+p[2]*c, r=rotZ([x,p[1],z],SK.yaw); return [r[0]+SK.x,r[1]+SK.y,r[2]+SK.dz]; };
 piece('WhaleBones',(W,N,L,S)=>{ const q=rng(21), band='bone';
   const ctl=[[-60,-3],[-54,1],[-48,6],[-42,10.5],[-38,13.5],[-33,18],[-26,23.5],[-19,27.5],[-12,29.5],[-5,29],[2,27],[9,23],[16,18.5],[23,14],[29,9.5],[34,6]];
   const spZ=x=>curveAt(ctl,x);
@@ -181,27 +192,31 @@ piece('WhaleBones',(W,N,L,S)=>{ const q=rng(21), band='bone';
   for(const x of ribX) for(const s of [-1,1]){ const zs=spZ(x)-.4, j=(q()-.5)*1.6, d=x>10?1.4:2.4;
     tube(S,{path:bez([x,s*1.1,zs],[x+.3,s*11.5,zs+1.2],[x+d*.5,s*(17.4+j*.3),zs*.55],[x+d,s*(14.4+j*.2),-2.6],12),r:t=>.7+1.5*Math.pow(t,1.4),sides:8,band,around:2,pong:true,jitter:.05,seed:Math.floor(q()*999),dens:50,caps:null}); }
   // spine: one continuous chain of chunky rounded vertebrae bent along the arch, each end necking down to meet the next, each with a neural spine; smaller into the tail
-  for(let x=-56,i=0;x<=31;i++){ const step=x<-40?2.6:3.15, hl=step/2+.12, m=[x,0,spZ(x)], sc=x<-40?.6+.4*(x+60)/20:1;
+  // it runs only along the top of the rib arch and ends high at both ends, so nothing of it comes down to the riders
+  for(let x=-34.5,i=0;x<=19;i++){ const step=3.15, hl=step/2+.12, m=[x,0,spZ(x)], sc=x<-33||x>14?.85:1;
     tube(S,{path:[-1,-.55,0,.55,1].map(o=>[x+o*hl,0,spZ(x+o*hl)]),r:t=>sc*(1.05+1.05*Math.pow(Math.sin(Math.PI*t),.55)),sides:8,band,around:1,seed:i+3,dens:40});
     tube(S,{path:[add(m,[0,0,sc*1.4]),add(m,[.4,0,sc*3.3])],r:t=>sc*(.55-.25*t),sides:5,band,around:1,seed:i,dens:40});
     if(i%2===0) for(const s of [-1,1]) tube(S,{path:[add(m,[0,s*sc*1.3,0]),add(m,[.5,s*sc*3.4,-.5*sc])],r:t=>sc*(.5-.2*t),sides:5,band,around:1,seed:i+50,dens:40});
     x+=step; }
-  // skull
+  // skull: built where the neck would be, then set down beside the tunnel mouth (riders come in from +x), half sunk,
+  // snout a little up and turned out, well clear of the lane
+  const sk=new Mesh(), skL=new Mesh();
   const st=[[29.5,3.5,8.5,-2.5],[31.5,6.3,12.2,-2.5],[33.5,7.5,13.5,-2.2],[37.5,7.8,13.8,-1.5],[41.5,7,12,-.6],[45.5,5.8,9.4,.4],[49.5,4.4,7.1,1],[53.5,3.1,5.3,1.5],[57,1.8,3.9,1.9]];
-  loftSolid(S,{rows:st.map(([x,w,t,b])=>ellRing(x,w,t,b)),band,dens:45,seed:4});
-  loftSolid(S,{rows:[[33,4.5,1.9,-3.6],[39,5.8,1.8,-3.4],[45,5,1.7,-3.1],[51,3.6,1.6,-2.7],[56.2,2.1,1.5,-2.2]].map(([x,w,t,b])=>ellRing(x,w,t,b,12)),band,dens:45,seed:6});
-  for(let i=0;i<8;i++){ const x=40+i*2.2, y=(5.7-i*.5)*1; for(const s of [-1,1]) tube(S,{path:[[x,s*y*.8,2.1],[x,s*y*.8,3.6]],r:t=>.45*(1-t*.9),sides:4,band,around:1,seed:i,dens:40}); }
+  loftSolid(sk,{rows:st.map(([x,w,t,b])=>ellRing(x,w,t,b)),band,dens:45,seed:4});
+  loftSolid(sk,{rows:[[33,4.5,1.9,-3.6],[39,5.8,1.8,-3.4],[45,5,1.7,-3.1],[51,3.6,1.6,-2.7],[56.2,2.1,1.5,-2.2]].map(([x,w,t,b])=>ellRing(x,w,t,b,12)),band,dens:45,seed:6});
+  for(let i=0;i<8;i++){ const x=40+i*2.2, y=(5.7-i*.5)*1; for(const s of [-1,1]) tube(sk,{path:[[x,s*y*.8,2.1],[x,s*y*.8,3.6]],r:t=>.45*(1-t*.9),sides:4,band,around:1,seed:i,dens:40}); }
   // eye sockets: a thick rounded bone rim standing proud of the skull side, a dark hollow inside it, a heavy brow over it
   const lin=(k,x)=>{ let i=0; while(i<st.length-2&&x>st[i+1][0]) i++; const a=st[i],b=st[i+1],t=cl((x-a[0])/(b[0]-a[0]),0,1); return a[k]+(b[k]-a[k])*t; };
   const skY=(x,z)=>{ const w=lin(1,x),t=lin(2,x),b=lin(3,x),zm=b+(t-b)*.4, s=z>=zm?(z-zm)/(t-zm):(z-zm)/(zm-b); return w*Math.sqrt(Math.max(.05,1-s*s)); };
   for(const s of [-1,1]){ const ex=39.2, ez=7.4, rx=2.7, rz=2.2, ring=[]; for(let i=0;i<=14;i++){ const a=i/14*TAU, x=ex+Math.cos(a)*rx, z=ez+Math.sin(a)*rz; ring.push([x,s*(skY(x,z)+.1),z]); }
-    tube(S,{path:ring,r:t=>.8,sides:6,band,around:2,pong:true,seed:30+s,dens:40});
-    blob(L,{at:[ex+.1,s*(skY(ex,ez)-.15),ez],r:[rx*.82,.75,rz*.8],rings:3,sides:14,lump:.02,under:.2,seed:1});
-    blob(S,{at:[38.4,s*6.4,10.8],r:[3.6,1.6,1.3],rings:3,sides:10,lump:.08,under:1,seed:3+s,band:'bone',reps:.6}); blob(S,{at:[50,s*3.3,5.1],r:[2.4,1.5,1.2],rings:2,sides:8,lump:.1,under:1,seed:5+s,band:'bone',reps:.5}); }
-  blob(L,{at:[46.2,0,8.9],r:[1.8,1.4,.8],rings:2,sides:10,lump:.04,under:1,seed:2});
-  tube(S,{path:[...Array(17).keys()].map(i=>{ const a=i/16*TAU; return [46.2+Math.cos(a)*2.3,Math.sin(a)*1.7,9.3]; }),r:t=>.5,sides:6,band,around:2,pong:true,seed:12,dens:40});
-  tube(S,{path:bez([31.5,0,11.2],[35,0,14.4],[40,0,14.2],[45,0,9.8],7),r:t=>.9-.4*t,sides:6,band,around:2,pong:true,seed:8,dens:40});
-  },{L:[.03,.07,.12],glow:false,solids:[...ribX.flatMap(x=>[-1,1].map(s=>({at:[x+1.2,s*15.4,-1],size:[3.4,3.4,5]}))),{at:[44,0,-1],size:[26,14,10]}]});
+    tube(sk,{path:ring,r:t=>.8,sides:6,band,around:2,pong:true,seed:30+s,dens:40});
+    blob(skL,{at:[ex+.1,s*(skY(ex,ez)-.15),ez],r:[rx*.82,.75,rz*.8],rings:3,sides:14,lump:.02,under:.2,seed:1});
+    blob(sk,{at:[38.4,s*6.4,10.8],r:[3.6,1.6,1.3],rings:3,sides:10,lump:.08,under:1,seed:3+s,band:'bone',reps:.6}); blob(sk,{at:[50,s*3.3,5.1],r:[2.4,1.5,1.2],rings:2,sides:8,lump:.1,under:1,seed:5+s,band:'bone',reps:.5}); }
+  blob(skL,{at:[46.2,0,8.9],r:[1.8,1.4,.8],rings:2,sides:10,lump:.04,under:1,seed:2});
+  tube(sk,{path:[...Array(17).keys()].map(i=>{ const a=i/16*TAU; return [46.2+Math.cos(a)*2.3,Math.sin(a)*1.7,9.3]; }),r:t=>.5,sides:6,band,around:2,pong:true,seed:12,dens:40});
+  tube(sk,{path:bez([31.5,0,11.2],[35,0,14.4],[40,0,14.2],[45,0,9.8],7),r:t=>.9-.4*t,sides:6,band,around:2,pong:true,seed:8,dens:40});
+  S.open(sk.v.map(skullAt),sk.f,sk.uv); L.open(skL.v.map(skullAt),skL.f,skL.uv);
+  },{L:[.03,.07,.12],glow:false,solids:[...ribX.flatMap(x=>[-1,1].map(s=>({at:[x+1.2,s*15.4,-1],size:[3.4,3.4,5]}))),{at:[SK.x,SK.y,-5],size:[26,14,12],rot:SK.yaw}]});
 
 // second pose: two giant jaw bones standing as an arch, a hump-backed spine sinking into the sea behind it, a few ribs half out of the water
 piece('WhaleBones2',(W,N,L,S)=>{ const q=rng(33), band='bone';
@@ -209,14 +224,15 @@ piece('WhaleBones2',(W,N,L,S)=>{ const q=rng(33), band='bone';
     tube(S,{path:p,r:t=>2.5-1.8*t+.5*Math.sin(t*Math.PI),sides:8,band,around:2,pong:true,jitter:.05,seed:40+s,dens:45});
     for(let i=0;i<9;i++){ const t=.12+i*.085, k=Math.floor(t*14), a=p[k], b=p[k+1], f=t*14-k, c=add(mul(a,1-f),mul(b,f)); // teeth on the inside of the jaw
       tube(S,{path:[add(c,[0,-s*1.4,-.3]),add(c,[.2,-s*2.7,-1.4]),add(c,[.4,-s*3.4,-3])],r:t=>.62*(1-t*.9),sides:5,band,around:1,seed:i,dens:40}); } }
-  // hump-backed spine behind the arch, vertebrae and neural spines
+  // hump-backed spine behind the arch, vertebrae and neural spines; spine and ribs lie off to the +y side of the lane (OFF)
+  const OFF=40.5, side=p=>[p[0],p[1]+OFF,p[2]];
   const hump=x=>Math.max(-3,17*Math.sin(-x/14)*Math.exp(x/45)-3);
   for(let x=-1.8,i=0;x>-68;i++,x-=3.1){ const z=hump(x); if(z<-2.2) continue; const sc=.75+.25*Math.min(1,(x+68)/30);
-    tube(S,{path:[-1,-.55,0,.55,1].map(o=>[x+o*1.67,0,hump(x+o*1.67)]),r:t=>sc*(1+1*Math.pow(Math.sin(Math.PI*t),.55)),sides:8,band,around:1,seed:i+3,dens:40});
-    tube(S,{path:[[x,0,z+sc*1.3],[x+.4,0,z+sc*3.4]],r:t=>sc*(.55-.25*t),sides:5,band,around:1,seed:i,dens:40}); }
+    tube(S,{path:[-1,-.55,0,.55,1].map(o=>[x+o*1.67,OFF,hump(x+o*1.67)]),r:t=>sc*(1+1*Math.pow(Math.sin(Math.PI*t),.55)),sides:8,band,around:1,seed:i+3,dens:40});
+    tube(S,{path:[[x,OFF,z+sc*1.3],[x+.4,OFF,z+sc*3.4]],r:t=>sc*(.55-.25*t),sides:5,band,around:1,seed:i,dens:40}); }
   // ribs: lean out of the water at the spine's humps
   for(const [x,s,h] of [[-16,1,12],[-16,-1,10],[-22,1,13],[-22,-1,11],[-29,1,9],[-35,-1,8]]){ const z=Math.max(hump(x),0)+1;
-    tube(S,{path:bez([x,s*1.2,z],[x+.3,s*7,z+h*.7],[x,s*13,z+h*.6],[x-1.2,s*16,-2.6],10),r:t=>.5+1.2*Math.pow(t,1.5),sides:7,band,around:2,pong:true,jitter:.05,seed:Math.floor(q()*99),dens:45}); } },
+    tube(S,{path:bez([x,s*1.2,z],[x+.3,s*7,z+h*.7],[x,s*13,z+h*.6],[x-1.2,s*16,-2.6],10).map(side),r:t=>.5+1.2*Math.pow(t,1.5),sides:7,band,around:2,pong:true,jitter:.05,seed:Math.floor(q()*99),dens:45}); } },
   {L:[.03,.07,.12],glow:false,solids:[{at:[-1,13,-3],size:[6,6,8]},{at:[-1,-13,-3],size:[6,6,8]}]});
 
 // ---------- 5. crystals
@@ -258,15 +274,17 @@ piece('Whirlpool',(W,N,L,S)=>{ const q=rng(9), RR=60, zAt=r=>.4-1.9*Math.pow(Mat
       s=s1+.02+q()*.09; } } });
 
 // ---------- 8. far snowy peaks: rock row below, snow row above
-function peak(N,S,{at,h,R,seed,sides=8,line=.52,off=0}){
+function peak(N,S,{at,h,R,seed,sides=8,line=.52,snow=true}){
   const q=rng(seed), a0=q()*TAU, pr=k=>1+(q()-.5)*.42, apx=[at[0]+(q()-.5)*R*.35,at[1]+(q()-.5)*R*.35,at[2]+h];
   const ring=(z,s,jag=0)=>[...Array(sides).keys()].map(k=>{ const a=a0+k/sides*TAU+(q()-.5)*.25, r=R*1.15*s*pr(k); return [at[0]+Math.cos(a)*r,at[1]+Math.sin(a)*r,at[2]+z+(k%2?jag:-jag)*h]; });
   const r0=ring(-h*.04,1), r1=ring(h*.2,.9), r1b=ring(h*.42,.76), r2=ring(h*line,.62,.07);
-  // snow: rounder (12 around), sits proud of the rock line with tongues running down the gullies
-  const SN=12, cx=(p,k)=>[at[0]+(p[0]-at[0])*k,at[1]+(p[1]-at[1])*k,p[2]];
-  const sn=[...Array(SN).keys()].map(m=>{ const x=m/SN*sides, i=Math.floor(x), fr=x-i, a=r2[i%sides], b=r2[(i+1)%sides], p=[a[0]+(b[0]-a[0])*fr,a[1]+(b[1]-a[1])*fr,a[2]+(b[2]-a[2])*fr]; const dr=m%2?.15+q()*.07:.05, c=cx(p,1.1+dr*1.1); c[2]-=h*dr; return c; });
+  // snow: a point on every corner of the rock rim and one between, a little proud of the rock, with tongues running down the gullies
+  const SN=sides*2, cx=(p,k)=>[at[0]+(p[0]-at[0])*k,at[1]+(p[1]-at[1])*k,p[2]];
+  // each skirt point is taken on the rock face below the snow line and lifted only a little off it; the ring above it lies on the rock rim
+  const onRim=(m,r)=>{ const x=m/2, i=Math.floor(x), fr=x-i; return [0,1,2].map(k=>r[i%sides][k]+(r[(i+1)%sides][k]-r[i%sides][k])*fr); };
+  const sn=[...Array(SN).keys()].map(m=>{ const p=onRim(m,r2), lo=onRim(m,r1b); const dr=m%2?.13+q()*.06:.04, t=Math.min(1,h*dr/Math.max(1,p[2]-lo[2])); return cx([0,1,2].map(k=>p[k]+(lo[k]-p[k])*t),1.045); });
   const ringN=(z,s,n)=>[...Array(n).keys()].map(k=>{ const a=a0+k/n*TAU+(q()-.5)*.2, r=R*1.15*s*(1+(q()-.5)*.3); return [at[0]+Math.cos(a)*r,at[1]+Math.sin(a)*r,at[2]+z+(k%2?.03:-.03)*h]; });
-  const sm=sn.map(p=>cx([p[0],p[1],p[2]+h*.08],.86)), r3=ringN(h*(line+.17),.3,SN);
+  const sm=sn.map((_,m)=>{ const p=onRim(m,r2); return cx([p[0],p[1],p[2]+h*.015],1.06); }), r3=ringN(h*(line+.17),.3,SN);
   // planar UVs per facet: each face gets its own projection, sheet row runs down the face, width kept in proportion, so nothing streaks
   const solid=(M,rows,band,t,ap,bot=true)=>{ const n=rows[0].length, v=rows.flat(), f=[], uv=[]; v.push(ap); const top=v.length-1, BH=(BAND_H[band]||384)/1024;
     // each facet is projected flat on its own plane: the row runs down the facet, width kept in proportion, so nothing streaks; ring edges read as ledges
@@ -276,10 +294,11 @@ function peak(N,S,{at,h,R,seed,sides=8,line=.52,off=0}){
     const lr=rows.length-1; for(let k=0;k<n;k++) F([lr*n+k,lr*n+(k+1)%n,top]);
     if(Array.isArray(bot)){ v.push(bot); const b=v.length-1; for(let k=0;k<n;k++){ f.push([(k+1)%n,k,b]); uv.push([[k*.01,V(band,t[1])],[k*.01,V(band,t[1])],[k*.01,V(band,t[1])]]); } }
     else if(bot){ const ks=[...Array(n).keys()]; f.push(ks.slice().reverse()); uv.push(ks.map(k=>[k*.01,V(band,t[1])])); } return M.solid(v,f,uv); };
-  solid(N,[r0,r1,r1b,r2],'rock',[.08,.92],[at[0],at[1],at[2]+h*line-.02*h]);
-  solid(S,[sn,sm,r3],'snow',[.06,.94],apx,[at[0],at[1],at[2]+h*(line-.3)]); }
+  // without snow the rock itself comes to a point
+  solid(N,[r0,r1,r1b,r2],'rock',[.08,.92],snow?[at[0],at[1],at[2]+h*line-.02*h]:[apx[0],apx[1],at[2]+h*.86]);
+  if(snow) solid(S,[sn,sm,r3],'snow',[.06,.94],apx,[at[0],at[1],at[2]+h*(line-.3)]); }
 const BAND_H={rock:384,snow:64};
-const peaks=(N,S,list,seed)=>list.forEach(([x,y,h,R],i)=>peak(N,S,{at:[x,y,0],h,R,seed:seed+i*5,sides:i%3?8:7,line:.64-(h>100?0:.02)}));
+const peaks=(N,S,list,seed)=>list.forEach(([x,y,h,R],i)=>peak(N,S,{at:[x,y,0],h,R,seed:seed+i*5,sides:i%3?8:7,line:.64-(h>100?0:.02),snow:i<5}));
 piece('IcePeak1',(W,N,L,S)=>peaks(N,S,[[0,0,150,66],[-46,6,108,56],[47,4,122,58],[-80,-2,76,46],[78,-3,86,48],[-23,22,96,44],[26,20,100,46],[-64,16,62,34],[66,14,66,36],[6,-18,80,40]],40));
 piece('IcePeak2',(W,N,L,S)=>peaks(N,S,[[0,0,110,56],[-36,4,78,44],[38,5,92,46],[-62,-2,54,34],[60,-3,62,36],[-18,16,70,36],[20,14,74,38],[4,-15,58,32]],70));
 
@@ -394,26 +413,28 @@ piece('Ramp',(W,N,L,S)=>{ const q=rng(4), y0=-10, y1=10, z0=-.4, z1=7, ang=Math.
   for(const y of [-6.5,-1.5,3.5,8.6]) for(const sg of [-1,1]) tube(W,{path:[[sg*5,y,-3.4],[sg*5,y,zs(y)-.9]],r:.6,sides:7,band:'bark',around:3,pong:true,caps:'log0',seed:Math.floor(y*3+sg+20),dens:70});
   for(const [ya,yb] of [[-6.5,-1.5],[3.5,8.6]]) for(const sg of [-1,1]) slat(W,[sg*5.65,ya,-2.4+(zs(ya)>2?2:0)],[sg*5.65,yb,zs(yb)-2.4],.9,{th:.3,band:'dark',seed:ya+sg,up:[sg,0,0]});
   slat(W,[-5,3.5,zs(3.5)-2.2],[5,3.5,zs(3.5)-2.2],1,{th:.4,band:'dark',seed:5,up:[0,-1,0]});
-  // barrel floats lying along y at the low end
-  for(const sg of [-1,1]){ const x=sg*4.6; tube(W,{path:[[x,-10.6,-.2],[x,-7.6,-.2],[x,-4.6,-.2]],r:t=>1.1+.26*Math.sin(Math.PI*t),sides:10,band:'brown',around:5,pong:true,caps:'log'+(sg>0?1:2),seed:6+sg,dens:70});
-    for(const y of [-9.8,-5.4]) tube(W,{path:[...Array(11).keys()].map(k=>{const a=k/10*TAU; return [x+Math.cos(a)*1.3,y,-.2+Math.sin(a)*1.3];}),r:.1,sides:4,band:'rope',around:1,dens:100,seed:3});
-    slat(W,[sg*2.2,-7.6,-.2],[sg*4.6,-7.6,-.2],.9,{th:.5,band:'dark',seed:sg+14,up:[0,0,1]}); }
-  // wave sign set into the slope: a painted water panel (sea sheet, foam at the low edge) in a raised dark wood frame
+  // barrel floats lying along y
+  // the floats sit under the middle of the slope, where their tops stay well below the riding surface
+  for(const sg of [-1,1]){ const x=sg*3; tube(W,{path:[[x,-4,-.2],[x,-1,-.2],[x,2,-.2]],r:t=>1.1+.26*Math.sin(Math.PI*t),sides:10,band:'brown',around:5,pong:true,caps:'log'+(sg>0?1:2),seed:6+sg,dens:70});
+    for(const y of [-3.2,1.2]) tube(W,{path:[...Array(11).keys()].map(k=>{const a=k/10*TAU; return [x+Math.cos(a)*1.3,y,-.2+Math.sin(a)*1.3];}),r:.1,sides:4,band:'rope',around:1,dens:100,seed:3});
+    slat(W,[sg*3,-1.5,-.2],[sg*5,-1.5,-.2],.9,{th:.5,band:'dark',seed:sg+14,up:[0,0,1]}); }
+  // wave sign set into the slope: a painted water panel (sea sheet, foam at the low edge) in a dark wood frame.
+  // riders cross it: nothing here stands more than .12 above the solid's top
   const PX0=-4.4, PX1=4.4, PY0=-6, PY1=2.6;
-  S.open([on(PX0,PY0,.1),on(PX1,PY0,.1),on(PX1,PY1,.1),on(PX0,PY1,.1)],[[0,1,2,3]],[[[0,V('falls',.97)],[.55,V('falls',.97)],[.55,V('falls',.03)],[0,V('falls',.03)]]]);
-  for(const [a,b] of [[[PX0-.35,PY0-.35],[PX1+.35,PY0-.35]],[[PX0-.35,PY1+.35],[PX1+.35,PY1+.35]]]) slat(W,on(a[0],a[1],.42),on(b[0],b[1],.42),.7,{th:.34,band:'dark',seed:Math.round(a[1]*5+30),up:n,end:'saw1'});
-  for(const x of [PX0-.35,PX1+.35]) slat(W,on(x,PY0,.42),on(x,PY1,.42),.7,{th:.34,band:'dark',seed:Math.round(x*5+40),up:n,end:'saw2'});
+  S.open([on(PX0,PY0,.06),on(PX1,PY0,.06),on(PX1,PY1,.06),on(PX0,PY1,.06)],[[0,1,2,3]],[[[0,V('falls',.97)],[.55,V('falls',.97)],[.55,V('falls',.03)],[0,V('falls',.03)]]]);
+  for(const [a,b] of [[[PX0-.35,PY0-.35],[PX1+.35,PY0-.35]],[[PX0-.35,PY1+.35],[PX1+.35,PY1+.35]]]) slat(W,on(a[0],a[1],.085),on(b[0],b[1],.085),.7,{th:.34,band:'dark',seed:Math.round(a[1]*5+30),up:n,end:'saw1'});
+  for(const x of [PX0-.35,PX1+.35]) slat(W,on(x,PY0,.085),on(x,PY1,.085),.7,{th:.34,band:'dark',seed:Math.round(x*5+40),up:n,end:'saw2'});
   // chunky white crests modelled on the panel, each curling over at its left end like a breaking wave
   const crest=(pts,wf,hgt)=>{ const m=pts.length, v=[], f=[], uv=[], u0=q();
     for(let i=0;i<m;i++){ const d=norm(sub(on(...pts[Math.min(m-1,i+1)]),on(...pts[Math.max(0,i-1)]))), sd=norm(cross(d,n)), w=wf(i/(m-1))/2, c=on(...pts[i]);
-      for(const [s,o] of [[-1,hgt],[1,hgt],[1,.1],[-1,.1]]) v.push(add(add(c,mul(sd,s*w)),mul(n,o))); }
+      for(const [s,o] of [[-1,hgt],[1,hgt],[1,.07],[-1,.07]]) v.push(add(add(c,mul(sd,s*w)),mul(n,o))); }
     const U=i=>u0+i*.05, Vv=t=>V('white',t);
     for(let i=0;i+1<m;i++) for(let k=0;k<4;k++){ const a=i*4+k, b=i*4+(k+1)%4; f.push([a,b,b+4,a+4]); const va=[.1,.9,.9,.1][k], vb=[.9,.9,.1,.1][k]; uv.push([[U(i),Vv(va)],[U(i),Vv(vb)],[U(i+1),Vv(vb)],[U(i+1),Vv(va)]]); }
     f.push([3,2,1,0],[(m-1)*4,(m-1)*4+1,(m-1)*4+2,(m-1)*4+3]); uv.push([0,1,2,3].map(k=>[u0,Vv(.5)]),[0,1,2,3].map(k=>[u0,Vv(.5)])); W.solid(v,f,uv); };
   for(const [yc,amp,wd,cr] of [[-4.2,.55,1.05,.95],[-1.3,.6,1.2,1.05],[1.3,.4,.85,.7]]){ const pts=[];
     for(let k=0;k<5;k++){ const a=Math.PI*(1.6-k*.32), r=cr*(.45+.55*k/4); pts.push([PX0+.9+cr+Math.cos(a)*r,yc+cr*.2+Math.sin(a)*r]); }
     for(let k=1;k<=10;k++){ const t=k/10, x=PX0+.9+cr*1.7+(PX1-.5-(PX0+.9+cr*1.7))*t; pts.push([x,yc+amp*Math.sin(t*TAU*.9+1)+t*.4]); }
-    crest(pts,t=>wd*(.35+.65*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.25)),.6)),.32); } },
+    crest(pts,t=>wd*(.35+.65*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.25)),.6)),.115); } },
   {solids:[{a:[0,-10,-.4],b:[0,10,7],w:12,th:1}]});
 
 // ---------- 11. rowboat: closed hull (outer planking, inner lining, capped gunwale, transom), floor, thwarts, oarlocks, oars out over the side

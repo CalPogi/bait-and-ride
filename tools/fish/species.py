@@ -1,33 +1,5 @@
-"""The six test fish. Each function paints its cell and returns its rig."""
-from fishkit import *
-
-A, B, C_ = AREAS["a"], AREAS["b"], AREAS["c"]
-
-
-def rays(b, n, w=0.1):
-    """Soft lines fanning out from a fin's root."""
-    k = b * n
-    return 1 - step(w * 0.4, w * 1.6, np.abs(k - np.round(k)))
-
-
-def shade(c, v, dark=0.16, light=0.10):
-    """Lighter towards the back, a touch darker under the belly."""
-    c = mix(c, np.ones(3), light * (1 - step(0.0, 0.45, v)))
-    return mix(c, c * np.array([0.62, 0.52, 0.66]), dark * 2 * step(0.68, 1.0, v))
-
-
-X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
-
-
-def paddle(s, deg, rate=1.0, speed=0.0, rest=0.0):
-    """A side fin's motion: the root rows, the tip follows late. s = +1 on the fish's left."""
-    return lambda i: [((0, 0, s), deg * (0.75 if i else 1), rate, speed, 0.9 * i + (0.5 if s > 0 else 0), rest * (not i)),
-                      ((-s, 0, 0), deg * 0.7, rate, speed, 1.2 + 0.9 * i, 0)]
-
-
-def sway(deg, rate=1.0, lag=0.0, speed=0.0, axis=X):
-    """An upright fin that bends from side to side, more towards the tip."""
-    return lambda i: [(axis, deg * (1 + 0.5 * i), rate, speed, lag + 0.8 * i)]
+"""The six fish modelled first. Each function paints its cell and returns its rig."""
+from parts import *
 
 
 def clownfish(sheet, cell):
@@ -418,11 +390,7 @@ def phoenix_fish(sheet, cell):
     return rig
 
 
-FISH = {
-    "clownfish": clownfish,
-    "bluefin-tuna": bluefin_tuna,
-    "hammerhead": hammerhead,
-    "moray-eel": moray_eel,
-    "octopus": octopus,
-    "phoenix-fish": phoenix_fish,
-}
+from reef import REEF
+from sea import SEA
+
+FISH = {"clownfish": clownfish, "bluefin-tuna": bluefin_tuna, "hammerhead": hammerhead, "moray-eel": moray_eel, "octopus": octopus, "phoenix-fish": phoenix_fish, **REEF, **SEA}

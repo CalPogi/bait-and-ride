@@ -127,9 +127,9 @@ class FishView {
     this.fu = { V: g.getUniformLocation(q, 'V'), t: g.getUniformLocation(q, 't') };
   }
   bytes(s) { const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
-  mesh(m) { const g = this.g, b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, this.bytes(m.d), g.STATIC_DRAW); return { ...m, d: null, b }; }
-  async texture(s, type) {
-    const g = this.g, bmp = await createImageBitmap(new Blob([this.bytes(s)], { type })), x = g.createTexture();
+  mesh(m) { const g = this.g, b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, this.bytes(m.d), g.STATIC_DRAW); const i = g.createBuffer(); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, i); g.bufferData(g.ELEMENT_ARRAY_BUFFER, this.bytes(m.i), g.STATIC_DRAW); return { ...m, d: null, i, b }; }
+  async texture(blob) {
+    const g = this.g, bmp = await createImageBitmap(blob), x = g.createTexture();
     g.bindTexture(g.TEXTURE_2D, x);
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, bmp);
     g.generateMipmap(g.TEXTURE_2D);
@@ -138,12 +138,21 @@ class FishView {
     if (a) g.texParameterf(g.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     return x;
   }
+  // url(name) gives the address of each file. The tank and the list of fish come first; a fish loads when it is first asked for
   async load(url) {
-    const d = await (await fetch(url)).json();
-    this.sheet = await this.texture(d.sheet, 'image/png');
-    this.wood = await this.texture(d.wood, 'image/jpeg');
-    this.fish = Object.fromEntries(Object.entries(d.fish).map(([n, m], i) => [n, { ...this.mesh(m), ...ends(m.bones), seed: i * 7.3 + 1 }]));
+    const d = await (await fetch(url('fish-core.json'))).json();
+    this.url = url; this.list = d.fish; this.fish = {}; this.files = {};
+    this.wood = await this.texture(new Blob([this.bytes(d.wood)], { type: 'image/jpeg' }));
     this.tank = Object.entries(d.tank).map(([n, m]) => ({ ...this.mesh(m), glow: n.endsWith('_L') }));
+  }
+  once(file, job) { return this.files[file] ||= fetch(this.url(file)).then((r) => { if (!r.ok) throw new Error(file); return job(r); }).catch((e) => { delete this.files[file]; throw e; }); }
+  // makes sure these fish are ready to draw
+  async need(...names) {
+    await Promise.all(names.filter((n) => !this.fish[n]).map(async (n) => {
+      const { file, sheet } = this.list[n];
+      const [group, tex] = await Promise.all([this.once(file, (r) => r.json()), this.once(sheet, async (r) => this.texture(await r.blob()))]), m = group[n];
+      if (m) this.fish[n] ||= { ...this.mesh(m), ...ends(m.bones), tex, seed: Object.keys(this.list).indexOf(n) * 7.3 + 1 };
+    }));
   }
   begin(eye, at, fov) {
     this.eye = eye; this.at = at;
@@ -171,7 +180,7 @@ class FishView {
     g.uniform2f(this.u.u, m.uv[0], m.uv[1]);
     g.uniform4fv(this.u.c, c);
     g.uniform1f(this.u.f, flat);
-    g.drawArrays(g.TRIANGLES, 0, m.n);
+    if (m.i) { g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.i); g.drawElements(g.TRIANGLES, m.n, g.UNSIGNED_SHORT, 0); } else g.drawArrays(g.TRIANGLES, 0, m.n);
   }
   pane(a, b, c, d, color) {
     const g = this.g, v = [a, b, c, a, c, d], i = new Int16Array(72);
@@ -179,7 +188,7 @@ class FishView {
     g.bindBuffer(g.ARRAY_BUFFER, this.quad);
     g.bufferData(g.ARRAY_BUFFER, i, g.STREAM_DRAW);
     g.enable(g.BLEND); g.depthMask(color[3] === 1);
-    this.draw({ b: this.quad, k: 20, uv: [0, 1], n: 6 }, move(0, 0, 0), this.sheet, color, 1);
+    this.draw({ b: this.quad, k: 20, uv: [0, 1], n: 6 }, move(0, 0, 0), this.wood, color, 1);
     g.disable(g.BLEND); g.depthMask(true);
   }
   drawFish(name, M, t, going, bend = 0, color) {
@@ -188,7 +197,7 @@ class FishView {
     g.activeTexture(g.TEXTURE1);
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 4, 128, 0, g.RGBA, g.FLOAT, this.rows);
     g.activeTexture(g.TEXTURE0);
-    this.draw(f, M, this.sheet, color);
+    this.draw(f, M, f.tex, color);
   }
   // draws a batch of fire: seven numbers more than its place for every corner (across, along, seed, length, strength, kind)
   burn(list, t) {
@@ -283,7 +292,7 @@ const LOOP = (() => {
 function drawTank(v, t, yaw, pitch) {
   const at = [0, 0, 9.3], r = 40;
   v.begin([at[0] + r * Math.sin(yaw) * Math.cos(pitch), -r * Math.cos(yaw) * Math.cos(pitch), at[2] + r * Math.sin(pitch)], at, 32);
-  for (const m of v.tank) v.draw(m, move(0, 0, 0), m.glow ? v.sheet : v.wood, m.glow ? [1, .82, .45, 1] : [1, 1, 1, 1], m.glow ? 1 : 0);
+  for (const m of v.tank) v.draw(m, move(0, 0, 0), v.wood, m.glow ? [1, .82, .45, 1] : [1, 1, 1, 1], m.glow ? 1 : 0);
   const X = 12.4, Y = 6.6, a = 3.75, b = 15.6, s = Math.sin(yaw) > 0 ? 1 : -1;
   v.pane([-X, -Y, a], [X, -Y, a], [X, Y, a], [-X, Y, a], [.94, .87, .70, 1]);
   const blue = [.30, .74, .93];
@@ -307,9 +316,15 @@ function drawTank(v, t, yaw, pitch) {
   v.pane([s * X, -Y, a], [s * X, Y, a], [s * X, Y, b], [s * X, -Y, b], [...blue, .12]);
   v.pane([-X, -Y, a], [X, -Y, a], [X, -Y, b], [-X, -Y, b], [...blue, .12]);
 }
-const CLOSE = { 'clownfish': [-.35, 0, -.05, 4.9], 'bluefin-tuna': [-.4, 0, .05, 5.2], 'hammerhead': [-.4, 0, .15, 5.6], 'moray-eel': [-1.6, 0, .2, 7.2], 'octopus': [0, 0, -.6, 7.9], 'phoenix-fish': [-2.1, 0, 1.0, 11.2] };
+// up close: where to look and from how far. The rest are framed by their own size
+const CLOSE = { 'phoenix-fish': [-2.1, 0, 1.0, 17.4] };
+function framing(f, name, aspect) {
+  if (CLOSE[name]) return CLOSE[name];
+  const [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = Math.tan(16 * RAD);
+  return [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.max(h, Math.max(l, w) / aspect) / 2 / k * 1.32 + Math.min(l, w) / 2];
+}
 function drawClose(v, name, t, yaw, pitch) {
-  const [x, y, z, r] = CLOSE[name], d = r * 1.55;
+  const [x, y, z, d] = framing(v.fish[name], name, v.c.clientWidth / v.c.clientHeight);
   v.begin([x + d * Math.sin(yaw) * Math.cos(pitch), y - d * Math.cos(yaw) * Math.cos(pitch), z + d * Math.sin(pitch)], [x, y, z], 32);
   const M = move(0, 0, 0), f = v.fish[name], { glide, cruise } = f.move, going = swim(t, glide);
   if (name !== 'phoenix-fish') { v.drawFish(name, M, t, going); return; }

@@ -90,12 +90,14 @@ class Rig:
                            "slide": [[list(map(float, s[0])), *map(float, s[1:])] for s in slide], **more})
         return name
 
-    def spine(self, xs, degrees, lag=0.6, head=4, roll=0):
-        """Bones along the back from the head to the tail; the bend runs down the body as a wave."""
-        self.bones[0]["swing"] = [[[0, 0, 1], -head, 1, 0, 0, 0], [[1, 0, 0], roll, 1, 0, 0.8, 0], [[0, 1, 0], 2.5, 0, 0.8, 0, 0]]
+    def spine(self, xs, degrees, lag=0.6, head=4, roll=0, axis=(0, 0, 1)):
+        """Bones along the back from the head to the tail; the bend runs down the body as a wave. axis: Z sweeps the tail
+        sideways like a fish, Y up and down like a whale."""
+        axis = list(map(float, axis))
+        self.bones[0]["swing"] = [[axis, -head, 1, 0, 0, 0], [[1, 0, 0], roll, 1, 0, 0.8, 0], [[0, 1, 0], 2.5, 0, 0.8, 0, 0]]
         names, last = ["Body"], 0.6
         for i, (x, deg) in enumerate(zip(xs, degrees)):
-            names.append(self.bone(f"Spine{i + 1}", names[-1], (x, 0, 0), [((0, 0, 1), deg, 1, 0, lag * (i + 1))], bend=last - x))
+            names.append(self.bone(f"Spine{i + 1}", names[-1], (x, 0, 0), [(axis, deg, 1, 0, lag * (i + 1))], bend=last - x))
             last = x
         half = [min(abs(x - y) for y in list(xs) + [xs[0] + 1.0] if y != x) * 0.55 for x in xs]
 
@@ -379,7 +381,7 @@ class Face:
             P = mid + (e * np.cos(g) + (a * np.cos(k)[None, :, None] + c * np.sin(k)[None, :, None]) * np.sin(g)) * R * 1.025
             self.lay(P, np.full((2, 15), 0.5), np.full((2, 15), 0.5), COMMON["shine"], d, fold(ball, lift=0.10, height=0))
 
-    def sticker(self, kind, target, direction, w, h, lift=0.02, n=8, m=3):
+    def sticker(self, kind, target, direction, w, h, lift=0.02, n=8, m=3, teeth=0):
         """Lays a flat shape on the skin: 'mouth' (open smile) or 'cheek' (oval)."""
         d, right, up = self.frame(direction)
         if kind == "mouth":  # a fine grid hugs the skin, so it can lie flush and never sticks out in profile
@@ -413,6 +415,15 @@ class Face:
         jaw = self.part.bone("Jaw", "Body", chin, shut=((lip - chin) * 0.84 - d * bulge * 1.6).tolist())
         k = gap / gap.max()
         self.lay(P, U, V, COMMON[kind], d, lambda i, j, p: {jaw: i / m * k[j], "Body": 1 - i / m * k[j]})
+        # teeth stand on both lips and fold away with the mouth when it shuts
+        for e in range(teeth):
+            for low in (0, 1):
+                q = 1.5 + (e + 0.5 * low + 0.25) / teeth * (n - 3)
+                j, long = int(q), (0.40 if low else 0.46)
+                at = lambda a, b: (lambda i, c: sum(P[min(m, int(i) + di), min(n, int(c) + dc)] * abs(1 - di - i % 1) * abs(1 - dc - c % 1) for di in (0, 1) for dc in (0, 1)))(a * m, b)
+                a0, a1, half = (1.0, 1 - long, 0.36 * (n - 3) / teeth) if low else (0.0, long, 0.36 * (n - 3) / teeth)
+                T = np.stack([np.stack([at(a0, q - half), at(a0, q + half)]), np.stack([at(a1, q)] * 2)]) + d * lift * 2.5
+                self.lay(T, np.full((2, 2), 0.5), np.full((2, 2), 0.5), COMMON["shine"], d, lambda i, jj, p, a0=a0, a1=a1, j=j: {jaw: (a1 if i else a0) * k[j], "Body": 1 - (a1 if i else a0) * k[j]})
 
 
 def paint_common(sheet):

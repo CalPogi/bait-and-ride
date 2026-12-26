@@ -1,5 +1,5 @@
-"""Build the fish: python build.py OUT [--fish a,b] [--glb NAME] [--board FILE]
-OUT gets the painted sheet; --glb adds the skinned model, --board the data the design board draws.
+"""Build the fish: python build.py OUT [--fish a,b] [--glb NAME] [--board DIR]
+OUT gets the painted sheets (15 fish on each); --glb adds the skinned models, --board the files the design board draws from.
 Needs Python 3.13 with: pip install bpy scipy pillow
 """
 import argparse
@@ -7,6 +7,7 @@ import base64
 import io
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,32 +20,50 @@ from PIL import Image
 from fishkit import Sheet, paint_common
 from species import FISH
 
+REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+BUNDLE = 8  # fish in each file the board loads
+# the game's own list gives the order, names and rarities; a fish's place in it fixes its sheet and cell
+ROSTER, rarity = {}, None
+for line in open(os.path.join(REPO, "game/src/shared/Data/Fish.luau")):
+    if m := re.match(r'add\((\d), "[^"]+", "(\w+)"', line):
+        rarity = m[2] if m[1] == "0" else None
+    if rarity:
+        for n, label in re.findall(r'\{ "([a-z-]+)", "([^"]+)"', line):
+            ROSTER[n] = {"name": label, "rarity": rarity}
+place = {n: i for i, n in enumerate(ROSTER)}
+
 ap = argparse.ArgumentParser()
 ap.add_argument("out")
-ap.add_argument("--fish", default=",".join(FISH))
+ap.add_argument("--fish", default=",".join(n for n in ROSTER if n in FISH))
 ap.add_argument("--glb")
-ap.add_argument("--board", help="write the design board's data file here (fish plus the island tank)")
+ap.add_argument("--board", help="write the design board's files into this folder (fish, sheets and the island tank)")
 o = ap.parse_args()
 os.makedirs(o.out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
-sheet = Sheet()
-paint_common(sheet)
-built = {n: fn(sheet, i + 1) for i, (n, fn) in enumerate(FISH.items())}  # the cell follows the list, so ids stay put
-tex = os.path.join(o.out, f"fish-sheet-1{'-' + str(os.getpid()) if not o.glb else ''}.png")
-Image.fromarray((np.clip(sheet.px, 0, 1) * 255 + 0.5).astype(np.uint8)).save(tex)
-
-mat = bpy.data.materials.new("FishSheet1")
-mat.use_nodes = True
-nt = mat.node_tree
-bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-img = nt.nodes.new("ShaderNodeTexImage")
-img.image = bpy.data.images.load(tex)
-nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
-bsdf.inputs["Roughness"].default_value = 0.55
-
 want = o.fish.split(",")
+sheets = {i: Sheet() for i in sorted({place[n] // 15 for n in want})}
+for q in sheets.values():
+    paint_common(q)
+built = {n: FISH[n](sheets[place[n] // 15], place[n] % 15 + 1) for n in want}
+mats = {}
+for i, q in sheets.items():
+    tex = os.path.join(o.out, f"fish-sheet-{i + 1}.png")
+    pic = Image.fromarray((np.clip(q.px, 0, 1) * 255 + 0.5).astype(np.uint8))
+    pic.save(tex)
+    if o.board:
+        os.makedirs(o.board, exist_ok=True)
+        pic.save(os.path.join(o.board, f"fish-sheet-{i + 1}.webp"), quality=93)
+    mats[i] = mat = bpy.data.materials.new(f"FishSheet{i + 1}")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    img = nt.nodes.new("ShaderNodeTexImage")
+    img.image = bpy.data.images.load(tex)
+    nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.55
+
 info, objs = {}, {}
 for name in want:
     rig = built[name]
@@ -52,7 +71,7 @@ for name in want:
     me.from_pydata(rig.v, [], rig.f)
     layer = me.uv_layers.new(name="UVMap")
     layer.data.foreach_set("uv", np.array([c for f in rig.t for c in f], float).ravel())
-    me.materials.append(mat)
+    me.materials.append(mats[place[name] // 15])
     ob = objs[name] = bpy.data.objects.new(name, me)
     scene.collection.objects.link(ob)
     for b in rig.bones:
@@ -110,7 +129,8 @@ if o.glb:
     json.dump(info, open(os.path.join(o.out, o.glb.replace(".glb", ".json")), "w"), indent=1)
 
 if o.board:
-    # packed triangles: position int16 x4, normal int8 x4, texture uint16 x2, bones uint8 x4, weights uint8 x4 (24 bytes a corner)
+    # packed triangles: position int16 x4, normal int8 x4, texture uint16 x2, bones uint8 x4, weights uint8 x4 (24 bytes a corner),
+    # each different corner once, and a list of which corners make the triangles
     def b64(b):
         return base64.b64encode(b).decode()
 
@@ -147,17 +167,23 @@ if o.board:
         ww = np.round(ww / ww.sum(1, keepdims=True) * 255)
         ww[:, 0] += 255 - ww.sum(1)
         out["b"], out["w"] = wb[vi[tri]], ww[vi[tri]]
-        return {"k": k, "uv": [lo, span], "n": len(co), "d": b64(out.tobytes())}
+        rows, order = np.unique(out.view("V24"), return_inverse=True)
+        assert len(rows) < 65536, ob.name
+        return {"k": k, "uv": [lo, span], "n": len(co), "d": b64(rows.tobytes()), "i": b64(order.astype("<u2").tobytes())}
 
-    data = {"fish": {n: {**pack(objs[n]), "move": built[n].move, "bones": built[n].bones} for n in want}}
-    data["sheet"] = b64(open(tex, "rb").read())
-    repo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+    def write(name, data):
+        with open(os.path.join(o.board, name), "w") as f:
+            json.dump(data, f, separators=(",", ":"))
+
+    groups = {}
+    for n in want:
+        groups.setdefault(place[n] // BUNDLE, {})[n] = {**pack(objs[n]), "move": built[n].move, "bones": built[n].bones, "box": [np.min(built[n].v, 0).round(2).tolist(), np.max(built[n].v, 0).round(2).tolist()], **getattr(built[n], "extra", {})}
+    for i, group in groups.items():
+        write(f"fish-{i + 1}.json", group)
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(repo, "assets/art/models/painted/tank-2026-12-26.glb"))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(REPO, "assets/art/models/painted/tank-2026-12-26.glb"))
     bpy.context.view_layer.update()
-    data["tank"] = {ob.name: pack(ob, np.array(ob.matrix_world)) for ob in set(bpy.data.objects) - before if ob.type == "MESH"}
+    tank = {ob.name: pack(ob, np.array(ob.matrix_world)) for ob in set(bpy.data.objects) - before if ob.type == "MESH"}
     buf = io.BytesIO()
-    Image.open(os.path.join(repo, "assets/art/textures/trim-wood.png")).convert("RGB").save(buf, "JPEG", quality=85)
-    data["wood"] = b64(buf.getvalue())
-    json.dump(data, open(o.board, "w"))
-    print("board data", os.path.getsize(o.board), [(k, v["n"] // 3, v["uv"]) for k, v in data["tank"].items()])
+    Image.open(os.path.join(REPO, "assets/art/textures/trim-wood.png")).convert("RGB").save(buf, "JPEG", quality=85)
+    write("fish-core.json", {"tank": tank, "wood": b64(buf.getvalue()), "fish": {n: {**ROSTER[n], "file": f"fish-{place[n] // BUNDLE + 1}.json", "sheet": f"fish-sheet-{place[n] // 15 + 1}.webp"} for n in ROSTER}})

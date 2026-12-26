@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-26: The hotbar is spaced looser than its mock.** 10 px between slots, the end slots clear of the tray's bolts by about the same, the row centred in the tray, and numbers and weights inside their slots (`Controllers/Hud`). Checked on desktop, iPhone 7 and iPhone 16 Pro sizes: it stays clear of the joystick and jump button. ![[hotbar-2026-12-26.jpg]]
+  **Why:** Kiel: "spacing not that ogod"; the end slots sat on the bolts and the numbers hung off the slot corners.
+
 - **2026-12-26 (third pass): open decks, running, floating dialogue, bigger boards, lighter client.**
   - Walking speed 20, running 38 (`Config`): hold Shift, tap the Run button, or press the left stick. Roblox's shift lock is off because it uses the same key. Rope rails have an invisible wall so runners do not fall off the decks; a jump clears them.
   - Keepers talk in a speech bubble beside their head with the choices under it (`Controllers/Dialogue`). The full-screen Talk page is gone. See [[Stall keepers]].

@@ -51,11 +51,13 @@ local WHITE = Color3.new(1, 1, 1)
 local OUTLINE = "281c16" -- the HUD mock's text outline (tools/ui-match/mock-hud3.ps1)
 
 -- Numbers of the HUD mock, in its 1672×941 px. The hotbar scales them by one factor (build).
-local SLOT_W, SLOT_H, SLOT_PITCH, SLOT_Y = 88, 86, 92.9, 17
-local TRAY_H, TRAY_PAD_L, TRAY_PAD_R, TRAY_CAP = 125, 39, 22.8, 70
-local BAG_W, BAG_H, BAG_GAP = 132, 122, 4
+-- Spacing is looser than the mock (Kiel, 2026-12-26): 10 between slots, the end slots clear of the tray's
+-- bolts (they reach 36 px in) by the same 10, and the row centred in the tray.
+local SLOT_W, SLOT_H, SLOT_PITCH, SLOT_Y = 88, 86, 98, 19.5
+local TRAY_H, TRAY_PAD_L, TRAY_PAD_R, TRAY_CAP = 125, 46, 46, 70
+local BAG_W, BAG_H, BAG_GAP = 132, 122, 10
 local NUM_EM, LABEL_EM = 27.8, 19.6 -- slot number, weight / count
-local ICON_W, ICON_H, ICON_CX, ICON_CY = 74, 53, 48, 37 -- item icon box inside a slot
+local ICON_W, ICON_H, ICON_CX, ICON_CY = 70, 50, 45, 38 -- item icon box inside a slot
 local BADGE = 34
 -- Menu buttons that can show an alert badge (Index, Draws and Store have nothing to collect).
 local ALERTS: { [string]: boolean } = { Daily = true, Rewards = true, Rebirth = true }
@@ -332,8 +334,8 @@ local function buildSlot(index: number, k: number): { [string]: any }
 	local selected = Canvas.img(s, "hud-slot-selected", 0, 0, w, h)
 	selected.Visible = false
 	local _, holder = Canvas.group(s, 0, 0, w, h)
-	Canvas.text(s, tostring(index), 12.7 * k, 10 * k, NUM_EM * k, WHITE, OUTLINE)
-	local tag = Canvas.text(s, "", 85 * k, 74 * k, LABEL_EM * k, WHITE, OUTLINE, 78 * k)
+	Canvas.text(s, tostring(index), 16 * k, 15 * k, NUM_EM * k, WHITE, OUTLINE)
+	local tag = Canvas.text(s, "", 80 * k, 71 * k, LABEL_EM * k, WHITE, OUTLINE, 72 * k)
 	tag.AnchorPoint = Vector2.new(1, 0.5)
 	tag.TextXAlignment = Enum.TextXAlignment.Right
 	local new = pill(Theme.RED, Theme.PAPER, {
@@ -355,7 +357,7 @@ local function buildSlot(index: number, k: number): { [string]: any }
 	}
 end
 
--- Item icon fitted into the box between the slot number and the label (mock: 74×53 at 48, 37).
+-- Item icon fitted into the box between the slot number and the label (70×50 at 45, 38).
 local function setSlotIcon(slot: { [string]: any }, id: string)
 	if slot.IconId == id then
 		return

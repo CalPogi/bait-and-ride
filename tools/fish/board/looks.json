@@ -24,12 +24,12 @@
   "stingray": [1.15, 0.12, 0],
   "manta-ray": [1.15, 0.12, 0],
   "sea-turtle": [0.85, 0.12, 0.28],
-  "golden-turtle": [0.8, 0.2, 0.1, 5.4],
+  "golden-turtle": [0.66, 0.26, 0.12, 5.4],
   "dolphin": [0.4, 0.08, 0.15],
   "orca": [0.72, 0.06, 0.2, 5.6],
   "narwhal": [0.66, 0.06, 0.16, 5.6],
   "beluga": [0.5, 0.06, 0.12],
-  "blue-whale": [0.5, 0.08, 0.08],
+  "blue-whale": [0.5, 0.08, 0.3],
   "hammerhead": [0.95, 0.0, 0.5],
   "whale-shark": [0.8, 0.1, -0.05],
   "sawfish": [0.6, 0.36, 0.34],
@@ -65,5 +65,8 @@
   "anglerfish": [0.5, 0.08, 0.04],
   "orca swims": [0.75, 0.38],
   "narwhal swims": [0.75, 0.38],
-  "beluga swims": [0.7, 0.36]
+  "beluga swims": [0.7, 0.36],
+  "blue-whale swims": [0.6, 0.36],
+  "megalodon": [0.5, 0.02, 0.36],
+  "coelacanth": [0.22, 0.06, 0.16]
 }

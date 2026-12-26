@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: All 6 Legendary fish are sculpted, and the Narwhal is longer.** Megalodon, Blue Whale, Coelacanth, Golden Turtle, Kraken and Sea Serpent got their own bodies, paint and movement, checked beside their icons. The Narwhal got the longer body the Orca and Beluga have. 62 of the 64 fish are now sculpted; the two Mythics left (Sakura Bream, Storm Swordfish) stay on hold. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-legendaries-2026-12-27.jpg]]
+  **Why:** Kiel: "yeah fix that as well. adter that proceed to legendary".
+
 - **2026-12-27: Five Epics reshaped after Kiel's look.** The Giant Squid's suckers sit on the under side of its arms. The Thresher Shark's long and short tail fins are one piece. The Whale Shark is about a third wider. The Orca has the Dolphin's long body and side mouth, with a blunter snout, so it no longer copies its icon's round shape. The Beluga is longer. See [[Fish models]].
   **Why:** Kiel: "why the suction cup of the squid is facing upwards", "the long fin isnt connected to the short fin of thresher shark", "whale shark aint wide enough", "orca should be similar to the dolphin", "beluga should be more lengthy".
 

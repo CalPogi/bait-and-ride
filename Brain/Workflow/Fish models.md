@@ -27,7 +27,10 @@ Kiel rejected the parts-built models ("unsatisfactory like 99% of em all") and w
   - Where the lower jaw is shorter than a bill, let the lower lip meet the bill at a flat angle, or the shut mouth leaves a gap at its tip (sailfish).
   - Eyes on a round or wide head (turtle, manta, hammerhead): sink the rim into the skin (`rise` below 0, more `bulge`), or the far one shows as a black slab from the icon's angle. Do not turn them all the way forward: from the side, as in a tank, the fish then has no eye.
   - Teeth that point up (`Sculpt.teeth`) belong to the lower jaw and stand in front of the shut lip (anglerfish).
-- `tools/fish/epics.py` holds the Epics. `whale()` is the shared body of the orca, narwhal and beluga.
+- `tools/fish/epics.py` holds the Epics. `whale()` is the shared body of the orca, narwhal and beluga. `eel_spine()` gives a long fish (oarfish, sea serpent) its travelling wave: it is modelled straight and only coils up on its picture. `grow_arms()`, `arm_bones()`, `arm_skin()` and `suckers()` make the arms of the giant squid and the kraken.
+- `tools/fish/legends.py` holds the Legendaries: `gold()` for carved gold fins, `gem()` for crystals, `web()` for a dragon's ribbed fins.
+- Teeth in a side mouth: find the front of the head at the height of the lip first, then place them just inside it. Measured from the snout, the front ones hang in the open water.
+- Icons draw a fish that swims at you with a short tail and a big head. Give the model the real stem and head size, and turn it on its picture instead.
   - Set whale flukes deep into a thick tail stem, or they look joined by a stick. Flat tails vanish from the side: a `"<name> swims"` entry in `looks.json` opens the close-up from a little higher.
   - A very long tail (thresher) trails back while swimming and curls only in its picture. A fish that swims with its icon's curl looks like it carries a pole.
   - On a long body that coils (oarfish), long thin outline triangles turn over and leave dark streaks. Give the outline its own tube (`rim_from`) and cut long edges (`longest`).
@@ -55,7 +58,6 @@ Kiel must recognise every fish from its icon at a glance. Put the model beside i
 - **Dark outline**: `build.py` adds a slightly larger, inside-out copy of the mesh, coloured from the fish's own hue (`rig.ink` overrides it, `rig.rim` sets the thickness). It is part of the same mesh, needs back faces hidden (Roblox's default), and doubles the triangles.
 - Face: small eyes well forward, big cheeks, a high bright smile.
 - `board/looks.json` holds each fish's icon angle (`yaw, pitch, lean, still`). The stills use it, and the close-up opens at it.
-- Loosest match so far, still parts-built: the sea serpent's sails.
 
 ## What makes a fish feel alive
 - The eyes blink at uneven times and look around. The mouth moves all the time, with a big gulp now and then.

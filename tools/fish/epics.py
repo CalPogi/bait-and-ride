@@ -340,17 +340,17 @@ def orca():
 
 def narwhal():
     ink = "2a1a44"
-    body = ([(-2.0, .20), (-1.5, .46), (-.8, .96), (0, 1.22), (.75, 1.14), (1.42, .72)], [(-2.0, -.14), (-1.5, -.40), (-.8, -.84), (0, -1.06), (.75, -1.02), (1.42, -.68)], [(-2.0, .17), (-1.5, .48), (-.8, .96), (0, 1.20), (.75, 1.20), (1.42, .88)])
-    f = whale("narwhal", ink, body, .95, 3.2, 62, lambda p, d: blend(d, ball(p, (1.10, 0, .62), (.40, .42, .40)), .14), box=(-2.05, 1.45, 1.3, -1.15, 1.3), spine=(-.1, -.7, -1.2, -1.7), glide=.6, blink=3.0, bob=.14)
+    body = ([(-3.0, .19), (-2.2, .40), (-1.2, .76), (-.1, 1.02), (.75, 1.04), (1.42, .70)], [(-3.0, -.13), (-2.2, -.36), (-1.2, -.70), (-.1, -.94), (.75, -.95), (1.42, -.66)], [(-3.0, .16), (-2.2, .42), (-1.2, .78), (-.1, 1.02), (.75, 1.10), (1.42, .86)])
+    f = whale("narwhal", ink, body, .95, 3.2, 72, lambda p, d: blend(d, ball(p, (1.10, 0, .62), (.40, .42, .40)), .14), box=(-3.05, 1.45, 1.2, -1.05, 1.25), spine=(-.2, -1.1, -1.8, -2.5), glide=.6, blink=3.0, bob=.14)
     s = f.s
     whole = f.whole
     rng, sp = np.random.default_rng(21), []
     for _ in range(900):
-        x, g = rng.uniform(-1.7, .8), rng.uniform(5, 95)
-        e, r = on_skin(whole, x, g), rng.uniform(.05, .13) * (1 if x > -1.2 else .75)
+        x, g = rng.uniform(-2.6, .8), rng.uniform(5, 95)
+        e, r = on_skin(whole, x, g), rng.uniform(.05, .13) * (1 if x > -1.6 else .7)
         if e[2] > -.42 and np.linalg.norm(e - (1.05, .85, 0)) > .62 and all(np.linalg.norm(e - w[:3]) > (r + w[3]) * 1.5 + .08 for w in sp):
             sp.append((*e, r))
-        if len(sp) > 24:
+        if len(sp) > 30:
             break
 
     def colour(q, v, p):
@@ -362,7 +362,7 @@ def narwhal():
         cream = fade(z, [(-1.05, "f4dcd6"), (-.7, "fdeee2"), (-.3, "fff6e8")])
         face = step(.75, 1.2, x)
         hi = z - (.10 + wave * (1 - face) + face * (.24 + .05 * np.cos(y * 7)))
-        lo = z - (-.52 + wave * .9 * (1 - face) + .10 * step(-1.2, -1.8, x) + face * (.42 + .07 * np.cos(y * 6)))
+        lo = z - (-.52 + wave * .9 * (1 - face) + .22 * step(-1.4, -2.6, x) + face * (.42 + .07 * np.cos(y * 6)))
         c = mix(mid, top, np.where(face > .5, step(-.16, .20, hi), step(-.03, .03, hi)))
         c = mix(c, hexc("eadcf8"), dots(a, sp[::3] + sp[1::3], .012) * step(-.02, .06, hi) * .72)
         c = mix(c, hexc("5564b8"), dots(a, sp[2::3] + sp[1::3], .012) * step(.06, -.02, hi) * .85)
@@ -381,9 +381,9 @@ def narwhal():
     base = plain(ink, cols, hi)
     flukes(f, lambda q, d, a: mix(base(q, d, a), hexc("f6eafc"), np.max([1 - step(r * .9, r * 1.1, np.hypot(q[..., 0] - x, (np.abs(q[..., 1]) - y) * .8)) for x, y, r in pale], 0) * step(.07, .1, d) * .85), None, 1.0, still=(-40, 6))
     side = plain(ink, ["8a9ce0", "a4b8ec", "c8d6f6"], "eef4ff")
-    paddles(f, lambda q, d, a: mix(side(q, d, a), hexc("6272c4"), np.max([1 - step(r * .9, r * 1.1, np.hypot(q[..., 0] - x, q[..., 1] - y)) for x, y, r in ((-.10, -.34, .10), (-.34, -.56, .06))], 0) * .8), (.30, 1.00, -.44), .98)
+    paddles(f, lambda q, d, a: mix(side(q, d, a), hexc("6272c4"), np.max([1 - step(r * .9, r * 1.1, np.hypot(q[..., 0] - x, q[..., 1] - y)) for x, y, r in ((-.10, -.34, .10), (-.34, -.56, .06))], 0) * .8), (.30, .92, -.40), .98)
     f.eyes(at=(1.02, .13, .28), look=(.72, .68, .08), turn=.45, bulge=.34, rise=-.10)
-    s.rig.extra = {"pose": [[-2.0, -1.2, -2.3], [2.7, 1.2, 1.9]]}
+    s.rig.extra = {"pose": [[-2.4, -1.2, -2.7], [2.7, 1.2, 1.9]]}
     return f.done()
 
 
@@ -421,28 +421,16 @@ def beluga():
 
 # ---- the oarfish and the giant squid
 
-def oarfish():
-    ink, M = "33245e", 508  # its icon looks the other way
-    icon = [(M - x, z) for x, z in ((70, 186), (105, 178), (150, 172), (205, 172), (262, 186), (308, 222), (320, 278), (286, 326), (220, 344), (150, 352), (94, 384), (88, 436), (134, 474), (210, 478), (300, 460), (390, 434), (462, 396), (484, 340), (456, 290), (400, 264))]
-    px = 84
-    thick = [.32, .45, .53, .54, .52, .50, .47, .45, .43, .42, .41, .40, .40, .39, .37, .34, .30, .26, .20, .10]
-    far = np.linalg.norm(np.diff(np.array(icon, float), axis=0), axis=1).sum()
-    T = Trace(icon[0][0] - far / 2, 182, px)
-    s = Sculpt(.42, 2.4, ink, glide=.2, mouth=(.74, .3, 1.3), bob=.08, blink=3.7)
-    rig, K = s.rig, 72
-    coil, _ = smooth_tube(T(icon), thick, K)
-    head_ = np.linalg.norm(np.diff(np.array(icon[:4], float), axis=0), axis=1).sum()
-    C2, R = smooth_tube(T(icon[:4] + [(icon[3][0] - (far - head_) * k / 11, 172 + 12 * math.sin(k / 11 * PI)) for k in range(1, 12)]), np.interp(np.linspace(0, 19, 15), range(20), thick), K)
-    C = np.insert(C2, 1, 0, 1)
+def eel_spine(rig, coil, C2, C, R, K, N, marks, reach=42, lift=14, waves=.46):
+    """N bones down a long fish that is modelled straight along C and lies on its picture as in coil, both cut into K pieces. It swims
+    as the eel does, with a wave that grows towards the tail. reach, lift: how many degrees it turns sideways and up. waves: how long
+    one wave is against the fish. Gives the fish's length, the bones that pull each place along it, and those places."""
     long = np.linalg.norm(np.diff(C2, axis=0), axis=1).sum()
-    N = 22
-    marks = np.linspace(.14, .96, N)
     at = lambda a: np.array([np.interp(a * K, range(K + 1), C[:, k]) for k in range(3)])
-    mids = np.r_[.08, (marks[:-1] + marks[1:]) / 2, .985]
-    # it swims as the eel does, with a wave that grows towards the tail, only slower and gentler
-    k = 2 * PI / (long * .46)
-    turn = lambda reach, more: [reach * (.24 + .76 * a ** .6) * np.exp(-1j * (k * a * long - PI / 2 + more)) for a in mids]
-    H, W = turn(42, 0), turn(14, 1.3)
+    mids = np.r_[marks[0] - .06, (marks[:-1] + marks[1:]) / 2, .985]
+    k = 2 * PI / (long * waves)
+    turn = lambda far, more: [far * (.24 + .76 * a ** .6) * np.exp(-1j * (k * a * long - PI / 2 + more)) for a in mids]
+    H, W = turn(reach, 0), turn(lift, 1.3)
     way = lambda a: math.atan2(*(coil[min(K, round(a * K) + 1)] - coil[max(0, round(a * K) - 1)])[::-1])
     bends = np.degrees(np.angle(np.exp(1j * np.diff([way(a) for a in mids]))))
     bends = np.convolve(np.r_[0, bends, 0], (.2, .6, .2), "same")[1:-1]
@@ -460,6 +448,23 @@ def oarfish():
         q = float(step(0, 1, u - i))
         return {names[i]: 1 - q, names[i + 1]: q}
     rig.skin = lambda q: share(float(along(np.array(q, float)[None], C, R)[1][0]))
+    return long, share, at
+
+
+def oarfish():
+    ink, M = "33245e", 508  # its icon looks the other way
+    icon = [(M - x, z) for x, z in ((70, 186), (105, 178), (150, 172), (205, 172), (262, 186), (308, 222), (320, 278), (286, 326), (220, 344), (150, 352), (94, 384), (88, 436), (134, 474), (210, 478), (300, 460), (390, 434), (462, 396), (484, 340), (456, 290), (400, 264))]
+    px = 84
+    thick = [.32, .45, .53, .54, .52, .50, .47, .45, .43, .42, .41, .40, .40, .39, .37, .34, .30, .26, .20, .10]
+    far = np.linalg.norm(np.diff(np.array(icon, float), axis=0), axis=1).sum()
+    T = Trace(icon[0][0] - far / 2, 182, px)
+    s = Sculpt(.42, 2.4, ink, glide=.2, mouth=(.74, .3, 1.3), bob=.08, blink=3.7)
+    rig, K = s.rig, 72
+    coil, _ = smooth_tube(T(icon), thick, K)
+    head_ = np.linalg.norm(np.diff(np.array(icon[:4], float), axis=0), axis=1).sum()
+    C2, R = smooth_tube(T(icon[:4] + [(icon[3][0] - (far - head_) * k / 11, 172 + 12 * math.sin(k / 11 * PI)) for k in range(1, 12)]), np.interp(np.linspace(0, 19, 15), range(20), thick), K)
+    C = np.insert(C2, 1, 0, 1)
+    long, share, at = eel_spine(rig, coil, C2, C, R, K, 22, np.linspace(.14, .96, 22))
     flat = 1.75  # a ribbon: far taller than it is thick
     spot = lambda x, z: (T.one(M - x, z)[0], 0, T.one(M - x, z)[1])
     head = lambda p: blend(ball(p, spot(126, 176), (.82, .46, .56)), ball(p, spot(72, 188), (.38, .31, .31)), .34)
@@ -566,6 +571,63 @@ def oarfish():
     return s.done()
 
 
+def grow_arms(plans, sides, rad, bend):
+    """Arms that leave the head in a ring. plans: for each its direction in degrees, its places as (out, up), and its size.
+    bend: how far each place turns off that direction, times the arm's own share in sides. Gives (middle, radii, direction)."""
+    arms = []
+    for (deg, P, k), side in zip(plans, sides):
+        g = math.radians(deg)
+        turn = [math.radians(q * side) for q in bend]
+        C, R = smooth_tube([(1.06 * a * math.cos(g + h), 1.06 * a * math.sin(g + h), z) for (a, z), h in zip(P, turn)], [q * k for q in rad])
+        arms.append((C, R, np.array((math.cos(g), math.sin(g), 0))))
+    return arms
+
+
+def arm_bones(rig, arms, n):
+    """A chain of n bones for each arm and its twin on the other side, each with a wave of its own."""
+    chains = {}
+    for i, (C, R, o) in enumerate(arms):
+        for m in (1, -1):
+            f = np.array((1, m, 1))
+            ax_ = np.cross((0, 0, 1), o * f)
+
+            def wave(j, ax=ax_, i=i, m=m):
+                own, pace = i * 1.7 + (2.6 if m < 0 else 0), 1.45 + .17 * ((i * 2 + (m < 0)) % 4)
+                ax, side_ = tuple(ax), tuple(np.cross(ax, (0, 0, 1)) * .6 + np.array((0, 0, .8)))
+                return [ripple(n, 16, .48, .5 + .25 * i, .6, ax)(j), ripple(n, 32, .8, own, 1.7, ax, 0, pace)(j), ripple(n, 30, .7, own + 1.5, 1.6, side_, 0, pace * .8)(j)]
+            chains[i, m] = rig.chain(f"Arm{i + 1}{'LR'[m < 0]}", C * f, n, wave, "Body")
+    return chains
+
+
+def arm_skin(arms, chains, hold, near):
+    """Which bones pull a place on the skin: those of its arm, or `hold` near the head. near(p): the distance to the head."""
+    def skin(q):
+        f = np.array((1, 1 if q[1] >= 0 else -1, 1))
+        d = [along((q * f)[None], C, R) for C, R, _ in arms]
+        i = int(np.argmin([e[0][0] for e in d]))
+        if d[i][0][0] > max(.06, float(near((q * f)[None])[0])) + .05:
+            return hold(q)
+        w, a = chains[i, int(f[1])](float(d[i][1][0]), q), float(step(.04, .30, d[i][1][0]))
+        return {b: a * w.get(b, 0) + (1 - a) * v.get(b, 0) for v in (hold(q),) for b in {**w, **v}}
+    return skin
+
+
+def suckers(arms, size=1.0):
+    """The arms with the way their under sides look in place of their direction, and the suckers there, as (place, radius)."""
+    out, cups = [], []
+    for C, R, o in arms:
+        T_ = np.gradient(C, axis=0)
+        T_ /= np.linalg.norm(T_, axis=1, keepdims=True)
+        N = np.cross(T_, np.cross((0, 0, 1), o))
+        N *= -np.sign((N[2] * (0, 0, 1)).sum())  # the under side, that looks at the mouth and away from the head
+        for a, k in ((.36, .135), (.45, .15), (.54, .145), (.625, .13), (.70, .112), (.77, .095), (.835, .078), (.89, .062)):
+            i = a * 32
+            c, n_, r_ = (np.array([np.interp(i, range(33), A[:, q]) for q in range(3)]) for A in (C, N, np.repeat(R[:, None], 3, 1)))
+            cups.append((c + n_ * r_[0], k * size))
+        out.append((C, R, N))
+    return out, cups
+
+
 def giant_squid():
     ink = "470b12"
     s = Sculpt(.45, 1.5, ink, glide=.35, mouth=(.78, .3, 2.1), bob=.16, blink=3.1)
@@ -594,23 +656,8 @@ def giant_squid():
              (108, [(.35, .26), (1.10, .06), (1.72, -.34), (2.30, -.52), (2.84, -.24), (2.90, .26), (2.54, .44), (2.36, .20)], .95),
              (152, [(.30, .25), (1.02, -.04), (1.70, -.44), (2.06, -1.00), (1.92, -1.52), (1.52, -1.58), (1.32, -1.26), (1.50, -1.08)], .95)]
     rad = [.33, .33, .30, .255, .205, .155, .115, .075]
-    arms = []
-    for (deg, P, k), side in zip(plans, (.95, .6, -.3, -.7)):
-        g = math.radians(deg)
-        turn = [math.radians(q * side) for q in (0, 6, 14, 19, 12, -2, -6, 3)]
-        C, R = smooth_tube([(1.06 * a * math.cos(g + h), 1.06 * a * math.sin(g + h), z) for (a, z), h in zip(P, turn)], [q * k for q in rad])
-        arms.append((C, R, np.array((math.cos(g), math.sin(g), 0))))
-    chains, ARM = {}, 7
-    for i, (C, R, o) in enumerate(arms):
-        for m in (1, -1):
-            f = np.array((1, m, 1))
-            ax_ = np.cross((0, 0, 1), o * f)
-
-            def wave(j, ax=ax_, i=i, m=m):
-                own, pace = i * 1.7 + (2.6 if m < 0 else 0), 1.45 + .17 * ((i * 2 + (m < 0)) % 4)
-                ax, side_ = tuple(ax), tuple(np.cross(ax, (0, 0, 1)) * .6 + np.array((0, 0, .8)))
-                return [ripple(ARM, 16, .48, .5 + .25 * i, .6, ax)(j), ripple(ARM, 32, .8, own, 1.7, ax, 0, pace)(j), ripple(ARM, 30, .7, own + 1.5, 1.6, side_, 0, pace * .8)(j)]
-            chains[i, m] = rig.chain(f"Arm{i + 1}{'LR'[m < 0]}", C * f, ARM, wave, "Body")
+    arms = grow_arms(plans, (.95, .6, -.3, -.7), rad, (0, 6, 14, 19, 12, -2, -6, 3))
+    chains = arm_bones(rig, arms, 7)
 
     def whole(p):
         f = blend(head(p), mantle(p), .04)
@@ -619,27 +666,8 @@ def giant_squid():
         return f
     m = Mouth(s, "front", [(-.25, .60), (0, .555), (.25, .60), (.29, .54), (.20, .32), (0, .21), (-.20, .32), (-.29, .54)], depth=.20, tongue=((.94, 0, .24), (.22, .20, .15)), start=.5, reach=.3, meet=.6)
 
-    def skin(q):
-        f = np.array((1, 1 if q[1] >= 0 else -1, 1))
-        d = [along((q * f)[None], C, R) for C, R, _ in arms]
-        i = int(np.argmin([e[0][0] for e in d]))
-        near = min(float(head((q * f)[None])[0]), float(mantle((q * f)[None])[0]))
-        if d[i][0][0] > max(.06, near) + .05:
-            return hold(q)
-        w, a = chains[i, int(f[1])](float(d[i][1][0]), q), float(step(.04, .30, d[i][1][0]))
-        return {b: a * w.get(b, 0) + (1 - a) * v.get(b, 0) for v in (hold(q),) for b in {**w, **v}}
-
-    cups = []
-    for j, (C, R, o) in enumerate(arms):
-        T_ = np.gradient(C, axis=0)
-        T_ /= np.linalg.norm(T_, axis=1, keepdims=True)
-        N = np.cross(T_, np.cross((0, 0, 1), o))
-        N *= -np.sign((N[2] * (0, 0, 1)).sum())  # the under side, that looks at the mouth and away from the head
-        for a, k in ((.36, .135), (.45, .15), (.54, .145), (.625, .13), (.70, .112), (.77, .095), (.835, .078), (.89, .062)):
-            i = a * 32
-            c, n_, r_ = (np.array([np.interp(i, range(33), A[:, q]) for q in range(3)]) for A in (C, N, np.repeat(R[:, None], 3, 1)))
-            cups.append((c + n_ * r_[0], k))
-        arms[j] = (C, R, N)
+    skin = arm_skin(arms, chains, hold, lambda p: np.minimum(head(p), mantle(p)))
+    arms, cups = suckers(arms)
     light = []
     for d, g, r in ((.62, 40, .10), (.95, 36, .15), (1.32, 34, .11), (1.60, 38, .06), (.75, 82, .10), (1.15, 80, .11), (.45, 66, .06)):
         side = np.array((math.cos(math.radians(g)) * way[2], math.sin(math.radians(g)), -math.cos(math.radians(g)) * way[0]))

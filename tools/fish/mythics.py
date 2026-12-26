@@ -1,5 +1,5 @@
-"""The sculpted Mythic fish, on top of the Epics. Its `SCULPTED` is the list the builds use."""
-from epics import *
+"""The sculpted Mythic fish, on top of the Legendaries. Its `SCULPTED` is the list the builds use."""
+from legends import *
 
 
 def crystal_marlin():

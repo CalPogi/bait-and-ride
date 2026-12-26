@@ -392,5 +392,6 @@ def phoenix_fish(sheet, cell):
 
 from reef import REEF
 from sea import SEA
+from giants import GIANTS
 
-FISH = {"clownfish": clownfish, "bluefin-tuna": bluefin_tuna, "hammerhead": hammerhead, "moray-eel": moray_eel, "octopus": octopus, "phoenix-fish": phoenix_fish, **REEF, **SEA}
+FISH = {"clownfish": clownfish, "bluefin-tuna": bluefin_tuna, "hammerhead": hammerhead, "moray-eel": moray_eel, "octopus": octopus, "phoenix-fish": phoenix_fish, **REEF, **SEA, **GIANTS}

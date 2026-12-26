@@ -56,6 +56,9 @@ function pose(f, t, [gone, pace], bend = 0) {
     return mul(W, move(...b.pivot.map((q) => -q)));
   });
 }
+// what each Mythic leaves in the water. Legendaries only shed a little gold dust
+const EFFECTS = { 'phoenix-fish': 'fire', 'sakura-bream': 'petals', 'crystal-marlin': 'crystal', 'storm-swordfish': 'storm' };
+const effect = (f) => EFFECTS[f.name] || (f.rarity === 'Legendary' ? 'gold' : '');
 // each fin's fire: half width, seconds it lasts, strength
 const STREAMS = { Tail: [.72, 1.4, .85], Fin: [.68, 1.25, .75], Plume: [.46, 1.7, 1], Wing: [.44, .9, .75], Crown: [.26, .7, .7] };
 // the last bone of each fin, and a point near its tip: where the fire comes out
@@ -67,20 +70,45 @@ function ends(bones) {
 const place = (M, p) => [0, 1, 2].map((e) => M[e] * p[0] + M[4 + e] * p[1] + M[8 + e] * p[2] + M[12 + e]);
 // the Mythic's fire breathes: every seven seconds it swells for about two
 const surge = (t) => { const a = (((t - 1.5) % 7) + 7) % 7; return smooth(0, .7, a) * (1 - smooth(1.7, 3, a)); };
+const wrap = (a, b) => ((a % b) + b) % b;
 const heat = (t) => { const f = surge(t); return [1.05 + .15 * f, 1 + .08 * f, .95, 1]; };
 // a smooth line through a few points
 const curve = (P, n) => Array.from({ length: n + 1 }, (_, k) => {
   const x = k / n * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)), q = x - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
   return b.map((_, e) => .5 * (2 * b[e] + (c[e] - a[e]) * q + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * q * q + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * q * q * q));
 });
-// Fire is flat strips that face the viewer, with a noise that streams along them. kind: 0 strip, 1 soft glow, 2 ember, 3 deep water
+// Fire is flat strips that face the viewer, with a noise that streams along them. kind: 0 fire strip, 1 soft glow, 2 ember,
+// 3 deep water, 4 silk strip, 5 petal, 6 crystal, 7 lightning strip, 8 glint, 9 coloured glow. From 4 on the whole part of the seed
+// picks a colour: 0 pink, 1 violet, 2 ice, 3 gold, 4 cyan
 const FIRE_V = 'attribute vec3 p;attribute vec2 a;attribute vec4 b;uniform mat4 V;varying vec2 q;varying vec4 m;void main(){q=a;m=b;gl_Position=V*vec4(p,1.);}';
 const FIRE_F = `precision highp float;varying vec2 q;varying vec4 m;uniform float t;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 vec3 ramp(float x){vec3 c=mix(vec3(.62,.02,.05),vec3(1.,.17,.02),smoothstep(.0,.3,x));c=mix(c,vec3(1.,.52,.05),smoothstep(.25,.55,x));c=mix(c,vec3(1.,.83,.32),smoothstep(.5,.8,x));return mix(c,vec3(1.,.97,.82),smoothstep(.8,1.1,x));}
+vec3 tint(float i){return i<.5?vec3(1.,.52,.76):i<1.5?vec3(.50,.27,1.):i<2.5?vec3(.70,.86,1.):i<3.5?vec3(1.,.76,.26):vec3(.30,.93,1.);}
+void light(vec2 p){
+  float c=floor(m.x+.001),s=fract(m.x)*17.3;vec3 col=tint(c);
+  if(m.w<4.5){
+    float o=t-q.x*m.y,a=n(vec2(o*1.6+s,p.y*1.4+s)),b=n(vec2(o*3.+s,p.y*5.-s));
+    if(c>1.5&&c<2.5)col=.72+.28*cos(6.283*(o*.35+p.y*.35+vec3(0.,.33,.67)+s));
+    float e=(1.-abs(p.y+(a-.5)*.7*q.x))*(1.15-q.x)-.12,k=smoothstep(0.,.55,e)*(.45+.75*b)*smoothstep(0.,.08,q.x)*(1.-smoothstep(.55,1.,q.x))*m.z;
+    gl_FragColor=vec4(mix(col,vec3(1.),smoothstep(.55,1.,e+b*.4)*.7)*k,k*.7);
+  }else if(m.w<5.5){
+    float y=p.y,w=.66*sqrt(max(0.,1.-y*y))*(1.+.28*y),d=abs(p.x)/max(w,.001),cut=smoothstep(.0,.07,1.-y-.34*(1.-smoothstep(0.,.30,abs(p.x))));
+    float k=(1.-smoothstep(.88,1.,d))*cut*step(abs(y),.995)*min(1.,m.z);
+    vec3 h=mix(vec3(1.,.46,.70),vec3(1.,.88,.94),smoothstep(-.9,.5,y+.25*abs(p.x)));
+    gl_FragColor=vec4(mix(h,vec3(1.,.60,.78),(1.-smoothstep(.0,.07,abs(p.x)))*(1.-smoothstep(-.2,.7,y))*.6)*k,k);
+  }else if(m.w<6.5){
+    float d=abs(p.x)*1.75+abs(p.y),k=(1.-smoothstep(.94,1.,d))*min(1.,m.z);
+    vec3 h=p.x*1.75+p.y*.25>0.?vec3(.80,.90,1.):vec3(.96,.86,1.);h=mix(h,vec3(1.,.80,.96),step(.12,p.y)*step(p.x,.0)*.7);h=mix(h,vec3(1.),step(p.y+abs(p.x)*.8,-.30)*.7);
+    h=mix(h,vec3(1.),smoothstep(.80,.90,d));gl_FragColor=vec4(h*k,k*.88);
+  }else if(m.w<7.5){float a=abs(p.y),k=m.z*(1.-smoothstep(.9,1.,q.x)*.6),g=exp(-a*a*7.)*(1.-smoothstep(.7,1.,a)),w=1.-smoothstep(.14,.26,a);gl_FragColor=vec4((mix(col,vec3(.25,.55,1.),.4)*g*.8+vec3(1.)*w)*k,min(1.,g*.6+w)*k);}
+  else if(m.w<8.5){float r=length(p),e=max(0.,1.-sqrt(abs(p.x))-sqrt(abs(p.y))),k=(smoothstep(0.,.12,e)+pow(max(0.,1.-r),3.)*.5)*m.z;gl_FragColor=vec4(mix(col,vec3(1.),smoothstep(.05,.4,e))*k,k*.8);}
+  else{float d=max(0.,1.-length(p)),k=d*d*m.z;gl_FragColor=vec4(mix(col,vec3(1.),d*d*d*.5)*k,k*.5);}
+}
 void main(){
   float v=q.y*2.-1.;
+  if(m.w>3.5){light(m.w<4.5||(m.w>6.5&&m.w<7.5)?vec2(q.x,v):vec2(q.x*2.-1.,v));return;}
   if(m.w<.5){
     float u=q.x,L=u*m.y,s=m.x*17.3;
     float o=t-L;
@@ -151,7 +179,7 @@ class FishView {
     await Promise.all(names.filter((n) => !this.fish[n]).map(async (n) => {
       const { file, sheet } = this.list[n];
       const [group, tex] = await Promise.all([this.once(file, (r) => r.json()), this.once(sheet, async (r) => this.texture(await r.blob()))]), m = group[n];
-      if (m) this.fish[n] ||= { ...this.mesh(m), ...ends(m.bones), tex, seed: Object.keys(this.list).indexOf(n) * 7.3 + 1 };
+      if (m) this.fish[n] ||= { ...this.mesh(m), ...ends(m.bones), tex, name: n, rarity: this.list[n].rarity, seed: Object.keys(this.list).indexOf(n) * 7.3 + 1 };
     }));
   }
   begin(eye, at, fov) {
@@ -218,22 +246,103 @@ class FishView {
     const z = this.eye.map((q, i) => q - this.at[i]), l = Math.hypot(z[0], z[1]) || 1, n = Math.hypot(...z), R = [-z[1] / l, z[0] / l, 0], U = [-z[0] * z[2] / l / n, -z[1] * z[2] / l / n, l / n];
     for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) out.push(...at.map((o, i) => o + (R[i] * p + U[i] * q) * s), (p + 1) / 2, (q + 1) / 2, seed, 1, strength, kind);
   }
+  // a card turned by `spin` and seen from the side by `flip`, for things that tumble
+  flake(out, at, s, spin, flip, strength, kind, seed = 0) {
+    const z = this.eye.map((q, i) => q - this.at[i]), l = Math.hypot(z[0], z[1]) || 1, n = Math.hypot(...z), R = [-z[1] / l, z[0] / l, 0], U = [-z[0] * z[2] / l / n, -z[1] * z[2] / l / n, l / n], c = Math.cos(spin), d = Math.sin(spin), w = .3 + .7 * Math.abs(Math.cos(flip));
+    for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const x = p * w * c - q * d, y = p * w * d + q * c; out.push(...at.map((o, i) => o + (R[i] * x + U[i] * y) * s), (p + 1) / 2, (q + 1) / 2, seed, 1, strength, kind); }
+  }
   // life: how many seconds of fire the strip holds; its pattern stays with the water, not with the fin
-  ribbon(out, line, wide, seed, life, strength) {
+  ribbon(out, line, wide, seed, life, strength, kind = 0) {
     const N = line.length - 1, side = [];
     for (let i = 0; i <= N; i++) {
       const a = line[Math.max(0, i - 1)], b = line[Math.min(N, i + 1)], d = b.map((q, e) => q - a[e]), v = this.eye.map((q, e) => q - line[i][e]), x = [d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]], l = Math.hypot(...x) || 1;
       const seen = Math.min(1, 1.6 * l / (Math.hypot(...d) * Math.hypot(...v) || 1));  // narrow where it points at the viewer, or its edge shows
       side.push(x.map((q) => q / l * seen * wide(i / N)));
     }
-    const put = (i, s) => out.push(...line[i].map((q, e) => q + side[i][e] * s), i / N, (s + 1) / 2, seed, life, strength, 0);
+    const put = (i, s) => out.push(...line[i].map((q, e) => q + side[i][e] * s), i / N, (s + 1) / 2, seed, life, strength, kind);
     for (let i = 0; i < N; i++) { put(i, -1); put(i + 1, -1); put(i + 1, 1); put(i, -1); put(i + 1, 1); put(i, 1); }
   }
-  // Behind the Mythic: one soft warm light.
-  mythicBack(M, t) {
-    const z = this.eye.map((q, i) => q - this.at[i]), n = Math.hypot(...z), k = Math.hypot(M[0], M[1], M[2]), out = [];
-    this.card(out, place(M, [-1.6, 0, .4]).map((q, i) => q - z[i] / n * 3 * k), (6.4 + 1.2 * surge(t)) * k, .75 + .25 * surge(t), 1);
+  // Behind the Mythic: one soft light in its own colour.
+  behind(f, M, t) {
+    const kind = effect(f), n = { fire: 0, petals: 0, crystal: 2, storm: 1 }[kind];
+    if (n === undefined) return;
+    const z = this.eye.map((q, i) => q - this.at[i]), l = Math.hypot(...z), k = Math.hypot(M[0], M[1], M[2]), out = [], at = place(M, [kind === 'fire' ? -1.6 : -.6, 0, .4]).map((q, i) => q - z[i] / l * 3 * k), big = (kind === 'fire' ? 6.4 : 5) + 1.2 * surge(t);
+    this.card(out, at, big * k, (.75 + .25 * surge(t)) * (kind === 'fire' ? 1 : .7), kind === 'fire' ? 1 : 9, n);
     this.burn(out, t);
+  }
+  // Everything a fish gives off, drawn after all the fish. where(age) and bones(age) say where it was and how it held itself
+  effects(f, bones, where, t) {
+    const kind = effect(f), out = [];
+    if (kind === 'fire') this.mythicFire(f, bones, where, t); else if (kind) this[kind](out, f, bones, where, t);
+    if (f.glow) { const now = bones(0), M = where(0), k = Math.hypot(M[0], M[1], M[2]); for (const [bone, at, big, colour, power] of f.glow) this.card(out, place(M, place(now[f.index[bone]], at)), big * k, power * (.85 + .15 * Math.sin(t * 2.3)), 9, colour); }
+    if (out.length) this.burn(out, t);
+  }
+  // soft coloured trails from the fin tips that hang in the water. sizes: half width, seconds and strength for each kind of fin
+  silk(out, f, bones, where, t, sizes, colour) {
+    const M = where(0), k = Math.hypot(M[0], M[1], M[2]), STEP = .1, past = [];
+    for (let j = 0; j <= 16; j++) past.push([bones(j * STEP), where(j * STEP)]);
+    for (const [name, tip] of f.tips) {
+      const s = sizes[name.match(/^[A-Z][a-z]+/)[0]], i = f.index[name];
+      if (!s || /b$/.test(name)) continue;
+      const n = Math.round(s[1] / STEP), line = [];
+      for (let j = 0; j <= n; j++) { const p = place(past[j][1], place(past[j][0][i], tip)), a = j * STEP, o = t - a; line.push([p[0], p[1] + Math.sin(o * 2.2 + i) * .10 * a * k, p[2] + Math.sin(o * 1.7 + i * 2) * .10 * a * k]); }
+      for (let e = 0; e < 26; e++) for (let j = 1; j < n; j++) line[j] = line[j].map((q, c) => q * .5 + (line[j - 1][c] + line[j + 1][c]) * .25);
+      this.ribbon(out, curve(line, 24), (u) => s[0] * k * (.45 + .75 * Math.sin(Math.PI * Math.min(1, u * 1.05 + .05)) ** .8), colour + dice(i) * .9, s[1], s[2] * (1 + .2 * surge(t)), 4);
+    }
+    return k;
+  }
+  // things let go in the water, one after another. put(place, age 0..1, dice, seconds since) draws each
+  shed(count, t, where, life, from, put) {
+    for (let i = 0; i < count; i++) {
+      const T = life[0] + dice(i) * (life[1] - life[0]), c = t / T + dice(i + 50), n = Math.floor(c), q = c - n, r = (j) => dice(n * 13.7 + i * 3.1 + j), [a, b] = from;
+      put(place(where(q * T), a.map((o, e) => o + (b[e] - o) * r(e + 1))), q, r, q * T, i);
+    }
+  }
+  // Sakura Bream: blossom petals slip off its fins and flutter down; now and then a whole swirl of them opens round it
+  petals(out, f, bones, where, t) {
+    const k = this.silk(out, f, bones, where, t, { Tail: [.42, 1.6, .8], Fin: [.30, 1.2, .6], Wing: [.24, .9, .5] }, 0), M = where(0), more = surge(t);
+    this.shed(44, t, where, [1.8, 3.6], [[-3.4, -.6, -1.4], [.2, .6, 2.0]], (p, q, r, a, i) => {
+      const at = [p[0] + .35 * k * Math.sin(a * 2.1 + i), p[1] + .35 * k * Math.cos(a * 1.7 + i * 2), p[2] + (.25 * Math.sin(a * 2.6 + i) - .32 * a) * k];
+      this.flake(out, at, (.13 + .12 * r(5)) * k * Math.min(1, q * 7), r(6) * 6.3 + a * (r(7) - .5) * 3, a * 2.4 + i, Math.min(1, (1 - q) * 4), 5);
+    });
+    if (more > .01) for (let i = 0; i < 34; i++) {
+      const a = i / 34 * 2 * Math.PI * 2 + t * 1.6, up = i / 33 * 2 - 1, wide = (1.5 + 1.5 * more) * Math.sqrt(1.15 - up * up * .7);
+      this.flake(out, place(M, [-.6 + up * 3.0, Math.cos(a) * wide, .1 + Math.sin(a) * wide]), (.15 + .10 * dice(i)) * k * more, a + i, t * 2 + i, Math.min(1, more * 1.4), 5);
+    }
+    this.shed(16, t, where, [1, 2], [[-3, -.8, -1], [1, .8, 1.6]], (p, q, r, a) => this.card(out, [p[0], p[1], p[2] + .2 * a * k], .13 * k, Math.sin(Math.PI * q) * .9, 9, 0));
+  }
+  // Crystal Marlin: chips of crystal break off and tumble, its edges glint, and rainbow light trails from the sail
+  crystal(out, f, bones, where, t) {
+    const k = this.silk(out, f, bones, where, t, { Tail: [.40, 1.3, .75], Fin: [.34, 1.0, .55], Side: [.2, .8, .5] }, 2), M = where(0), more = surge(t), now = bones(0);
+    this.shed(26, t, where, [1.4, 2.8], [[-2.8, -.5, -.9], [.4, .5, 1.9]], (p, q, r, a, i) => this.flake(out, [p[0], p[1] + .2 * k * Math.sin(a * 1.5 + i), p[2] - .22 * a * k], (.09 + .15 * r(5) ** 2) * k * Math.min(1, q * 8), r(6) * 6.3 + a * (r(7) - .5) * 2.4, a * 2 + i, Math.min(1, (1 - q) * 3), 6));
+    if (more > .01) for (let i = 0; i < 9; i++) {  // a crown of large crystals circles it
+      const a = i / 9 * 2 * Math.PI + t * .9, wide = 1.4 + 1.1 * more;
+      this.flake(out, place(M, [-.5 - .5 * Math.sin(a * 2), Math.cos(a) * wide, .2 + Math.sin(a) * wide]), (.30 + .10 * (i % 3)) * k * more, .4 * Math.sin(a), a, 1, 6);
+    }
+    f.tips.forEach(([name, tip], i) => { const c = t * .8 + dice(i) * 5, q = wrap(c, 1), on = dice(Math.floor(c) * 3.3 + i) < .55 + .4 * more ? Math.sin(Math.PI * Math.min(1, q * 2.2)) ** 2 : 0; if (on > .02) this.flake(out, place(M, place(now[f.index[name]], tip)), (.38 + .2 * more) * k * on, 0, 0, 1.1 * on, 8, 2); });
+  }
+  // Storm Swordfish: lightning jumps off its fins inside a violet mist
+  storm(out, f, bones, where, t) {
+    this.shed(30, t, where, [1.1, 2.2], [[-2.6, -.7, -.8], [.4, .7, 1.2]], (p, q, r, a) => { const M = where(0), k = Math.hypot(M[0], M[1], M[2]); this.card(out, [p[0], p[1], p[2] + .15 * a * k], (1 + 1.1 * q) * k, Math.sin(Math.PI * q) * .34, 9, 1); });
+    const k = this.silk(out, f, bones, where, t, { Tail: [.42, 1.3, .9], Fin: [.34, 1.0, .7], Wing: [.24, .8, .6] }, 1), M = where(0), more = surge(t), now = bones(0), N = 6 + Math.round(5 * more);
+    for (let i = 0; i < N; i++) {
+      const gap = .8 + .5 * dice(i + 9), c = t / gap + dice(i) * 7, n = Math.floor(c), a = (c - n) * gap, r = (j) => dice(n * 7.3 + i * 5.1 + j);
+      if (a > .30) continue;
+      const [name, tip] = f.tips[Math.floor(r(1) * f.tips.length)], from = place(now[f.index[name]], tip), L = (1.5 + 1.3 * r(2)) * (1 + .5 * more), g = Math.atan2(from[2] - .1, from[0] + .6) + (r(3) - .5) * 1.6, d = [Math.cos(g), (r(4) - .5) * .8, Math.sin(g)], jag = a < .15 ? 0 : 20, line = [];
+      for (let j = 0; j <= 7; j++) { const u = j / 7, w = j && j < 7 ? .26 : 0; line.push(place(M, from.map((o, e) => o + d[e] * L * u + (r(jag + j * 3 + e) - .5) * 2 * w))); }
+      const power = 1 - smooth(.18, .30, a);
+      this.ribbon(out, line, (u) => .17 * k * (1.1 - .6 * u), 4, 1, power, 7);
+      const s = 2 + Math.floor(r(5) * 3), side = [0, 1, 2].map((j) => line[s].map((o, e) => o + (line[s + 1][e] - line[s][e]) * j * .7 + (r(60 + jag + j * 3 + e) - .5) * .5 * k * Math.min(1, j)));
+      this.ribbon(out, side, (u) => .11 * k * (1.1 - .7 * u), 4, 1, power * .9, 7);
+      this.card(out, line[0], .55 * k, power * .8, 9, 4);
+    }
+    this.shed(22, t, where, [.5, 1.2], [[-2.8, -.7, -1], [.8, .7, 1.8]], (p, q, r, a, i) => this.card(out, [p[0] + .3 * k * Math.sin(a * 9 + i), p[1], p[2] + .3 * k * Math.cos(a * 8 + i)], .11 * k, (1 - q) * 1.2, 9, 4));
+  }
+  // Legendary: a little gold dust hangs where it swam, and a few glints
+  gold(out, f, bones, where, t) {
+    const M = where(0), k = Math.hypot(M[0], M[1], M[2]), [a, b] = f.box, L = b[0] - a[0], s = Math.min(1.5, Math.max(1, L / 5));
+    this.shed(18, t, where, [1.4, 2.8], [[a[0], a[1] * .7, a[2] * .8], [b[0] - L * .15, b[1] * .7, b[2]]], (p, q, r, u, i) => this.card(out, [p[0], p[1], p[2] + .18 * u * k], (.10 + .08 * r(5)) * s * k, Math.sin(Math.PI * q) * (.8 + .4 * Math.sin(t * 5 + i)), 9, 3));
+    this.shed(6, t, where, [1.2, 2.2], [[a[0], a[1] * .6, 0], [b[0] - L * .15, b[1] * .6, b[2]]], (p, q, r) => this.flake(out, p, (.26 + .16 * r(5)) * s * k * Math.sin(Math.PI * q), 0, 0, Math.sin(Math.PI * q), 8, 3));
   }
   // Fire that every fin leaves behind. where(age) is the fish's place that many seconds ago and bones(age) its pose then, so a
   // trail hangs in the water where the fin was and does not swing along with it. In the game each one is a Trail between two
@@ -274,8 +383,22 @@ class FishView {
     this.burn(out, t);
   }
 }
-// the six fish in the island tank: three heights, two fish at each on opposite sides of a loop. Name, size, height, studs a second, place on the loop
-const LANES = [['hammerhead', 1.35, 13.0, 2.4, 0], ['clownfish', .8, 13.1, 2.4, .5], ['phoenix-fish', .92, 9.5, 3.4, .3], ['bluefin-tuna', 1.15, 9.6, 3.4, .8], ['moray-eel', .92, 5.9, 1.7, .57], ['octopus', .8, 6.6, 1.7, .07]];
+// fish in the island tank: three heights, two fish at each on opposite sides of a loop. Name, size, height, studs a second, place on the loop
+const FIRST = [['hammerhead', 1.35, 13.0, 2.4, 0], ['clownfish', .8, 13.1, 2.4, .5], ['phoenix-fish', .92, 9.5, 3.4, .3], ['bluefin-tuna', 1.15, 9.6, 3.4, .8], ['moray-eel', .92, 5.9, 1.7, .57], ['octopus', .8, 6.6, 1.7, .07]];
+// the other fish swim in groups of six at most, each a mix of plain and rare ones
+function groups(list) {
+  const rank = ['Mythic', 'Legendary', 'Epic', 'Rare', 'Uncommon', 'Common'], rest = Object.keys(list).filter((n) => !FIRST.some(([q]) => q === n)).sort((a, b) => rank.indexOf(list[a].rarity) - rank.indexOf(list[b].rarity)), n = Math.ceil(rest.length / 6);
+  return [FIRST.map(([q]) => q), ...Array.from({ length: n }, (_, i) => rest.filter((_, j) => j % n === i))];
+}
+// sizes and speeds for a group, once its fish are loaded: nothing longer than 6.6 studs, taller than 3.3 or wider than 4.8
+function lanes(v, names) {
+  if (names[0] === FIRST[0][0]) return FIRST;
+  const fit = names.map((n) => { const [a, b] = v.fish[n].box, [l, w, h] = a.map((q, i) => b[i] - q); return [n, Math.min(1.25, 6.6 / l, 3.3 / h, 4.8 / w)]; });
+  return fit.map(([n, k], i) => {
+    const row = i >> 1, pair = [fit[row * 2], fit[row * 2 + 1] || fit[row * 2]], pace = pair.reduce((s, [q, e]) => s + v.fish[q].move.cruise * e / 2, 0), mid = (v.fish[n].box[0][2] + v.fish[n].box[1][2]) / 2 * k;
+    return [n, k, [13.1, 9.6, 6.2][row] - mid, Math.min(3.6, Math.max(1.3, pace)), [0, .3, .57][row] + (i % 2) / 2];
+  });
+}
 // the loop, walked once in small steps: seconds and studs so far at a speed of 1, slower round the two tight ends
 const LOOP = (() => {
   const A = 7.6, B = 2.9, N = 720, time = [0], way = [0], pace = (w) => .62 + .38 * Math.sin(w) ** 2;
@@ -289,7 +412,7 @@ const LOOP = (() => {
   };
   return { A, B, time: time[N], find };
 })();
-function drawTank(v, t, yaw, pitch) {
+function drawTank(v, t, yaw, pitch, group = FIRST) {
   const at = [0, 0, 9.3], r = 40;
   v.begin([at[0] + r * Math.sin(yaw) * Math.cos(pitch), -r * Math.cos(yaw) * Math.cos(pitch), at[2] + r * Math.sin(pitch)], at, 32);
   for (const m of v.tank) v.draw(m, move(0, 0, 0), v.wood, m.glow ? [1, .82, .45, 1] : [1, 1, 1, 1], m.glow ? 1 : 0);
@@ -305,33 +428,32 @@ function drawTank(v, t, yaw, pitch) {
     const M = mul(mul(mul(mul(move(x, y, z + .3 * Math.sin(t * .7 + ph)), turnZ(dir)), turnY(.10 * Math.sin(t * .7 + ph + 2))), turn([-bend * .9, 0, 0], [0, 0, 0])), size(k));
     return { M, bend, going: [at.way / (k * cruise), at.pace * speed * burst / (k * cruise)] };
   };
-  const mythic = LANES.find(([n]) => n === 'phoenix-fish'), f = v.fish['phoenix-fish'];
-  v.mythicBack(spot(mythic, t).M, t);
-  for (const lane of LANES) {
+  for (const lane of group) v.behind(v.fish[lane[0]], spot(lane, t).M, t);
+  for (const lane of group) {
     const { M, bend, going } = spot(lane, t);
-    v.drawFish(lane[0], M, t, going, bend, lane === mythic ? heat(t) : undefined);
+    v.drawFish(lane[0], M, t, going, bend, lane[0] === 'phoenix-fish' ? heat(t) : undefined);
   }
-  v.mythicFire(f, (age) => { const { bend, going } = spot(mythic, t - age); return pose(f, t - age, going, bend); }, (age) => spot(mythic, t - age).M, t);
+  for (const lane of group) { const f = v.fish[lane[0]]; v.effects(f, (age) => { const { bend, going } = spot(lane, t - age); return pose(f, t - age, going, bend); }, (age) => spot(lane, t - age).M, t); }
   v.pane([-X, -Y, b], [X, -Y, b], [X, Y, b], [-X, Y, b], [.8, .96, 1, .4]);
   v.pane([s * X, -Y, a], [s * X, Y, a], [s * X, Y, b], [s * X, -Y, b], [...blue, .12]);
   v.pane([-X, -Y, a], [X, -Y, a], [X, -Y, b], [-X, -Y, b], [...blue, .12]);
 }
-// up close: where to look and from how far. The rest are framed by their own size
+// up close: where to look and from how far. The rest are framed by their own size, Mythics with room for what trails behind
 const CLOSE = { 'phoenix-fish': [-2.1, 0, 1.0, 17.4] };
 function framing(f, name, aspect) {
   if (CLOSE[name]) return CLOSE[name];
   const [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = Math.tan(16 * RAD);
-  return [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.max(h, Math.max(l, w) / aspect) / 2 / k * 1.32 + Math.min(l, w) / 2];
+  if (f.rarity === 'Mythic') return [(a[0] + b[0]) / 2 - 1.0, 0, (a[2] + b[2]) / 2, Math.max(h, l / aspect) / 2 / k * 1.5 + 3];
+  return [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.max(h, Math.max(l, w) / aspect) / 2 / k * 1.4 + Math.min(l, w) / 2];
 }
 function drawClose(v, name, t, yaw, pitch) {
   const [x, y, z, d] = framing(v.fish[name], name, v.c.clientWidth / v.c.clientHeight);
   v.begin([x + d * Math.sin(yaw) * Math.cos(pitch), y - d * Math.cos(yaw) * Math.cos(pitch), z + d * Math.sin(pitch)], [x, y, z], 32);
   const M = move(0, 0, 0), f = v.fish[name], { glide, cruise } = f.move, going = swim(t, glide);
-  if (name !== 'phoenix-fish') { v.drawFish(name, M, t, going); return; }
-  // the fish swims in place here, so the water carries its fire away instead, at the speed its fins beat for
+  // the fish swims in place here, so the water carries what it leaves behind away instead, at the speed its fins beat for
   const where = (age) => move(cruise * (swim(t - age, glide)[0] - going[0]), 0, 0);
-  // deep water, so its light shows; plain is for pictures on a light card
-  if (!v.plain) { const o = []; v.card(o, [x, y, z].map((q, i) => q - (v.eye[i] - v.at[i])), 21, 1, 3); v.burn(o, t); v.mythicBack(M, t); }
-  v.drawFish(name, M, t, going, 0, heat(t));
-  v.mythicFire(f, (age) => pose(f, t - age, swim(t - age, glide)), where, t);
+  // deep water, so a Mythic's light shows; plain is for pictures on a light card
+  if (!v.plain && f.rarity === 'Mythic') { const o = []; v.card(o, [x, y, z].map((q, i) => q - (v.eye[i] - v.at[i])), 21, 1, 3); v.burn(o, t); v.behind(f, M, t); }
+  v.drawFish(name, M, t, going, 0, name === 'phoenix-fish' ? heat(t) : undefined);
+  v.effects(f, (age) => pose(f, t - age, swim(t - age, glide)), where, t);
 }

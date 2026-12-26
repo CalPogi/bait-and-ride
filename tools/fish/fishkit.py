@@ -207,8 +207,8 @@ def bez(p, n):
     return sum(math.comb(k, i) * t**i * (1 - t) ** (k - i) * p[i] for i in range(k + 1))
 
 
-def plate(part, P, cell, box, thick, ch=None):
-    """A puffy fin from a middle surface P (a = root to edge, b = across), thin at the rim."""
+def plate(part, P, cell, box, thick, ch=None, under=None):
+    """A puffy fin from a middle surface P (a = root to edge, b = across), thin at the rim. under: other paint for the side that faces down."""
     n, m = P.shape[:2]
     a, b = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m), indexing="ij")
     da, db = np.gradient(P, axis=0), np.gradient(P, axis=1)
@@ -218,8 +218,9 @@ def plate(part, P, cell, box, thick, ch=None):
     w = w * np.sqrt(np.clip(1 - (2 * b - 1) ** 2, 0, 1))
     off = N * (w * thick / 2)[..., None]
     weigh = (lambda i, j, p: ch(i / (n - 1), P[0, j])) if ch else (lambda i, j, p: part.skin(P[0, j]))
-    part.grid(P + off, a, b, cell, box, flip=True, weigh=weigh)
-    part.grid(P - off, a, b, cell, box, weigh=weigh)
+    top, low = (box, under or box) if (N[..., 2] * w).sum() > 0 else (under or box, box)
+    part.grid(P + off, a, b, cell, top, flip=True, weigh=weigh)
+    part.grid(P - off, a, b, cell, low, weigh=weigh)
 
 
 def fan(part, cell, box, at, out, across, spread, size, root=0.2, thick=0.16, n=4, m=8, curl=0, tilt=(0, 0, 0), scallop=0.0, ch=None):
@@ -239,7 +240,7 @@ def fan(part, cell, box, at, out, across, spread, size, root=0.2, thick=0.16, n=
     plate(part, P, cell, box, thick, ch)
 
 
-def leaf(part, cell, box, path, width, chord, thick=0.14, n=6, m=2, ch=None):
+def leaf(part, cell, box, path, width, chord, thick=0.14, n=6, m=2, ch=None, under=None):
     """A blade that follows `path` (Bezier points) and tapers: width(a) wide along `chord`."""
     C = bez(path, n + 1)
     a = np.linspace(0, 1, n + 1)
@@ -252,7 +253,7 @@ def leaf(part, cell, box, path, width, chord, thick=0.14, n=6, m=2, ch=None):
     side /= np.linalg.norm(side, axis=1, keepdims=True)
     b = np.linspace(-0.5, 0.5, m + 1)
     P = C[:, None] + side[:, None] * (w[:, None] * b[None])[..., None]
-    plate(part, P, cell, box, thick, ch)
+    plate(part, P, cell, box, thick, ch, under)
 
 
 def crest(part, cell, box, loft, t0, t1, height, lean=0.0, sink=0.12, thick=0.16, n=3, m=8, bottom=False, ch=None):
@@ -385,8 +386,8 @@ class Face:
         """Lays a flat shape on the skin: 'mouth' (open smile) or 'cheek' (oval)."""
         d, right, up = self.frame(direction)
         if kind == "mouth":  # a fine grid hugs the skin, so it can lie flush and never sticks out in profile
-            n, m, lift = 14, 5, 0.006
-        P = np.zeros((m + 1, n + 1, 3))
+            n, m, lift = 14, 5, 0.006 + 0.03 * max(0.0, w - 0.45)  # a wide one needs a little more, or the skin shows through
+        P, N = np.zeros((m + 1, n + 1, 3)), np.zeros((m + 1, n + 1, 3))
         U, V = np.zeros((m + 1, n + 1)), np.zeros((m + 1, n + 1))
         for j in range(n + 1):
             x = 2 * j / n - 1
@@ -403,7 +404,7 @@ class Face:
                 p, nn = self.hit(q, d)
                 if p is None:
                     p, nn = np.array(target, float), d
-                P[i, j] = p + nn * lift + d * lift * 0.5
+                P[i, j], N[i, j] = p + nn * lift + d * lift * 0.5, nn
                 U[i, j], V[i, j] = 0.5 + x * 0.5, 0.5 - y * 0.5
         if kind == "cheek":
             return self.lay(P, U, V, COMMON[kind], d)
@@ -420,9 +421,9 @@ class Face:
             for low in (0, 1):
                 q = 1.5 + (e + 0.5 * low + 0.25) / teeth * (n - 3)
                 j, long = int(q), (0.40 if low else 0.46)
-                at = lambda a, b: (lambda i, c: sum(P[min(m, int(i) + di), min(n, int(c) + dc)] * abs(1 - di - i % 1) * abs(1 - dc - c % 1) for di in (0, 1) for dc in (0, 1)))(a * m, b)
+                at = lambda a, b: (lambda i, c: sum((P + N * 0.02)[min(m, int(i) + di), min(n, int(c) + dc)] * abs(1 - di - i % 1) * abs(1 - dc - c % 1) for di in (0, 1) for dc in (0, 1)))(a * m, b)  # just off the mouth
                 a0, a1, half = (1.0, 1 - long, 0.36 * (n - 3) / teeth) if low else (0.0, long, 0.36 * (n - 3) / teeth)
-                T = np.stack([np.stack([at(a0, q - half), at(a0, q + half)]), np.stack([at(a1, q)] * 2)]) + d * lift * 2.5
+                T = np.stack([np.stack([at(a0, q - half), at(a0, q + half)]), np.stack([at(a1, q)] * 2)])
                 self.lay(T, np.full((2, 2), 0.5), np.full((2, 2), 0.5), COMMON["shine"], d, lambda i, jj, p, a0=a0, a1=a1, j=j: {jaw: (a1 if i else a0) * k[j], "Body": 1 - (a1 if i else a0) * k[j]})
 
 
@@ -449,8 +450,3 @@ def paint_common(sheet):
     sheet.paint(0, COMMON["shine"], lambda u, v: np.ones(u.shape + (3,)))
     sheet.paint(0, COMMON["mouth"], mouth)
     sheet.paint(0, COMMON["cheek"], cheek)
-
-
-def mirror(fn):
-    for s in (1, -1):
-        fn(s)

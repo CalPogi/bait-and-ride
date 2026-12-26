@@ -100,10 +100,12 @@ def wing(s, deg, rate=1.0, lag=0.0, rest=0.0):
 
 # ---- shapes
 
-def body5(x0, x1, up, down, wide, mid=(0, 0), **more):
-    """A Loft from lists of radii spread evenly from the tail end to the nose."""
-    even = lambda q: list(zip(np.linspace(0, 1, len(q)), q))
-    return Loft(x0, x1, even(up), even(down), even(wide), even(mid), **more)
+def body5(x0, x1, up, down, wide, mid=(0, 0), fat=1.0, **more):
+    """A Loft from lists of radii spread evenly from the tail end to the nose. fat: thicker all round, face included."""
+    even = lambda q, k=fat: [(a, b * k) for a, b in zip(np.linspace(0, 1, len(q)), q)]
+    body = Loft(x0, x1, even(up), even(down), even(wide), even(mid, 1), **more)
+    body.fat = fat
+    return body
 
 
 hump = lambda h, p=0.55, a=0.9: (lambda b: h * math.sin(PI * min(1, b * a + 1 - a)) ** p)   # a rounded fin
@@ -118,7 +120,9 @@ petal = lambda w: (lambda a: w * math.sin(PI * min(1, 0.16 + 0.84 * a ** 0.85)) 
 class Kit:
     """A fish from a body, its paint and a few fins."""
 
-    def __init__(self, sheet, cell, body, skin, fins, beat, cruise, spine=(3, 15), head=8, roll=4, rings=14, sides=14, lag=0.55, axis=Z, back=None, **move):
+    def __init__(self, sheet, cell, body, skin, fins, beat, cruise, spine=(3, 15), head=8, roll=4, rings=14, sides=14, lag=0.55, axis=Z, back=None, ridge=None, even=0.0, **move):
+        o, by, speed = move.get("mouth", (0.45, 0.35, 1.7))
+        move["mouth"] = (max(o, 0.68), min(by, 0.30), speed)  # mostly an open, happy mouth, as on the icons
         body.paint(sheet, cell, skin)
         for box, fn in zip((A, B, C_), fins):
             sheet.paint(cell, box, fn)
@@ -130,7 +134,7 @@ class Kit:
             xs = back or list(body.x0 + L * np.linspace(0.56, 0.10, n))
             self.rig.spine(xs, [round(float(q), 2) for q in np.linspace(deg * 0.42, deg, n)], lag, head=head, roll=roll, axis=axis)
         self.end = lag * n + 0.5
-        body.add(self.rig, cell, rings, sides)
+        body.add(self.rig, cell, rings, sides, ridge=ridge, even=even)
 
     def p(self, t, th=0.0):
         """A place on the body: t 0 tail..1 nose, th 0 top..pi bottom on the left side."""
@@ -162,8 +166,8 @@ class Kit:
             return w
         crest(self.rig, self.cell, box, self.body, t1, t0, h, lean=lean, thick=thick, n=n, m=m, bottom=bottom, ch=ch, sink=sink)
 
-    def leaf(self, name, path, width, box=A, chord=X, thick=0.15, n=5, m=2, count=2, swing=None):
-        leaf(self.rig, self.cell, box, path, width, chord, thick, n, m, ch=self.rig.chain(name, path, count, swing or sway(8)))
+    def leaf(self, name, path, width, box=A, chord=X, thick=0.15, n=5, m=2, count=2, swing=None, under=None):
+        leaf(self.rig, self.cell, box, path, width, chord, thick, n, m, ch=self.rig.chain(name, path, count, swing or sway(8)), under=under)
 
     def tail(self, size=1.0, spread=1.7, box=A, root=0.22, thick=0.2, deg=16, m=8, n=4, count=2, scallop=0.0, dip=0.0):
         """A round or notched tail fin. dip: how much the middle is cut in."""
@@ -171,7 +175,7 @@ class Kit:
         ch = self.rig.chain("Tail", [at, at - (size, 0, 0)], count, lambda i: [(Z, deg, 1, 0, self.end + 0.6 * i)])
         fan(self.rig, self.cell, box, at, (-1, 0, 0), Z, spread, lambda b: size * (1 - 0.28 * np.abs(b) ** 3.5) * (1 - dip * (1 - np.abs(b)) ** 1.2), root=root, thick=thick, n=n, m=m, ch=ch, scallop=scallop)
 
-    def fork(self, up=1.1, down=None, back=0.9, w=0.55, box=A, thick=0.16, deg=10, n=6, axis=Z, shape=taper, wide=0.0):
+    def fork(self, up=1.1, down=None, back=0.9, w=0.55, box=A, thick=0.16, deg=10, n=6, axis=Z, shape=taper, wide=0.0, under=None):
         """A forked tail: an upper and a lower blade. axis Y lays it flat, as whales have it."""
         at = self.p(0.05) * (1, 0, 0) + (0, 0, float(self.body.mid(0.05)))
         o = np.array(Y if axis == Y else Z, float)
@@ -180,7 +184,7 @@ class Kit:
             path = [at + o * s * 0.02, at + (-0.32 * back * k, 0, 0) + o * s * h * 0.28, at + (-0.45 * back * k, 0, 0) + o * s * h * (0.65 + wide), at + (-back * k, 0, 0) + o * s * h]
             name = "TailT" if s > 0 else "TailB"
             side = (lambda i, s=s: [(X, s * 7, 1, 0, self.end + 0.5 * i)]) if axis == Z else (lambda i, s=s: [(X, -s * 7, 1, 0, self.end + 0.4 + 0.5 * i)])
-            self.leaf(name, path, shape(w * (0.55 + 0.45 * k)), box, (-1, 0, 0), thick, n, 2, 2, lambda i, side=side: [(axis, deg, 1, 0, self.end + 0.5 * i)] + side(i))
+            self.leaf(name, path, shape(w * (0.55 + 0.45 * k)), box, (-1, 0, 0), thick, n, 2, 2, lambda i, side=side: [(axis, deg, 1, 0, self.end + 0.5 * i)] + side(i), under)
 
     def pecs(self, t, z, size=0.8, box=A, deg=24, rate=1.5, spread=1.6, out=(-0.8, 0.62, -0.12), thick=0.14, root=0.12, across=Z, name="Side", n=3, m=6, rest=10):
         """Round side fins at t along the body and height z."""
@@ -189,13 +193,13 @@ class Kit:
             o = np.array((out[0], s * out[1], out[2]), float)
             fan(self.rig, self.cell, box, at, o, across, spread, size, root=root, thick=thick, n=n, m=m, ch=self.rig.chain(name + "LR"[s < 0], [at, at + o / np.linalg.norm(o) * size], 2, paddle(s, deg, rate, 0, rest)))
 
-    def blades(self, name, t, z, path, w, box=A, deg=12, rate=0.5, thick=0.13, n=5, count=2, chord=X, shape=taper, lag=0.0, m=2, rest=0.0):
+    def blades(self, name, t, z, path, w, box=A, deg=12, rate=0.5, thick=0.13, n=5, count=2, chord=X, shape=taper, lag=0.0, m=2, rest=0.0, under=None):
         """Pointed side or belly fins. path: steps outward from the body, for the left side."""
         for s in (1, -1):
             at = self.side(t, z, s)
             P = [at] + [at + np.array(q, float) * (1, s, 1) for q in path]
             c = np.array(chord, float) * (1, s, 1)
-            self.leaf(name + "LR"[s < 0], P, shape(w), box, c, thick, n, m, count, lambda i, s=s: [((s, 0, 0), deg * (1 + 0.2 * i), rate, 0, lag + 0.85 * i, rest * (not i)), ((0, 0, s), deg * 0.6, rate, 0, lag + 1 + 0.8 * i, 0)])
+            self.leaf(name + "LR"[s < 0], P, shape(w), box, c, thick, n, m, count, lambda i, s=s: [((s, 0, 0), deg * (1 + 0.2 * i), rate, 0, lag + 0.85 * i, rest * (not i)), ((0, 0, s), deg * 0.6, rate, 0, lag + 1 + 0.8 * i, 0)], under)
 
     def side(self, t, z, s=1, sink=0.05):
         """The point on the skin at t along and height z."""
@@ -204,10 +208,12 @@ class Kit:
         i = int(np.argmin(np.abs(P[:, 2] - z)))
         return P[i] * (1, s, 1) - np.array((0, s * sink, 0))
 
-    def face(self, eye, mouth, look=(0.6, 1, 0.12), cheek=None, teeth=0, turn=0.5, gap=0.0, size=1.0):
+    def face(self, eye, mouth, look=(0.6, 1, 0.12), cheek=None, teeth=0, turn=0.5, size=1.0, grin=1.3):
         """eye: x, z, radius. mouth: x, z, width, height (and its direction). cheek: x, z, or None to sit under the eye."""
         f = Face(self.rig)
-        x, z, r = eye
+        fat = getattr(self.body, "fat", 1.0)
+        x, z, r = eye[0], eye[1] * fat, eye[2] * fat ** 0.7
+        cheek = cheek and (cheek[0], cheek[1] * fat)
         t = (x - self.body.x0) / self.L
         y = abs(self.side(t, z)[1]) * 0.72
         cx, cz = cheek or (x - r * 0.25, z - r * 1.32)
@@ -216,7 +222,7 @@ class Kit:
             f.eye((x, s * y, z), (look[0], s * look[1], look[2]), r, turn=turn)
             f.sticker("cheek", (cx, s * cy, cz), (look[0] * 0.8, s * look[1], -0.05), r * 1.12 * size, r * 0.78 * size, n=8, m=2)
         if mouth:
-            f.sticker("mouth", (mouth[0], 0, mouth[1]), mouth[4] if len(mouth) > 4 else (1, 0, -0.45), mouth[2], mouth[3], teeth=teeth)
+            f.sticker("mouth", (mouth[0], 0, mouth[1] * fat), mouth[4] if len(mouth) > 4 else (1, 0, -0.45), mouth[2] * grin * fat ** 0.7, mouth[3] * grin * fat ** 0.7, teeth=teeth)
         return self.rig
 
     def ball(self, at, r, box=C_, bone=None, n=6, m=8, u=(0.0, 1.0)):

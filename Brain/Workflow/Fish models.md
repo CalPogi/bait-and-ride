@@ -52,6 +52,7 @@ With the outline a fish has about 2,050 to 7,250 triangles and 16 to 61 bones. T
 
 ## Board tools
 - `board/make.py OUT_DIR urls.json` writes the three board pages, and `board/shots.js BOARD_JSON OUT_DIR` takes the still pictures.
+- The board calls `componentDidUpdate` with the old props only, never the old state. Code that compared the old state never switched fish. Test clicks with the board's own runtime (`artifact-type/dc-runtime.js` served as `support.js`), not a stand-in: click every fish and check that the picture changes, not only the name.
 - Read the board's live version just before saving, because other work edits the same board.
 
 See also [[Painted 3D models]], [[Asset pipeline]] and [[Art style]].

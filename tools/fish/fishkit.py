@@ -380,6 +380,8 @@ class Face:
     def sticker(self, kind, target, direction, w, h, lift=0.02, n=8, m=3):
         """Lays a flat shape on the skin: 'mouth' (open smile) or 'cheek' (oval)."""
         d, right, up = self.frame(direction)
+        if kind == "mouth":  # a fine grid hugs the skin, so it can lie flush and never sticks out in profile
+            n, m, lift = 14, 5, 0.006
         P = np.zeros((m + 1, n + 1, 3))
         U, V = np.zeros((m + 1, n + 1)), np.zeros((m + 1, n + 1))
         for j in range(n + 1):
@@ -403,7 +405,10 @@ class Face:
             return self.lay(P, U, V, COMMON[kind], d)
         # the lower lip hangs on the jaw, which slides up to close
         gap = np.linalg.norm(P[0] - P[m], axis=1)
-        jaw = self.part.bone("Jaw", "Body", P[m, n // 2], shut=((P[0, n // 2] - P[m, n // 2]) * 0.84).tolist())
+        lip, chin = P[0, n // 2], P[m, n // 2]
+        bulge = max(0.0, max(float(np.dot(P[i, n // 2] - (lip + (chin - lip) * i / m), d)) for i in range(m + 1)))
+        # closing also pulls it in by as much as the skin bulges, or the shut lip would stand off the face
+        jaw = self.part.bone("Jaw", "Body", chin, shut=((lip - chin) * 0.84 - d * bulge * 1.6).tolist())
         k = gap / gap.max()
         self.lay(P, U, V, COMMON[kind], d, lambda i, j, p: {jaw: i / m * k[j], "Body": 1 - i / m * k[j]})
 

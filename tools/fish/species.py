@@ -74,7 +74,7 @@ def clownfish(sheet, cell):
     for s in (1, -1):
         f.eye((1.0, s * .5, .2), (.85, s * .62, .06), .34)
         f.sticker("cheek", (.95, s * .62, -.24), (.6, s * .8, -.05), .36, .25, n=8, m=2)
-    f.sticker("mouth", (1.4, 0, -.2), (1, 0, -.05), .5, .36)
+    f.sticker("mouth", (1.3, 0, -.3), (1, 0, -.35), .46, .32)
     return rig
 
 
@@ -134,7 +134,7 @@ def bluefin_tuna(sheet, cell):
     for s in (1, -1):
         f.eye((1.22, s * .5, .2), (.35, s, .1), .27)
         f.sticker("cheek", (1.12, s * .6, -.2), (.25, s, -.05), .32, .22, n=8, m=2)
-    f.sticker("mouth", (2.0, 0, -.14), (1, 0, -.12), .62, .42)
+    f.sticker("mouth", (1.8, 0, -.26), (1, 0, -.7), .5, .36)
     return rig
 
 
@@ -196,7 +196,7 @@ def hammerhead(sheet, cell):
     for s in (1, -1):
         f.eye((1.9, s * 1.12, .1), (.9, s * .42, .06), .29, open=130, tuck=(-.25, -s * .95, -.05))
         f.sticker("cheek", (2, s * .7, -.16), (1, s * .1, -.15), .3, .2, n=8, m=2)
-    f.sticker("mouth", (2.1, 0, -.1), (1, 0, -.12), .5, .36)
+    f.sticker("mouth", (2.1, 0, -.16), (1, 0, -.3), .5, .34)
     return rig
 
 
@@ -240,7 +240,7 @@ def moray_eel(sheet, cell):
     for s in (1, -1):
         f.eye((1.34, s * .5, .28), (.6, s, .15), .31)
         f.sticker("cheek", (1.36, s * .6, -.13), (.35, s, 0), .34, .23, n=8, m=2)
-    f.sticker("mouth", (2.05, 0, -.12), (1, 0, -.1), .84, .62, n=10)
+    f.sticker("mouth", (1.95, 0, -.17), (1, 0, -.3), .7, .46)
     return rig
 
 
@@ -295,7 +295,7 @@ def octopus(sheet, cell):
     for s in (1, -1):
         f.eye((1.2, s * .66, .58), (.9, s * .5, .02), .40, turn=.1)
         f.sticker("cheek", (1.2, s * .98, .10), (.8, s * .62, 0), .44, .30, n=8, m=2)
-    f.sticker("mouth", (1.4, 0, .30), (1, 0, 0), .52, .48)
+    f.sticker("mouth", (1.4, 0, .28), (1, 0, -.05), .48, .42)
     return rig
 
 
@@ -412,9 +412,9 @@ def phoenix_fish(sheet, cell):
             lobe((.42, s * (y - .06), z), (-1, s * .42, g), (0, 0, 1), ln, .3, .12, B, rig.chain(f"Cheek{side}{k + 1}", [(.4, s * y, z), (-.3, s * y, z)], 1, lambda i: [((0, 0, -s), 9, 0, 1.6, .5 * k, 6)]), .09, 4, 2)
     f = Face(rig)
     for s in (1, -1):
-        f.eye((1.0, s * .45, .2), (.6, s * .8, .1), .29)
+        f.eye((1.0, s * .45, .2), (.6, s * .8, .1), .29, open=165, tuck=.75)
         f.sticker("cheek", (.97, s * .5, -.19), (.5, s * .85, -.05), .32, .21, n=8, m=2)
-    f.sticker("mouth", (1.45, 0, -.17), (1, 0, -.08), .46, .36)
+    f.sticker("mouth", (1.32, 0, -.27), (1, 0, -.5), .4, .3)
     return rig
 
 

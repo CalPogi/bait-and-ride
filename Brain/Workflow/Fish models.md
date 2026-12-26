@@ -20,16 +20,23 @@ How the 3D fish are made. Scripts are in `tools/fish/`. Status on 2026-12-26: si
 - Bones only turn and slide, never scale, so a script can set the same motion through `Bone.Transform` with no animation upload.
 - Each bone carries its motion as numbers (`swing`, `slide`, `open`, `shut`). `pose()` in `board/engine.js` turns them into movement and is the reference for the Luau version.
 - The eyeball stays still; only its highlights slide. Lids swing 130 degrees and tuck into the head when open.
-- The phoenix's glow and embers are not in the mesh. In the game they need a particle emitter and a light.
+- The mouth lies flush on the skin, just under the nose, on a fine grid. Closing also pulls the lip inward by as much as the skin bulges, or it stands off the face.
+
+## Mythic fire
+The phoenix's fire is drawn by `mythicBack` and `mythicFire` in `board/engine.js`, not modelled. ![[phoenix-fire-2026-12-26.jpg]]
+- Flames leave the tip of every tail, back, wing, crown and plume bone and stay behind in the water.
+- Three ribbons of fire trail the plumes and tail. A sun wheel turns behind the body.
+- Every six seconds it flares: a ring of light and a burst of flames.
+- In Roblox this is the plan: particle emitters for the flames, sparks, wheel and ring, Trails for the ribbons, and one PointLight. Not tried there yet.
 
 | Fish | Triangles | Bones |
 |---|---|---|
-| Clownfish | 1882 | 24 |
-| Bluefin Tuna | 1580 | 27 |
-| Hammerhead | 1574 | 23 |
-| Moray Eel | 1442 | 14 |
-| Octopus | 3394 | 47 |
-| Phoenix Fish | 4284 | 69 |
+| Clownfish | 1970 | 24 |
+| Bluefin Tuna | 1668 | 27 |
+| Hammerhead | 1662 | 23 |
+| Moray Eel | 1518 | 14 |
+| Octopus | 3482 | 47 |
+| Phoenix Fish | 4372 | 69 |
 
 The plan was 1,500 for a normal fish and 3,000 for a Legendary or Mythic, so some are over.
 

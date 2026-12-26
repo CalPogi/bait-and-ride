@@ -152,9 +152,9 @@ class Sculpt:
 
     # ---- body
 
-    def body(self, whole, low, high, paint, mouth=None, step_=0.04, tris=2400, skin=None, rim=.045, rim_tris=1000):
+    def body(self, whole, low, high, paint, mouth=None, step_=0.04, tris=2400, skin=None, rim=.045, rim_tris=1000, shell=None):
         """whole(p): the body's distance. low, high: a box round it. mouth: see `Mouth`. paint(p, n): its colours. rim: how far the dark outline
-        stands off: a second, coarser skin turned inside out, so only its far side shows."""
+        stands off: a second, coarser skin turned inside out, so only its far side shows. shell(p): another distance for that outline, when the body has a hole the outline would show in."""
         self.whole = whole
         if mouth:
             mouth.settle(whole)
@@ -190,12 +190,19 @@ class Sculpt:
                 self.rig.t.append([tuple(tx[tri2[i]]) for i in o])
         x, y, w, h = ink_box(1)
         dark = ((x + w / 2) / SHEET, 1 - (y + h / 2) / SHEET)
-        R, K = self.mesh(F, rim, step_, ax, rim_tris, lambda p: f(p) - rim)
+        if shell:
+            half = self.sample(shell, p[:, n:], step_)
+            F = np.concatenate([half[:, :0:-1], half], 1)
+        R, K = self.mesh(F, rim, step_, ax, rim_tris, lambda p: (shell or f)(p) - rim)
         if mouth:  # none inside the mouth, or it pokes through the lips when they shut
             K = K[~(((whole(fold(R)) < rim - .035) | (mouth.flat(R) < -.02))[K]).any(1)]
             S = R + mouth.moves(R, whole, rim)  # nor any that turns over when they shut
             n = np.cross(S[K[:, 1]] - S[K[:, 0]], S[K[:, 2]] - S[K[:, 0]])
             K = K[(n * self.normal(S[K].mean(1), whole)).sum(1) > mouth.steep * np.linalg.norm(n, axis=1)]
+            for t in mouth.half_way:
+                S = R + t * mouth.moves(R, whole, rim)
+                n = np.cross(S[K[:, 1]] - S[K[:, 0]], S[K[:, 2]] - S[K[:, 0]])
+                K = K[(n * self.normal(S[K].mean(1), whole)).sum(1) > .3 * np.linalg.norm(n, axis=1)]
         for s in (1, -1):
             base, P = len(self.rig.v), R * (1, s, 1)
             self.rig.v += [tuple(q) for q in P]
@@ -479,6 +486,7 @@ class Mouth:
     def __init__(self, sculpt, plane, outline, depth=.25, lip=.0, wide=.07, tongue=None, shut=1.0, start=-9, reach=.5, smile=0.0, half=.6, gum=0.0, meet=.42, seam=None):
         self.L, self.plane, self.depth, self.lip, self.wide, self.tongue = line(outline), plane, depth, lip, wide, tongue
         self.start, self.reach = start, reach
+        self.half_way = ()  # how far shut (0 to 1) to look for outline triangles that turn over on the way; for big mouths
         self.steep = .3  # outline triangles that stand steeper than this on the shut mouth are left out
         lo, hi = self.L.min(0), self.L.max(0)
         self.box = lo, hi

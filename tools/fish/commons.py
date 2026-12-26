@@ -90,7 +90,7 @@ class Icon:
         self.parts = {p["name"]: p for p in d["parts"]}
         self.push = push
         self.eye, self.cheek, self.ink = d["eyes"][0], d["cheeks"][0], ink
-        body = np.array(self.parts["body"]["polygon"], float)
+        body = np.array(next(p["polygon"] for n, p in self.parts.items() if n.startswith("body")), float)
         self.T = T = Long(*((body.max(0) + body.min(0)) / 2), size, deg, long=long)
         self.s = Sculpt(beat, cruise, ink, **move)
         L = line([q[:2] for q in T(body)], 10)
@@ -127,12 +127,16 @@ class Icon:
 
     # ---- body and face
 
-    def body(self, colour, mouth=None, shine=(), cheek=None, tris=2000, rim=.04, step_=.036, extra=None, lips=None, lipw=.06, inside="8a2226", tongue="f0746a", high=.15):
+    def body(self, colour, mouth=None, shine=(), cheek=None, tris=2000, rim=.04, step_=.036, extra=None, lips=None, lipw=.06, inside="8a2226", tongue="f0746a", high=.15, ahead=.15, rim_tris=900, hole=None, edge=.026):
         """colour(q, v, p): the paint, from icon pixels, the height from belly 0 to back 1, and the place itself. shine: small lights, as
-        (x, y, radius) in pixels. cheek: its place in studs, when the icon's own does not fit."""
+        (x, y, radius) in pixels. cheek: its place in studs, when the icon's own does not fit.
+        hole(p): cut out of the body, for a mouth at the end of a tube."""
         s, T = self.s, self.T
         whole = self.whole = extra(self.whole) if extra else self.whole
         s.whole = whole
+        shell = whole if hole else None
+        if hole:
+            whole = lambda p, w=whole: cut(w(p), hole(p), .03)
         top, low = held(self.top), held(self.low)
         cx = (cheek[0], s.skin_y(*cheek[:2]), *cheek[1:]) if cheek else (*self.skin(*self.cheek["c"]), self.cheek["rx"] * T.k)
         light = [(*self.skin(a, b), r * T.k) for a, b, r in shine]
@@ -145,21 +149,21 @@ class Icon:
             c = colour(q, v, p)
             c = mix(c, hexc("ffffff"), dots(p, light, .015) * .75)
             c = blush(c, p, cx[:3], cx[3])
-            return mouth.paint(c, p, whole, self.ink, lips=lips, lipw=lipw, edge=.026, inside=inside, tongue=tongue) if mouth else c
+            return mouth.paint(c, p, whole, self.ink, lips=lips, lipw=lipw, edge=edge, inside=inside, tongue=tongue) if mouth else c
         zs, ws = [q[1] for q in self.top + self.low], [q[1] for q in self.wide]
-        s.body(whole, (self.x0 - .15, 0, min(zs) - .15), (self.x1 + .15, max(ws) + .15, max(zs) + high), paint, mouth, step_=step_, tris=tris, rim=rim, rim_tris=900)
+        s.body(whole, (self.x0 - .15, 0, min(zs) - .15), (self.x1 + ahead, max(ws) + .15, max(zs) + high), paint, mouth, step_=step_, tris=tris, rim=rim, rim_tris=rim_tris, shell=shell)
 
-    def jaw(self, pts, wide, smile=.09, meet=.8, depth=.15, tongue=.6, seam=(-.075, -.07), small=.62):
+    def jaw(self, pts, wide, smile=.09, meet=.8, depth=.15, tongue=.6, seam=(-.075, -.07), small=.62, lick=(.62, .72)):
         """An open mouth seen from the side, drawn in icon pixels. wide: the head's half width there.
-        small: its size against the icon's; a mouth goes round the snout, so it looks larger on the model."""
+        small: its size against the icon's; a mouth goes round the snout, so it looks larger on the model. lick: where the tongue lies and how long it is."""
         ax, ay = self.px(self.x1, 0)[0], pts[0][1]
         P = self.T([(min(ax + (a - ax) * small, a) if a < ax else a, ay + (b - ay) * max(small, .74), *r) for a, b, *r in pts])
         L = np.array([q[:2] for q in P])
         lo, hi = L.min(0), L.max(0)
         x = min(hi[0], self.x1)
-        a = lo[0] + (x - lo[0]) * .62
+        a = lo[0] + (x - lo[0]) * lick[0]
         z = min(q[1] for q in L)
-        t = ((a, 0, z + .02), ((x - lo[0]) * .72, wide * .62, (hi[1] - lo[1]) * .27)) if tongue else None
+        t = ((a, 0, z + .02), ((x - lo[0]) * lick[1], wide * .62, (hi[1] - lo[1]) * .27)) if tongue else None
         m = Mouth(self.s, "side", P, depth=depth, lip=.012, wide=.04, smile=smile, half=wide * 1.25, meet=meet, seam=seam, gum=.08, tongue=t, reach=.3)
         m.steep = .5
         return m
@@ -524,8 +528,9 @@ def cowfish():
             d = w(p)
             a = np.stack([p[..., 0], np.abs(p[..., 1]), p[..., 2]], -1)
             d = blend(d, rod(a, [(.72, .52, .72), (.78, .60, 1.10), (.86, .68, 1.46)], [.22, .12, .045]), .16)
-            return blend(d, rod(p, [(xf - .25, 0, -.40), (xf + .16, 0, -.39)], [.24, .155]), .10)
+            return blend(d, rod(p, [(xf - .25, 0, -.23), (xf + .10, 0, -.20), (xf + .15, 0, -.20)], [.26, .15, .19]), .10)
         return whole
+    hole = lambda p: rod(p, [(xf + .27, 0, -.20), (xf + .6, 0, -.18)], [.085, .16])
     sp = [(286, 158, 11), (240, 191, 10), (276, 211, 9), (178, 220, 10), (216, 245, 8), (158, 244, 6), (184, 262, 10), (315, 290, 13), (350, 307, 10), (281, 320, 9), (268, 122, 9), (228, 128, 8), (196, 176, 9), (393, 148, 8), (412, 285, 9), (390, 312, 6), (205, 200, 6), (246, 290, 7), (330, 330, 6), (150, 215, 5)]
 
     def colour(q, v, p):
@@ -546,11 +551,10 @@ def cowfish():
         face = step(.70, .95, p[..., 0])
         c = mix(c, fade(v, [(0, "f8ac06"), (.5, "fecb0c"), (1, "ffdc2c")]), face * .75)
         c = mix(c, hexc("fff6cc"), ovals(q, sp) * (1 - face * .8) * .95)
-        c = mix(c, hexc("ffe85a"), step(xf + .02, xf + .10, p[..., 0]))
-        hole = np.hypot(p[..., 1], p[..., 2] + .39)
-        return mix(c, hexc("6b2f08"), (1 - step(.065, .085, hole)) * step(xf + .05, xf + .15, p[..., 0]))
-    m = f.grin(.22, .70, reach=.24, meet=.22)
-    f.body(colour, m, shine=[(312, 130, 9), (330, 124, 5)], cheek=(f.x1 - .60, .02, .17), extra=extra, step_=.04, tris=2600, high=.95)
+        c = mix(c, hexc("ffe85a"), step(xf + .10, xf + .16, p[..., 0]))  # the lips
+        return mix(c, hexc("7a2c12"), (1 - step(.0, .035, hole(p))) * step(xf, xf + .06, p[..., 0]))
+    # the icon also has a smile, but the tube is a cowfish's real mouth, so it is the only one here
+    f.body(colour, None, shine=[(312, 130, 9), (330, 124, 5)], cheek=(f.x1 - .60, .02, .17), extra=extra, hole=hole, step_=.034, tris=3000, high=.95, ahead=.45, rim_tris=1500)
     y = dict(streak="f3a208", light="fff2a0", k=.75)
     f.fin("tail", "Tail", f.rays(["fcb80a", "fed41c", "ffe65a"], (145, 232), 12, **y), "tail", points=30)
     f.fin("dorsal", "Fin", f.rays(["fcb40a", "fed01c", "ffe250"], (225, 160), 14, **y), deg=16)

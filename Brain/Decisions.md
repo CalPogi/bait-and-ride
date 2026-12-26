@@ -2,6 +2,12 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: All 14 Uncommon fish are sculpted.** The other 12 got their own bodies, paint and movement, checked beside their icons. The 29 Rare and higher fish are unchanged. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-uncommons-2026-12-27.jpg]]
+  **Why:** Kiel: "after that go with the uncommon".
+
+- **2026-12-27: The cowfish has one mouth, the tube.** The smile line under it is gone from the model and from the icon (`assets/art/icons/cowfish.png`, repainted with ChatGPT). The game still shows the old icon until its upload is approved. See [[Fish models]].
+  **Why:** Kiel: "the mouth of the cow fish is a bit redundant, what's the real one"; a real cowfish has only the small tube mouth.
+
 - **2026-12-27: All 18 Common fish are sculpted.** The other 17 got their own bodies, fins, paint and a closed smile, checked beside their icons. The other 41 fish are unchanged. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-commons-2026-12-27.jpg]]
   **Why:** Kiel: "focus on remodeling these guys first like what u did to the six main".
 

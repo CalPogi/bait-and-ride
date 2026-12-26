@@ -134,6 +134,9 @@ for _, e in DATA.list do
 		parent = m
 	end
 	for k, mesh in info.meshes do
+		if e.p == "TankReef" and (k == "N" or k == "S") then
+			continue -- a clear tank (Kiel, 2026-12-26): no sand slope, rocks, kelp (N) or corals (S)
+		end
 		local src = kit:FindFirstChild(e.p .. "_" .. k)
 		if not src then
 			missing[e.p .. "_" .. k] = true
@@ -222,6 +225,11 @@ for _, e in DATA.list do
 				ropeWall(vec(b.a) + side, vec(b.b) + side)
 			end
 		end
+	elseif string.find(e.p, "^Stairs") then
+		local b = info.solids[1]
+		for _, x in { -3.6, 3.6 } do
+			ropeWall(vec(b.a) + Vector3.new(x, 0, 0), vec(b.b) + Vector3.new(x, 0, 0))
+		end
 	elseif e.p == "Dock" then
 		-- both sides, stepping out to the wide end; the sea edge stays open for casting
 		for _, k in { -1, 1 } do
@@ -298,7 +306,7 @@ for _, e in DATA.list do
 		local c, k = vec(info.spots.water) * s, vec(info.spots.waterCorner) * s
 		local size = Vector3.new(math.abs(k.X - c.X), math.abs(k.Y - c.Y), math.abs(k.Z - c.Z)) * 2
 		local w = part(parent, "Water", frame * CFrame.new(c), size)
-		w.Material, w.Color, w.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(45, 165, 215), 0.38 -- Glass read as clear air
+		w.Material, w.Color, w.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(110, 210, 250), 0.72 -- clear, with just enough blue to read as water
 		w.CanCollide, w.CanQuery = true, true
 		local top = part(
 			w,
@@ -306,7 +314,10 @@ for _, e in DATA.list do
 			frame * CFrame.new(c + Vector3.new(0, size.Y / 2 - 0.1, 0)),
 			Vector3.new(size.X - 0.05, 0.2, size.Z - 0.05)
 		)
-		top.Material, top.Color, top.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(175, 238, 252), 0.3
+		top.Material, top.Color, top.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(200, 243, 253), 0.6
+		-- a flat pale floor over the plinth's planks
+		local floor = part(w, "Floor", frame * CFrame.new(c - Vector3.new(0, size.Y / 2 - 0.2, 0)), Vector3.new(size.X - 0.1, 0.4, size.Z - 0.1))
+		floor.Material, floor.Color, floor.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(240, 222, 178), 0
 	elseif e.glass then
 		-- a fishbowl: the ball sits in the brass collar (top z 3.5) and its neck meets the lid (underside z 11.3)
 		local p = part(parent, "Glass", frame * CFrame.new(Vector3.new(0, 7.27, 0) * s), Vector3.one * 10.13 * s.X)

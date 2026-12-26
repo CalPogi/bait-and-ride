@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-26: The island tanks are clear and empty, and stair ropes are solid.** The build skips the tank's sand, rock, kelp and coral meshes, tints the water only faintly and adds a flat pale floor. The small treasure chest is still there: it is part of the frame's mesh, so removing it needs an upload (Kiel's yes first). All four staircases have rope walls. ![[clear-tank-2026-12-26.jpg]]
+  **Why:** Kiel: "i need a clear aquarium, no teraformation inside", and on the passable bridge ropes, "same as the rope in the stairs".
+
 - **2026-12-26 (fourth pass): bigger boards, one card style for prompts and tips, open sea, solid ropes and stalls.** Studio v117, no upload.
   - Leaderboards are 2.4x their first size, top 5, name over score.
   - The E prompt is a cream card like the speech bubble (`Controllers/PromptBubbles`): key, keeper's name, action. On touch the card says Tap and is the button.

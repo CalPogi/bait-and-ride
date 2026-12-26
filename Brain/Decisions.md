@@ -2,6 +2,16 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-26 (fourth pass): bigger boards, one card style for prompts and tips, open sea, solid ropes and stalls.** Studio v117, no upload.
+  - Leaderboards are 2.4x their first size, top 5, name over score.
+  - The E prompt is a cream card like the speech bubble (`Controllers/PromptBubbles`): key, keeper's name, action. On touch the card says Tap and is the button.
+  - The floating rod is gone. `Controllers/CastTip` floats a card at the nearest throwing line: "Fishing spot, walk to the edge to cast", then "Hold the hook button, then let go to cast".
+  - Ramps and lane buoys show only during the ride (`Controllers/SeaLanes`), per player. Scenery (mangroves, rocks, wrecks) stays.
+  - Rope walls now also line the island bridges and docks; the dock's sea edge stays open. A jump still clears them.
+  - Each stall with a keeper has one invisible block over it, so nobody gets behind the counter.
+  - Pictures: ![[boards-2026-12-26b.jpg]] ![[prompt-2026-12-26.jpg]] ![[cast-tip-2026-12-26.jpg]]
+  - **Why:** Kiel: "leaderboards too small", "match it with the design of the dialogue", "instead of a reel icon, it should be like an instruction", "should not be visible until the reel tooks in", "the rope of the bridges still passable", "there should be an invisible barrier around the npc stalls".
+
 - **2026-12-26: The hotbar is spaced looser than its mock.** 10 px between slots, the end slots clear of the tray's bolts by about the same, the row centred in the tray, and numbers and weights inside their slots (`Controllers/Hud`). Checked on desktop, iPhone 7 and iPhone 16 Pro sizes: it stays clear of the joystick and jump button. ![[hotbar-2026-12-26.jpg]]
   **Why:** Kiel: "spacing not that ogod"; the end slots sat on the bolts and the numbers hung off the slot corners.
 

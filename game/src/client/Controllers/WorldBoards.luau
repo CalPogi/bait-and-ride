@@ -11,7 +11,7 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Kit = require(script.Parent.Parent.Ui.Kit)
 local Theme = require(script.Parent.Parent.Ui.Theme)
 
-local ROWS = 6
+local ROWS = 5 -- few and big, so they read from across the plaza
 local MEDALS = { Color3.fromHex("f5b02e"), Color3.fromHex("a9b4bf"), Color3.fromHex("c9824a") }
 
 local WorldBoards = {}
@@ -52,14 +52,16 @@ local function render(part: Instance)
 		local function cell(
 			text: string,
 			x: number,
+			y: number,
 			w: number,
+			h: number,
 			align: Enum.TextXAlignment,
 			color: Color3
 		)
 			Kit.make("TextLabel", {
 				BackgroundTransparency = 1,
-				Position = UDim2.fromScale(x, 0.18),
-				Size = UDim2.fromScale(w, 0.64),
+				Position = UDim2.fromScale(x, y),
+				Size = UDim2.fromScale(w, h),
 				Font = Theme.DISPLAY,
 				Text = text,
 				TextColor3 = color,
@@ -68,10 +70,20 @@ local function render(part: Instance)
 				Parent = strip,
 			})
 		end
-		cell(tostring(i), 0.03, 0.1, Enum.TextXAlignment.Center, MEDALS[i] or Theme.INK2)
-		cell(if row then row.name else "—", 0.16, 0.5, Enum.TextXAlignment.Left, Theme.INK)
+		cell(
+			tostring(i),
+			0.02,
+			0.12,
+			0.13,
+			0.76,
+			Enum.TextXAlignment.Center,
+			MEDALS[i] or Theme.INK2
+		)
+		-- name over score, so a long name gets the full width
+		local left = Enum.TextXAlignment.Left
+		cell(if row then row.name else "—", 0.18, 0.02, 0.79, 0.52, left, Theme.INK)
 		if row then
-			cell(score(board, row.score), 0.67, 0.3, Enum.TextXAlignment.Right, Theme.ORANGE2)
+			cell(score(board, row.score), 0.18, 0.5, 0.79, 0.48, left, Theme.ORANGE2)
 		end
 	end
 end

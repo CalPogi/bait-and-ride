@@ -32,6 +32,7 @@ local function attach(part: Instance)
 	prompt.ObjectText = screen
 	prompt.MaxActivationDistance = 14
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by Controllers/PromptBubbles
 	prompt.Triggered:Connect(function()
 		Router.open(screen)
 	end)
@@ -53,6 +54,7 @@ local function attachNpc(part: Instance)
 	prompt.ObjectText = npc.name
 	prompt.MaxActivationDistance = 14
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by Controllers/PromptBubbles
 	prompt.Triggered:Connect(function()
 		Dialogue.open(key :: string, part)
 	end)

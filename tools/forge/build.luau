@@ -105,6 +105,15 @@ local NO_SHADOW: { [string]: boolean } = {
 	Boulder2 = true,
 	Boulder3 = true,
 }
+-- stalls with a keeper inside
+local STALLS: { [string]: boolean } = {
+	RodShop = true,
+	FishMarket = true,
+	SurfShack = true,
+	GiftHut = true,
+	KioskLight = true,
+	KioskCave = true,
+}
 local missing, placed, half = {}, 0, CFrame.Angles(0, math.pi, 0)
 for _, e in DATA.list do
 	local info = DATA.pieces[e.p]
@@ -192,9 +201,54 @@ for _, e in DATA.list do
 			Parent = p,
 		})
 	end
+	-- invisible rails where the painted ropes hang (now that players run, they ran straight through and off
+	-- the deck); a jump clears them. a and b are the rail's foot, in the piece's own studs.
+	local function ropeWall(a: Vector3, b: Vector3)
+		a, b = a * s, b * s
+		local q = part(
+			parent,
+			"RopeWall",
+			frame * CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, 1.7, 0),
+			Vector3.new(0.4, 3.4, (b - a).Magnitude)
+		)
+		q.CanCollide = true
+	end
 	if e.p == "Rope12" then
-		-- the ropes hold walkers back (now that players run, they ran straight through and off the deck); a jump clears them
-		local q = part(parent, "RopeWall", frame * CFrame.new(0, -1.3, 0), Vector3.new(12 * s.X, 3.4, 0.4))
+		ropeWall(Vector3.new(-6, -3, 0), Vector3.new(6, -3, 0))
+	elseif e.p == "BridgeSpan" or e.p == "BridgeRamp" then
+		for _, b in info.solids do
+			for _, x in { -2.95, 2.95 } do
+				local side = Vector3.new(x, 0, 0)
+				ropeWall(vec(b.a) + side, vec(b.b) + side)
+			end
+		end
+	elseif e.p == "Dock" then
+		-- both sides, stepping out to the wide end; the sea edge stays open for casting
+		for _, k in { -1, 1 } do
+			local rail = { { 5.3, 2.8 }, { 5.3, 28.3 }, { 8.3, 28.3 }, { 8.3, 35.5 } }
+			for i = 1, #rail - 1 do
+				local a, b = rail[i], rail[i + 1]
+				ropeWall(Vector3.new(a[1] * k, 4, a[2]), Vector3.new(b[1] * k, 4, b[2]))
+			end
+		end
+	end
+	if STALLS[e.p] then
+		-- nobody climbs the counter or stands inside with the keeper: one invisible block over the whole stall
+		local lo, hi = Vector3.one * math.huge, Vector3.one * -math.huge
+		for _, b in info.solids do
+			local at, half = vec(b.at), vec(b.size) / 2
+			lo, hi = lo:Min(at - half), hi:Max(at + half)
+		end
+		local tall = 0
+		for _, mesh in info.meshes do
+			tall = math.max(tall, mesh.center[2] + mesh.size[2] / 2)
+		end
+		local q = part(
+			parent,
+			"StallBarrier",
+			frame * CFrame.new(Vector3.new((lo.X + hi.X) / 2, tall / 2, (lo.Z + hi.Z) / 2) * s),
+			Vector3.new(hi.X - lo.X, tall, hi.Z - lo.Z) * s
+		)
 		q.CanCollide = true
 	end
 	if e.p == "Rowboat" then
@@ -367,8 +421,7 @@ for _, q in DATA.spots do
 			part(parent, "ThrowingLine", cf * CFrame.new(0, 1, 0), Vector3.new(q.size[1], 2, q.size[2])),
 			"CastZone"
 		)
-		-- a rod sign over the water in front of the line shows where to cast
-		floating(parent, "fishing-rod", cf * CFrame.new(0, 7, 3.5), 3.2, 140)
+		-- Controllers/CastTip floats the "Fishing spot" card over the water in front of the line
 	elseif q.name == "Fish" and q.box then
 		-- the island's glass box tank (lib-tank.js): water from 3.4 to 16 studs up, 24.8 wide
 		local mid = cf * CFrame.new(0, 9.6, 0)

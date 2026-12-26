@@ -20,7 +20,7 @@ Every stall in the hub has a keeper standing **inside** it, behind the counter, 
 - Looks and dialogue: `game/src/shared/Data/Npcs.luau` (`look` = skin/torso hex and catalog ids).
 - Placement: the keeper loop in `tools/forge/layout.js` puts an `Npc` spot (floor point, yaw 0 = stall front).
 - Studio: `build.luau` builds the rig at each `Npc` spot, anchors the root, gives the dynamic head a smile via FaceControls, tags the root `Npc` and the model `Keeper`.
-- Client: `Controllers/WorldPrompts.luau` adds the Talk prompt; `Controllers/Keepers.luau` plays Roblox's R15 idle (507766388) and a wave (507770239) when you talk; `Controllers/Dialogue.luau` is the speech bubble that floats beside the keeper's head: their line types out, the choices sit under it, and walking 20 studs away ends the talk (Kiel, 2026-12-26: "simple dialogue similar to grow a garden, a floating one beside the npc").
+- Client: `Controllers/WorldPrompts.luau` adds the Talk prompt, which `Controllers/PromptBubbles.luau` draws as a card in the speech bubble's style; `Controllers/Keepers.luau` plays Roblox's R15 idle (507766388) and a wave (507770239) when you talk; `Controllers/Dialogue.luau` is the speech bubble that floats beside the keeper's head: their line types out, the choices sit under it, and walking 20 studs away ends the talk (Kiel, 2026-12-26: "simple dialogue similar to grow a garden, a floating one beside the npc").
 
 ![[keeper-dialogue-2026-12-26.jpg]]
 

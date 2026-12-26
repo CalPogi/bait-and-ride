@@ -29,7 +29,7 @@ class Component extends DCLogic {
     try { await this.v.need(...names); } catch (e) { console.warn('could not load', names, e); }
     clearTimeout(wait);
     if (this.gone || turn !== this.turn) return;
-    if (names.every((n) => this.v.fish[n])) { this.shown = names; this.lanes = __TANK__ ? lanes(this.v, names) : null; this.t = 0; if (!__TANK__) [this.yaw, this.pitch] = LOOKS[fish] || LOOKS['']; }
+    if (names.every((n) => this.v.fish[n])) { this.shown = names; this.lanes = __TANK__ ? lanes(this.v, names) : null; this.t = 0; if (!__TANK__) [this.yaw, this.pitch] = LOOKS[fish + ' swims'] || LOOKS[fish] || LOOKS['']; }
     this.setState({ busy: false, failed: !names.every((n) => this.v.fish[n]) });
     this.wake();
   }

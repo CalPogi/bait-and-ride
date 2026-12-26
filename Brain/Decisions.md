@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Every fish mouth closes fully, and long bodies move in waves.** The mouths of the 64 fish shut with the lips touching. The moray eel swims like a snake, with waves running from head to tail; the octopus's arms ripple one by one; the phoenix's fins flow and its fire comes off the fin tips. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-swimming-2026-12-27.jpg]]
+  **Why:** Kiel: "these mouths should learn how to properly close", "same with all fishes", and "make it look like a reel eel that is like snake when moving".
+
 - **2026-12-27: Fish are sculpted in 3D with the icon as reference, mouth included.** Each gets its own smooth body, cut-in mouth, fins and paint; the icon picture is not pasted on. Six first (clownfish, great white, salmon, octopus, moray eel, phoenix), on the design board only, then the other 58 once Kiel likes them. See [[Fish models]]. ![[fish-sculpted-six-2026-12-27.jpg]]
   **Why:** Kiel: "still unsatisfactory like 99% of em all. also match the mouth bro", "must be a 1 to 1 replicate", and on using the icon art itself, "well not exactly like that bro, u know what each fish really looks like".
 

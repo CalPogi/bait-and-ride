@@ -473,14 +473,17 @@ class Face:
                 U[i, j], V[i, j] = 0.5 + x * 0.5, 0.5 - y * 0.5
         if kind == "cheek":
             return self.lay(P, U, V, COMMON[kind], d)
-        # the lower lip hangs on the jaw, which slides up to close
-        gap = np.linalg.norm(P[0] - P[m], axis=1)
-        lip, chin = P[0, n // 2], P[m, n // 2]
-        bulge = max(0.0, max(float(np.dot(P[i, n // 2] - (lip + (chin - lip) * i / m), d)) for i in range(m + 1)))
-        # closing also pulls it in by as much as the skin bulges, or the shut lip would stand off the face
-        jaw = self.part.bone("Jaw", "Body", chin, shut=((lip - chin) * 0.84 - d * bulge * 1.6).tolist())
-        k = gap / gap.max()
-        self.lay(P, U, V, COMMON[kind], d, lambda i, j, p: {jaw: i / m * k[j], "Body": 1 - i / m * k[j]})
+        # Shut, every place lies on the upper lip above it, but for a thin line of a smile. Each bone slides one way only, and a place
+        # takes as much of each as it needs, so the mouth closes along the skin on any snout.
+        shut = P[0] + (P - P[0]) * 0.11
+        far = 4 * max(float(np.abs(shut - P).max()), 1e-3)
+        ways = {(e, s): self.part.bone("Jaw" + "XYZ"[e] + "BF"[s > 0], "Body", P[m, n // 2], shut=[far * s * (e == i) for i in range(3)])
+                for e in range(3) for s in (1, -1) if (s * (shut - P)[..., e]).max() > 1e-3}
+
+        def pull(p, q):
+            w = {ways[e, s]: float(max(0.0, s * (q - p)[e])) / far for e, s in ways}
+            return {**w, "Body": 1 - sum(w.values())}
+        self.lay(P, U, V, COMMON[kind], d, lambda i, j, p: pull(P[i, j], shut[i, j]))
         # teeth stand on both lips and fold away with the mouth when it shuts
         for e in range(teeth):
             for low in (0, 1):
@@ -489,7 +492,7 @@ class Face:
                 at = lambda a, b: (lambda i, c: sum((P + N * 0.02)[min(m, int(i) + di), min(n, int(c) + dc)] * abs(1 - di - i % 1) * abs(1 - dc - c % 1) for di in (0, 1) for dc in (0, 1)))(a * m, b)  # just off the mouth
                 a0, a1, half = (1.0, 1 - long, 0.36 * (n - 3) / teeth) if low else (0.0, long, 0.36 * (n - 3) / teeth)
                 T = np.stack([np.stack([at(a0, q - half), at(a0, q + half)]), np.stack([at(a1, q)] * 2)])
-                self.lay(T, np.full((2, 2), 0.5), np.full((2, 2), 0.5), COMMON["shine"], d, lambda i, jj, p, a0=a0, a1=a1, j=j: {jaw: (a1 if i else a0) * k[j], "Body": 1 - (a1 if i else a0) * k[j]})
+                self.lay(T, np.full((2, 2), 0.5), np.full((2, 2), 0.5), COMMON["shine"], d, lambda i, jj, p, j=j: pull(np.array(p), shut[0, j] - d * 0.03))
 
 
 def paint_common(sheet):

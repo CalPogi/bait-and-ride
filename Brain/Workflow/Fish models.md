@@ -8,14 +8,16 @@ How the 3D fish are made. Scripts are in `tools/fish/`. Status on 2026-12-26: al
 3. Wait for approval. Only then upload (each upload needs its own yes) and touch the game.
 
 ## Sculpted fish
-Kiel rejected the parts-built models ("unsatisfactory like 99% of em all") and wants them 1 to 1 with the icons, mouth included. Not with the icon picture pasted on ("well not exactly like that bro"): **a real 3D sculpt with its own paint, the icon as the reference, and you judge the quality before showing it.** Six are done (clownfish, great white, salmon, octopus, moray eel, phoenix) and wait for Kiel's look; the other 58 are still parts-built. ![[fish-sculpted-six-2026-12-27.jpg]]
+Kiel rejected the parts-built models ("unsatisfactory like 99% of em all") and wants them 1 to 1 with the icons, mouth included. Not with the icon picture pasted on ("well not exactly like that bro"): **a real 3D sculpt with its own paint, the icon as the reference, and you judge the quality before showing it.** Six are done (clownfish, great white, salmon, octopus, moray eel, phoenix) and wait for Kiel's look; the other 58 are still parts-built. ![[fish-sculpted-six-2026-12-27.jpg]] Swimming: ![[fish-swimming-2026-12-27.jpg]]
 - `tools/fish/sculpt.py` is the tool, `sculpted.py` the fish. The body is a distance field made into one smooth mesh, mirrored, with its own 1024 px sheet (`fish-sheet-<name>.webp`). `DRAFT=1` builds faster with softer paint; build the final without it.
 - `Trace` turns icon pixels into fish space, so outlines are read straight off the icon. `trace/icons.json` has rough outlines, view and mouth for all 64.
-- **Mouths are cut into the head** (`Mouth`), with lips, tongue and teeth: `side` for an open jaw, `front` for a smile. In a smile each place rises just far enough to meet the upper lip; one equal lift crumples it.
+- **Mouths are cut into the head** (`Mouth`), with lips, tongue and teeth: `side` for an open jaw, `front` for a smile. **Every mouth must close fully.** Both lips move, each point by its own amount, and meet on one line a little below the middle (`smile`, `half`). One equal lift crumples it. `gum` keeps the red inside from showing under the snout. Teeth fold away as it shuts.
 - **Keep snouts blunt.** End the body curve early and let the rounded cap close it. A curve that runs to a point leaves a dark spike.
 - **Each side of a fin needs its own rim.** With a shared rim, a tip triangle exists twice, Blender drops one, and the fin looks cut off from one side.
 - The dark outline is a coarse shell round the body only; fins have a painted rim.
 - Check each fish from the icon's angle, the front, above and the other side, with the mouth shut and mid-blink.
+- **Model a long, bending fish straight.** The moray is a straight body with 15 spine bones; the icon's coil is only the `still` pose for its picture. A fish modelled coiled cannot swim. `ripple()` sends a wave from head to tail, for the eel, the octopus's arms and the phoenix's fins: each bone gets only the difference from the bone before it.
+- `live` adds degrees to a bone while swimming, `still` in its picture. `pose` in the exported file is the box that frames the picture.
 - They cost 5,400 to 8,100 triangles each, against 2,100 to 6,000 before. Not tested for lag in Studio.
 - 14 icons have see-through holes in the animal (octopus, kraken, crystal marlin and sakura bream worst). The icons still need repair.
 
@@ -37,18 +39,19 @@ Kiel must recognise every fish from its icon at a glance. Put the model beside i
 
 ## How it is built
 - `fishkit.py` has the shape, bone and paint helpers, `parts.py` the shared face, fins and tails, `species.py`, `reef.py`, `sea.py` and `giants.py` the fish, and `build.py` builds and exports them. It needs Python 3.13 with `bpy`, numpy, scipy and Pillow.
-- `python build.py OUT [--fish a,b] [--glb NAME] [--board FILE]`. It stops on faces that point inward.
+- `python build.py OUT [--fish a,b] [--glb NAME] [--board FILE]`. It stops on faces that point inward. `build_all.py OUT` builds all 64 in four parts at once, in a bit over a minute.
 - Each fish is one mesh with bones, 1 unit to a stud, +x forward. Each has a 256 px cell, 15 fish to a 1024 px sheet, so five sheets hold all 64.
 - Bones only turn and slide, never scale, so a script can set the same motion through `Bone.Transform` with no animation upload.
 - Each bone carries its motion as numbers (`swing`, `slide`, `fold`, `shut`). `pose()` in `board/engine.js` turns them into movement and is the reference for the Luau version.
 - `Rig(beat, cruise)`: tail beats a second at a cruising speed in studs a second. `pose()` takes the distance swum (in seconds of cruising) and the pace now, so studs per beat stay the same at any speed. In the game, feed it the distance the fish really moved.
 - The eyeball stays still; only its highlights slide.
 - A blink folds the eye itself into a curved line on the skin: `LidT` pulls the top down, `LidB` the bottom up, `LidS` sinks the bulge. **Do not use a separate eyelid ball.** It popped out of the head and its lash line floated like an eyebrow.
+- The parts-built fish close the same way: each point of the mouth goes exactly onto the upper lip, leaving a thin smile line. The mouth shuts for about a second every three seconds. The cuttlefish shows no mouth, its arms cover it.
 - The mouth lies flush on the skin, just under the nose, on a fine grid. Closing also pulls the lip inward by as much as the skin bulges, or it stands off the face.
 
 ## Mythic fire
 The phoenix's fire is drawn by `mythicBack` and `mythicFire` in `board/engine.js`, not modelled. ![[phoenix-fire-2026-12-26.jpg]]
-- Each fin leaves a true trail: the fire stays in the water where the fin was and does not swing along with it. The big fins leave three trails each. Up close the fish swims in place, so the water carries the fire back at the speed the fins beat for.
+- Each fin tip leaves a true trail (`flames` in the fish file lists the tips), plus one from the root of the tail. The flame starts inside the tip, swells and thins out. It stays in the water where the fin was and does not swing along with it. Up close the fish swims in place, so the water carries the fire back at the speed the fins beat for.
 - Every seven seconds the fire swells and two wings of fire open from the shoulders.
 - Up close it is shown in deep dark water, because glow hardly shows on light blue.
 - **Do not use flame-shaped pictures, sun wheels or rings.** The first version did, and Kiel called it "fire emojis". The second had strips along the fins, and Kiel saw that "the fire follows" the fins.

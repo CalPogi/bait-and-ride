@@ -132,7 +132,7 @@ class Sculpt:
         self.rig.ink = ink
         self.sheet = Sheet()
         self.ink = ink
-        self.kids = 0
+        self.flames = []  # the pointed tips of the fins: [bone, place, how far out]
         self.common(ink)
 
     def common(self, ink):
@@ -229,10 +229,8 @@ class Sculpt:
         return g / (np.linalg.norm(g, axis=1, keepdims=True) + 1e-9)
 
     def jaw(self, p, w, mouth):
-        k = mouth.weight(p) if mouth and mouth.bone else 0
-        if k < .003:
-            return w
-        return {**{b: q * (1 - k) for b, q in w.items()}, mouth.bone: k}
+        pull = {b: k for b, k in mouth.weights(p).items() if k > .003} if mouth else {}
+        return {**{b: q * (1 - sum(pull.values())) for b, q in w.items()}, **pull}
 
     def bake(self, V, T, U, paint, N):
         x0, y0, w, h = BODY
@@ -266,7 +264,7 @@ class Sculpt:
 
     # ---- fins
 
-    def fin(self, name, box, outline, paint, at=(0, 0, 0), u=(1, 0, 0), v=(0, 0, 1), root=(0, 0), thick=0.12, points=44, bend=None, swing=None, count=2, both=False, reach=None, parent=None, tip=None, puff=.5, fold_=0):
+    def fin(self, name, box, outline, paint, at=(0, 0, 0), u=(1, 0, 0), v=(0, 0, 1), root=(0, 0), thick=0.12, points=44, bend=None, swing=None, count=2, both=False, reach=None, band=.085, parent=None, tip=None, puff=.5, fold_=0):
         """A fin drawn as a closed outline in its own flat space, placed at `at` with the directions u and v. root: where it grows
         from in that space. bend(q): how far each place stands off the flat. paint(q, d, a): q the place, d from the edge, a 0 root..1 tip.
         both: a second one on the other side. swing(s)(i): its motion. fold_: turned about its root line, in degrees."""
@@ -277,11 +275,18 @@ class Sculpt:
         k = np.searchsorted(dens, np.linspace(0, dens[-1], points, endpoint=False))
         B = L[np.unique(np.minimum(k, len(L) - 1))]
         lo, hi = L.min(0), L.max(0)
-        g = max(hi - lo) / 7
+        g = max(hi - lo) / 6
+        M = (np.roll(B, -1, 0) - np.roll(B, 1, 0)) @ np.array([[0, -1], [1, 0]])  # a second row just inside the edge keeps the painted rim even
+        M /= np.linalg.norm(M, axis=1, keepdims=True) + 1e-9
+        M *= np.where(away(B + M * 1e-3, L) < 0, 1, -1)[:, None]
+        E = B + M * band
+        E = E[away(E, L) < -band * .9]
+        E = E[[i for i in range(len(E)) if not len(E[:i]) or np.linalg.norm(E[:i] - E[i], axis=1).min() > band * .5]]
         G = np.stack(np.meshgrid(np.arange(lo[0], hi[0], g), np.arange(lo[1], hi[1], g * .87)), -1)
         G[1::2, :, 0] += g / 2
         G = G.reshape(-1, 2)
-        G = G[away(G, L) < -g * .42]
+        G = G[away(G, L) < -max(g * .42, band * 1.7)]
+        G = np.vstack([E, G])
         Q = np.vstack([B, G])
         # triangles that keep to the outline, so thin tips are never cut off
         q2, _, faces, *_ = delaunay_2d_cdt([Vector(q) for q in Q], [], [list(range(len(B)))], 1, 1e-6)
@@ -317,6 +322,13 @@ class Sculpt:
             path = path * m
             ch = self.rig.chain(name + ("LR"[s < 0] if both else ""), path, count, swing(s) if swing else (lambda i: [((1, 0, 0), 6, 1, 0, .5 * i)]), parent)
             a = np.clip(np.linalg.norm(Q - root, axis=1) / reach, 0, 1)
+            for q in outline:
+                far_ = np.linalg.norm(np.array(q[:2]) - root) / reach
+                if len(q) > 2 and far_ > .5 and np.linalg.norm(L - (np.array(q[:2]) * 1.03 - root * .03), axis=1).min() > .02 and away(np.array([np.array(q[:2]) + (np.array(q[:2]) - root) * .03]), L)[0] > 0:
+                    e = (np.array(at) + q[0] * u + q[1] * v) * m
+                    w = ch(float(min(far_, 1)), e)
+                    e = e - (e - (np.array(at) + root[0] * u + root[1] * v) * m) * .14  # it starts on the fin, not beside it
+                    self.flames.append([max(w, key=w.get), [round(float(x_), 3) for x_ in e], round(float(far_), 2)])
             W = [ch(q, p) for q, p in zip(a, P * m)]
             n = len(self.rig.v)
             nb = 0  # each side has its own rim, a hair apart: a triangle with all corners on one shared rim would be there twice, and one side would go missing
@@ -355,8 +367,9 @@ class Sculpt:
         return float(ys[inside].max()) if inside.any() else 0.0
 
     def teeth(self, items, box=COMMON["shine"]):
-        """Small cones: (place, direction, width, length, on the jaw)."""
-        for at, d, r, h, low in items:
+        """Small cones on the upper lip: (place, direction, width, length)."""
+        self.rig.bone("Teeth", "Body", items[0][0], shut=[0, 0, 4 * max(q[3] for q in items)])  # when the mouth shuts, the tips fold up to the lip
+        for at, d, r, h in items:
             for s in (1, -1) if abs(at[1]) > 1e-3 else (1,):
                 m = np.array((1, s, 1))
                 a, e = np.array(at, float) * m, np.array(d, float) * m
@@ -368,8 +381,8 @@ class Sculpt:
                 ring = a + (side * np.cos(th)[:, None] + up * np.sin(th)[:, None]) * r
                 P = np.stack([ring, np.repeat((a + e * h)[None], 6, 0)])
                 P[:, -1] = P[:, 0]
-                w = {self.mouth.bone: 1.0} if low else self.rig.skin(a)
-                self.rig.grid(P, np.full((2, 6), .5), np.full((2, 6), .5), 0, box, weigh=lambda i, j, p, w=w: w)
+                w, k = self.jaw(a, self.rig.skin(a), self.mouth), h / max(q[3] for q in items) / 4
+                self.rig.grid(P, np.full((2, 6), .5), np.full((2, 6), .5), 0, box, weigh=lambda i, j, p, w=w, k=k: {**w, "Teeth": k, "Body": w["Body"] - k} if i else w)
 
     def done(self):
         self.rig.sheet = self.sheet
@@ -420,19 +433,32 @@ def halve(V, T):
 class Mouth:
     """A mouth cut into the head. plane 'side': the outline is drawn in side view (x, z) and goes right across, as an open jaw;
     'front': it is drawn from the front (y, z), as a smile on the face. depth: how deep it goes.
-    lip: how far the lips swell. The jaw bone closes it: hinge and end give x (or 0 and half the width) where the pull starts and is full."""
+    lip: how far the lips swell. smile: how much lower a side mouth hangs in front than at its corners, `half` a mouth's width away.
+    gum: how deep the upper lip is before the red inside starts; without it an overhanging snout shows red when the mouth is shut."""
 
-    def __init__(self, sculpt, plane, outline, depth=.25, lip=.0, wide=.07, tongue=None, middle=0.0, shut=.8, start=-9, reach=.5, hinge=None, front=None):
+    def __init__(self, sculpt, plane, outline, depth=.25, lip=.0, wide=.07, tongue=None, shut=1.0, start=-9, reach=.5, smile=0.0, half=.6, gum=0.0):
         self.L, self.plane, self.depth, self.lip, self.wide, self.tongue = line(outline), plane, depth, lip, wide, tongue
-        self.start, self.middle, self.reach = start, middle, reach
+        self.start, self.reach = start, reach
         lo, hi = self.L.min(0), self.L.max(0)
         self.box = lo, hi
-        self.hinge, self.front = hinge if hinge is not None else lo[0], front if front is not None else hi[0]
-        self.gap = hi[1] - lo[1]
-        self.bone = sculpt.rig.bone("Jaw", "Body", (self.hinge if plane == "side" else self.start + .5, 0, lo[1]), shut=[0, 0, self.gap * shut])
+        self.smile, self.half, self.gum = smile, half, gum
+        # the two lips above and below every place, to know how far the jaw has to rise there
+        D = np.vstack([self.L, self.L[:1]])
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(D, axis=0), axis=1))]
+        D = np.stack([np.interp(np.arange(0, s[-1], .002), s, D[:, i]) for i in (0, 1)], 1)
+        self.at = np.linspace(max(lo[0], 0) if plane == "front" else lo[0], hi[0], 160)[1:-1]
+        near = [D[np.abs(D[:, 0] - a) < .008, 1] for a in self.at]
+        self.top, self.low = np.array([q.max() for q in near]), np.array([q.min() for q in near])
+        self.gap = (self.top - self.low).max()
+        self.bone = sculpt.rig.bone("Jaw", "Body", (lo[0] if plane == "side" else self.start + .5, 0, lo[1]), shut=[0, 0, self.gap * shut])
+        self.lid = sculpt.rig.bone("Lip", "Body", (lo[0] if plane == "side" else self.start + .5, 0, hi[1]), shut=[0, 0, -self.gap * shut])
+
+    def height(self, p):
+        """Where a place counts in the outline. With `smile`, a side mouth hangs lower at the front than at its corners."""
+        return p[..., 2] + self.smile * (1 - np.minimum(np.abs(p[..., 1]) / self.half, 1) ** 2)
 
     def flat(self, p):
-        q = p[..., [0, 2]] if self.plane == "side" else np.stack([np.abs(p[..., 1]), p[..., 2]], -1)
+        q = np.stack([p[..., 0], self.height(p)], -1) if self.plane == "side" else np.stack([np.abs(p[..., 1]), p[..., 2]], -1)
         d = away(q, self.L)
         return d if self.start < -8 else np.maximum(d, self.start - p[..., 0])
 
@@ -441,7 +467,7 @@ class Mouth:
         near = np.zeros(whole.shape, bool)
         r = .35
         a = p[..., 0] if self.plane == "side" else np.abs(p[..., 1])
-        near = (np.abs(whole) < .6) & (a > lo[0] - r) & (a < hi[0] + r) & (p[..., 2] > lo[1] - r) & (p[..., 2] < hi[1] + r) & (p[..., 0] > self.start - .3)
+        near = (np.abs(whole) < .6) & (a > lo[0] - r) & (a < hi[0] + r) & (p[..., 2] > lo[1] - r - self.smile) & (p[..., 2] < hi[1] + r) & (p[..., 0] > self.start - .3)
         out = whole.copy()
         if near.any():
             q, w = p[near], whole[near]
@@ -453,21 +479,19 @@ class Mouth:
             out[near] = f
         return out
 
-    def weight(self, p):
-        lo, hi = self.box
-        if self.plane == "side":
-            along = step(self.hinge, self.front, p[0])
-            line_ = self.middle + self.slope * (p[0] - self.hinge) if hasattr(self, "slope") else self.middle
-        else:  # every place rises just far enough to meet the upper lip above it, so a closed mouth is one smiling line
-            y = abs(p[1])
-            if p[0] <= self.start:
-                return 0.0
-            near = self.L[np.abs(self.L[:, 0] - min(y, hi[0] - .01)) < .035]
-            top, low = near[:, 1].max(), near[:, 1].min()
-            rise = np.clip((top - p[2]) / self.gap, 0, (top - low) / self.gap)
-            return float(rise * (1 - step(hi[0] + .02, hi[0] + .12, y)) * (1 - step(0, self.reach, max(0.0, low - p[2]))))
-        down = 1 - step(0, self.reach, max(0.0, lo[1] - p[2]))
-        return float(along * down) if p[2] < line_ else 0.0
+    def weights(self, p):
+        """How much the jaw pulls a place up and the upper lip pulls it down. Both lips move just far enough to meet on one line a
+        little below the middle of the mouth, so they touch all along when it is shut and the line still smiles."""
+        side = self.plane == "side"
+        a, z = (p[0], float(self.height(np.array(p, float)))) if side else (abs(p[1]), p[2])
+        if p[0] <= self.start or (side and a < self.at[0]):
+            return {}
+        top, low = np.interp(a, self.at, self.top), np.interp(a, self.at, self.low)
+        meet, press = low + .42 * (top - low), .07 * (top - low)  # pressed together a little, so no gap shows between them
+        end = 1.0 if side else 1 - step(self.at[-1] + .02, self.at[-1] + .12, a)
+        if z < meet:
+            return {self.bone: float((meet - max(z, low) + press) / self.gap * end * (1 - step(0, self.reach, max(0.0, low - z))))}
+        return {self.lid: float((min(z, top) - meet + press) / self.gap * end * (1 - step(0, self.reach * .7, max(0.0, z - top))))}
 
     def paint(self, c, p, whole, ink, lips=None, inside="8a2226", tongue="f0746a", edge=.028, lipw=.06):
         """Draws the dark lip line, the lips and the inside over the skin's colours c."""
@@ -475,7 +499,8 @@ class Mouth:
         lo, hi = self.box
         r = .4
         front = p[..., 0] > (self.start if self.plane == "front" else lo[0] - r)
-        inner = (step(-.012, -.05, w) * (1 - step(.01, .05, d))) * front
+        up = step(.45, .6, (self.height(p) - lo[1]) / (hi[1] - lo[1])) * self.gum
+        inner = (step(-.012, -.05, w + up) * (1 - step(.01, .05, d))) * front
         if lips is not None:
             c = mix(c, hexc(lips), (1 - step(lipw * .85, lipw * 1.05, d)) * front)
         c = mix(c, hexc(ink), (1 - step(edge * .7, edge * 1.2, np.abs(d))) * front * step(-.12, -.04, w + .05))

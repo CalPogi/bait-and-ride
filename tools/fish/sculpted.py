@@ -63,6 +63,14 @@ def swing(ax, deg, rate=1, lag=0, twist=None):
     return lambda s: (lambda i: [(tuple(np.array(ax) * (s, 1, s)) if ax != Y else Y, deg * (1 + .4 * i), rate, 0, lag + .8 * i)] + ([(twist[0], twist[1] * (s if twist[0] != Y else 1), rate, 0, lag + 1.2 + .8 * i)] if twist else []))
 
 
+def ripple(n, reach, lag, start=0.0, grow=.8, ax=Z, beats=1, speed=0.0):
+    """A wave running down a chain of n bones: the end of bone i turns `reach` * ((i + 1) / n) ** grow degrees from the rest pose, `lag`
+    radians after the bone before it. Each bone only gets what differs from the one before, so the wave travels and nothing swings as a plate."""
+    P = [0] + [reach * ((i + 1) / n) ** grow * np.exp(-1j * (start + lag * i)) for i in range(n)]
+    D = np.diff(P)
+    return lambda i: (ax, float(abs(D[i])), beats, speed, float(-np.angle(D[i])))
+
+
 def clownfish():
     ink = "4a1914"
     s = Sculpt(1.25, 2.5, ink, glide=.55, mouth=(.75, .3, 2.6), bob=.1, blink=2.9)
@@ -71,7 +79,7 @@ def clownfish():
                            [(-1.62, -.38), (-1.1, -.62), (-.4, -.94), (.4, -1.06), (1.0, -.92), (1.42, -.52)],
                            [(-1.62, .20), (-1.1, .42), (-.4, .80), (.35, 1.06), (.9, 1.06), (1.42, .72)], 2.1, (.16, .42))
     m = Mouth(s, "front", [(-.24, .02), (0, -.03), (.24, .02), (.27, -.03), (.19, -.25), (0, -.36), (-.19, -.25), (-.27, -.03)], depth=.20, lip=0,
-              tongue=((1.16, 0, -.33), (.18, .17, .13)), middle=-.12, start=.7, reach=.35, shut=.9)
+              tongue=((1.16, 0, -.33), (.18, .17, .13)), start=.7, reach=.35)
 
     def paint(p, n):
         x, y, z = p[..., 0], p[..., 1], p[..., 2]
@@ -108,8 +116,8 @@ def salmon():
     low = side([(80, 210), (108, 214), (145, 213), (189, 224), (243, 228), (296, 221), (337, 211), (377, 196), (418, 174), (455, 148), (484, 122)])
     x0, x1 = max(top[0][0], low[0][0]) - .02, T.one(497, 82)[0]
     whole = lambda p: loft(p, x0, x1, top, low, [(x0, .13), (-1.5, .24), (-.8, .50), (.2, .72), (1.0, .66), (1.6, .48), (x1, .36)], 2.05, (.06, .20))
-    m = Mouth(s, "side", T([(430, 98, 1), (447, 87), (472, 78), (530, 66, 1), (530, 100, 1), (488, 104), (466, 116), (446, 114)]), depth=.42, lip=.045, wide=.075,
-              tongue=((*[T.one(470, 110)[0], 0], T.one(470, 110)[1]), (.30, .22, .10)), middle=T.one(465, 92)[1], shut=.62, reach=.45)
+    m = Mouth(s, "side", T([(430, 98, 1), (447, 87), (472, 78), (530, 66, 1), (530, 100, 1), (488, 104), (466, 116), (446, 114)]), depth=.42, lip=.045, wide=.075, smile=.13, half=.5, gum=.10,
+              tongue=((*[T.one(470, 110)[0], 0], T.one(470, 110)[1]), (.30, .22, .10)), reach=.45)
 
     def paint(p, n):
         x, y, z = p[..., 0], p[..., 1], p[..., 2]
@@ -171,8 +179,8 @@ def great_white():
     low = side([(92, 262), (118, 282), (150, 298), (200, 306), (250, 307), (300, 300), (345, 283), (395, 254), (430, 228), (455, 200), (468, 176), (482, 152)])
     x0, x1 = max(top[0][0], low[0][0]) - .02, T.one(499, 112)[0]
     whole = lambda p: loft(p, x0, x1, top, low, [(x0, .14), (-1.4, .42), (-.6, .82), (.3, 1.05), (1.2, 1.0), (2.0, .78), (x1, .62)], 2.1, (.08, .24))
-    m = Mouth(s, "side", T([(362, 150, 1), (392, 153), (425, 148), (462, 153), (520, 150, 1), (520, 178, 1), (455, 176), (436, 194), (412, 201), (386, 190), (370, 170)]), depth=.40, lip=.02, wide=.06,
-              tongue=((*[T.one(420, 186)[0], 0], T.one(420, 186)[1]), (.42, .62, .15)), middle=T.one(420, 172)[1], shut=.6, reach=.5)
+    m = Mouth(s, "side", T([(362, 150, 1), (392, 153), (425, 148), (462, 153), (520, 150, 1), (520, 184, 1), (462, 184), (436, 194), (412, 201), (386, 190), (370, 170)]), depth=.40, lip=.02, wide=.06, smile=.16, half=.75, gum=.26,
+              tongue=((*[T.one(420, 186)[0], 0], T.one(420, 186)[1]), (.42, .62, .15)), reach=.5)
     edge = T([(60, 285), (110, 246), (165, 268), (215, 262), (262, 222), (296, 196), (322, 168), (346, 148), (372, 140), (392, 120), (424, 104), (462, 94), (520, 92)])
     ex, ez = [q[0] for q in edge], [q[1] for q in edge]
 
@@ -221,16 +229,16 @@ def great_white():
     s.fin("Belly", FIN[3], [(.16, .08), (-.02, .10), (-.28, -.12), (-.42, -.38), (-.20, -.38), (.10, -.16)], blue, at(150, 296, .22), u=(1, 0, 0), v=(0, -.5, .85), root=(0, 0), thick=.12, points=22, both=True, count=1,
           swing=lambda q: (lambda i: [((q, 0, 0), 8, 1, 0, 1.5)]))
     a, b = T.one(346, 119)
-    s.eyes(a, b, .31, look=(.34, 1, .05), turn=.35)
+    s.eyes(a, b, .31, look=(.50, 1, .05), turn=.45, bulge=.20)
     items = []
     for px, r, h in ((388, .085, .20), (408, .10, .25), (429, .10, .24), (448, .08, .19)):
         q = T.one(px, 151)
-        items.append(((q[0], s.skin_y(*q) - .05, q[1] + .02), (0, -.12, -1), r, h, False))
+        items.append(((q[0], s.skin_y(*q) - .05, q[1] + .02), (0, -.12, -1), r, h))
     for yy in (.11, .33):
         q = T.one(462, 153)
         xs = np.linspace(1, 3, 800)
         inn = whole(np.stack([xs, np.full(800, yy), np.full(800, q[1])], -1)) < 0
-        items.append(((float(xs[inn].max()) - .10, yy, q[1] + .03), (0, 0, -1), .085, .19, False))
+        items.append(((float(xs[inn].max()) - .16, yy, q[1] + .09 - .16 * (1 - (yy / .75) ** 2)), (0, 0, -1), .085, .19))
     s.teeth(items)
     return s.done()
 
@@ -276,16 +284,18 @@ def octopus():
         turn = [math.radians(q * side) for q in (0, 6, 14, 19, 12, -2, -6, 3)]  # it swings aside and back, so the curl shows from the front
         C, R = smooth_tube([(1.08 * a * math.cos(g + h), 1.08 * a * math.sin(g + h), z) for (a, z), h in zip(P, turn)], [q * k for q in rad])
         arms.append((C, R, np.array((math.cos(g), math.sin(g), 0))))
-    chains = {}
+    chains, ARM = {}, 8
     for i, (C, R, o) in enumerate(arms):
         for m in (1, -1):
             f = np.array((1, m, 1))
             axis = np.cross((0, 0, 1), o * f)
 
             def wave(j, axis=axis, o=o * f, i=i, m=m):
-                late = .55 * j + i * .9 + (.6 if m < 0 else 0)
-                return [(tuple(axis), 10 + 1.5 * j, 1, 0, late), (tuple(axis), 5, 0, 1.3, late * 1.3), ((0, 0, 1), 7, 0, 1.0, late + 1)]
-            chains[i, m] = rig.chain(f"Arm{i + 1}{'LR'[m < 0]}", C * f, 5, wave, "Body")
+                # all arms open and gather together, as it pushes itself along; on top, each one ripples and winds at its own time and speed
+                own, pace = i * 1.7 + (2.6 if m < 0 else 0), 1.45 + .17 * ((i * 2 + (m < 0)) % 4)
+                ax, side_ = tuple(axis), tuple(np.cross(axis, (0, 0, 1)) * .6 + np.array((0, 0, .8)))
+                return [ripple(ARM, 19, .42, .5 + .25 * i, .35, ax)(j), ripple(ARM, 48, .85, own, 1.3, ax, 0, pace)(j), ripple(ARM, 46, .75, own + 1.5, 1.1, side_, 0, pace * .8)(j)]
+            chains[i, m] = rig.chain(f"Arm{i + 1}{'LR'[m < 0]}", C * f, ARM, wave, "Body")
 
     head = lambda p: blend(ball(p, (0, 0, 1.02), (1.44, 1.52, 1.38)), ball(p, (0, 0, .02), (.92, .96, .70)), .45)
 
@@ -294,7 +304,7 @@ def octopus():
         for C, R, _ in arms:
             f = blend(f, rod(p, C, R), .16)
         return f
-    m = Mouth(s, "front", [(-.25, .70), (0, .655), (.25, .70), (.29, .64), (.20, .40), (0, .29), (-.20, .40), (-.29, .64)], depth=.22, tongue=((1.30, 0, .32), (.26, .21, .17)), middle=.54, start=.6, reach=.3, shut=.92)
+    m = Mouth(s, "front", [(-.25, .70), (0, .655), (.25, .70), (.29, .64), (.20, .40), (0, .29), (-.20, .40), (-.29, .64)], depth=.22, tongue=((1.30, 0, .32), (.26, .21, .17)), start=.6, reach=.3)
 
     def skin(q):
         f = np.array((1, 1 if q[1] >= 0 else -1, 1))
@@ -302,7 +312,8 @@ def octopus():
         i = int(np.argmin([e[0][0] for e in d]))
         if d[i][0][0] > max(.06, float(head((q * f)[None])[0])) + .05:
             return rig.skin(q)
-        return chains[i, int(f[1])](float(d[i][1][0]), q)
+        w, a = chains[i, int(f[1])](float(d[i][1][0]), q), float(step(.04, .30, d[i][1][0]))  # a long soft shoulder, or the skin creases there
+        return {b: a * w.get(b, 0) + (1 - a) * v.get(b, 0) for v in (rig.skin(q),) for b in {**w, **v}}
 
     cups = []
     for C, R, o in arms:
@@ -345,42 +356,70 @@ def octopus():
 
 def moray():
     ink = "3f1a14"
-    T = Trace(255, 262, 84)
-    s = Sculpt(.5, 1.7, ink, glide=.35, mouth=(.74, .3, 1.3), bob=.1, blink=3.9)
+    # The body is modelled straight and swims straight, as a wave that runs from the neck to the tail. The coil of the icon is a pose.
+    icon = [(430, 180), (408, 178), (372, 168), (292, 178), (205, 206), (128, 262), (112, 325), (165, 362), (262, 350), (362, 350), (428, 372), (440, 418), (392, 446), (300, 440), (222, 448), (180, 470), (163, 484)]
+    T = Trace(-30, 182, 84)
+    s = Sculpt(.40, 2.6, ink, glide=.2, mouth=(.74, .3, 1.3), bob=.06, blink=3.9)
     rig = s.rig
-    pts = [(430, 180), (408, 178), (372, 168), (292, 178), (205, 206), (128, 262), (112, 325), (165, 362), (262, 350), (362, 350), (428, 372), (440, 418), (392, 446), (300, 440), (222, 448), (180, 470), (163, 484)]
-    C2, R = smooth_tube(T(pts), [.62, .78, .92, 1.0, .97, .84, .68, .585, .535, .53, .50, .50, .53, .48, .36, .20, .05], 56)
+    thick = [.62, .78, .88, .90, .84, .74, .64, .585, .535, .53, .50, .50, .53, .48, .36, .20, .05]
+    coil, _ = smooth_tube(T(icon), thick, 56)
+    far = np.linalg.norm(np.diff(coil, axis=0), axis=1).sum()
+    long = far * 1.25  # stretched out it is longer and slimmer than the coil on the icon
+    head_ = np.linalg.norm(np.diff(np.array(icon[:4], float), axis=0), axis=1).sum()
+    C2, R = smooth_tube(T(icon[:4] + [(292 - (long * 84 - head_) * k / 9, 178 + 8 * math.sin(k / 9 * PI)) for k in range(1, 10)]), [q * min(1, 1.12 - .28 * i / 9) for i, q in enumerate(thick)], 56)
     C = np.insert(C2, 1, 0, 1)
     T2 = np.gradient(C2, axis=0)
     T2 /= np.linalg.norm(T2, axis=1, keepdims=True)
-    low = np.stack([T2[:, 1], -T2[:, 0]], 1) * np.sign(T2[2, 0] * -1)  # the belly side all along
-    low *= -1 if low[3, 1] > 0 else 1
-    names = ["Body"]
-    marks = np.linspace(.26, .92, 9)
+    low = np.stack([T2[:, 1], -T2[:, 0]], 1)
+    low *= -np.sign(low[:, 1:])  # the belly side all along
+    N = 15
+    marks = np.linspace(.17, .95, N)
     at = lambda a: np.array([np.interp(a * 56, range(57), C[:, k]) for k in range(3)])
+    mids = np.r_[.10, (marks[:-1] + marks[1:]) / 2, .985]
+    # how far each piece of the body turns from the head's line: the wave grows towards the tail and lags behind the piece before
+    far = long
+    k = 2 * PI / (far * .43)
+    turn = lambda reach, more: [reach * (.24 + .76 * a ** .6) * np.exp(-1j * (k * a * far - PI / 2 + more)) for a in mids]
+    H, W = turn(58, 0), turn(15, 1.3)
+    way = lambda a: math.atan2(*(coil[min(56, round(a * 56) + 1)] - coil[max(0, round(a * 56) - 1)])[::-1])
+    bends = np.degrees(np.angle(np.exp(1j * np.diff([way(a) for a in mids]))))
+    part = lambda q, ax: (ax, float(abs(q)), 1, 0, float(-np.angle(q)))
+    names = ["Body"]
+    rig.bones[0]["pivot"] = at(marks[0]).tolist()
+    bends = np.convolve(np.r_[bends[0] * 0, bends, 0], (.25, .5, .25), "same")[1:-1] * .9  # no sharp corners
+    rig.bones[0]["swing"] = [[[float(v) for v in ax], *map(float, rest), 0.0] for ax, *rest in (part(H[0], Z), part(W[0], Y), (X, 5, 1, 0, .8))]
+    rig.bones[0]["slide"].append([[0, 1, 0], math.radians(abs(H[0])) / k, 1, 0, k * marks[0] * far])
     for i, a in enumerate(marks):
-        names.append(rig.bone(f"Spine{i + 1}", names[-1], at(a), [(Z, 5 + 1.5 * i, 1, 0, .75 * (i + 1)), (Y, 3.5 + .5 * i, 0, .8, .6 * i)]))
-    rig.bones[0]["swing"] = [[[0, 0, 1], -8, 1, 0, 0, 0], [[1, 0, 0], 5, 1, 0, .8, 0], [[0, 1, 0], 3, 0, .8, 0, 0]]
+        names.append(rig.bone(f"Spine{i + 1}", names[-1], at(a), [part(H[i + 1] - H[i], Z), part(W[i + 1] - W[i], Y)], bend=float((marks[1] - marks[0]) * far), still=[0, -float(bends[i]), 0]))
+    lo_, hi_ = coil.min(0) - .9, coil.max(0) + .9
+    rig.extra = {"pose": [[float(lo_[0]), -.9, float(lo_[1]) - 1.6], [float(hi_[0]), .9, float(hi_[1])]]}  # the room it takes when coiled
 
     def share(a):
-        w, left = {}, 1.0
-        for i in range(8, -1, -1):
-            k = float(step(marks[i] - .04, marks[i] + .04, a))
-            w[names[i + 1]] = left * k
-            left *= 1 - k
-        w["Body"] = left
-        return w
-    rig.skin = skin = lambda q: share(float(along(np.array(q, float)[None], C, R)[1][0]))
+        u = float(np.interp(a, mids, range(N + 1)))
+        i = min(int(u), N - 1)
+        q = float(step(0, 1, u - i))
+        return {names[i]: 1 - q, names[i + 1]: q}
+    rig.skin = lambda q: share(float(along(np.array(q, float)[None], C, R)[1][0]))
     spot = lambda x, z: (T.one(x, z)[0], 0, T.one(x, z)[1])
     head = lambda p: blend(blend(ball(p, spot(385, 168), (.98, .84, .90)), ball(p, spot(446, 128), (.50, .50, .43)), .28), ball(p, spot(432, 222), (.34, .46, .33)), .22)
 
     def whole(p):
         q = p * (1, 1.06, 1)
-        f = blend(rod(q, C[:30], R[:30]), head(p), .12)
-        g = blend(rod(q, C[29:43], R[29:43]), 1e3 * 0 + rod(q, C[42:], R[42:]), .02)
-        return blend(np.minimum(f, 9), g, .02)
-    m = Mouth(s, "side", T([(394, 187, 1), (422, 176), (452, 166), (540, 158, 1), (540, 216, 1), (464, 214), (436, 222), (412, 210)]), depth=.55, lip=.03, wide=.07,
-              tongue=((T.one(446, 226)[0], 0, T.one(446, 226)[1]), (.40, .30, .13)), middle=T.one(440, 196)[1], shut=.62, reach=.4)
+        f = blend(rod(q, C, R), head(p), .12)
+        # one long fin along the back, tall behind the head, and a low one under the tail
+        x, y, z = p[..., 0], np.abs(p[..., 1]), p[..., 2]
+        a = np.interp(-x, -C[:, 0], np.linspace(0, 1, 57))
+        zc, r_ = np.interp(a * 56, range(57), C[:, 2]), np.interp(a * 56, range(57), R)
+        inside = np.maximum(C[-1, 0] - .05 - x, x - C[9, 0])
+        up = np.maximum(z - zc - r_ - ridge(a), zc - z)
+        down = np.maximum(zc - r_ - keel(a) - z, z - zc)
+        for cut_ in (up, down):
+            f = blend(f, np.maximum(np.maximum(cut_ * .8, y - .07), inside), .06)
+        return f
+    ridge = curve([(0, -.3), (.13, -.2), (.19, .30), (.27, .52), (.36, .40), (.52, .26), (.75, .24), (.93, .18), (1, -.06)])
+    keel = curve([(0, -.4), (.5, -.3), (.62, .10), (.8, .18), (.93, .14), (1, -.06)])
+    m = Mouth(s, "side", T([(394, 187, 1), (422, 176), (452, 166), (540, 158, 1), (540, 216, 1), (464, 214), (436, 222), (412, 210)]), depth=.55, lip=.03, wide=.07, smile=.14, half=.5,
+              tongue=((T.one(446, 226)[0], 0, T.one(446, 226)[1]), (.40, .30, .13)), reach=.4)
     rng = np.random.default_rng(12)
     marks2 = []
     for a in np.arange(.13, .97, .040):
@@ -404,6 +443,11 @@ def moray():
         c = fade(v, [(-1, "c9bd1e"), (-.82, "8c9620"), (-.2, "76861f"), (.5, "8a951f"), (.95, "b5ae22")])
         warm = 1 - step(1.0, 1.9, np.hypot(p[..., 0] - T.one(410, 170)[0], p[..., 2] - T.one(410, 170)[1]))
         c = mix(c, fade(v, [(-1, "d8c81f"), (.0, "c2bb20"), (.6, "e6cf1c"), (1, "f2dc3c")]), warm)
+        zc = np.interp(i, range(57), C[:, 2])
+        hump = np.where(p[..., 2] > zc, (p[..., 2] - zc - r_) / np.maximum(ridge(a), .05), (zc - r_ - p[..., 2]) / np.maximum(keel(a), .05))
+        fin = step(.05, .2, hump) * (a > .14)
+        c = mix(c, fade(hump, [(.1, "76861f"), (.6, "8c9620"), (.8, "d6c81e")]), fin)
+        c = mix(c, hexc("e3c813"), (1 - step(.30, .36, np.hypot((a * 24) % 1 - .5, (hump - .42) * 1.1))) * fin * (p[..., 2] > zc))
         for q, k in marks2:
             d = np.sqrt((((p - q) * (1, 1, 1.15)) ** 2).sum(-1)) + .06 * np.sin(p[..., 0] * 7 + q[2] * 9) * k * 2
             c = mix(c, hexc("f5dc12"), (1 - step(k * .92, k * 1.04, d)) * (1 - warm * .55))
@@ -418,15 +462,8 @@ def moray():
         c = blush(c, p, (x, s.skin_y(x, z), z), .30, "ff9a96")
         c = mix(c, hexc(ink), dots(p, [(x, s.skin_y(x, z), z, .05) for x, z in (T.one(444, 137),)], .01))
         return m.paint(c, p, whole, ink, edge=.034, lips="f0d92a", lipw=.09, inside="6d1418", tongue="ff6f62")
-    s.body(whole, (-3.0, 0, -2.9), (3.1, 1.3, 2.4), paint, m, step_=.045, tris=4600, rim=.05, rim_tris=2000, skin=skin)
+    s.body(whole, (C[-1, 0] - .4, 0, -1.45), (C[0, 0] + 1.1, 1.2, 1.75), paint, m, step_=.05, tris=5200, rim=.045, rim_tris=3600, skin=rig.skin)
 
-    def crest(q, d, a):
-        c = fade(d, [(.0, "d6c81e"), (.16, "b8b020"), (.4, "77851e")])
-        for x, z, r_ in ((-.75, .35, .17), (-.2, .62, .15), (.35, .60, .17), (-.95, -.1, .16), (.75, .3, .12), (.0, .15, .15)):
-            c = mix(c, hexc("e3c813"), 1 - step(r_ * .9, r_, np.hypot(q[..., 0] - x, (q[..., 1] - z) * 1.2)))
-        return mix(c, hexc(ink), 1 - step(.055, .075, d))
-    o = T.one(200, 110)
-    s.fin("Fin", FIN[0], [(q[0] - o[0], q[1] - o[1]) for q in T([(82, 170), (72, 125), (79, 96), (101, 66), (130, 43), (169, 27), (215, 21), (257, 26), (293, 42), (320, 66), (345, 98), (270, 150), (165, 190)])], crest, (o[0], 0, o[1]), root=(.1, -.7), thick=.30, points=40, swing=swing(X, 5, 1, .6), count=1, tip=(.1, .9))
     ex, ez = T.one(369, 157)
     s.eyes(ex, ez, .36, look=(.34, 1, .06), turn=.35)
     return s.done()
@@ -446,16 +483,18 @@ def phoenix():
     ink = "7a1410"
     LEVEL = 24
     T = Trace(262, 262, 92, LEVEL)
-    s = Sculpt(1.05, 5.6, ink, glide=.25, mouth=(.76, .3, 1.6), bob=.16, blink=3.5)
+    s = Sculpt(.8, 4.6, ink, glide=.3, mouth=(.76, .3, 1.6), bob=.16, blink=3.5)
     rig = s.rig
-    rig.spine([.35, -.15, -.65, -1.1], [5, 8, 10, 12], .6, head=8, roll=6)
+    rig.spine([.35, -.15, -.65, -1.1], [8, 12, 14, 16], .65, head=11, roll=9)
+    rig.bones[0]["swing"].append([[0, 1, 0], 5, 1, 0, 2.0, 0])
+    rig.bones[0]["slide"].append([[0, 0, 1], .12, 1, 0, .6])
     side = lambda pts: sorted((q[0], q[1]) for q in T(pts))
     top = side([(226, 352), (232, 318), (256, 262), (286, 212), (318, 166), (346, 144), (380, 135), (420, 133), (455, 144), (476, 157)])
     low = side([(240, 366), (258, 360), (292, 344), (335, 319), (372, 294), (402, 281), (440, 263), (470, 241), (482, 229)])
     x0, x1 = max(top[0][0], low[0][0]) - .02, T.one(498, 190)[0]
     whole = lambda p: loft(p, x0, x1, top, low, [(x0, .16), (-.6, .36), (.2, .62), (1.0, .84), (1.6, .74), (x1, .48)], 2.05, (.08, .24))
-    m = Mouth(s, "side", T([(440, 203, 1), (458, 188), (478, 176), (540, 146, 1), (560, 190, 1), (494, 214), (470, 222), (450, 218)]), depth=.46, lip=.06, wide=.085,
-              tongue=((T.one(474, 214)[0], 0, T.one(474, 214)[1]), (.30, .24, .11)), middle=T.one(462, 198)[1], shut=.6, reach=.4)
+    m = Mouth(s, "side", T([(440, 203, 1), (458, 188), (478, 176), (540, 146, 1), (560, 190, 1), (494, 214), (470, 222), (450, 218)]), depth=.46, lip=.06, wide=.085, smile=.12, half=.55, gum=.10,
+              tongue=((T.one(474, 214)[0], 0, T.one(474, 214)[1]), (.30, .24, .11)), reach=.4)
 
     def paint(p, n):
         x, z = p[..., 0], p[..., 2]
@@ -490,17 +529,18 @@ def phoenix():
         return fn
     pt = lambda a, b: np.array((T.one(a, b)[0], 0, T.one(a, b)[1]))
     rel = lambda o, pts: flame([(q[0] - T.one(*o)[0], q[1] - T.one(*o)[1]) for q in T(pts)])
-    flow = lambda deg, lag, lean=0: (lambda q: (lambda i: [(Z, deg * (1 + .35 * i) * 1.0, 1, 0, lag + .7 * i), (X, q * deg * .5, 0, 1.4, lag + .8 * i), (Y, deg * .35, 1, 0, lag + 1.2 + .8 * i)]))
+    # silk in water: a wave from the root to the tips, sideways and up and down, and the two halves open and close a little
+    flow = lambda wide, high, lag, n, slow=.8: (lambda q: (lambda i: [ripple(n, wide, slow, lag, .7)(i), ripple(n, high, slow, lag + 1.1, .9, Y)(i), ripple(n, q * high * .8, .5, lag, .6, X, 0, 1.5)(i)]))
     tilt = lambda deg: dict(u=(1, 0, 0), v=(0, math.sin(math.radians(deg)), math.cos(math.radians(deg))), both=True)
     o = (246, 346)
     s.fin("Tail", FIN[0], rel(o, [(262, 352), (225, 322), (180, 322), (150, 296), (108, 268), (62, 266), (24, 290), (10, 326), (44, 306), (92, 318), (46, 338), (18, 380), (20, 424), (40, 450), (46, 420), (80, 402), (118, 404), (90, 426), (82, 468), (100, 500), (116, 470), (164, 456), (158, 474), (206, 466), (238, 438), (254, 396)]), fire(5, 0, 0),
-          pt(*o), **tilt(-13), root=(.05, 0), thick=.13, points=76, swing=flow(12, 2.4), count=3, tip=(-2.3, -.2))
+          pt(*o), **tilt(-13), root=(.05, 0), thick=.13, points=76, swing=flow(42, 20, 2.9, 5), count=5, tip=(-2.3, -.2))
     o = (272, 214)
     s.fin("Plume", FIN[1], rel(o, [(300, 190), (268, 126), (214, 96), (146, 80), (110, 50), (104, 10), (78, 44), (82, 86), (106, 124), (74, 102), (66, 84), (54, 112), (78, 148), (108, 168), (62, 164), (40, 124), (18, 164), (38, 204), (80, 226), (134, 228), (104, 242), (52, 244), (86, 270), (142, 280), (178, 266), (152, 292), (212, 288), (266, 244)]), fire(5, 1.3),
-          pt(*o) + (0, .10, 0), **tilt(16), root=(0, 0), thick=.13, points=80, swing=flow(9, 1.4), count=3, tip=(-2.2, .3))
+          pt(*o) + (0, .10, 0), **tilt(16), root=(0, 0), thick=.13, points=80, swing=flow(30, 22, 1.7, 5), count=5, tip=(-2.2, .3))
     o = (300, 166)
     s.fin("Fin", FIN[2], rel(o, [(330, 158), (306, 106), (270, 72), (228, 44), (236, 14), (206, 34), (204, 82), (178, 58), (172, 32), (148, 66), (166, 104), (222, 140), (288, 196)]), fire(6, 2.1, -.12),
-          pt(*o), root=(0, 0), thick=.14, points=56, swing=swing(X, 8, 1, 1.0, (Z, 6)), count=3, tip=(-1.0, 1.2))
+          pt(*o), root=(0, 0), thick=.14, points=56, swing=lambda q: (lambda i: [ripple(4, 20, .8, 1.2, .8, X)(i), ripple(4, 16, .8, 1.9, .9, Y)(i)]), count=4, tip=(-1.0, 1.2))
     o = (372, 146)
     s.fin("Crown", (768, 768, 128, 128), rel(o, [(330, 162), (352, 132), (342, 106), (332, 76), (366, 98), (400, 108), (424, 140), (384, 160)]), fire(5, .4, .25, .05), pt(*o), root=(0, 0), thick=.14, points=30, swing=swing(X, 8, 1, .6), tip=(-.2, .7))
     # the ruff behind the cheeks
@@ -512,6 +552,12 @@ def phoenix():
           swing=lambda q: (lambda i: [((q, 0, 0), 13, 1, 0, .8 * i), (Y, 11, 1, 0, 1.4 + .8 * i)]), tip=(-.4, -1.5))
     a, b = T.one(412, 181)
     s.eyes(a, b, .275, look=(.36, 1, .06), turn=.35)
+    for b_ in rig.bones:  # the water pushes the tall fins back when it swims; on its picture they stand as on the icon
+        if b_["name"] in ("PlumeL1", "PlumeR1", "Fin1"):
+            b_["live"] = [0, -16, 0]
+        elif b_["name"] in ("PlumeL2", "PlumeR2", "Fin2"):
+            b_["live"] = [0, -10, 0]
+    rig.extra = {"flames": s.flames}
     return s.done()
 
 

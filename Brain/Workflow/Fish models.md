@@ -27,6 +27,12 @@ Kiel rejected the parts-built models ("unsatisfactory like 99% of em all") and w
   - Where the lower jaw is shorter than a bill, let the lower lip meet the bill at a flat angle, or the shut mouth leaves a gap at its tip (sailfish).
   - Eyes on a round or wide head (turtle, manta, hammerhead): sink the rim into the skin (`rise` below 0, more `bulge`), or the far one shows as a black slab from the icon's angle. Do not turn them all the way forward: from the side, as in a tank, the fish then has no eye.
   - Teeth that point up (`Sculpt.teeth`) belong to the lower jaw and stand in front of the shut lip (anglerfish).
+- `tools/fish/epics.py` holds the Epics. `whale()` is the shared body of the orca, narwhal and beluga.
+  - Set whale flukes deep into a thick tail stem, or they look joined by a stick. Flat tails vanish from the side: a `"<name> swims"` entry in `looks.json` opens the close-up from a little higher.
+  - A very long tail (thresher) trails back while swimming and curls only in its picture. A fish that swims with its icon's curl looks like it carries a pole.
+  - On a long body that coils (oarfish), long thin outline triangles turn over and leave dark streaks. Give the outline its own tube (`rim_from`) and cut long edges (`longest`).
+  - A squid needs its mantle open over the head with a collar, or it reads as an octopus.
+  - A red outline must use `ink_box(2)`; the build only knows that patch as outline and otherwise reports the fish as inside out.
 - `tools/fish/sculpt.py` is the tool, `sculpted.py` the fish. The body is a distance field made into one smooth mesh, mirrored, with its own 1024 px sheet (`fish-sheet-<name>.webp`). `DRAFT=1` builds faster with softer paint; build the final without it.
 - `Trace` turns icon pixels into fish space, so outlines are read straight off the icon. `trace/icons.json` has rough outlines, view and mouth for all 64.
 - **Mouths are cut into the head** (`Mouth`), with lips, tongue and teeth: `side` for an open jaw, `front` for a smile. **Shut, the head is the uncut head again** (`Mouth.moves`): both lips slide along the skin until they touch on one smooth line (`seam`, or `meet`), the inside goes behind them, and a dark line (`Sculpt.lips`) covers the join. Moving the lips straight up and down instead gave a loose chin, folds and red gaps. **The mouth rests shut in a smile** and opens softly about once in 12 seconds (`rest`); Kiel: "they dont need to constantly open and close it". `gum` keeps the red inside from showing under the snout. Teeth fold away as it shuts.
@@ -47,7 +53,7 @@ Kiel must recognise every fish from its icon at a glance. Put the model beside i
 - **Dark outline**: `build.py` adds a slightly larger, inside-out copy of the mesh, coloured from the fish's own hue (`rig.ink` overrides it, `rig.rim` sets the thickness). It is part of the same mesh, needs back faces hidden (Roblox's default), and doubles the triangles.
 - Face: small eyes well forward, big cheeks, a high bright smile.
 - `board/looks.json` holds each fish's icon angle (`yaw, pitch, lean, still`). The stills use it, and the close-up opens at it.
-- Loosest matches so far, all parts-built: the sea serpent's sails, the giant squid's pose, and the sawfish's side fins.
+- Loosest match so far, still parts-built: the sea serpent's sails.
 
 ## What makes a fish feel alive
 - The eyes blink at uneven times and look around. The mouth moves all the time, with a big gulp now and then.

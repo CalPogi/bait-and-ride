@@ -12,6 +12,8 @@ import xatlas
 from matplotlib.path import Path
 from scipy import ndimage
 from scipy.interpolate import CubicSpline
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 import bpy  # noqa: F401  (gives mathutils)
@@ -135,6 +137,8 @@ class Sculpt:
         self.rig.ink = ink
         self.sheet = Sheet()
         self.ink = ink
+        self.longest = None  # cut edges down to this length, for a long straight body that bends a lot
+        self.rim_from = -99  # no outline behind this x, for a long body that gets a tube of its own
         self.flames = []  # the pointed tips of the fins: [bone, place, how far out]
         self.common(ink)
 
@@ -194,6 +198,7 @@ class Sculpt:
             half = self.sample(shell, p[:, n:], step_)
             F = np.concatenate([half[:, :0:-1], half], 1)
         R, K = self.mesh(F, rim, step_, ax, rim_tris, lambda p: (shell or f)(p) - rim)
+        K = K[R[K][..., 0].min(1) > self.rim_from]
         if mouth:  # none inside the mouth, or it pokes through the lips when they shut
             K = K[~(((whole(fold(R)) < rim - .035) | (mouth.flat(R) < -.02))[K]).any(1)]
             S = R + mouth.moves(R, whole, rim)  # nor any that turns over when they shut
@@ -257,6 +262,9 @@ class Sculpt:
         V += [a[0] for a in ax]
         V, T = fast_simplification.simplify(V.astype(np.float32), T.astype(np.int32), target_count=min(tris, len(T)), agg=4)
         V, T = halve(self.settle(np.array(V, float), f), np.array(T))
+        T = T[big(T, len(V))]
+        if self.longest:
+            V, T = split(V, T, self.longest)
         a, b, c = (V[T[:, i]] for i in range(3))
         g = self.normal((a + b + c) / 3, f)
         return V, T[:, ::-1] if np.einsum("ij,ij->i", np.cross(b - a, c - a), g).sum() < 0 else T
@@ -309,10 +317,11 @@ class Sculpt:
 
     # ---- fins
 
-    def fin(self, name, box, outline, paint, at=(0, 0, 0), u=(1, 0, 0), v=(0, 0, 1), root=(0, 0), thick=0.12, points=44, bend=None, swing=None, count=2, both=False, reach=None, band=.085, parent=None, tip=None, puff=.5, fold_=0):
+    def fin(self, name, box, outline, paint, at=(0, 0, 0), u=(1, 0, 0), v=(0, 0, 1), root=(0, 0), thick=0.12, points=44, bend=None, swing=None, count=2, both=False, reach=None, band=.085, parent=None, tip=None, puff=.5, fold_=0, other=None):
         """A fin drawn as a closed outline in its own flat space, placed at `at` with the directions u and v. root: where it grows
         from in that space. bend(q): how far each place stands off the flat. paint(q, d, a): q the place, d from the edge, a 0 root..1 tip.
-        both: a second one on the other side. swing(s)(i): its motion. fold_: turned about its root line, in degrees."""
+        both: a second one on the other side. swing(s)(i): its motion. fold_: turned about its root line, in degrees.
+        other: (box, paint) for the face that looks away from u x v, when it has its own colours."""
         L = line(outline)
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([L, L[:1]]), axis=0), axis=1))]
         turn = np.abs(np.angle(np.exp(1j * (np.angle(np.roll(L, -1, 0) @ (1, 1j) - L @ (1, 1j)) - np.angle(L @ (1, 1j) - np.roll(L, 1, 0) @ (1, 1j))))))
@@ -353,7 +362,10 @@ class Sculpt:
         size = max(hi - lo) + 2 * pad
         self.sheet.paint(0, box, lambda a, b: paint(*self.flat(np.stack([lo[0] - pad + a * size, hi[1] + pad - b * size], -1), L, root, reach)))
         U, W = (Q[:, 0] - lo[0] + pad) / size, (hi[1] + pad - Q[:, 1]) / size
-        tx = np.stack(uv(0, box, U, W), -1)
+        tx = tx2 = np.stack(uv(0, box, U, W), -1)
+        if other:
+            self.sheet.paint(0, other[0], lambda a, b: other[1](*self.flat(np.stack([lo[0] - pad + a * size, hi[1] + pad - b * size], -1), L, root, reach)))
+            tx2 = np.stack(uv(0, other[0], U, W), -1)
         u, v = np.array(u, float), np.array(v, float)
         u, v = u / np.linalg.norm(u), v / np.linalg.norm(v)
         off = bend(Q) if bend else np.zeros(len(Q))
@@ -388,7 +400,7 @@ class Sculpt:
                 if s < 0:
                     p, q = p[::-1], q[::-1]
                 self.rig.f += [[n + i for i in p], [n + i for i in q]]
-                self.rig.t += [[tuple(tx[i]) for i in p], [tuple(tx[i if i < nb else i - len(Q) + nb]) for i in q]]
+                self.rig.t += [[tuple(tx[i]) for i in p], [tuple(tx2[i if i < nb else i - len(Q) + nb]) for i in q]]
         return self
 
     def flat(self, q, L, root, reach):
@@ -479,6 +491,35 @@ def halve(V, T):
     new, out = np.array(new), np.array(out)
     keep, idx = np.unique(out, return_inverse=True)
     return new[keep], idx.reshape(-1, 3)
+
+
+def big(T, n, least=10):
+    """Which triangles are part of a piece of some size: crumbs are left where a mouth is cut."""
+    piece = connected_components(coo_matrix((np.ones(len(T) * 2), (np.r_[T[:, 0], T[:, 1]], np.r_[T[:, 1], T[:, 2]])), (n, n)), False)[1][T[:, 0]]
+    return np.bincount(piece)[piece] >= least
+
+
+def split(V, T, far):
+    """Halves every edge longer than `far`, until none is left."""
+    for _ in range(6):
+        E = np.sort(np.stack([T, np.roll(T, -1, 1)], -1), -1).reshape(-1, 2)
+        E, back = np.unique(E, axis=0, return_inverse=True)
+        long = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1) > far
+        if not long.any():
+            break
+        new = np.where(long, len(V) + np.cumsum(long) - 1, -1)
+        V = np.vstack([V, (V[E[long, 0]] + V[E[long, 1]]) / 2])
+        out = []
+        for t, m in zip(T.tolist(), new[back.reshape(-1)].reshape(-1, 3).tolist()):
+            n = sum(q >= 0 for q in m)
+            if n == 3:
+                out += [[t[0], m[0], m[2]], [m[0], t[1], m[1]], [m[2], m[1], t[2]], m]
+                continue
+            i = next((i for i in range(3) if m[i] >= 0 and (n == 1 or m[(i + 1) % 3] >= 0)), 0)  # turn it so that the first edge is a cut one
+            (a, b, c), (d, e) = [t[(i + k) % 3] for k in range(3)], (m[i], m[(i + 1) % 3])
+            out += [t] if n == 0 else [[a, d, c], [d, b, c]] if n == 1 else [[d, b, e], [a, d, e], [a, e, c]]
+        T = np.array(out)
+    return V, T
 
 
 class Mouth:

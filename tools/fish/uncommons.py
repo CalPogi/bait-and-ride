@@ -41,9 +41,11 @@ def corners(P, sharp=88):
     return out
 
 
-def stalk(s, name, points, radii, box, paint, swing, side=Y, n=4, rings=12, sides=9, rim=.04, both=False, parent=None, cap=1.0):
+def stalk(s, name, points, radii, box, paint, swing, side=Y, n=4, rings=12, sides=9, rim=.04, both=False, parent=None, cap=1.0, flat=1.0, dark=None):
     """A round arm through `points`, with a dark outline of its own. paint(u, v): u along it, v from its upper side 0 to its under side 1;
-    None when another arm has painted the box already. swing(e) gives the motion of its n bones on side e. cap: how round its end is."""
+    None when another arm has painted the box already. swing(e) gives the motion of its n bones on side e. cap: how round its end is.
+    flat: its thickness along `side` against its width, for a blade.
+    dark: a box of the sheet with another colour for its outline."""
     if paint:
         s.sheet.paint(0, box, paint)
     C0, R = smooth_tube(points, radii, rings)
@@ -58,9 +60,9 @@ def stalk(s, name, points, radii, box, paint, swing, side=Y, n=4, rings=12, side
         th = np.linspace(0, 2 * PI, sides + 1)
         ch = s.rig.chain(name + ("LR"[e < 0] if both else ""), C, n, swing(e), parent)
         for k, ink in ((0, False), (rim, True)):
-            P = [C[i] + (U[i] * np.cos(th)[:, None] + A[i] * np.sin(th)[:, None]) * (R[i] + k) for i in range(rings + 1)]
+            P = [C[i] + U[i] * np.cos(th)[:, None] * (R[i] + k) + A[i] * np.sin(th)[:, None] * (R[i] * flat + k) for i in range(rings + 1)]
             for g in (.55, 1.05, PI / 2):  # a round end
-                P.append(C[-1] + T[-1] * (R[-1] + k) * cap * math.sin(g) + (U[-1] * np.cos(th)[:, None] + A[-1] * np.sin(th)[:, None]) * (R[-1] + k) * math.cos(g))
+                P.append(C[-1] + T[-1] * (R[-1] + k) * cap * math.sin(g) + (U[-1] * np.cos(th)[:, None] * (R[-1] + k) + A[-1] * np.sin(th)[:, None] * (R[-1] * flat + k)) * math.cos(g))
             P = np.stack(P)
             P[:, -1] = P[:, 0]
             P[-1] = P[-1].mean(0)
@@ -68,7 +70,7 @@ def stalk(s, name, points, radii, box, paint, swing, side=Y, n=4, rings=12, side
             v = np.repeat((1 - np.abs(1 - th / PI))[None], len(P), 0)
             if ink:
                 u, v = u * 0 + .5, v * 0 + .5
-            s.rig.grid(P, u, v, 0, ink_box(1) if ink else box, flip=ink, weigh=lambda i, j, p: ch(min(i / rings, 1), C[0]))
+            s.rig.grid(P, u, v, 0, (dark or ink_box(1)) if ink else box, flip=ink, weigh=lambda i, j, p: ch(min(i / rings, 1), C[0]))
     return C0, R
 
 

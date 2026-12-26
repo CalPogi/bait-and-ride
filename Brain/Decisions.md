@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: All 10 Epic fish are sculpted.** The other nine (oarfish, giant squid, sawfish, thresher, tiger and whale sharks, narwhal, orca, beluga) got their own bodies, paint and movement, checked beside their icons. 56 of the 64 fish are now sculpted; six Legendaries and two Mythics are left. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-epics-2026-12-27.jpg]]
+  **Why:** Kiel: "after fixing that proceed to epic".
+
 - **2026-12-27: The Mythics are not sculpted yet.** Drafts of the Sakura Bream and Storm Swordfish exist in `tools/fish/mythics.py` (`DRAFTS`), but no build uses them and the board keeps the old models. Wait for Kiel's go-ahead. See [[Fish models]].
   **Why:** Kiel: "dont sculp the mythics yet".
 

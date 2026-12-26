@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Every fish model must be recognisable beside its icon.** All 64 were rebuilt against their icons: same pose, proportions, colours and face, with a dark outline built into the mesh and a resting curl in the body. The board shows each one at its icon's angle. On the design board only, waiting for approval. See [[Fish models]]. ![[fish-all-64-2026-12-26.jpg]]
+  **Why:** Kiel: "some models doesnt even remotely look like the one in their icons or pictures bro" and "improve models".
+
 - **2026-12-26: Fish fins beat to the real swimming speed, and a blink folds the eye itself.** On all six test fish, fins and tail speed up and slow down with the fish. The separate eyelid is gone; the eye closes into a curved line on the face. On the design board only, waiting for approval. See [[Fish models]].
   **Why:** Kiel: "match the fin movement to the speed", "not just the phoenix but all of em"; and "blinking animation of all looks off".
 

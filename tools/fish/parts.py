@@ -173,7 +173,7 @@ class Kit:
         """A round or notched tail fin. dip: how much the middle is cut in."""
         at = self.p(0.03) * (1, 0, 0) + (0, 0, float(self.body.mid(0.03)))
         ch = self.rig.chain("Tail", [at, at - (size, 0, 0)], count, lambda i: [(Z, deg, 1, 0, self.end + 0.6 * i)])
-        fan(self.rig, self.cell, box, at, (-1, 0, 0), Z, spread, lambda b: size * (1 - 0.28 * np.abs(b) ** 3.5) * (1 - dip * (1 - np.abs(b)) ** 1.2), root=root, thick=thick, n=n, m=m, ch=ch, scallop=scallop)
+        fan(self.rig, self.cell, box, at, (-1, 0, 0), Z, spread, lambda b: size * (1 - 0.36 * np.abs(b) ** 3.0) * (1 - dip * (1 - np.abs(b)) ** 1.2), root=root, thick=thick, n=n, m=m, ch=ch, scallop=scallop)
 
     def fork(self, up=1.1, down=None, back=0.9, w=0.55, box=A, thick=0.16, deg=10, n=6, axis=Z, shape=taper, wide=0.0, under=None):
         """A forked tail: an upper and a lower blade. axis Y lays it flat, as whales have it."""
@@ -186,7 +186,7 @@ class Kit:
             side = (lambda i, s=s: [(X, s * 7, 1, 0, self.end + 0.5 * i)]) if axis == Z else (lambda i, s=s: [(X, -s * 7, 1, 0, self.end + 0.4 + 0.5 * i)])
             self.leaf(name, path, shape(w * (0.55 + 0.45 * k)), box, (-1, 0, 0), thick, n, 2, 2, lambda i, side=side: [(axis, deg, 1, 0, self.end + 0.5 * i)] + side(i), under)
 
-    def pecs(self, t, z, size=0.8, box=A, deg=24, rate=1.5, spread=1.6, out=(-0.8, 0.62, -0.12), thick=0.14, root=0.12, across=Z, name="Side", n=3, m=6, rest=10):
+    def pecs(self, t, z, size=0.8, box=A, deg=24, rate=1.5, spread=1.6, out=(-0.8, 0.62, -0.12), thick=0.14, root=0.12, across=Z, name="Side", n=3, m=8, rest=10):
         """Round side fins at t along the body and height z."""
         for s in (1, -1):
             at = self.side(t, z, s)
@@ -208,29 +208,32 @@ class Kit:
         i = int(np.argmin(np.abs(P[:, 2] - z)))
         return P[i] * (1, s, 1) - np.array((0, s * sink, 0))
 
-    def face(self, eye, mouth, look=(0.6, 1, 0.12), cheek=None, teeth=0, turn=0.5, size=1.0, grin=1.3):
-        """eye: x, z, radius. mouth: x, z, width, height (and its direction). cheek: x, z, or None to sit under the eye."""
+    def face(self, eye, mouth, look=(0.9, 0.85, 0.12), cheek=None, teeth=0, turn=0.5, size=1.0, grin=1.3, arch=((1.0, 4), (-0.8, 12), (-2.0, 20))):
+        """arch: see Rig.arch. eye: x, z, radius. mouth: x, z, width, height (and its direction). cheek: x, z, or None to sit under the eye."""
         f = Face(self.rig)
         fat = getattr(self.body, "fat", 1.0)
-        x, z, r = eye[0], eye[1] * fat, eye[2] * fat ** 0.7
+        r = eye[2] * fat ** 0.7 * 0.76
+        x, z = eye[0] + 0.40 * r, eye[1] * fat  # well forward, so both show from the front corner, as on the icons
         cheek = cheek and (cheek[0], cheek[1] * fat)
         t = (x - self.body.x0) / self.L
         y = abs(self.side(t, z)[1]) * 0.72
-        cx, cz = cheek or (x - r * 0.25, z - r * 1.32)
+        cx, cz = cheek or (x - r * 0.25, z - r * 1.22)
         cy = abs(self.side((cx - self.body.x0) / self.L, cz)[1]) * 0.8
         for s in (1, -1):
             f.eye((x, s * y, z), (look[0], s * look[1], look[2]), r, turn=turn)
-            f.sticker("cheek", (cx, s * cy, cz), (look[0] * 0.8, s * look[1], -0.05), r * 1.12 * size, r * 0.78 * size, n=8, m=2)
+            f.sticker("cheek", (cx, s * cy, cz), (look[0] * 0.8, s * look[1], -0.05), r * 1.3 * size, r * 0.9 * size, n=8, m=2)
         if mouth:
-            f.sticker("mouth", (mouth[0], 0, mouth[1] * fat), mouth[4] if len(mouth) > 4 else (1, 0, -0.45), mouth[2] * grin * fat ** 0.7, mouth[3] * grin * fat ** 0.7, teeth=teeth)
-        return self.rig
+            f.sticker("mouth", (mouth[0], 0, mouth[1] * fat + 0.16 * r), mouth[4] if len(mouth) > 4 else (1, 0, -0.25), mouth[2] * grin * fat ** 0.7, mouth[3] * grin * fat ** 0.7, teeth=teeth)
+        return self.rig.arch(arch) if arch else self.rig
 
     def ball(self, at, r, box=C_, bone=None, n=6, m=8, u=(0.0, 1.0)):
         """A small ball, such as a lure or a gem."""
         a, b = np.meshgrid(np.linspace(0, PI, n + 1), np.linspace(0, 2 * PI, m + 1), indexing="ij")
         P = np.array(at) + np.stack([np.sin(a) * np.cos(b), np.sin(a) * np.sin(b), np.cos(a)], -1) * np.array(r)
         P[:, -1] = P[:, 0]
+        self.rig.hold = next((b["at"] for b in self.rig.bones if b["name"] == bone), None) if bone else float(at[0])
         self.rig.grid(P, u[0] + (u[1] - u[0]) * a / PI, b / PI % 1, self.cell, box, flip=True, weigh=(lambda i, j, p: {bone: 1.0}) if bone else None)
+        self.rig.hold = None
 
     def cone(self, at, d, r, h, box=C_, sides=5, bend=(0, 0, 0), rows=1, weigh=None):
         """A spike, horn or tooth standing on `at`."""
@@ -244,7 +247,9 @@ class Kit:
         P = np.stack([at + d * h * a + np.array(bend, float) * a**2 + (side * np.cos(th)[:, None] + up * np.sin(th)[:, None]) * r * (1 - a) for a in k])
         P[:, -1] = P[:, 0]
         own = self.rig.skin(at) if weigh is None else weigh
+        self.rig.hold = float(at[0])
         self.rig.grid(P, np.repeat(k[:, None], sides + 1, 1), np.repeat(np.abs(1 - th / PI)[None], len(k), 0), self.cell, box, weigh=lambda i, j, p: own)
+        self.rig.hold = None
 
     def tube(self, name, C, r, box=C_, side=Y, count=3, swing=None, sides=6, parent=None):
         """A bendy stalk or tentacle along the points C."""

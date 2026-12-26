@@ -5,7 +5,7 @@ from parts import *
 def clownfish(sheet, cell):
     orange, deep, white, ink = hexc("ff8a14"), hexc("f26a08"), hexc("fffaf3"), hexc("4a1c12")
     body = Loft(-1.5, 1.45, up=[(0, .5), (.3, 1.0), (.62, 1.18), (1, 1.12)], down=[(0, .48), (.3, .92), (.62, 1.05), (1, 1.0)],
-                wide=[(0, .3), (.3, .74), (.65, .98), (1, .96)], mid=[(0, .05), (.6, 0), (1, -.05)], nose=2.3, tail=3.4)
+                wide=[(0, .3), (.3, .76), (.65, 1.04), (1, 1.06)], mid=[(0, .05), (.6, 0), (1, -.05)], nose=2.3, tail=3.4)
 
     def skin(t, v, p):
         x, z = p[..., 0], p[..., 2]
@@ -44,9 +44,9 @@ def clownfish(sheet, cell):
         fan(rig, cell, A, at, out, (1, 0, 0), 1.3, .62, root=.14, thick=.16, n=3, m=6, ch=rig.chain("Belly" + side, [at, at + out * .55], 1, lambda i: [((s, 0, 0), 16, 1, 0, 1), (Y, 12, 1, 0, 2)]))
     f = Face(rig)
     for s in (1, -1):
-        f.eye((1.0, s * .5, .2), (.85, s * .62, .06), .34)
-        f.sticker("cheek", (.95, s * .62, -.24), (.6, s * .8, -.05), .36, .25, n=8, m=2)
-    f.sticker("mouth", (1.3, 0, -.3), (1, 0, -.35), .46, .32)
+        f.eye((1.12, s * .50, .24), (.95, s * .62, .06), .30)
+        f.sticker("cheek", (1.1, s * .68, -.20), (.7, s * .8, -.05), .36, .25, n=8, m=2)
+    f.sticker("mouth", (1.3, 0, -.06), (1, 0, -.05), .56, .50)
     return rig
 
 
@@ -104,10 +104,10 @@ def bluefin_tuna(sheet, cell):
             leaf(rig, cell, A, [(x, 0, s * (z - .08)), (x - .06, 0, s * (z + .08)), (x - .16, 0, s * (z + .19))], taper(.2), (1, 0, 0), .1, 2, 2)
     f = Face(rig)
     for s in (1, -1):
-        f.eye((1.22, s * .5, .2), (.35, s, .1), .27)
-        f.sticker("cheek", (1.12, s * .6, -.2), (.25, s, -.05), .32, .22, n=8, m=2)
-    f.sticker("mouth", (1.8, 0, -.26), (1, 0, -.7), .5, .36)
-    return rig
+        f.eye((1.32, s * .5, .22), (.7, s, .1), .24)
+        f.sticker("cheek", (1.24, s * .6, -.18), (.5, s, -.05), .32, .22, n=8, m=2)
+    f.sticker("mouth", (1.85, 0, -.14), (1, 0, -.35), .64, .50)
+    return rig.arch([(1, 6), (-.5, 14), (-2, 22)])
 
 
 def hammerhead(sheet, cell):
@@ -149,7 +149,7 @@ def hammerhead(sheet, cell):
     Y, H = np.meshgrid(y, th, indexing="ij")
     cap = np.sqrt(np.clip(1 - np.abs(Y) ** 5, 0, 1))
     swell = 1 + .14 * np.abs(Y) ** 2
-    P = np.stack([1.72 - .16 * Y**2 + .46 * np.sin(H) * cap * swell, 1.42 * Y, .04 + .47 * np.cos(H) * cap * swell], -1)
+    P = np.stack([1.72 - .16 * Y**2 + .46 * np.sin(H) * cap * swell, 1.22 * Y, .04 + .54 * np.cos(H) * cap * swell], -1)
     V = np.where(H <= PI, H / PI, (2 * PI - H) / PI * .3)  # behind the bar stays blue
     rig.grid(P, np.abs(Y), V, cell, B, weigh=lambda i, j, p: {"Body": 1})
 
@@ -159,30 +159,30 @@ def hammerhead(sheet, cell):
     fin("Fin", [(.25, 0, .55), (.0, 0, 1.0), (-.3, 0, 1.35), (-.62, 0, 1.55)], taper(.95), (1, 0, 0), .22, 5, sway(7, lag=1))
     for s in (1, -1):
         side = "L" if s > 0 else "R"
-        fin("Side" + side, [(.55, s * .5, -.32), (.4, s * .95, -.6), (.1, s * 1.3, -.85), (-.2, s * 1.45, -1.05)], taper(.66), (1, 0, .1), .2, 6,
+        fin("Side" + side, [(.55, s * .5, -.32), (.4, s * .95, -.6), (.1, s * 1.3, -.85), (-.1, s * 1.35, -1.25)], taper(.9, .6), (1, 0, .1), .22, 6,
             lambda i: [((s, 0, 0), 13 + 4 * i, .5, 0, .9 * i, 5), ((0, 1, 0), 8, .5, 0, 1.3 + .9 * i, 0)])
         fin("Belly" + side, [(-1.3, s * .12, -.18), (-1.45, s * .3, -.36), (-1.65, s * .38, -.5)], taper(.3), (1, 0, 0), .1, 3, lambda i: [((s, 0, 0), 10, 1, 0, 2)], 1)
     fin("TailT", [(-1.95, 0, .05), (-2.3, 0, .4), (-2.55, 0, .85), (-2.95, 0, 1.3)], taper(.62), (-1, 0, 0), .2, 6, lambda i: [(Z, 12, 1, 0, 3.2 + .6 * i), (X, 8, 1, 0, 3.2 + .6 * i)])
     fin("TailB", [(-1.95, 0, .05), (-2.2, 0, -.25), (-2.35, 0, -.5), (-2.6, 0, -.8)], taper(.5), (-1, 0, 0), .18, 5, lambda i: [(Z, 12, 1, 0, 3.2 + .6 * i), (X, -8, 1, 0, 3.2 + .6 * i)])
     f = Face(rig)
     for s in (1, -1):
-        f.eye((1.9, s * 1.12, .1), (.9, s * .42, .06), .29)
-        f.sticker("cheek", (2, s * .7, -.16), (1, s * .1, -.15), .3, .2, n=8, m=2)
-    f.sticker("mouth", (2.1, 0, -.16), (1, 0, -.3), .5, .34)
-    return rig
+        f.eye((1.9, s * .92, .12), (1, s * .28, .06), .27)
+        f.sticker("cheek", (2, s * .55, -.18), (1, s * .1, -.1), .32, .22, n=8, m=2)
+    f.sticker("mouth", (2.1, 0, -.06), (1, 0, -.05), .50, .46)
+    return rig.arch([(.9, 8), (-.2, 22), (-1.2, 46), (-2.1, 60)])
 
 
 def moray_eel(sheet, cell):
     olive, dark, spot, cream = map(hexc, ("9aa81e", "6d7f1c", "e6e02c", "f2e79a"))
-    L0, L1 = -5.4, 2.1
-    body = Loft(L0, L1, up=[(0, .18), (.2, .42), (.6, .64), (.84, .78), (1, .62)], down=[(0, .18), (.2, .42), (.6, .62), (.84, .72), (1, .62)],
-                wide=[(0, .08), (.2, .3), (.6, .52), (.86, .70), (.95, .6), (1, .5)], mid=[(0, 0), (.8, 0), (1, 0)], nose=9, tail=8)
+    L0, L1 = -11.0, 2.1
+    body = Loft(L0, L1, up=[(0, .16), (.2, .46), (.6, .74), (.88, .92), (1, .70)], down=[(0, .16), (.2, .46), (.6, .72), (.86, .84), (1, .72)],
+                wide=[(0, .10), (.2, .38), (.6, .64), (.87, .86), (.95, .78), (1, .64)], mid=[(0, 0), (.8, 0), (1, 0)], nose=9, tail=8)
     rng = np.random.default_rng(4)
     # spots spread evenly by keeping the ones that have room
     pts = []
     for _ in range(4000):
         t, v = rng.uniform(.02, .95), rng.uniform(.02, .66)
-        r = rng.uniform(.012, .021)
+        r = rng.uniform(.012, .024)
         if all(((t - q[0]) / (r + q[2] + .010)) ** 2 + ((v - q[1]) / ((r + q[2]) * 3.2 + .035)) ** 2 > 1 for q in pts):
             pts.append((t, v, r, r * 3.2))
 
@@ -200,24 +200,24 @@ def moray_eel(sheet, cell):
     body.paint(sheet, cell, skin)
 
     def ridge(t):
-        return .62 * step(.0, .10, t) * (1 - step(.66, .84, t))
+        return .30 * step(.0, .10, t) + .80 * step(.52, .68, t) * (1 - step(.76, .88, t)) - .30 * step(.0, .10, t) * step(.76, .88, t)
 
     rig = Rig(.5, 1.7, glide=.35, mouth=(.5, .5, 1.3), bob=.10, blink=3.9)
-    xs = [.7, -.1, -.9, -1.7, -2.5, -3.3, -4.1, -4.75]
-    rig.spine(xs, [11, 14, 16, 17, 18, 20, 22, 24], .72, head=12, roll=5)
+    xs = [.2, -1.3, -2.8, -4.3, -5.8, -7.2, -8.6, -9.8]
+    rig.spine(xs, [6, 8, 10, 11, 12, 14, 16, 18], .72, head=8, roll=5)
     for i in range(1, len(xs) + 1):  # a slower wave up and down, so it curls in every direction
         rig.bones[i]["swing"].append([[0, 1, 0], 4.5, 0, .7, .6 * i, 0])
-    body.add(rig, cell, 30, 14, ridge=ridge, even=.65)
+    body.add(rig, cell, 46, 14, ridge=ridge, even=.8)
     f = Face(rig)
     for s in (1, -1):
-        f.eye((1.34, s * .5, .28), (.6, s, .15), .31)
-        f.sticker("cheek", (1.36, s * .6, -.13), (.35, s, 0), .34, .23, n=8, m=2)
-    f.sticker("mouth", (1.95, 0, -.17), (1, 0, -.3), .7, .46)
-    return rig
+        f.eye((1.25, s * .5, .34), (.8, s, .15), .29)
+        f.sticker("cheek", (1.1, s * .6, -.12), (.5, s, 0), .36, .25, n=8, m=2)
+    f.sticker("mouth", (1.95, 0, .02), (1, 0, -.15), 1.15, .80)
+    return rig.arch([(1.0, 2), (.2, 12), (-3.7, 188), (-4.7, 188), (-7.6, 0), (-9.4, -6), (-11, 14)])
 
 
 def octopus(sheet, cell):
-    purple, light, deep, pink = map(hexc, ("9b7be0", "c9b2fb", "7450c0", "ffa9c4"))
+    purple, light, deep, pink = map(hexc, ("cdbaf8", "ece4ff", "a486e0", "ffb4cc"))
     head = Loft(-1.0, 1.85, up=[(0, 1.0), (.2, 1.18), (.55, 1.5), (1, 1.5)], down=[(0, 1.0), (.2, 1.18), (.55, 1.5), (1, 1.48)],
                 wide=[(0, 1.02), (.2, 1.24), (.55, 1.62), (1, 1.6)], nose=2.3, tail=5, axis="z")
 
@@ -265,9 +265,9 @@ def octopus(sheet, cell):
         tube(rig, cell, (0, 128, 192, 128), C, lambda a: .54 * (1 - a) ** .62 + .10, side, 7, ch, (C_, [.36, .51, .65, .77]))
     f = Face(rig)
     for s in (1, -1):
-        f.eye((1.2, s * .66, .58), (.9, s * .5, .02), .40, turn=.1)
-        f.sticker("cheek", (1.2, s * .98, .10), (.8, s * .62, 0), .44, .30, n=8, m=2)
-    f.sticker("mouth", (1.4, 0, .28), (1, 0, -.05), .48, .42)
+        f.eye((1.2, s * .62, .58), (.95, s * .4, .02), .34, turn=.3)
+        f.sticker("cheek", (1.2, s * .92, .14), (.9, s * .55, 0), .42, .28, n=8, m=2)
+    f.sticker("mouth", (1.4, 0, .36), (1, 0, -.05), .56, .54)
     return rig
 
 
@@ -304,20 +304,13 @@ def phoenix_fish(sheet, cell):
             return mix(c, hexc(end), step(.86, .93, e) * step(.3, .6, a) * .8)  # a bright rim
         return fn
 
-    def plume(a, b):
-        e = np.abs(b - .5) * 2
-        c = mix(np.broadcast_to(hexc("ff5a10"), a.shape + (3,)), hexc("ffc62a"), step(.1, .7, a))
-        for r, col in ((.115, "fff3b8"), (.088, "ff4a12"), (.056, "ffd23a"), (.028, "8c1206")):
-            c = mix(c, hexc(col), 1 - step(.94, 1.06, np.hypot((a - .86) / r, e / (r / .115 * .8))))
-        return c
-    sheet.paint(cell, A, flame("b80d10", "ea2a0a", "ff7a12", "ffb52a"))
-    sheet.paint(cell, B, flame("f23a0a", "ff8412", "ffbe26", "ffdc7a"))
-    sheet.paint(cell, C_, plume)
+    sheet.paint(cell, A, flame("c81408", "f4420c", "ff9a1a", "ffe24a"))
+    sheet.paint(cell, B, flame("f25a0a", "ffa01c", "ffd633", "fff08a"))
 
     rig = Rig(1.05, 5.6, glide=.25, mouth=(.45, .4, 1.6), bob=.16, blink=3.5)
     rig.spine([.35, -.4, -1.1, -1.7], [6, 9, 11, 12], .6, head=8, roll=6)
     body.add(rig, cell, 17, 16)
-    lick = lambda w: (lambda a: w * 1.12 * math.sin(PI * min(1, .2 + .8 * a ** .8)) ** 1.15 + .012)
+    lick = lambda w: (lambda a: w * 1.30 * math.sin(PI * min(1, .14 + .80 * a ** .75)) ** .9 * (1 - a) ** .28 * 1.15 + .012)
 
     def lobe(root, d, up, length, w, hook, box, ch, thick=.10, n=8, m=4, out=0.0):
         """One flame: runs along d, dips, then hooks its tip towards `up`."""
@@ -325,7 +318,7 @@ def phoenix_fish(sheet, cell):
         d /= np.linalg.norm(d)
         up = up - d * up.dot(d)
         up /= np.linalg.norm(up)
-        path = [root, root + d * length * .4 - up * hook * .9, root + d * length * .85 - up * hook * 1.1, root + d * length * .92 + up * hook * .9, root + d * length * 1.12 + up * hook * 2.1]
+        path = [root, root + d * length * .4 - up * hook * .9, root + d * length * .85 - up * hook * 1.1, root + d * length * 1.05 + up * hook * .6, root + d * length * 1.12 + up * hook * 3.6]
         path = [p + np.array((0, out * q, 0)) for p, q in zip(path, (0, .1, .6, 1, .8))]
         leaf(rig, cell, box, path, lick(w), up, thick, n, m, ch=ch)
 
@@ -341,11 +334,6 @@ def phoenix_fish(sheet, cell):
     for g, ln, w, k in ((46, 2.1, .8, 0), (22, 2.6, .85, 1), (-2, 2.7, .85, 1), (-28, 2.2, .8, 3)):
         for s in (1, -1):
             lobe(root + (.05, s * .07, 0), ray(g + 5 * s) + (0, s * .12, 0), (0, 0, 1 if g > -10 else -1), ln, w, .45, B, parts[k], .07, 6, 2, out=.25 * s)
-    for s in (1, -1):
-        path = [root + (0, s * .06, 0), (-3.2, s * .5, .9 * s + .1), (-4.6, s * .5, 1.25 * s), (-5.6, s * .3, .55 * s), (-6.9, s * .35, 1.0 * s + .2)]
-        ch = rig.chain("PlumeL" if s > 0 else "PlumeR", path, 5, lambda i: [(Z, 11, 1, 0, 2.6 + .7 * i), (Y, 8, 0, 1.0, .8 * i + s)])
-        leaf(rig, cell, C_, path, lambda a: .10 + .52 * math.exp(-((a - .86) / .085) ** 2) * (a < 1) + .02 * (1 - a), (0, 0, 1), .07, 16, 2, ch=ch)
-
     # the back: a tall sail of flames
     backs = [rig.chain(f"Fin{k + 1}", [(x, 0, .5), np.array((x, 0, .5)) + ray(g) * 2.4], 3, flow(11, 1.0 + .5 * k, twist=11)) for k, (x, g) in enumerate(((.25, 66), (-.35, 42), (-1.0, 26)))]
     for i, (x, g, ln, w, k) in enumerate(((.42, 66, 1.9, 1.0, 0), (.02, 50, 2.7, 1.25, 0), (-.4, 36, 3.0, 1.3, 1), (-.85, 24, 2.6, 1.15, 2))):
@@ -379,15 +367,16 @@ def phoenix_fish(sheet, cell):
         lobe(q, (-.55, s * .28, -1), (-1, 0, -.4), 1.5, .6, .26, A, ch, .1, 6, 2)
         lobe(q + (-.25, 0, .06), (-1, s * .22, -.8), (-1, 0, -.4), 1.25, .5, .22, B, ch, .09, 5, 2)
         # feathers round the cheeks
-        for k, (z, g, ln) in enumerate(((.36, .35, .72), (.05, .1, .85), (-.26, -.2, .75))):
+        for k, (z, g, ln) in enumerate(((.30, .35, .55), (-.20, -.2, .60))):
             y = float(np.interp(abs(z), [0, .4, .7], [.60, .5, .2]))
             lobe((.42, s * (y - .06), z), (-1, s * .42, g), (0, 0, 1), ln, .3, .12, B, rig.chain(f"Cheek{side}{k + 1}", [(.4, s * y, z), (-.3, s * y, z)], 1, lambda i: [((0, 0, -s), 9, 0, 1.6, .5 * k, 6)]), .09, 4, 2)
     f = Face(rig)
     for s in (1, -1):
-        f.eye((1.0, s * .45, .2), (.6, s * .8, .1), .29)
+        f.eye((1.06, s * .45, .22), (.8, s * .8, .1), .26)
         f.sticker("cheek", (.97, s * .5, -.19), (.5, s * .85, -.05), .32, .21, n=8, m=2)
-    f.sticker("mouth", (1.32, 0, -.27), (1, 0, -.5), .4, .3)
-    return rig
+    f.sticker("mouth", (1.36, 0, -.10), (1, 0, -.25), .56, .46)
+    rig.ink, rig.rim = "7a1a08", .55
+    return rig.arch([(.7, 10), (-.4, 28), (-1.9, 52)])
 
 
 from reef import REEF

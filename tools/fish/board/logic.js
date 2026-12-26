@@ -1,3 +1,4 @@
+const LOOKS = __LOOKS__;  // the side each fish shows on its icon: turn, height
 class Component extends DCLogic {
   state = { fish: 'phoenix-fish', rarity: 'Mythic', group: 0, slow: false, list: null, busy: false };
   canvas = null;
@@ -27,7 +28,7 @@ class Component extends DCLogic {
     try { await this.v.need(...names); } catch (e) { console.warn('could not load', names, e); }
     clearTimeout(wait);
     if (this.gone || turn !== this.turn) return;
-    if (names.every((n) => this.v.fish[n])) { this.shown = names; this.lanes = __TANK__ ? lanes(this.v, names) : null; this.t = 0; }
+    if (names.every((n) => this.v.fish[n])) { this.shown = names; this.lanes = __TANK__ ? lanes(this.v, names) : null; this.t = 0; if (!__TANK__) [this.yaw, this.pitch] = LOOKS[fish] || LOOKS['']; }
     this.setState({ busy: false });
     this.wake();
   }

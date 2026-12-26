@@ -17,7 +17,7 @@ import numpy as np
 from mathutils import Vector
 from PIL import Image
 
-from fishkit import Sheet, paint_common
+from fishkit import AREAS, CELL, SHEET, Sheet, hexc, ink_box, paint_common
 from species import FISH
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
@@ -36,6 +36,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("out")
 ap.add_argument("--fish", default=",".join(n for n in ROSTER if n in FISH))
 ap.add_argument("--glb")
+ap.add_argument("--outline", type=float, default=.011, help="how thick, as a part of the fish's size; 0 leaves it out")
 ap.add_argument("--board", help="write the design board's files into this folder (fish, sheets and the island tank)")
 o = ap.parse_args()
 os.makedirs(o.out, exist_ok=True)
@@ -47,6 +48,35 @@ sheets = {i: Sheet() for i in sorted({place[n] // 15 for n in want})}
 for q in sheets.values():
     paint_common(q)
 built = {n: FISH[n](sheets[place[n] // 15], place[n] % 15 + 1) for n in want}
+# the dark outline of a fish: its own hue, almost black, as on the icons
+for n in want:
+    q, cell = sheets[place[n] // 15], place[n] % 15 + 1
+    x, y, w, h = AREAS["body"]
+    c = q.px[cell // 4 * CELL + y : cell // 4 * CELL + y + h, cell % 4 * CELL + x : cell % 4 * CELL + x + w].reshape(-1, 3).mean(0)
+    c = c / c.max()
+    c = np.clip(c.mean() + (c - c.mean()) * 1.5, .12, 1) * .20 + np.array([.04, .015, .05])
+    q.paint(0, ink_box(cell), lambda u, v, c=hexc(built[n].ink) if hasattr(built[n], "ink") else c: np.broadcast_to(c, u.shape + (3,)))
+
+
+def outline(bm, name, cell):
+    """The outline is a slightly larger copy of the fish turned inside out: only its far side shows, as a dark rim."""
+    uv = bm.loops.layers.uv.active
+    bm.normal_update()
+    face = lambda f: all(q[uv].uv.x < .25 and q[uv].uv.y > .75 for q in f.loops)  # eyes, mouth and cheeks have none
+    lo, hi = np.min(built[name].v, 0), np.max(built[name].v, 0)
+    w = o.outline * getattr(built[name], "rim", 1) * min(9, float(np.linalg.norm(hi - lo)))
+    new = bmesh.ops.duplicate(bm, geom=[f for f in bm.faces if not face(f)])
+    fs = [g for g in new["geom"] if isinstance(g, bmesh.types.BMFace)]
+    vs = [g for g in new["geom"] if isinstance(g, bmesh.types.BMVert)]
+    for v in vs:
+        v.co += v.normal * w
+    bmesh.ops.reverse_faces(bm, faces=fs)
+    x, y, a, b = ink_box(cell)
+    for f in fs:
+        for q in f.loops:
+            q[uv].uv = ((x + a / 2) / SHEET, 1 - (y + b / 2) / SHEET)
+
+
 mats = {}
 for i, q in sheets.items():
     tex = os.path.join(o.out, f"fish-sheet-{i + 1}.png")
@@ -83,11 +113,18 @@ for name in want:
     bm.from_mesh(me)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
     bmesh.ops.triangulate(bm, faces=bm.faces)
+    if o.outline:
+        outline(bm, name, place[name] % 15 + 1)
     bm.to_mesh(me)
     bm.free()
     me.validate()  # drops doubled faces at the sharp tips
     me.shade_smooth()
     info[name] = {"tris": len(me.polygons), "size": (np.max(rig.v, 0) - np.min(rig.v, 0)).round(3).tolist(), "move": rig.move, "bones": rig.bones}
+def is_ink(me, f):
+    q = me.uv_layers[0].data[f.loop_start].uv
+    return q.x < .125 and .75 < q.y < .8125
+
+
 for n, ob in objs.items():  # every closed shape must face outwards, or Roblox lights it wrongly
     me, seen = ob.data, {}
     root = list(range(len(me.vertices)))
@@ -102,12 +139,15 @@ for n, ob in objs.items():  # every closed shape must face outwards, or Roblox l
         for v in f.vertices[1:]:
             root[top(v)] = top(f.vertices[0])
     for f in me.polygons:
+        q = me.uv_layers[0].data[f.loop_start].uv
+        if q.x < .25 and q.y > .8125:
+            continue  # cheeks and mouths are open sheets
         a, b, c = (me.vertices[v].co for v in f.vertices)
-        seen.setdefault(top(f.vertices[0]), []).append((a, b, c))
-    for tris in seen.values():
+        seen.setdefault((top(f.vertices[0]), is_ink(me, f)), []).append((a, b, c))
+    for (_, dark), tris in seen.items():
         mid = sum((sum(t, Vector()) for t in tris), Vector()) / (3 * len(tris))
         vol = sum((a - mid).dot((b - mid).cross(c - mid)) for a, b, c in tris)
-        if vol < -1e-5:
+        if vol < -1e-5 and not dark:
             print("Error: inside out", ob.name, len(tris), "triangles", round(vol, 4))
 print({n: (i["tris"], len(i["bones"])) for n, i in info.items()})
 

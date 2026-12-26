@@ -129,7 +129,7 @@ class FishView {
     const sh = (type, src) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s)); return s; };
     const p = this.p = g.createProgram();
     g.attachShader(p, sh(g.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 n;attribute vec2 t;attribute vec4 b,w;uniform mat4 V,M;uniform float k,S;uniform vec2 u;uniform vec3 E;uniform sampler2D B;varying vec3 N,L;varying vec2 T;vec4 r(float i,float j){return texture2D(B,vec2((j+.5)/4.,(i+.5)/128.));}void main(){vec4 q=vec4(p*k,1.);vec3 o=n;if(S>.5){vec4 x=vec4(0.),y=x,z=x;for(int i=0;i<4;i++){x+=w[i]*r(b[i],0.);y+=w[i]*r(b[i],1.);z+=w[i]*r(b[i],2.);}q=vec4(dot(x,q),dot(y,q),dot(z,q),1.);o=vec3(dot(x.xyz,n),dot(y.xyz,n),dot(z.xyz,n));}q=M*q;gl_Position=V*q;L=E-q.xyz;N=mat3(M)*o;T=t*u.y+u.x;T.y=1.-T.y;}'));
-    g.attachShader(p, sh(g.FRAGMENT_SHADER, 'precision highp float;uniform sampler2D s;uniform vec4 c;uniform float f;varying vec3 N,L;varying vec2 T;void main(){if(f>1.5){gl_FragColor=texture2D(s,T)*c;return;}if(f>.5){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}vec3 n=normalize(N),e=normalize(L),d=normalize(vec3(.35,-.55,.75));float l=.72+.16*n.z+.36*max(0.,dot(n,d)),h=pow(max(0.,dot(n,normalize(d+e))),40.)*.16;gl_FragColor=vec4(min(texture2D(s,T).rgb*c.rgb*l+h,1.),1.);}'));
+    g.attachShader(p, sh(g.FRAGMENT_SHADER, 'precision highp float;uniform sampler2D s;uniform vec4 c;uniform float f;varying vec3 N,L;varying vec2 T;void main(){if(f>1.5){gl_FragColor=texture2D(s,T)*c;return;}if(f>.5){gl_FragColor=vec4(c.rgb*c.a,c.a);return;}vec3 n=normalize(N),e=normalize(L),d=normalize(vec3(.35,-.55,.75));float l=.80+.13*n.z+.30*max(0.,dot(n,d)),h=pow(max(0.,dot(n,normalize(d+e))),40.)*.16;gl_FragColor=vec4(min(texture2D(s,T).rgb*c.rgb*l+h,1.),1.);}'));
     ['p', 'n', 't', 'b', 'w'].forEach((n, i) => g.bindAttribLocation(p, i, n));
     g.linkProgram(p);
     g.useProgram(p);
@@ -225,7 +225,9 @@ class FishView {
     g.activeTexture(g.TEXTURE1);
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 4, 128, 0, g.RGBA, g.FLOAT, this.rows);
     g.activeTexture(g.TEXTURE0);
+    g.enable(g.CULL_FACE);  // like Roblox: only faces turned this way show, which makes the inside-out copy a dark outline
     this.draw(f, M, f.tex, color);
+    g.disable(g.CULL_FACE);
   }
   // draws a batch of fire: seven numbers more than its place for every corner (across, along, seed, length, strength, kind)
   burn(list, t) {
@@ -385,7 +387,7 @@ class FishView {
   }
 }
 // fish in the island tank: three heights, two fish at each on opposite sides of a loop. Name, size, height, studs a second, place on the loop
-const FIRST = [['hammerhead', 1.35, 13.0, 2.4, 0], ['clownfish', .8, 13.1, 2.4, .5], ['phoenix-fish', .92, 9.5, 3.4, .3], ['bluefin-tuna', 1.15, 9.6, 3.4, .8], ['moray-eel', .92, 5.9, 1.7, .57], ['octopus', .8, 6.6, 1.7, .07]];
+const FIRST = [['hammerhead', 1.35, 13.0, 2.4, 0], ['clownfish', .8, 13.1, 2.4, .5], ['phoenix-fish', .92, 9.5, 3.4, .3], ['bluefin-tuna', 1.15, 9.6, 3.4, .8], ['moray-eel', .56, 6.3, 1.7, .57], ['octopus', .8, 6.6, 1.7, .07]];
 // the other fish swim in groups of six at most, each a mix of plain and rare ones
 function groups(list) {
   const rank = ['Mythic', 'Legendary', 'Epic', 'Rare', 'Uncommon', 'Common'], rest = Object.keys(list).filter((n) => !FIRST.some(([q]) => q === n)).sort((a, b) => rank.indexOf(list[a].rarity) - rank.indexOf(list[b].rarity)), n = Math.ceil(rest.length / 6);
@@ -440,21 +442,20 @@ function drawTank(v, t, yaw, pitch, group = FIRST) {
   v.pane([-X, -Y, a], [X, -Y, a], [X, -Y, b], [-X, -Y, b], [...blue, .12]);
 }
 // up close: where to look and from how far. The rest are framed by their own size, Mythics with room for what trails behind
-const CLOSE = { 'phoenix-fish': [-2.1, 0, 1.0, 17.4] };
 function framing(f, name, aspect) {
-  if (CLOSE[name]) return CLOSE[name];
   const [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = Math.tan(16 * RAD);
-  if (f.rarity === 'Mythic') return [(a[0] + b[0]) / 2 - 1.0, 0, (a[2] + b[2]) / 2, Math.max(h, l / aspect) / 2 / k * 1.5 + 3];
+  if (f.rarity === 'Mythic') return [(a[0] + b[0]) / 2 - 1.0, 0, (a[2] + b[2]) / 2, Math.max(h, l / aspect) / 2 / k * 1.3 + 2];
   return [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2, Math.max(h, Math.max(l, w) / aspect) / 2 / k * 1.4 + Math.min(l, w) / 2];
 }
-function drawClose(v, name, t, yaw, pitch) {
-  const [x, y, z, d] = framing(v.fish[name], name, v.c.clientWidth / v.c.clientHeight);
-  v.begin([x + d * Math.sin(yaw) * Math.cos(pitch), y - d * Math.cos(yaw) * Math.cos(pitch), z + d * Math.sin(pitch)], [x, y, z], 32);
-  const M = move(0, 0, 0), f = v.fish[name], { glide, cruise } = f.move, going = swim(t, glide);
+function drawClose(v, name, t, yaw, pitch, lean = 0) {
+  const [x, y, z, near] = framing(v.fish[name], name, v.c.clientWidth / v.c.clientHeight), fov = v.plain ? 12 : 32, d = near * Math.tan(16 * RAD) / Math.tan(fov / 2 * RAD);  // a picture beside the icon is taken from far away, so the head doesn't look too big
+  v.begin([x + d * Math.sin(yaw) * Math.cos(pitch), y - d * Math.cos(yaw) * Math.cos(pitch), z + d * Math.sin(pitch)], [x, y, z], fov);
+  if (v.plain && v.still) { const beat = v.fish[name].move, off = (q) => Math.abs(wrap(2 * Math.PI * beat.beat * swim(q, beat.glide)[0] - v.still + Math.PI, 2 * Math.PI) - Math.PI); for (t = 3; off(t) > .06 && t < 20;) t += .01; }  // the moment of the stroke that shows the tail best
+  const M = lean ? turnY(-lean) : move(0, 0, 0), f = v.fish[name], { glide, cruise } = f.move, going = swim(t, glide);
   // the fish swims in place here, so the water carries what it leaves behind away instead, at the speed its fins beat for
   const where = (age) => move(cruise * (swim(t - age, glide)[0] - going[0]), 0, 0);
   // deep water, so a Mythic's light shows; plain is for pictures on a light card
-  if (!v.plain && f.rarity === 'Mythic') { const o = []; v.card(o, [x, y, z].map((q, i) => q - (v.eye[i] - v.at[i])), 21, 1, 3); v.burn(o, t); v.behind(f, M, t); }
+  if (!v.plain && f.rarity === 'Mythic') { const o = []; v.card(o, [x, y, z].map((q, i) => q - (v.eye[i] - v.at[i])), near * 1.5, 1, 3); v.burn(o, t); v.behind(f, M, t); }
   v.drawFish(name, M, t, going, 0, name === 'phoenix-fish' ? heat(t) : undefined);
   v.effects(f, (age) => pose(f, t - age, swim(t - age, glide)), where, t);
 }

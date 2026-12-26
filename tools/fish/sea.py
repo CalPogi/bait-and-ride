@@ -7,11 +7,11 @@ def cod(sheet, cell):
     dots = scatter(9, .010, .022, v=(.04, .52), t=(.08, .9))
 
     def skin(t, v, p):
-        c = tones(v, "a8854a", "c8a868", "fff2dc", .64, .14)
+        c = tones(v, "a8742c", "d6a24c", "fff2dc", .64, .14)
         c = mix(c, hexc("7a5a2c"), spots(t, v, dots, .15) * .85)
         c = mix(c, hexc("fff0d0"), band(v, .44 - .06 * np.sin(t * 3), .010, .010) * (1 - step(.66, .7, t)) * .9)
         return shade(gill(c, t, v, .69, "80602e", .8), v, .08)
-    k = Kit(sheet, cell, body, skin, [fin("a88448", "dcc088", "7a5a2c", None, 6), fin("b8965a", "e4cc98", "80602e", None, 5), fin("c8a868", "f0e0c0")], 1.15, 2.8, (4, 15), 7, 4, mouth=(.45, .4, 1.8), blink=3.4, glide=.5, rings=16)
+    k = Kit(sheet, cell, body, skin, [fin("b8843a", "f0c880", "7a5a2c", None, 6), fin("c8984a", "f4d490", "80602e", None, 5), fin("c8a868", "f0e0c0")], 1.15, 2.8, (4, 15), 7, 4, mouth=(.45, .4, 1.8), blink=3.4, glide=.5, rings=16)
     k.crest("Fin", .56, .76, hump(.6), .6, m=7)
     k.crest("FinB", .34, .52, hump(.5), .6, m=7)
     k.crest("FinC", .32, .50, hump(.42), .6, m=7, bottom=True)
@@ -27,7 +27,7 @@ def sardine(sheet, cell):
     body = body5(-1.9, 1.7, [.2, .48, .7, .74, .6], [.2, .5, .76, .78, .58], [.12, .34, .52, .58, .5], nose=2.7, tail=5)
 
     def skin(t, v, p):
-        c = tones(v, "3f7fc0", "8fbfe4", "f4f9ff", .52, .2)
+        c = tones(v, "2f6298", "74a8d4", "f4f9ff", .52, .2)
         c = scales(c, t, v, "5a8cc0", 14, 9, .4, t1=.64)
         c = mix(c, hexc("e6f1fb"), step(.66, .72, t) * step(.12, .3, v) * .9)
         c = mix(c, hexc("d8f0ff"), spots(t, v, [(.62, .1, .03, .035), (.52, .09, .03, .035), (.42, .09, .03, .035)]))
@@ -96,20 +96,20 @@ def flying_fish(sheet, cell):
 
     def feather(a, b):
         c = mix(flat(a, "2a5cf0"), hexc("5aa8ff"), step(.1, .5, a))
-        c = mix(c, hexc("b8a0ff"), step(.5, .75, a) * .8)
-        c = mix(c, hexc("ffd2c0"), step(.78, .95, a))
+        c = mix(c, hexc("c4a4ff"), step(.30, .55, a) * .85)
+        c = mix(c, hexc("ffc8c4"), step(.58, .86, a))
         return mix(c, hexc("e4f2ff"), rays(b, 6, .12) * step(.05, .2, a) * .85)
     k = Kit(sheet, cell, body, skin, [feather, fin("2a62d8", "7ab8ff", "1c46a8", None, 5)], 1.4, 4.2, (4, 14), 6, 3, mouth=(.4, .35, 2.4), blink=3.0, glide=.65, rings=16)
     for s in (1, -1):
         side = "LR"[s < 0]
-        for name, t, z, path, w, deg, lag in (("Wing", .66, .16, [(-.45, .9, .75), (-1.1, 1.6, 1.4), (-1.9, 1.9, 2.0)], 1.3, 17, 0), ("Belly", .36, -.2, [(-.3, .45, -.35), (-.7, .75, -.75), (-1.1, .85, -1.1)], .72, 13, 1)):
+        for name, t, z, path, w, deg, lag in (("Wing", .66, .16, [(-.7, .45, .9), (-1.9, .85, 1.8), (-3.3, 1.0, 2.5)], 1.75, 15, 0), ("Belly", .36, -.2, [(-.15, .3, -.6), (-.5, .5, -1.2), (-1.0, .55, -1.7)], .95, 13, 1)):
             at = k.side(t, z, s)
             P = [at] + [at + np.array(q) * (1, s, 1) for q in path]
-            k.leaf(name + side, P, lambda a, w=w: w * (.42 + .58 * math.sin(PI * min(1, .1 + a * .75))) * (1 - a ** 5), A, X, .08, 7, 5, 3, lambda i, s=s, deg=deg, lag=lag: [((s, 0, 0), deg, 1, 0, lag + .8 * i, 4 if not i else 0), (Y, 6, 1, 0, lag + 1.2 + .8 * i, 0)])
+            k.leaf(name + side, P, lambda a, w=w: w * (.42 + .58 * math.sin(PI * min(1, .1 + a * .75))) * (1 - a ** 5), A, (.7, 0, .7) if name == "Wing" else X, .08, 7, 5, 3, lambda i, s=s, deg=deg, lag=lag: [((s, 0, 0), deg, 1, 0, lag + .8 * i, 4 if not i else 0), (Y, 6, 1, 0, lag + 1.2 + .8 * i, 0)])
     k.crest("Fin", .16, .32, hump(.45), .8, B, m=6)
     k.crest("FinC", .14, .28, hump(.34), .8, B, m=5, bottom=True)
     k.fork(.62, 1.05, 1.0, .5, B)
-    return k.face((1.18, .1, .25), (1.7, -.14, .38, .28))
+    return k.face((1.12, .1, .28), (1.7, -.12, .5, .42), arch=[(1, 10), (-.5, 20), (-2, 30)])
 
 
 def mahi(sheet, cell):
@@ -147,7 +147,7 @@ def barracuda(sheet, cell):
     k.fork(1.1, back=1.0, w=.6)
     k.pecs(.60, -.1, .62, B)
     k.blades("Belly", .50, -.4, [(-.2, .12, -.3), (-.55, .2, -.5)], .34, B, 11, 1, lag=1)
-    return k.face((1.1, .16, .26), (2.18, -.1, .56, .62, (1, 0, -.5)), teeth=4, cheek=(.95, -.2), grin=1.05)
+    return k.face((1.1, .16, .26), (2.16, -.08, .72, .74, (1, 0, -.25)), teeth=4, cheek=(.95, -.2), grin=1.05)
 
 
 def salmon(sheet, cell):
@@ -196,14 +196,14 @@ def sailfish(sheet, cell):
         c = mix(c, hexc("4fb0ff"), spots(a, b, scatter(2, .02, .035, 200, t=(.2, .9), v=(.05, .95), tall=.8)) * .7)
         return mix(c, hexc("150f78"), rays(b, 11, .09) * .8)
     k = Kit(sheet, cell, body, skin, [sail, fin("1f4cd8", "3f88f5", "142a90", None, 5), fin("2f62d8", "16308e")], 1.5, 5.2, (5, 14), 5, 3, mouth=(.45, .4, 2.0), blink=3.5, glide=.7, rings=18, sides=12)
-    k.crest("Fin", .22, .84, lambda b: 1.75 * math.sin(PI * min(1, b * .80 + .14)) ** .6 * (1 - .13 * abs(math.cos(PI * 11 * b))), .55, deg=6, n=4, m=22, thick=.09, flow=4)
+    k.crest("Fin", .22, .84, lambda b: 1.85 * math.sin(PI * min(1, b * .80 + .14)) ** .5 * (1 - .20 * abs(math.cos(PI * 6 * b))), .30, deg=6, n=4, m=22, thick=.09, flow=4)
     k.crest("FinB", .10, .18, hump(.26), .8, B, m=4, count=1)
     k.crest("FinC", .20, .34, swept(.4), .8, B, m=5, bottom=True)
     k.fork(1.25, back=1.05, w=.46, box=B)
     k.blades("Side", .70, -.16, [(-.35, .35, -.15), (-.75, .5, -.4), (-1.05, .5, -.6)], .34, B, 12, .5)
     k.blades("Belly", .68, -.42, [(-.2, .08, -.5), (-.5, .12, -.95)], .2, B, 11, 1, lag=1)
-    bill(k, 1.75, .12)
-    return k.face((1.0, .12, .24), (1.34, -.22, .36, .26, (.7, 0, -1)))
+    bill(k, 2.0, .085)
+    return k.face((.98, .14, .28), (1.36, -.20, .50, .42, (.8, 0, -.7)), arch=[(.8, 14), (-.3, 32), (-1.5, 62), (-2.6, 78)])
 
 
 def swordfish(sheet, cell):
@@ -225,12 +225,12 @@ def swordfish(sheet, cell):
     k.crest("FinC", .22, .36, swept(.45), .8, B, m=6, bottom=True)
     k.fork(1.3, back=1.05, w=.55, box=B)
     k.blades("Side", .68, -.28, [(-.3, .4, -.3), (-.7, .55, -.7), (-1.0, .5, -.95)], .46, B, 12, .5)
-    bill(k, 1.9, .16)
-    return k.face((.94, .16, .29), (1.38, -.26, .38, .3, (.8, 0, -.8)))
+    bill(k, 2.2, .11)
+    return k.face((.92, .16, .34), (1.38, -.22, .52, .44, (.8, 0, -.6)), arch=[(.8, 14), (-.3, 32), (-1.4, 62), (-2.4, 80)])
 
 
 def sunfish(sheet, cell):
-    body = body5(-1.5, 1.6, [1.1, 1.38, 1.42, 1.25, .8], [1.1, 1.38, 1.4, 1.2, .74], [.26, .46, .58, .6, .5], nose=2.5, tail=3)
+    body = body5(-1.8, 1.75, [1.1, 1.38, 1.42, 1.25, .8], [1.1, 1.38, 1.4, 1.2, .74], [.26, .46, .58, .6, .5], nose=2.5, tail=3)
     dots = scatter(23, .012, .035, v=(.04, .9), t=(.06, .7))
 
     def skin(t, v, p):
@@ -243,16 +243,16 @@ def sunfish(sheet, cell):
     for s, name in ((1, "Fin"), (-1, "FinC")):
         q = k.p(.26, 0 if s > 0 else PI)
         k.leaf(name, [q - (0, 0, s * .15), q + (-.05, 0, s * .8), q + (-.35, 0, s * 1.55)], lambda a: .95 * (1 - a ** 2.2) ** .6 + .05, A, thick=.2, n=6, count=2, swing=lambda i, s=s: [(X, s * 20 * (1 + .3 * i), 1, 0, .8 * i), (Z, 12, 1, 0, 1 + .8 * i)])
-    at = np.array((-1.32, 0, 0))
+    at = np.array((-1.62, 0, 0))
     ch = k.rig.chain("Tail", [at, at - (.6, 0, 0)], 1, lambda i: [(Z, 14, 1, 0, 1.6)])
     n, m = 3, 20
     b = np.linspace(-1, 1, m + 1)
     g = b * 1.12
     edge = .30 + .15 * np.abs(np.sin(b * PI * 3.5))
-    P = np.stack([np.stack([-.55 - (.62 + edge * a) * np.cos(g) * 1.2, 0 * g, (1.18 + edge * a * .6) * np.sin(g)], -1) for a in np.linspace(0, 1, n + 1)])
+    P = np.stack([np.stack([-.85 - (.62 + edge * a) * np.cos(g) * 1.2, 0 * g, (1.18 + edge * a * .6) * np.sin(g)], -1) for a in np.linspace(0, 1, n + 1)])
     plate(k.rig, P, cell, B, .26, ch)
     k.pecs(.46, .05, .62, C_, 26, 2)
-    return k.face((.82, .30, .28), (1.52, -.06, .4, .36, (1, 0, -.2)))
+    return k.face((.82, .30, .28), (1.68, .02, .4, .36, (1, 0, -.2)), arch=None)
 
 
 def anglerfish(sheet, cell):
@@ -261,7 +261,7 @@ def anglerfish(sheet, cell):
 
     def skin(t, v, p):
         c = tones(v, "7a3150", "8f3a50", "8f3a50", .9)
-        c = mix(c, hexc("f58a2a"), step(.70, .74, v + .025 * np.sin(t * 24)))
+        c = mix(c, hexc("f58a2a"), step(.62, .66, v + .025 * np.sin(t * 24)))
         c = mix(c, hexc("b45a78"), spots(t, v, dots, .2) * .6)
         return shade(gloss(c, t, v, "e8a0b8", .6), v, .1, .05)
     k = Kit(sheet, cell, body, skin, [fin("e86a14", "ffa92e", "b0420c", None, 6), fin("d85a18", "ff9a2a", "a03c10", None, 5), lambda a, b: mix(mix(flat(a, "8f3048"), hexc("d85a48"), a), mix(flat(a, "ffd23a"), hexc("fffbe0"), step(.8, .95, a)), step(.70, .74, a))], .85, 1.5, (2, 13), 8, 5, mouth=(.62, .38, 1.4), blink=3.3, glide=.4, bob=.12, sides=16)
@@ -275,12 +275,12 @@ def anglerfish(sheet, cell):
     tip = p + (1.34, 0, .46)
     k.ball(tip, .27, C_, "Lure4", 6, 9, u=(.8, 1))
     k.rig.extra = {"glow": [["Lure4", tip.tolist(), 1.25, 3, 1.0]]}
-    return k.face((.80, .60, .30), (1.42, -.22, 1.35, 1.0, (1, 0, -.12)), look=(.65, 1, .3), cheek=(.78, .02), teeth=5, grin=1.15)
+    return k.face((.80, .60, .30), (1.42, -.22, 1.6, 1.3, (1, 0, -.05)), look=(.8, .9, .3), cheek=(.66, .10), teeth=4, grin=1.2)
 
 
 # ---- sharks
 
-def shark(sheet, cell, skin, paint, L=(-2.3, 1.9), h=.86, w=.84, up=1.25, down=.8, back=1.05, pec=1.55, dorsal=1.0, eye=(1.12, .16, .25), mouth=(1.62, -.3, .74, .44), teeth=5, beat=.95, cruise=4.2, spine=(5, 14), nose=2.7, twidth=.72, snout=.5, fat=1.18, **move):
+def shark(sheet, cell, skin, paint, L=(-2.3, 1.9), h=.86, w=.84, up=1.25, down=.8, back=1.05, pec=1.55, dorsal=1.0, eye=(1.12, .16, .25), mouth=(1.68, -.16, .86, .60, (1, 0, -.25)), teeth=4, beat=.95, cruise=4.2, spine=(5, 14), nose=2.7, twidth=.72, snout=.5, fat=1.18, **move):
     body = body5(L[0], L[1], [.14, .42, .82, .96, snout + .12], [.14, .42, .78, .88, snout], [.12, .38, .82, .92, snout + .16], fat=fat, nose=nose, tail=6)
     for q in ("up", "down"):
         setattr(body, q, (lambda f, h=h: (lambda t: f(t) * h))(getattr(body, q)))
@@ -292,7 +292,7 @@ def shark(sheet, cell, skin, paint, L=(-2.3, 1.9), h=.86, w=.84, up=1.25, down=.
     for name, t, s, z in (("FinB", .20, 1, .32), ("FinC", .20, -1, .30)):
         q = k.p(t, 0 if s > 0 else PI)
         k.leaf(name, [q - (-.08, 0, s * .06), q + (-.1, 0, s * z * .6), q + (-.4, 0, s * z)], blade(.34), A, thick=.1, n=3, count=1)
-    k.blades("Side", .64, -.34, [(-.15, pec * .42, -.26), (-.42, pec * .72, -.5), (-.85, pec * .92, -.72)], .78, A, 11, .5, .17, 6, shape=blade, chord=(1, 0, .1), rest=3)
+    k.blades("Side", .64, -.34, [(-.10, pec * .36, -.34), (-.30, pec * .62, -.72), (-.62, pec * .74, -1.05)], .95, A, 11, .5, .2, 6, shape=blade, chord=(1, 0, .1), rest=3)
     k.blades("Belly", .32, -.38, [(-.15, .2, -.2), (-.45, .3, -.36)], .36, A, 9, 1, .1, 3, 1, shape=blade, lag=2)
     k.fork(up, down, back, twidth, A, .17, 12, 7, shape=blade)
     return k, dict(eye=eye, mouth=mouth, teeth=teeth)
@@ -313,26 +313,27 @@ def shark_skin(back, side, belly, line=.57, gills="1f3358", extra=None, face=.0)
 
 def great_white(sheet, cell):
     k, f = shark(sheet, cell, shark_skin("3f6596", "5580b2", "fff6ee", .55, face=.08), [fin("3f6596", "5a86b8", "2f5080", None, 4, k=.3)])
-    return k.face(**f)
+    return k.face(**f, arch=[(.8, 6), (-.6, 16), (-2, 20)])
 
 
 def tiger_shark(sheet, cell):
     def bars(c, t, v, p):
         w = (t * 13 + v * 1.4 + .25 * np.sin(v * 12)) % 1
         return mix(c, hexc("34435f"), band(w, .5, .19, .07) * (1 - step(.62, .66, t)) * (1 - step(.46, .56, v)))
-    k, f = shark(sheet, cell, shark_skin("6b7e9e", "8b9cb8", "f8f4f2", .56, "3a4a66", bars), [fin("63769a", "8c9dba", "46587a", None, 4, k=.35)], up=1.3, down=.95, snout=.58, teeth=0, mouth=(1.68, -.24, .6, .42), beat=.85, cruise=3.8, blink=3.5)
-    return k.face(**f)
+    k, f = shark(sheet, cell, shark_skin("6b7e9e", "8b9cb8", "f8f4f2", .56, "3a4a66", bars), [fin("63769a", "8c9dba", "46587a", None, 4, k=.35)], up=1.3, down=.95, snout=.58, teeth=0, mouth=(1.72, -.10, .64, .50, (1, 0, -.25)), beat=.85, cruise=3.8, blink=3.5)
+    return k.face(**f, arch=[(.8, 6), (-.6, 16), (-2, 20)])
 
 
 def thresher_shark(sheet, cell):
-    k, f = shark(sheet, cell, shark_skin("2456a0", "3a7cc8", "f6f8ff", .56, "1a3a78"), [fin("2456a0", "4a90d8", "1a4486", None, 4, k=.35)], L=(-2.1, 1.8), h=.7, w=.72, up=.3, down=.75, back=.7, twidth=.4, pec=1.5, dorsal=.85, eye=(1.12, .12, .24), teeth=0, mouth=(1.62, -.2, .46, .34), beat=1.0, cruise=4.4)
+    k, f = shark(sheet, cell, shark_skin("2456a0", "3a7cc8", "f6f8ff", .56, "1a3a78"), [fin("2456a0", "4a90d8", "1a4486", None, 4, k=.35), lambda a, b: mix(mix(flat(a, "2456a0"), hexc("3a7cc8"), a), hexc("e6eeff"), step(.72, .78, b) * (1 - step(.3, .5, a)))], L=(-2.2, 1.8), h=.74, w=.72, up=.3, down=.75, back=.7, twidth=.4, pec=1.5, dorsal=.85, eye=(1.12, .12, .24), teeth=0, mouth=(1.66, -.10, .56, .44, (1, 0, -.25)), beat=1.0, cruise=4.4)
     at = k.p(.05) * (1, 0, 0)  # the whip: the top half of its tail, as long as the rest of it
-    k.leaf("Whip", [at + (.1, 0, .04), at + (-.9, 0, .55), at + (-2.0, 0, 1.75), at + (-3.0, 0, 1.5), at + (-3.9, 0, 1.75)], lambda a: .52 * (1 - a) ** .8 + .03, A, Z, .14, 14, 2, 6, lambda i: [(Z, 9 + 2 * i, 1, 0, k.end + .55 * i), (Y, 3, 0, .8, .6 * i)])
-    return k.face(**f)
+    C = through([at + q for q in ((.15, 0, .04), (-.75, 0, .35), (-1.35, 0, 1.25), (-1.2, 0, 2.3), (-.3, 0, 3.0), (1.2, 0, 3.3), (2.8, 0, 3.3), (4.1, 0, 3.05))], 18)
+    k.tube("Whip", C, lambda a: .27 * (1 - a) ** .75 + .035, B, Y, 6, lambda i: [(Z, 5 + i, 1, 0, k.end + .45 * i), (Y, 2.5, 0, .8, .6 * i)], 7)
+    return k.face(**f, arch=[(.8, 6), (-.6, 16), (-2, 20)])
 
 
 def whale_shark(sheet, cell):
-    body = body5(-2.7, 1.9, [.16, .42, .74, .86, .78], [.16, .42, .74, .84, .74], [.14, .46, .94, 1.14, 1.08], nose=4, tail=6)
+    body = body5(-2.7, 1.9, [.18, .50, .92, 1.06, .92], [.18, .50, .92, 1.04, .90], [.16, .50, 1.02, 1.26, 1.18], nose=4, tail=6)
     dots = [(a, b, .009 + .003 * ((i + j) % 2), .02 + .007 * ((i + j) % 2)) for i, a in enumerate(np.linspace(.10, .92, 19)) for j, b in enumerate(np.linspace(.05 + .04 * (i % 2), .52, 6))]
 
     def skin(t, v, p):
@@ -349,7 +350,7 @@ def whale_shark(sheet, cell):
     k.blades("Side", .66, -.3, [(-.15, .7, -.2), (-.5, 1.15, -.4), (-1.0, 1.5, -.6)], .85, A, 11, .5, .2, 6, shape=blade, chord=(1, 0, .1), rest=3)
     k.blades("Belly", .32, -.36, [(-.15, .2, -.2), (-.45, .3, -.36)], .36, A, 9, 1, .1, 3, 1, shape=blade, lag=2)
     k.fork(1.35, .85, 1.1, .7, A, .18, 12, 7, shape=blade)
-    return k.face((1.36, .02, .24), (1.8, -.12, 1.2, .62, (1, 0, -.2)), look=(.5, 1, .1), cheek=(1.38, -.28), grin=1.1)
+    return k.face((1.40, .26, .34), (1.86, .10, .95, .62, (1, 0, -.05)), look=(.9, 1, .1), cheek=(1.45, -.16), grin=1.1, arch=[(.8, 2), (-.6, -6), (-2.2, -26)])
 
 
 def sawfish(sheet, cell):
@@ -376,7 +377,7 @@ def sawfish(sheet, cell):
         for i in range(9):
             q = 1.72 + i * .21
             k.cone((q, s * (np.interp(q, x, w) - .05), .02), (.25, s, 0), .06, .24, B, 4)
-    return k.face((.88, .2, .26), (1.22, -.24, .42, .28, (.7, 0, -1)), look=(.5, 1, .4), cheek=(.95, -.09))
+    return k.face((.88, .2, .29), (1.24, -.20, .50, .38, (.8, 0, -.7)), look=(.7, 1, .3), cheek=(.95, -.12), arch=[(.9, 16), (.0, 8), (-1.2, -14), (-2.6, -62)])
 
 
 SEA = {"cod": cod, "sardine": sardine, "mackerel": mackerel, "lanternfish": lanternfish, "flying-fish": flying_fish, "mahi-mahi": mahi, "barracuda": barracuda, "salmon": salmon, "sailfish": sailfish,

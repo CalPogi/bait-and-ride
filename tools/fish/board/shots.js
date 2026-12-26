@@ -3,6 +3,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
 const [data, icons, out] = process.argv.slice(2);
 const page = `<body style="margin:0"><canvas id=c style="display:block;width:1600px;height:900px"></canvas><script>${fs.readFileSync(path.join(__dirname, 'engine.js'), 'utf8')}
+const LOOKS = ${fs.readFileSync(path.join(__dirname, 'looks.json'), 'utf8')};
 window.start = async () => { window.v = new FishView(document.getElementById('c')); await v.load((n) => '/data/' + n); lids = () => 0; gulp = () => 1; return v.list; };  // nobody blinks in a photo
 window.poster = async (names, js) => { await v.need(...names); eval(js); return v.c.toDataURL('image/webp', .9); };
 // the fish cut out of a big picture and fitted in w x h: its place is measured without effects, then a Mythic gets room for its own
@@ -22,7 +23,8 @@ window.rows = async (names) => {
   for (const [i, n] of names.entries()) {
     await v.need(n); const X = i % 6 * 600, Y = Math.floor(i / 6) * 400, m = v.list[n].rarity === 'Mythic', im = new Image(); im.src = '/icons/' + n + '.png'; await im.decode();
     const k = Math.min(210 / im.width, 230 / im.height); y.drawImage(im, X + 30 + (210 - im.width * k) / 2, Y + 60 + (230 - im.height * k) / 2, im.width * k, im.height * k);
-    v.plain = true; const wide = /ray$|jelly|octopus|squid|kraken/.test(n); const flat = /sunfish|idol|angelfish|butterfly/.test(n); cut(y, X + 250, Y + 40, 330, 270, () => drawClose(v, n, n === 'phoenix-fish' ? 5 : 1.3, wide ? 1.15 : flat ? .35 : .62, wide ? .22 : .16), m);
+    v.plain = true; const [yaw, pitch, lean, still = 2.7] = LOOKS[n] || LOOKS['']; v.still = still;
+    cut(y, X + 250, Y + 40, 330, 270, () => drawClose(v, n, 1.3, yaw, pitch, lean), m);
   }
   return o.toDataURL('image/webp', .88);
 };</script>`;
@@ -35,7 +37,7 @@ window.rows = async (names) => {
   await p.goto(`http://127.0.0.1:${s.address().port}/`);
   const list = await p.evaluate('start()'), save = (name, url) => fs.writeFileSync(`${out}/${name}.webp`, Buffer.from(url.split(',')[1], 'base64'));
   save('poster-tank', await p.evaluate("poster(FIRST.map(([n]) => n), 'drawTank(v, 4, .28, .16)')"));
-  save('poster-close', await p.evaluate(`poster(['phoenix-fish'], "drawClose(v, 'phoenix-fish', .2, .6, .18)")`));
+  save('poster-close', await p.evaluate(`poster(['phoenix-fish'], "drawClose(v, 'phoenix-fish', .2, .35, .1)")`));
   for (const rarity of new Set(Object.values(list).map((f) => f.rarity))) save(`all-${rarity.toLowerCase()}`, await p.evaluate((n) => rows(n), Object.keys(list).filter((n) => list[n].rarity === rarity)));
   await b.close(); s.close();
 })();

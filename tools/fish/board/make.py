@@ -8,6 +8,7 @@ out, urls = sys.argv[1], json.load(open(sys.argv[2]))
 os.makedirs(out, exist_ok=True)
 engine = open(f"{here}/engine.js").read()
 logic = open(f"{here}/logic.js").read()
+looks = json.dumps(json.load(open(f"{here}/looks.json")), separators=(",", ":"))
 FONT = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;display=swap">'
 
 
@@ -39,7 +40,7 @@ def page(title, body, script, w=1600, h=900):
 def live(tank, draw, yaw, pitch, clamp, low):
     s = logic
     files = json.dumps({k: v for k, v in urls.items() if k.startswith("fish-")})
-    for k, v in {"__FILES__": files, "__TANK__": tank, "__DRAW__": draw, "__YAW__": yaw, "__PITCH__": pitch, "__CLAMP__": clamp, "__LOW__": low}.items():
+    for k, v in {"__FILES__": files, "__TANK__": tank, "__LOOKS__": looks, "__DRAW__": draw, "__YAW__": yaw, "__PITCH__": pitch, "__CLAMP__": clamp, "__LOW__": low}.items():
         s = s.replace(k, v)
     return engine + s
 

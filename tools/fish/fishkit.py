@@ -5,6 +5,8 @@ A fish is one skinned mesh. Its bones only turn and slide, never scale, so Roblo
 Each bone carries its own motion as numbers (see Rig.bone), which board/engine.js plays and the game will copy.
 Every fish paints one 256 px cell of a shared 1024 px sheet; cell 0 holds the eyes, mouths and cheeks.
 """
+import functools
+import inspect
 import math
 import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator
@@ -16,6 +18,11 @@ SHEET, CELL = 1024, 256
 # pixel boxes inside a cell: x, y (from the top), w, h
 AREAS = {"body": (0, 0, 256, 128), "a": (0, 128, 96, 128), "b": (96, 128, 96, 128), "c": (192, 128, 64, 128)}
 COMMON = {"eye": (0, 0, 128, 128), "mouth": (128, 0, 128, 96), "cheek": (128, 96, 64, 64), "shine": (192, 96, 64, 64)}
+def ink_box(cell):
+    """The small square of cell 0 that holds a fish's outline colour."""
+    return (cell - 1) % 8 * 16, 192 + (cell - 1) // 8 * 16, 16, 16
+
+
 SS = 3  # paint at 3x, then shrink
 
 
@@ -76,7 +83,8 @@ class Rig:
 
     def __init__(self, beat, cruise, glide=0.4, mouth=(0.45, 0.35, 1.7), bob=0.08, blink=3.4):
         """beat: tail beats a second at cruise speed (studs a second); slower or faster swimming slows or quickens them alike. glide: how much it speeds up and coasts. mouth: how open, how far it moves, how fast."""
-        self.v, self.f, self.t, self.w = [], [], [], []
+        self.v, self.f, self.t, self.w, self.at = [], [], [], [], []
+        self.hold = None  # while a fin is laid: the x of its root, so that arch() turns it as one piece
         self.move = {"beat": beat, "cruise": cruise, "glide": glide, "mouth": mouth, "blink": blink}
         self.bones = []
         self.skin = lambda p: {"Body": 1.0}
@@ -85,7 +93,7 @@ class Rig:
     def bone(self, name, parent, pivot, swing=(), slide=(), **more):
         """swing: (axis, degrees, beats, speed, lag, rest degrees): turns by rest + degrees * sin(beats * tail beat + speed * time - lag).
         slide: the same, but it moves along the axis in studs."""
-        self.bones.append({"name": name, "parent": parent, "pivot": [float(q) for q in pivot],
+        self.bones.append({"name": name, "parent": parent, "pivot": [float(q) for q in pivot], "at": float(pivot[0]) if self.hold is None else self.hold,
                            "swing": [[list(map(float, s[0])), *map(float, s[1:])] + [0.0] * (6 - len(s)) for s in swing],
                            "slide": [[list(map(float, s[0])), *map(float, s[1:])] for s in slide], **more})
         return name
@@ -114,12 +122,14 @@ class Rig:
     def chain(self, name, path, n, swing, parent=None):
         """n bones along a fin or arm. swing(i) gives bone i its motion. Returns the weights for a point `a` of the way along."""
         C = bez(path, 41) if len(path) < 8 else np.array(path, float)
+        hold, self.hold = self.hold, float(C[0][0]) if self.hold is None else self.hold
         if parent is None:
             w = self.skin(C[0])
             parent = max(w, key=w.get)
         names = []
         for i in range(n):
             names.append(self.bone(f"{name}{i + 1}", names[-1] if names else parent, C[round(i / n * (len(C) - 1))], swing(i)))
+        self.hold = hold
 
         def weigh(a, p):
             s, w, left = a * n, {}, 1.0
@@ -137,6 +147,7 @@ class Rig:
         n, m = P.shape[:2]
         base = len(self.v)
         self.v += [tuple(p) for p in P.reshape(-1, 3)]
+        self.at += [float(p[0]) if self.hold is None else self.hold for p in P.reshape(-1, 3)]
         self.w += [weigh(i, j, P[i, j]) if weigh else self.skin(P[i, j]) for i in range(n) for j in range(m)]
         X, Y = uv(cell, box, np.asarray(U, float), np.asarray(V, float))
         for i in range(n - 1):
@@ -151,6 +162,42 @@ class Rig:
                 if len(out) > 2:
                     self.f.append([base + a * m + b for a, b in out])
                     self.t.append([(X[c], Y[c]) for c in out])
+
+    def arch(self, turns):
+        """Curls the finished, straight fish in side view. turns: (x, degrees) along the body, degrees = how far the nose end
+        points up there. Fins turn as one piece with the place they grow from; the bones and their axes turn along."""
+        x = np.linspace(-20, 12, 3201)
+        q = sorted(turns)
+        h = np.radians(np.interp(x, [a for a, _ in q], [b for _, b in q]))
+        k = np.hanning(61)
+        h = np.convolve(np.pad(h, 30, mode="edge"), k / k.sum(), "valid")  # no kinks
+        cx, cz = (np.concatenate([[0], np.cumsum((f[1:] + f[:-1]) / 2 * np.diff(x))]) for f in (np.cos(h), np.sin(h)))
+        cx, cz = cx - np.interp(0, x, cx), cz - np.interp(0, x, cz)
+
+        def turn(v, a):
+            g = np.interp(a, x, h)
+            return np.array((v[0] * math.cos(g) - v[2] * math.sin(g), v[1], v[0] * math.sin(g) + v[2] * math.cos(g)))
+        put = lambda p, a: np.array((np.interp(a, x, cx), 0, np.interp(a, x, cz))) + turn((p[0] - a, p[1], p[2]), a)
+        self.v = [tuple(put(p, a)) for p, a in zip(self.v, self.at)]
+        for b in self.bones[1:]:
+            a = b["at"]
+            b["pivot"] = put(b["pivot"], a).tolist()
+            for m in b["swing"] + b["slide"]:
+                m[0] = turn(m[0], a).tolist()
+            for key in ("fold", "shut"):
+                if key in b:
+                    b[key] = turn(b[key], a).tolist()
+        glow = getattr(self, "extra", {}).get("glow", [])
+        for g in glow:
+            g[1] = put(g[1], next(b["at"] for b in self.bones if b["name"] == g[0])).tolist()
+        if np.ptp([b for _, b in q]) > 60:  # a long curl hangs below its head: put its middle back where the fish turns
+            c = (np.min(self.v, 0) + np.max(self.v, 0)) / 2 * (1, 0, 1)
+            self.v = [tuple(np.array(p) - c) for p in self.v]
+            for b in self.bones[1:]:
+                b["pivot"] = (np.array(b["pivot"]) - c).tolist()
+            for g in glow:
+                g[1] = (np.array(g[1]) - c).tolist()
+        return self
 
     def weights(self):
         """The four strongest bones of every corner, as (index, weight) lists."""
@@ -199,6 +246,21 @@ class Loft:
         sheet.paint(cell, box, lambda u, v: fn(np.clip(u, 0, 1), v, self.at(u, np.clip(v, 0, 1) * PI)))
 
 
+def rooted(arg):
+    """Marks what a fin function lays as growing from its first point (see Rig.arch)."""
+    def wrap(fn):
+        names = inspect.signature(fn)
+
+        @functools.wraps(fn)
+        def run(part, *a, **k):
+            p = np.array(names.bind(part, *a, **k).arguments[arg], float)
+            hold, part.hold = part.hold, float(p.reshape(-1, 3)[0, 0]) if part.hold is None else part.hold
+            fn(part, *a, **k)
+            part.hold = hold
+        return run
+    return wrap
+
+
 def bez(p, n):
     """Smooth curve through control points (Bezier of any order)."""
     p = np.array(p, float)
@@ -223,6 +285,7 @@ def plate(part, P, cell, box, thick, ch=None, under=None):
     part.grid(P - off, a, b, cell, low, weigh=weigh)
 
 
+@rooted("at")
 def fan(part, cell, box, at, out, across, spread, size, root=0.2, thick=0.16, n=4, m=8, curl=0, tilt=(0, 0, 0), scallop=0.0, ch=None):
     """A round fin: fans from `at` along `out`, opening over `spread` radians in the out/across plane."""
     out, across = np.array(out, float), np.array(across, float)
@@ -231,7 +294,7 @@ def fan(part, cell, box, at, out, across, spread, size, root=0.2, thick=0.16, n=
     across /= np.linalg.norm(across)
     up = np.cross(out, across)
     a, b = np.meshgrid(np.linspace(0, 1, n + 1), np.linspace(-1, 1, m + 1), indexing="ij")
-    r = size(b) if callable(size) else size * (1 - 0.3 * np.abs(b) ** 3.5)
+    r = size(b) if callable(size) else size * (1 - 0.42 * np.abs(b) ** 2.8)
     r = r * (1 - scallop * (1 - np.abs(np.cos(b * PI * 1.5))))
     ang = b * spread / 2
     P = np.array(at)[None, None] + across * (b * root)[..., None]
@@ -240,6 +303,7 @@ def fan(part, cell, box, at, out, across, spread, size, root=0.2, thick=0.16, n=
     plate(part, P, cell, box, thick, ch)
 
 
+@rooted("path")
 def leaf(part, cell, box, path, width, chord, thick=0.14, n=6, m=2, ch=None, under=None):
     """A blade that follows `path` (Bezier points) and tapers: width(a) wide along `chord`."""
     C = bez(path, n + 1)
@@ -279,6 +343,7 @@ def through(points, n):
     return np.stack([np.interp(k, d, fine[:, i]) for i in range(3)], 1)
 
 
+@rooted("C")
 def tube(part, cell, box, C, radius, side, sides=7, ch=None, cups=None):
     """A tapering arm along the points C. It bends in the plane across `side`; the underside gets the bottom of the paint.
     cups: (paint box, [how far along each sucker sits])."""
@@ -438,14 +503,16 @@ def paint_common(sheet):
 
     def mouth(u, v):
         x, y = u * 2 - 1, 1 - v * 2
-        c = np.broadcast_to(hexc("5a1a1c"), u.shape + (3,))
-        return mix(c, mix(hexc("f0766c"), hexc("ff9d90"), step(-0.8, -0.3, y)), spots(x, y, [(0, -0.98, 0.56, 0.72)], 0.06))
+        c = np.broadcast_to(hexc("8a2224"), u.shape + (3,))
+        return mix(c, mix(hexc("f0766c"), hexc("ff9d90"), step(-0.8, -0.3, y)), spots(x, y, [(0, -0.98, 0.70, 0.95)], 0.06))
 
     def cheek(u, v):
         x, y = u * 2 - 1, 1 - v * 2
         c = mix(hexc("ff8e94"), hexc("ffaaa8"), step(-0.8, 0.8, y))
         return mix(c, hexc("ffe6e2"), spots(x, y, [(-0.22, 0.32, 0.17, 0.2), (0.28, 0.32, 0.14, 0.17)], 0.1))
 
+    for i in range(15):
+        sheet.paint(0, ink_box(i + 1), lambda u, v: np.broadcast_to(ink, u.shape + (3,)))
     sheet.paint(0, COMMON["eye"], eye)
     sheet.paint(0, COMMON["shine"], lambda u, v: np.ones(u.shape + (3,)))
     sheet.paint(0, COMMON["mouth"], mouth)

@@ -385,9 +385,8 @@ def manta_ray():
         q = np.stack([y, p[..., 0] - xc, p[..., 2] - mid(yy)], -1)
         g = np.linspace(0, 2.6, 27)
         d = loft(q, -2.0, 2.6, [(-2.0, float(tall(0)))] + [(a, float(tall(a))) for a in g], [(-2.0, -float(tall(0)))] + [(a, -float(tall(a))) for a in g], [(-2.0, 1.05)] + [(a, float((lead(a) - back(a)) / 2)) for a in g], 2.0, (.01, .10)) * .80
-        d = blend(d, ball(p, (.40, 0, .06), (1.02, .98, .66)), .22)
-        return blend(d, rod(p, np.array([(-.70, 0, .06), (-1.25, 0, 0), (-1.80, 0, -.08)]), np.array([.34, .19, .085])), .20)  # it narrows into the tail
-    f = Free("manta-ray", ink, (300, 190), 104, whole, (-1.95, 1.45, 2.65, -.8, 1.9), .50, 2.8, glide=.6, blink=3.2, bob=.14)
+        return blend(d, ball(p, (.40, 0, .06), (1.02, .98, .66)), .22)
+    f = Free("manta-ray", ink, (300, 190), 104, whole, (-1.5, 1.45, 2.65, -.8, 1.9), .50, 2.8, glide=.6, blink=3.2, bob=.14)
     s, rig = f.s, f.s.rig
     rig.bones[0]["swing"] = [[[0, 1, 0], 4, 1, 0, .6, 0], [[1, 0, 0], 4, 0, .7, 1, 0]]
     rig.bones[0]["slide"].append([[0, 0, 1], .14, 1, 0, 2.2])
@@ -426,14 +425,16 @@ def manta_ray():
         top = mix(top, hexc("5a86e0"), step(.36, .62, z) * step(1.1, .6, y) * .75)
         S = np.max([1 - step(.92, 1.06, np.hypot((x - b) / r_, (y - g) / k)) for b, g, r_, k in sp], 0)
         top = mix(top, hexc("a3b8f4"), S)
-        low = mix(low, top, step(-.95, -1.15, x))  # the root of the tail is blue all round
         line_ = -.02 + .04 * step(.6, 1.2, x) * step(.9, .3, y)
         return mix(low, top, step(line_ - .012, line_ + .012, t))
     m = f.grin(.02, .86, start=.5)
     f.body(colour, m, cheek=(1.13, -.05, .15), shine=[], tongue="fb7060", step_=.045, tris=4000, rim_tris=2100, high=.25, ahead=.2)
+    r = dict(streak="2c3f98", k=.4)
+    navy = lambda q, d, a: mix(fade(a, [(0, "3550b4"), (1, "4a68cc")]), hexc(ink), 1 - step(.040, .055, d))
+    s.fin("Fin", f.spot(True), [(.22, -.06), (.02, .14), (-.24, .22), (-.30, .10), (-.24, -.06)], navy, (-.85, 0, .30), root=(0, 0), thick=.14, points=20, count=1, tip=(-.25, .2), band=.07, swing=lambda e: lambda i: [(X, 6, 1, 0, .8)])
     keep, rig.skin = rig.skin, lambda p: {"Body": 1.0}
-    tail = lambda u, v: fade(u, [(0, "3650b4"), (1, "5a78dc")])
-    stalk(s, "Tail", [(-1.20, 0, 0), (-1.70, 0, -.065), (-2.3, 0, -.18), (-2.95, 0, -.31), (-3.5, 0, -.34)], [.11, .118, .09, .065, .04], f.spot(True), tail, lambda e: (lambda j: [ripple(6, 34, .7, .8, .9, Z)(j), ripple(6, 14, .7, 1.6, .9, Y)(j)]), n=6, rings=16, sides=8)
+    tail = lambda u, v: mix(fade(u, [(0, "3a54ba"), (1, "5a78dc")]), hexc("b4bcf0"), step(.60, .70, v) * step(.6, .2, u))
+    stalk(s, "Tail", [(-.95, 0, 0), (-1.5, 0, -.05), (-2.1, 0, -.16), (-2.8, 0, -.30), (-3.4, 0, -.34)], [.17, .12, .085, .065, .04], f.spot(True), tail, lambda e: (lambda j: [ripple(6, 34, .7, .8, .9, Z)(j), ripple(6, 14, .7, 1.6, .9, Y)(j)]), n=6, rings=16, sides=8)
     horn = lambda u, v: mix(fade(u, [(0, "fbf8fc"), (.6, "eceafa"), (1, "c4c6f2")]), hexc("a8b0ee"), step(.70, .85, v) * step(.2, .5, u))
     stalk(s, "Horn", [(.36, .50, -.10), (.98, .78, -.36), (1.24, .78, -.60), (1.30, .64, -.88), (1.16, .46, -1.04)], [.16, .21, .20, .17, .13], f.spot(True), horn, lambda e: (lambda j: [ripple(3, 7, .5, .4, .8, Y)(j), ((e, 0, 0), 4, 1, 0, 1 + .4 * j)]), n=3, rings=11, sides=9, both=True, cap=.9)
     rig.skin = keep

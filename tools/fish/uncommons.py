@@ -206,9 +206,9 @@ def lanternfish():
     f.fin("anal fin", "FinC", f.rays(["4a34a0", "4458cc", "44b4ec", "6ce0f4"], (225, 270), 12, **r), "down", points=30, sharp=100)
     f.fin("near pectoral fin", "Side", f.rays(["2f58c8", "28a4ec", "30e0f8", "6cf8ff"], (345, 270), 13, **r), "side", points=34, tilt=-.25, sharp=100, thick=.14)
     f.fin("far pectoral or pelvic fin", "Belly", f.rays(["4458cc", "38a8ec", "5ce0f8"], (375, 295), 11, **r), "pelvic", points=26, small=True)
-    L = [(*q[:1], 0, q[1]) for q in f.T([(328, 145), (328, 105), (342, 66), (368, 38), (402, 27), (434, 38), (454, 62), (462, 84)])]
-    C, R = stalk(f.s, "Lure", L, [.10, .085, .08, .075, .07, .065, .06, .07], f.spot(True), lambda u, v: fade(v, [(0, "3c9cf0"), (.35, "2a50b8"), (1, "24308c")]), lambda e: lambda i: [ripple(5, 30, .5, 0, .8, Y, 0, 1.5)(i)], n=5, rings=18, sides=7, rim=.035)
-    tip = np.array((*f.T.one(466, 104)[:1], 0, f.T.one(466, 104)[1]))
+    L = [(*q[:1], 0, q[1]) for q in f.T([(328, 145), (328, 100), (342, 57), (370, 26), (408, 12), (446, 18), (472, 38), (482, 60)])]
+    C, R = stalk(f.s, "Lure", L, [.10, .085, .08, .075, .07, .065, .06, .07], f.spot(True), lambda u, v: fade(v, [(0, "3c9cf0"), (.35, "2a50b8"), (1, "24308c")]), lambda e: lambda i: [ripple(5, 9, .5, 0, .8, Y, 0, 1.5)(i)], n=5, rings=18, sides=7, rim=.035)
+    tip = np.array((*f.T.one(485, 80)[:1], 0, f.T.one(485, 80)[1]))
     keep = f.s.rig.skin
     zs = np.linspace(.215, -.205, 11)
     f.s.rig.skin = lambda p: {"Lure5": 1.0}
@@ -275,9 +275,17 @@ def lionfish():
     cream = lambda u, v: mix(fade(u, [(0, "ffcf9c"), (1, "ffe8cc")]), hexc("f09050"), (1 - step(.15, .25, np.abs((u * 3) % 1 - .5))) * .5)
     x1, box = f.x1, f.spot(True)
     still = lambda e: lambda i: [(Y, 7, 0, 1.3, .8 * i), (X, 6, 1, 0, .8 * i)]
-    stalk(f.s, "Brow", [(x1 - .62, .26, .55), (x1 - .56, .32, .88), (x1 - .42, .40, 1.14)], [.10, .085, .06], box, cream, still, n=2, rings=6, sides=7, both=True)
-    for i, P in enumerate(([(x1 - .16, .30, -.30), (x1 + .06, .44, -.46), (x1 + .10, .52, -.72)], [(x1 - .34, .34, -.48), (x1 - .24, .46, -.78), (x1 - .26, .50, -1.04)])):
-        stalk(f.s, "Chin" + "AB"[i], P, [.10, .085, .06], box, None, still, n=2, rings=6, sides=7, both=True)
+
+    def feeler(name, q, way, radii, paint=None):
+        """A short feeler that grows out of the skin nearest to q. way: its other points, from its foot."""
+        q = np.array(q, float)
+        for _ in range(30):
+            g = np.array([f.whole((q + e)[None])[0] - f.whole((q - e)[None])[0] for e in np.eye(3) * .01])
+            q = q - g / np.linalg.norm(g) * (f.whole(q[None])[0] + .07)
+        stalk(f.s, name, [q, *(q + w for w in np.array(way))], radii, box, paint, still, n=2, rings=6, sides=7, both=True)
+    feeler("Brow", (x1 - .60, .30, .60), [(.05, .05, .20), (.17, .11, .36)], [.095, .08, .05], cream)
+    feeler("ChinA", (x1 - .10, .26, -.34), [(.10, .06, -.10), (.13, .09, -.27)], [.085, .07, .045])
+    feeler("ChinB", (x1 - .30, .26, -.56), [(.05, .06, -.14), (.03, .08, -.32)], [.085, .07, .045])
     f.eyes(at=(f.x1 - .46, .20, .25), **FRONT)
     return f.done()
 
@@ -335,15 +343,17 @@ def pufferfish():
 
 def seahorse():
     ink = "4a1710"
-    f = Free("seahorse", ink, (190, 255), 104, None, (-1.35, 1.75, .85, -2.35, 1.85), 1.0, 1.0, glide=.3, blink=3.1, bob=.16)
+    f = Free("seahorse", ink, (190, 255), 104, None, (-1.35, 1.75, .85, -2.5, 1.85), 1.0, 1.0, glide=.3, blink=3.1, bob=.16)
     T, s = f.T, f.s
     at = lambda x, z: (T.one(x, z)[0], 0, T.one(x, z)[1])
-    path = [(172, 215, 46), (176, 262, 47), (182, 310, 54), (160, 356, 52), (124, 392, 42), (112, 422, 31), (124, 450, 24), (152, 467, 19), (184, 460, 18), (207, 432, 17), (198, 404, 14), (176, 401, 11), (163, 418, 10), (172, 435, 9), (184, 430, 7)]
+    path = [(172, 215, 46), (180, 262, 50), (184, 306, 57), (156, 352, 55), (116, 384, 44), (103, 416, 37), (122, 450, 37), (160, 463, 34), (194, 449, 30), (210, 418, 24), (192, 394, 19), (164, 393, 17), (150, 414, 15), (162, 429, 12), (177, 418, 9)]
     C, R = smooth_tube([at(x, z) for x, z, _ in path], [r / 104 for *_, r in path], 60)
+
+    belly = lambda q: ball(q, at(216, 300), (.62, .58, .60))
 
     def whole(p):
         q = p * (1, 1.08, 1)
-        d = blend(rod(q, C, R), ball(q, at(216, 310), (.60, .56, .68)), .20)
+        d = blend(rod(q, C, R), belly(q), .20)
         d = blend(d, ball(q, at(204, 160), (.99, .82, .86)), .12)
         d = blend(d, rod(q, [at(262, 192), at(312, 206), at(334, 207)], [.42, .235, .285]), .16)
         return d
@@ -351,16 +361,17 @@ def seahorse():
     f.whole = s.whole = whole
     rig = s.rig
     rig.bones[0]["swing"] = [[[0, 1, 0], 5, 1, 0, 0, 0], [[1, 0, 0], 4, 0, .9, 1, 0]]
-    rig.bone("TailA", "Body", at(165, 345), [(Y, 7, 1, 0, .8), (Z, 5, 0, .7, .5)])
-    rig.bone("TailB", "TailA", at(118, 410), [(Y, 8, 1, 0, 1.6), (Z, 6, 0, .7, 1.1)])
+    rig.bone("TailA", "Body", at(150, 350), [(Y, 4, 1, 0, .8), (Z, 5, 0, .7, .5)])
+    rig.bone("TailB", "TailA", at(108, 430), [(Y, 4, 1, 0, 1.6), (Z, 6, 0, .7, 1.1)])
 
     def skin(p):
         q = np.array(p, float)
-        a = float(along(q[None], C, R)[1][0]) if q[2] < at(0, 300)[2] else 0
-        k, j = float(step(.12, .30, a)), float(step(.27, .40, a))
+        d, a = (float(w[0]) for w in along(q[None], C, R))
+        k = float(step(.24, .42, a) * step(-.05, .12, belly(q[None])[0] - d)) if q[2] < at(0, 300)[2] else 0  # the belly stays still when the tail curls
+        j = float(step(.42, .58, a))
         return {b: w for b, w in {"Body": 1 - k, "TailA": k * (1 - j), "TailB": k * j}.items() if w > .003}
     rig.skin = skin
-    coil = [(212, 383), (175, 381), (150, 394), (140, 418), (147, 440), (168, 452), (187, 445), (193, 427), (182, 412), (168, 416), (170, 430)]
+    coil = [(204, 370), (174, 374), (147, 386), (134, 411), (144, 435), (168, 442), (186, 430), (189, 413), (177, 405), (166, 411)]
 
     def colour(q, v, p):
         c = fade(q[..., 1], [(60, "ffd01c"), (160, "ffc808"), (240, "ffbe08"), (330, "ffc20c"), (480, "ffb808")])
@@ -373,13 +384,15 @@ def seahorse():
         c = mix(c, hexc("ffdc80"), stroke(q, [(150, 380), (128, 400), (126, 425), (138, 450), (165, 462), (192, 452)], [2, 8, 7, 5, 3.5, 2]) * .9)
         for a, b in (((82, 420), (104, 418)), ((90, 445), (108, 438)), ((112, 470), (122, 455)), ((150, 482), (152, 470)), ((186, 476), (180, 466)), ((222, 440), (210, 434)), ((82, 392), (106, 396))):
             c = mix(c, hexc("f08c04"), stroke(q, [a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), b], [3.5, 2, .5]) * .8)
-        c = mix(c, hexc(ink), stroke(q, coil, [1.5] + [3.6] * 9 + [2]))
+        c = mix(c, hexc(ink), stroke(q, coil, [1.5] + [3.6] * 8 + [2]))
         return mix(c, hexc("b04a08"), (1 - step(0, .035, hole(p))) * step(at(334, 0)[0], at(338, 0)[0], p[..., 0]))
     # the tube is a seahorse's mouth, so the icon's little smile line is left out
     f.body(colour, None, shine=[(222, 96, 16), (184, 105, 7), (252, 106, 5)], hole=hole, step_=.038, tris=4400, rim_tris=2200, high=.2, cheek=(*T.one(188, 207), .26))
     r = dict(streak="f08c04", light="ffe26a", k=.8)
+    hug = lambda a, b: [a + (215 - a) * .3, b + (175 - b) * .3] if (a, b) in ((125, 245), (105, 210), (97, 175), (105, 135), (135, 100), (180, 74), (118, 262)) else [a, b]
+    f.parts["crest"] = {**f.parts["crest"], "polygon": [hug(*q[:2]) for q in f.parts["crest"]["polygon"]]}  # its foot runs well into the head and neck
     f.fin("crest", "Fin", f.rays(["ff9c08", "ffb20c", "ffc62c"], (190, 170), 7, **r), points=48, thick=.16, deg=4, sharp=100)
-    f.fin("back fin near", "FinB", f.rays(["ffc21c", "ffdc50", "fff0a4"], (160, 308), 10, **r), "tail", points=34, thick=.15, deg=26)
+    f.fin("back fin near", "FinB", f.rays(["ffc21c", "ffdc50", "fff0a4"], (160, 308), 10, **r), "side", points=34, thick=.15, deg=18, side=(.80, -.60, 0), tilt=-.10)
     f.eyes(at=(*T.one(214, 168), .30), look=(.42, .92, .05), turn=.4)
     return f.done()
 

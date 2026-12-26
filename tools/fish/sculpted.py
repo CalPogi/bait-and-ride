@@ -274,12 +274,12 @@ def octopus():
     rig.bone("Top", "Body", (0, 0, .9), [(Y, 5, 0, .8, 1.1), (X, 6, 0, 1.1, 2.2), (Y, 3, 1, 0, 1.6)], [(Z, .10, 1, 0, 2.4)])
     rig.skin = lambda p: (lambda k: {"Body": 1 - k, "Top": k})(float(step(.9, 2.2, p[2])))
     arms = []  # out from the middle and up, in the plane of each arm
-    plans = [(18, [(.30, .20), (.86, -.12), (1.30, -.62), (1.46, -1.14), (1.28, -1.52), (.96, -1.50), (.86, -1.24), (1.02, -1.12)], 1.0),
-             (78, [(.35, .25), (1.02, .02), (1.66, -.36), (1.98, -.86), (1.84, -1.28), (1.50, -1.28), (1.40, -1.02), (1.56, -.90)], 1.0),
-             (124, [(.35, .30), (1.10, .16), (1.80, .06), (2.24, -.30), (2.20, -.74), (1.86, -.84), (1.70, -.60), (1.84, -.44)], .92),
-             (158, [(.30, .25), (.96, -.06), (1.50, -.50), (1.76, -1.02), (1.58, -1.40), (1.26, -1.36), (1.18, -1.10), (1.34, -1.00)], .92)]
-    rad = [.40, .42, .38, .325, .265, .20, .145, .09]
-    for (deg, P, k), side in zip(plans, (1.05, .7, -.5, -1.0)):
+    plans = [(22, [(.30, .20), (.90, -.14), (1.42, -.60), (1.70, -1.10), (1.58, -1.56), (1.20, -1.64), (.98, -1.36), (1.18, -1.16)], 1.0),
+             (68, [(.35, .25), (1.08, .02), (1.80, -.32), (2.20, -.80), (2.10, -1.30), (1.72, -1.40), (1.50, -1.10), (1.70, -.92)], 1.0),
+             (112, [(.35, .30), (1.15, .16), (1.92, .04), (2.42, -.32), (2.40, -.80), (2.02, -.96), (1.76, -.70), (1.94, -.50)], .95),
+             (156, [(.30, .25), (1.02, -.06), (1.64, -.48), (1.96, -1.00), (1.82, -1.46), (1.44, -1.50), (1.26, -1.20), (1.46, -1.04)], .95)]
+    rad = [.40, .41, .36, .295, .23, .175, .13, .085]
+    for (deg, P, k), side in zip(plans, (.95, .6, -.3, -.7)):
         g = math.radians(deg)
         turn = [math.radians(q * side) for q in (0, 6, 14, 19, 12, -2, -6, 3)]  # it swings aside and back, so the curl shows from the front
         C, R = smooth_tube([(1.08 * a * math.cos(g + h), 1.08 * a * math.sin(g + h), z) for (a, z), h in zip(P, turn)], [q * k for q in rad])
@@ -294,7 +294,7 @@ def octopus():
                 # all arms open and gather together, as it pushes itself along; on top, each one ripples and winds at its own time and speed
                 own, pace = i * 1.7 + (2.6 if m < 0 else 0), 1.45 + .17 * ((i * 2 + (m < 0)) % 4)
                 ax, side_ = tuple(axis), tuple(np.cross(axis, (0, 0, 1)) * .6 + np.array((0, 0, .8)))
-                return [ripple(ARM, 19, .42, .5 + .25 * i, .35, ax)(j), ripple(ARM, 48, .85, own, 1.3, ax, 0, pace)(j), ripple(ARM, 46, .75, own + 1.5, 1.1, side_, 0, pace * .8)(j)]
+                return [ripple(ARM, 14, .42, .5 + .25 * i, .6, ax)(j), ripple(ARM, 34, .7, own, 1.7, ax, 0, pace)(j), ripple(ARM, 32, .6, own + 1.5, 1.6, side_, 0, pace * .8)(j)]
             chains[i, m] = rig.chain(f"Arm{i + 1}{'LR'[m < 0]}", C * f, ARM, wave, "Body")
 
     head = lambda p: blend(ball(p, (0, 0, 1.02), (1.44, 1.52, 1.38)), ball(p, (0, 0, .02), (.92, .96, .70)), .45)
@@ -349,7 +349,7 @@ def octopus():
         c = mix(c, hexc("fdf2ff"), dots(p, [(1.05, .10, 2.03, .08)], .015) * .9)
         c = blush(c, p, (1.08, s.skin_y(1.08, .44), .44), .21, "ff8f88")
         return m.paint(c, p, whole, ink, edge=.036, inside="7d1a22", tongue="ff6a5c")
-    s.body(whole, (-2.7, 0, -2.1), (2.6, 2.8, 2.55), paint, m, step_=.05, tris=4800, rim=.05, rim_tris=2200, skin=skin)
+    s.body(whole, (-3.1, 0, -2.4), (3.0, 3.1, 2.55), paint, m, step_=.05, tris=6200, rim=.05, rim_tris=3000, skin=skin)
     s.eyes(1.24, .78, .31, look=(1, .46, .04), turn=.5)
     return s.done()
 

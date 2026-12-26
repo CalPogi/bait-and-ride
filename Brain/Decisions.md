@@ -2,8 +2,8 @@
 
 Newest first. Each one has a date and a **Why**.
 
-- **2026-12-26: A Mythic fish carries its own effects, and mouths lie flush with the face.** The phoenix has burning fins, fire ribbons, a sun wheel behind it and a flare every six seconds. On the design board only, waiting for approval. See [[Fish models]]. ![[phoenix-fire-2026-12-26.jpg]]
-  **Why:** Kiel: "phoenix fish not that much effect to distinguish it as mythical" and "the mouths of the fish are too far out to the body".
+- **2026-12-26: A Mythic fish carries its own effects, and they flow; no flame-shaped stickers.** The phoenix has fire streaming off every fin and two wings of fire that open every seven seconds. This replaced a first try with flame pictures, a sun wheel and a ring. Mouths on all fish lie flush with the face. On the design board only, waiting for approval. See [[Fish models]]. ![[phoenix-fire-2026-12-26.jpg]]
+  **Why:** Kiel: "phoenix fish not that much effect to distinguish it as mythical"; on the first try, "the effects of the phoenix looks shit", "its like fire emojis just yk"; and "the mouths of the fish are too far out to the body".
 
 - **2026-12-26: Fish models and their animation go on the design board before anything is built in the game.** Fish must look alive: eyes blink and look, mouths move, and bodies bend with bones instead of stiff parts. Mythics must look special. The six test fish were rebuilt this way and wait for approval. How: [[Fish models]]. ![[fish-models-2026-12-26.jpg]]
   **Why:** Kiel: "U have to show me the models in the design board before u build it, as well as the animation"; on the first version: "doesnt look alive, eyes and mouth should be moving, some animation looks stiff", and on the phoenix, "looks shit for a mythic one".

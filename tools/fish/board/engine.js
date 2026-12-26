@@ -53,6 +53,8 @@ function pose(f, t, bend = 0) {
     return mul(W, move(...b.pivot.map((q) => -q)));
   });
 }
+// each fin's fire: half width, seconds it streams, strength
+const STREAMS = { Tail: [.7, 1.7, .9], Fin: [.6, 1.15, .75], Plume: [.34, 2.2, 1], Wing: [.36, .8, .7], Crown: [.2, .6, .7] };
 // the last bone of each fin, and the point just past it: where the fire comes out
 function ends(bones) {
   const index = Object.fromEntries(bones.map((b, i) => [b.name, i])), parents = new Set(bones.map((b) => b.parent)), tips = [];
@@ -60,12 +62,33 @@ function ends(bones) {
   return { index, tips };
 }
 const place = (M, p) => [0, 1, 2].map((e) => M[e] * p[0] + M[4 + e] * p[1] + M[8 + e] * p[2] + M[12 + e]);
-// where each picture sits in the effects sheet: left, bottom, right, top
-const CELLS = Object.fromEntries(Object.entries({ glow: [0, 0, 256, 256], star: [256, 0, 512, 256], flame: [16, 268, 240, 492], ribbon: [268, 262, 500, 378], ring: [260, 388, 380, 508], sun: [514, 2, 1022, 510] }).map(([n, [a, b, c, d]]) => [n, [a / 1024, 1 - d / 512, c / 1024, 1 - b / 512]]));
-// the Mythic flares up every six seconds
-const flareAge = (t) => (((t - 1.2) % 6) + 6) % 6;
-const flare = (t) => { const a = flareAge(t); return smooth(0, .18, a) * (1 - smooth(.3, 1.5, a)) + smooth(5.4, 6, a) * .35 * (a > 5.4 ? 1 : 0); };
-const heat = (t) => { const q = .5 + .5 * Math.sin(t * 2.6), f = flare(t); return [1.05 + .05 * q + .2 * f, 1 + .03 * q + .1 * f, .96 + .1 * f, 1]; };
+// the Mythic's fire breathes: every seven seconds it swells for about two
+const surge = (t) => { const a = (((t - 1.5) % 7) + 7) % 7; return smooth(0, .7, a) * (1 - smooth(1.7, 3, a)); };
+const heat = (t) => { const f = surge(t); return [1.05 + .15 * f, 1 + .08 * f, .95, 1]; };
+// a smooth line through a few points
+const curve = (P, n) => Array.from({ length: n + 1 }, (_, k) => {
+  const x = k / n * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)), q = x - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
+  return b.map((_, e) => .5 * (2 * b[e] + (c[e] - a[e]) * q + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * q * q + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * q * q * q));
+});
+// Fire is flat strips that face the viewer, with a noise that streams along them. kind: 0 strip, 1 soft glow, 2 ember, 3 deep water
+const FIRE_V = 'attribute vec3 p;attribute vec2 a;attribute vec4 b;uniform mat4 V;varying vec2 q;varying vec4 m;void main(){q=a;m=b;gl_Position=V*vec4(p,1.);}';
+const FIRE_F = `precision highp float;varying vec2 q;varying vec4 m;uniform float t;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+vec3 ramp(float x){vec3 c=mix(vec3(.62,.02,.05),vec3(1.,.17,.02),smoothstep(.0,.3,x));c=mix(c,vec3(1.,.52,.05),smoothstep(.25,.55,x));c=mix(c,vec3(1.,.83,.32),smoothstep(.5,.8,x));return mix(c,vec3(1.,.97,.82),smoothstep(.8,1.1,x));}
+void main(){
+  float v=q.y*2.-1.;
+  if(m.w<.5){
+    float u=q.x,L=u*m.y,s=m.x*17.3;
+    float a=n(vec2(L*.75-t*2.1+s,v*1.1+s)),b=n(vec2(L*1.5-t*3.4+s,v*2.8-s)),c=n(vec2(L*3.-t*5.2+s,v*6.5+s));
+    float w=1.-abs(v+(a-.5)*1.5*smoothstep(.1,.8,u));
+    float e=w*1.35-u*.95+(a*.6+b*.5+c*.22-.72);
+    float k=smoothstep(0.,.42,e)*smoothstep(0.,.10,u)*(1.-smoothstep(.8,1.,u))*smoothstep(0.,.45,1.-abs(v))*m.z;
+    gl_FragColor=vec4(ramp(e*.85)*k,k*.72);
+  }else if(m.w<1.5){float d=max(0.,1.-length(vec2(q.x*2.-1.,v)));float k=d*d*m.z;gl_FragColor=vec4(vec3(1.,.42,.08)*k,k*.55);}
+  else if(m.w<2.5){float d=length(vec2(q.x*2.-1.,v)),k=(smoothstep(.45,.1,d)+pow(max(0.,1.-d),2.)*.5)*m.z;gl_FragColor=vec4(mix(vec3(1.,.4,.05),vec3(1.,.93,.65),smoothstep(.45,.0,d))*k,k*.6);}
+  else{float d=length(vec2(q.x*2.-1.,v)*vec2(1.,.9));gl_FragColor=vec4(mix(vec3(.07,.30,.44),vec3(.016,.075,.15),smoothstep(.0,.95,d)),1.);}
+}`;
 class FishView {
   constructor(canvas) {
     this.c = canvas;
@@ -93,53 +116,11 @@ class FishView {
     for (const [k, q] of [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, q);
     g.uniform1i(this.u.B, 1);
     g.activeTexture(g.TEXTURE0);
-    this.sprite = this.sprites();
-  }
-  // one 1024 x 512 picture with every effect: glow, sparkle, flame, ribbon, shock ring, and the sun wheel on the right half
-  sprites() {
-    const g = this.g, c = document.createElement('canvas'), x = c.getContext('2d'), tex = g.createTexture();
-    c.width = 1024; c.height = 512;
-    const soft = (cx, cy, r, stops) => { const k = x.createRadialGradient(cx, cy, 0, cx, cy, r); stops.forEach(([a, q]) => k.addColorStop(a, q)); x.fillStyle = k; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); };
-    const white = (q) => `rgba(255,255,255,${q})`;
-    soft(128, 128, 124, [[0, white(1)], [.35, white(.45)], [.7, white(.1)], [1, white(0)]]);
-    soft(384, 128, 80, [[0, white(.5)], [1, white(0)]]);
-    x.fillStyle = '#fff'; x.beginPath(); x.moveTo(384, 12);
-    for (const [a, b] of [[500, 128], [384, 244], [268, 128], [384, 12]]) x.quadraticCurveTo(384, 128, a, b);
-    x.fill();
-    // a painted flame: red, orange, gold, cream, each inside the last
-    const tongue = (k, color, blur) => {
-      x.save(); x.translate(128, 484); x.scale(k, k); x.filter = `blur(${blur}px)`; x.fillStyle = color; x.beginPath(); x.moveTo(0, 0);
-      x.bezierCurveTo(-92, -4, -88, -92, -44, -128); x.bezierCurveTo(-46, -100, -30, -92, -22, -102); x.bezierCurveTo(-30, -150, -4, -180, 22, -206);
-      x.bezierCurveTo(16, -168, 40, -150, 46, -118); x.bezierCurveTo(56, -122, 60, -134, 58, -148); x.bezierCurveTo(98, -90, 88, -4, 0, 0); x.fill(); x.restore();
-    };
-    tongue(1, '#f0340a', 3); tongue(.82, '#ff7a12', 3); tongue(.62, '#ffc02a', 4); tongue(.38, '#fff2b0', 5);
-    // a ribbon of fire: bright at the left where it leaves the fish, gone at the right
-    for (let i = 0; i < 232; i++) {
-      const a = i / 231, w = 52 * (1 - a) ** .8 * (1 + .18 * Math.sin(a * 26)), k = x.createLinearGradient(0, 320 - w, 0, 320 + w), q = (1 - a) ** 1.1;
-      [[0, '255,70,10', 0], [.2, '255,90,14', .8], [.38, '255,176,36', .95], [.5, '255,240,170', 1], [.62, '255,176,36', .95], [.8, '255,90,14', .8], [1, '255,70,10', 0]].forEach(([at, col, al]) => k.addColorStop(at, `rgba(${col},${al * q})`));
-      x.fillStyle = k; x.fillRect(268 + i, 320 - w, 1.2, 2 * w);
-    }
-    x.strokeStyle = white(.9); x.lineWidth = 5; x.filter = 'blur(1.5px)'; x.beginPath(); x.arc(320, 448, 54, 0, 7); x.stroke(); x.filter = 'none';
-    // the sun wheel: curved flames round a ring
-    x.translate(768, 256);
-    soft(0, 0, 250, [[0, 'rgba(255,190,60,.55)'], [.5, 'rgba(255,150,30,.42)'], [1, 'rgba(255,120,20,0)']]);
-    for (const [n, r0, r1, wide, color] of [[12, 150, 250, .17, '#ff5a10'], [12, 150, 226, .115, '#ffb021'], [12, 150, 196, .06, '#fff0a8']]) {
-      x.fillStyle = color;
-      for (let i = 0; i < n; i++) {
-        const long = i % 2 ? .82 : 1, e = r0 + (r1 - r0) * long; x.save(); x.rotate(i / n * 2 * Math.PI); x.beginPath();
-        x.moveTo(r0 * Math.cos(wide), r0 * Math.sin(wide)); x.quadraticCurveTo(e * .86, r0 * wide * 1.3, e * Math.cos(.2), e * Math.sin(.2)); x.quadraticCurveTo(e * .84, -r0 * wide * .35, r0 * Math.cos(wide), -r0 * Math.sin(wide)); x.fill(); x.restore();
-      }
-    }
-    for (const [r, w, color] of [[146, 13, '#ff7a12'], [146, 6, '#ffe07a'], [122, 3, '#ffc23a']]) { x.strokeStyle = color; x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); }
-    x.fillStyle = '#ffe07a';
-    for (let i = 0; i < 24; i++) { x.save(); x.rotate(i / 24 * 2 * Math.PI); x.beginPath(); x.arc(134, 0, i % 2 ? 2.5 : 4.5, 0, 7); x.fill(); x.restore(); }
-    g.bindTexture(g.TEXTURE_2D, tex);
-    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, c);
-    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    g.generateMipmap(g.TEXTURE_2D);
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
-    return tex;
+    const q = this.fire = g.createProgram();
+    g.attachShader(q, sh(g.VERTEX_SHADER, FIRE_V)); g.attachShader(q, sh(g.FRAGMENT_SHADER, FIRE_F));
+    ['p', 'a', 'b'].forEach((n, i) => g.bindAttribLocation(q, i, n));
+    g.linkProgram(q);
+    this.fu = { V: g.getUniformLocation(q, 'V'), t: g.getUniformLocation(q, 't') };
   }
   bytes(s) { const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
   mesh(m) { const g = this.g, b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, this.bytes(m.d), g.STATIC_DRAW); return { ...m, d: null, b }; }
@@ -168,7 +149,8 @@ class FishView {
     g.clearColor(0, 0, 0, 0);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.uniform3fv(this.u.E, eye);
-    g.uniformMatrix4fv(this.u.V, false, mul(lens(fov * RAD, w / h, 1, 200), look(eye, at)));
+    this.V = mul(lens(fov * RAD, w / h, 1, 200), look(eye, at));
+    g.uniformMatrix4fv(this.u.V, false, this.V);
   }
   draw(m, M, tex, c = [1, 1, 1, 1], flat = 0) {
     const g = this.g;
@@ -205,76 +187,74 @@ class FishView {
     this.draw(f, M, this.sheet, color);
     return bones;
   }
-  // pictures that always face the viewer. Each: at, size, cell, color, alpha, and along (the way its top points) or spin
-  cards(list) {
-    const g = this.g, z = this.eye.map((q, i) => q - this.at[i]), l = Math.hypot(z[0], z[1]) || 1, right = [-z[1] / l, z[0] / l, 0], n = Math.hypot(...z), up = [-z[0] * z[2] / l / n, -z[1] * z[2] / l / n, l / n];
-    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    g.enable(g.BLEND); g.depthMask(false);
-    for (const { at, size: s, cell, color = [1, 1, 1], alpha, along, spin = 0, wide = 1 } of list) {
-      const a = along ? Math.atan2(dot(along, right), dot(along, up)) : spin, c = Math.cos(a), k = Math.sin(a), [u0, v0, u1, v1] = CELLS[cell];
-      this.strip([[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].map(([p, q]) => {
-        const e = p * wide * c + q * k, f = q * c - p * wide * k;
-        return [...at.map((o, i) => o + (right[i] * e + up[i] * f) * s), p < 0 ? u0 : u1, q < 0 ? v0 : v1];
-      }), [...color.map((q) => q * alpha), alpha]);
-    }
-    g.disable(g.BLEND); g.depthMask(true);
-  }
-  strip(points, color) {
-    const g = this.g, i = new Int16Array(points.length * 12), t = new Uint16Array(i.buffer);
-    points.forEach((q, j) => { for (let e = 0; e < 3; e++) i[j * 12 + e] = q[e] / 40 * 32767; t[j * 12 + 6] = q[3] * 65535; t[j * 12 + 7] = q[4] * 65535; });
+  // draws a batch of fire: seven numbers more than its place for every corner (across, along, seed, length, strength, kind)
+  burn(list, t) {
+    const g = this.g, d = new Float32Array(list);
+    g.useProgram(this.fire);
+    g.uniformMatrix4fv(this.fu.V, false, this.V);
+    g.uniform1f(this.fu.t, t);
     g.bindBuffer(g.ARRAY_BUFFER, this.quad);
-    g.bufferData(g.ARRAY_BUFFER, i, g.STREAM_DRAW);
-    this.draw({ b: this.quad, k: 40, uv: [0, 1], n: points.length }, move(0, 0, 0), this.sprite, color, 2);
-  }
-  // The Mythic's fire. where(age) is the fish's place that many seconds ago, so flames stay behind in the water.
-  // In the game: the sun wheel, flames and sparks are particle emitters, the ribbons are Trails, the light is a PointLight.
-  mythicBack(M, t) {
-    const f = flare(t), z = this.eye.map((q, i) => q - this.at[i]), n = Math.hypot(...z), k = Math.hypot(M[0], M[1], M[2]), at = place(M, [-.9, 0, .35]).map((q, i) => q - z[i] / n * 2.6 * k);
-    const beat = 1 + .035 * Math.sin(t * 2.6) + .16 * f;
-    this.cards([
-      { at, size: 6.6 * k * beat, cell: 'glow', color: [1, .55, .12], alpha: .62 + .3 * f },
-      { at, size: 4.3 * k * beat, cell: 'sun', alpha: .85 + .15 * f, spin: t * .32 },
-    ]);
-  }
-  mythicFire(f, bones, where, t, many = 7) {
-    const M = where(0), k = Math.hypot(M[0], M[1], M[2]), list = [], hot = flare(t);
-    for (const [name, tip] of f.tips) {
-      const local = place(bones[f.index[name]], tip), plume = name.startsWith('Plume'), small = name.startsWith('Crown');
-      for (let i = 0; i < many; i++) {
-        const id = f.index[name] * 9.1 + i * 3.7, life = .65 + .5 * dice(id), c = t / life + dice(id + 5), n = Math.floor(c), q = c - n, age = q * life, r = (j) => dice(n * 7.3 + id + j) - .5;
-        const from = place(where(age), local.map((v, e) => v * (1 - .16 * dice(n * 3.1 + id)) + r(e) * .3)), rise = (1.5 * age + .5 * age * age) * k;
-        const at = [from[0] + r(4) * age * k, from[1] + r(5) * age * k, from[2] + rise], size = (small ? .34 : plume ? .4 : .52) * (1 + .5 * r(6) + .35 * hot) * k * Math.sin(Math.PI * Math.min(1, .25 + q * .8)) ** .8;
-        list.push({ at, size, cell: 'flame', along: [where.drift * .55 + r(7), r(8), 1.2], alpha: .92 * (1 - q ** 3), wide: .8 + .3 * r(9) });
-      }
-    }
-    // embers and gold sparkles
-    for (let i = 0; i < many * 6; i++) {
-      const life = 1.5 + dice(i) * 1.5, c = t / life + dice(i + 50), n = Math.floor(c), q = c - n, r = (j) => dice(n * 13.7 + i * 3.1 + j), star = i % 3 === 0;
-      const at = place(where(q * life), [.8 - 5.4 * r(1), (r(2) - .5) * (2.2 + q), (r(3) - .4) * 3 + 2 * q + .2 * Math.sin(t * 3 + i)]);
-      list.push({ at, size: (star ? .26 + .26 * r(4) : .12 + .12 * r(4)) * k, cell: star ? 'star' : 'glow', color: star ? [1, .86, .32] : [1, .42, .06], alpha: Math.sin(Math.PI * q) * (.75 + .25 * Math.sin(t * 11 + i * 2)), spin: star ? t + i : 0 });
-    }
-    // the flare: every few seconds a ring and a burst of fire leave the body
-    const age = flareAge(t);
-    if (age < 1.3) {
-      const q = age / 1.3, mid = place(M, [-.6, 0, .3]);
-      list.push({ at: mid, size: (1 + 8 * (1 - (1 - q) ** 3)) * k, cell: 'ring', color: [1, .8, .3], alpha: (1 - q) ** 1.4 });
-      for (let i = 0; i < 26; i++) {
-        const a = i / 26 * 2 * Math.PI + dice(i), h = (dice(i + 9) - .5) * 2.2, d = (2.3 + (2.8 + 2 * dice(i + 3)) * (1 - (1 - q) ** 2.4)) * k, way = [Math.cos(a), h * .5, Math.sin(a)], w = place(M, way).map((v, e) => (v - M[12 + e]) / k);
-        list.push({ at: mid.map((v, e) => v + w[e] * d), size: (.5 + .4 * dice(i + 7)) * (1 - q) * k, cell: i % 3 ? 'flame' : 'star', color: i % 3 ? [1, 1, 1] : [1, .9, .4], along: w, alpha: 1 - q ** 2 });
-      }
-    }
-    // ribbons of fire behind the two plumes and the tail
-    const g = this.g;
+    g.bufferData(g.ARRAY_BUFFER, d, g.STREAM_DRAW);
+    [3, 4].forEach((i) => g.disableVertexAttribArray(i));
+    g.vertexAttribPointer(0, 3, g.FLOAT, false, 36, 0); g.vertexAttribPointer(1, 2, g.FLOAT, false, 36, 12); g.vertexAttribPointer(2, 4, g.FLOAT, false, 36, 20);
     g.enable(g.BLEND); g.depthMask(false);
-    for (const [name, w] of [['PlumeL', .5], ['PlumeR', .5], ['Tail2', .75]]) {
-      const [bone, tip] = f.tips.find(([b]) => b.startsWith(name)), local = place(bones[f.index[bone]], tip), N = 22, line = [], [u0, v0, u1, v1] = CELLS.ribbon;
-      for (let i = 0; i <= N; i++) { const a = i / N * 1.9, p = place(where(a), local); p[2] += (.16 * Math.sin(a * 5 - t * 5 + w * 9) * a + .22 * a) * k; line.push(p); }
-      const side = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(N, i + 1)], d = b.map((q, e) => q - a[e]), v = this.eye.map((q, e) => q - p[e]), x = [d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]], l = Math.hypot(...x) || 1; return x.map((q) => q / l * w * k); });
-      const pts = [], at = (i, s) => [...line[i].map((q, e) => q + side[i][e] * s), u0 + (u1 - u0) * i / N, s < 0 ? v0 : v1];
-      for (let i = 0; i < N; i++) pts.push(at(i, -1), at(i + 1, -1), at(i + 1, 1), at(i, -1), at(i + 1, 1), at(i, 1));
-      this.strip(pts, [.9, .9, .9, .9]);
+    g.drawArrays(g.TRIANGLES, 0, d.length / 9);
+    g.disable(g.BLEND); g.depthMask(true);
+    g.useProgram(this.p);
+  }
+  card(out, at, s, strength, kind, seed = 0) {
+    const z = this.eye.map((q, i) => q - this.at[i]), l = Math.hypot(z[0], z[1]) || 1, n = Math.hypot(...z), R = [-z[1] / l, z[0] / l, 0], U = [-z[0] * z[2] / l / n, -z[1] * z[2] / l / n, l / n];
+    for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) out.push(...at.map((o, i) => o + (R[i] * p + U[i] * q) * s), (p + 1) / 2, (q + 1) / 2, seed, 1, strength, kind);
+  }
+  ribbon(out, line, wide, seed, strength) {
+    const N = line.length - 1, side = [];
+    let len = 0;
+    for (let i = 0; i <= N; i++) {
+      const a = line[Math.max(0, i - 1)], b = line[Math.min(N, i + 1)], d = b.map((q, e) => q - a[e]), v = this.eye.map((q, e) => q - line[i][e]), x = [d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]], l = Math.hypot(...x) || 1;
+      const seen = Math.min(1, 1.6 * l / (Math.hypot(...d) * Math.hypot(...v) || 1));  // narrow where it points at the viewer, or its edge shows
+      side.push(x.map((q) => q / l * seen * wide(i / N)));
+      if (i) len += Math.hypot(...line[i].map((q, e) => q - line[i - 1][e]));
     }
-    this.cards(list);
+    const put = (i, s) => out.push(...line[i].map((q, e) => q + side[i][e] * s), i / N, (s + 1) / 2, seed, len, strength, 0);
+    for (let i = 0; i < N; i++) { put(i, -1); put(i + 1, -1); put(i + 1, 1); put(i, -1); put(i + 1, 1); put(i, 1); }
+  }
+  // Behind the Mythic: one soft warm light.
+  mythicBack(M, t) {
+    const z = this.eye.map((q, i) => q - this.at[i]), n = Math.hypot(...z), k = Math.hypot(M[0], M[1], M[2]), out = [];
+    this.card(out, place(M, [-1.6, 0, .4]).map((q, i) => q - z[i] / n * 3 * k), (6.4 + 1.2 * surge(t)) * k, .75 + .25 * surge(t), 1);
+    this.burn(out, t);
+  }
+  // Fire that runs along each fin and streams off its tip. where(age) is the fish's place that many seconds ago, so the
+  // streams follow its path. In the game each stream is a Beam or Trail with a scrolling fire picture; the sparks are one particle emitter.
+  mythicFire(f, bones, where, t) {
+    const M = where(0), k = Math.hypot(M[0], M[1], M[2]), out = [], more = surge(t);
+    for (const [name, tip] of f.tips) {
+      const kind = name.match(/^[A-Z][a-z]+/)[0], [w, time, power] = STREAMS[kind], i = f.index[name], seed = dice(i), chain = [], end = place(bones[i], tip);
+      for (let b = f.bones[i]; b && b.name.startsWith(kind); b = f.bones[f.index[b.parent]]) chain.unshift(place(bones[f.index[b.name]], b.pivot));
+      const line = [...chain, end].map((p) => place(M, p));
+      for (let j = 1; j <= 7; j++) {
+        const a = j / 7 * time * (1 + .35 * more), p = place(where(a), end), sway = Math.sin(a * 4.2 - t * 3.6 + seed * 6) * .22 * a;
+        line.push([p[0], p[1] + sway * k, p[2] + (sway * .8 + .20 * a * a + .1 * a) * k]);
+      }
+      this.ribbon(out, curve(line, 26), (u) => w * k * (.45 + .75 * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** .8) * (1 + .2 * more), seed, power * (1 + .15 * more));
+    }
+    // two great wings of light that open from its shoulders when the fire swells
+    const open = more, flap = .10 * Math.sin(t * 2.4) + .2 * more;
+    if (open > .01) for (const s of [1, -1]) for (let j = 0; j < 7; j++) {
+      const q = j / 6, g = 1.95 - 1.35 * q - .4 * (1 - open), L = (6.2 - 2.6 * q ** 1.3) * (.35 + .65 * open), lean = .42 + flap;
+      const line = [0, .2, .45, .7, 1].map((u) => {
+        const a = g - .6 * u * u, up = Math.sin(a) * u * L, back = -Math.cos(a) * u * L - .5 * u * u;
+        return place(M, [-.1 - .35 * q + back, s * (.25 + up * Math.sin(lean)), .45 + up * Math.cos(lean)]);
+      });
+      this.ribbon(out, curve(line, 18), (u) => .5 * k * (.3 + Math.sin(Math.PI * Math.min(1, u * 1.1 + .1))), j * .37 + s, .95 * more);
+    }
+    for (let i = 0; i < 46; i++) {
+      const life = 1.3 + dice(i) * 1.6, c = t / life + dice(i + 50), n = Math.floor(c), q = c - n, r = (j) => dice(n * 13.7 + i * 3.1 + j), age = q * life;
+      const p = place(where(age), [.2 - 4.6 * r(1), (r(2) - .5) * 1.5, (r(3) - .35) * 2.4]);
+      const at = [p[0] + .25 * k * Math.sin(age * 3 + i), p[1] + .25 * k * Math.cos(age * 2.3 + i * 2), p[2] + (.7 * age + .3 * age * age) * k];
+      this.card(out, at, (.07 + .11 * r(4) ** 2) * k * (1 - .5 * q), Math.min(1, q * 8) * (1 - q) * (.7 + .3 * Math.sin(t * 13 + i * 2)) * 1.3, 2);
+    }
+    this.burn(out, t);
   }
 }
 // the six fish in the island tank: three heights, two fish at each on opposite sides of a loop
@@ -301,13 +281,12 @@ function drawTank(v, t, yaw, pitch) {
     if (n === 'phoenix-fish') bones = own;
   }
   const where = (age) => spot(mythic[2], mythic[1], mythic[3], t - age)[0];
-  where.drift = 0;
-  v.mythicFire(v.fish['phoenix-fish'], bones, where, t, 3);
+  v.mythicFire(v.fish['phoenix-fish'], bones, where, t);
   v.pane([-X, -Y, b], [X, -Y, b], [X, Y, b], [-X, Y, b], [.8, .96, 1, .4]);
   v.pane([s * X, -Y, a], [s * X, Y, a], [s * X, Y, b], [s * X, -Y, b], [...blue, .12]);
   v.pane([-X, -Y, a], [X, -Y, a], [X, -Y, b], [-X, -Y, b], [...blue, .12]);
 }
-const CLOSE = { 'clownfish': [-.35, 0, -.05, 4.9], 'bluefin-tuna': [-.4, 0, .05, 5.2], 'hammerhead': [-.4, 0, .15, 5.6], 'moray-eel': [-1.6, 0, .2, 7.2], 'octopus': [0, 0, -.6, 7.9], 'phoenix-fish': [-1.7, 0, .6, 10] };
+const CLOSE = { 'clownfish': [-.35, 0, -.05, 4.9], 'bluefin-tuna': [-.4, 0, .05, 5.2], 'hammerhead': [-.4, 0, .15, 5.6], 'moray-eel': [-1.6, 0, .2, 7.2], 'octopus': [0, 0, -.6, 7.9], 'phoenix-fish': [-2.1, 0, 1.0, 11.2] };
 function drawClose(v, name, t, yaw, pitch) {
   const [x, y, z, r] = CLOSE[name], d = r * 1.55;
   v.begin([x + d * Math.sin(yaw) * Math.cos(pitch), y - d * Math.cos(yaw) * Math.cos(pitch), z + d * Math.sin(pitch)], [x, y, z], 32);
@@ -315,7 +294,7 @@ function drawClose(v, name, t, yaw, pitch) {
   if (name !== 'phoenix-fish') { v.drawFish(name, M, t); return; }
   // the fish swims in place here, so the water carries its fire away instead
   const where = (age) => move(-2.6 * age, 0, 0);
-  where.drift = -2.6;
-  v.mythicBack(M, t);
+  // deep water, so its light shows; plain is for pictures on a light card
+  if (!v.plain) { const o = []; v.card(o, [x, y, z].map((q, i) => q - (v.eye[i] - v.at[i])), 21, 1, 3); v.burn(o, t); v.mythicBack(M, t); }
   v.mythicFire(v.fish[name], v.drawFish(name, M, t, 0, heat(t)), where, t);
 }

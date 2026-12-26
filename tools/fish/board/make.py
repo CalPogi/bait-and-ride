@@ -58,14 +58,14 @@ tank = f"""<div style="{ROOT}">
 <p style="position: absolute; left: 40px; bottom: 32px; margin: 0; padding: 12px 24px; border-radius: 999px; background: #ffffff; font-size: 24px; font-weight: 500; pointer-events: none">Drag to look around</p>
 </div>"""
 close = f"""<div style="{ROOT}">
-{stage("poster-close.webp", "The clownfish model from the side")}
+{stage("poster-close.webp", "The Phoenix Fish trailing fire in deep water")}
 <div style="position: absolute; left: 40px; right: 40px; bottom: 32px; display: flex; gap: 14px; align-items: center">
 <sc-for list="{{{{ tabs }}}}" as="tab" hint-placeholder-count="6">
 <button type="button" onClick="{{{{ tab.pick }}}}" aria-pressed="{{{{ tab.pressed }}}}" style="{BTN}; background: {{{{ tab.look.background }}}}; color: {{{{ tab.look.color }}}}">{{{{ tab.label }}}}</button>
 </sc-for>
 <button type="button" onClick="{{{{ slow }}}}" aria-pressed="{{{{ slowOn }}}}" style="{BTN}; margin-left: auto; background: {{{{ slowLook.background }}}}; color: {{{{ slowLook.color }}}}">Slow motion</button>
 </div>
-<p style="position: absolute; left: 40px; top: 32px; margin: 0; font-size: 26px; font-weight: 500; pointer-events: none">Pick a fish, then drag to turn it</p>
+<p style="position: absolute; left: 40px; top: 32px; margin: 0; font-size: 26px; font-weight: 500; color: {{{{ hint }}}}; pointer-events: none">Pick a fish, then drag to turn it</p>
 </div>"""
 
 NAMES = {"clownfish": "Clownfish", "bluefin-tuna": "Bluefin Tuna", "hammerhead": "Hammerhead", "moray-eel": "Moray Eel", "octopus": "Octopus", "phoenix-fish": "Phoenix Fish"}

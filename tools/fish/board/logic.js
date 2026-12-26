@@ -1,5 +1,5 @@
 class Component extends DCLogic {
-  state = { fish: 'clownfish', slow: false };
+  state = { fish: 'phoenix-fish', slow: false };
   canvas = null;
   hold = (el) => { this.canvas = el; };
   yaw = __YAW__; pitch = __PITCH__; t = 0;
@@ -35,6 +35,7 @@ class Component extends DCLogic {
     return {
       hold: this.hold, down: this.down, drag: this.drag, up: this.up,
       tabs: names.map(([id, label]) => ({ id, label, look: tab(this.state.fish === id), pressed: this.state.fish === id, pick: () => this.setState({ fish: id }) })),
+      hint: this.state.fish === 'phoenix-fish' ? '#ffffff' : '#173a47',
       slowLook: tab(this.state.slow), slowOn: this.state.slow, slow: () => this.setState({ slow: !this.state.slow }),
     };
   }

@@ -24,10 +24,11 @@ How the 3D fish are made. Scripts are in `tools/fish/`. Status on 2026-12-26: si
 
 ## Mythic fire
 The phoenix's fire is drawn by `mythicBack` and `mythicFire` in `board/engine.js`, not modelled. ![[phoenix-fire-2026-12-26.jpg]]
-- Flames leave the tip of every tail, back, wing, crown and plume bone and stay behind in the water.
-- Three ribbons of fire trail the plumes and tail. A sun wheel turns behind the body.
-- Every six seconds it flares: a ring of light and a burst of flames.
-- In Roblox this is the plan: particle emitters for the flames, sparks, wheel and ring, Trails for the ribbons, and one PointLight. Not tried there yet.
+- Each fin has a strip of fire that runs along its bones, streams off the tip and follows the fish's path. A noise scrolls along the strip, so it flows and tears like fire.
+- Every seven seconds the fire swells and two wings of fire open from the shoulders.
+- Up close it is shown in deep dark water, because glow hardly shows on light blue.
+- **Do not use flame-shaped pictures, sun wheels or rings.** The first version did, and Kiel called it "fire emojis".
+- In Roblox this is the plan: Beams and Trails with a scrolling fire texture, one spark emitter and one PointLight. Not tried there yet.
 
 | Fish | Triangles | Bones |
 |---|---|---|

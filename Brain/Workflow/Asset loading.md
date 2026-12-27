@@ -31,4 +31,4 @@ Timed in Studio with a warm cache (2026-12-27, two runs each way):
 - Opening a page for the first time took 0.5 to 1.6 s before and 0.6 to 1.3 s after: no clear gain. A fully preloaded page that had not been shown yet still took about 1 s; a page shown before took about 0.05 s.
 - The first page after joining was complete 4.0 and 5.7 s after the probe started before, 7.5 and 7.0 s after (c7e471b). Likely reason, not proven: the old code asked for the picker's art with everything else at the start, the new code only once the picker was open. Its art is now asked for first; not timed again yet.
 - Not measured: a new player with an empty cache or a slow connection.
-- `GetAssetFetchStatus` can say Failure for a picture that is on the screen, so time pages with `IsLoaded` on the visible pictures. `load_probe.luau` counts the HUD as 0 while a page is open, because the HUD is switched off then.
+- `GetAssetFetchStatus` can say Failure for a picture that is on the screen, so time pages with `IsLoaded` on the visible pictures. `load_probe.luau` does this for the first page and prints when it opened and when its last picture came in.

@@ -30,10 +30,13 @@ local function here(ids: { string }): (number, number)
 	return n, #ids
 end
 
-local function hud(): (number, number)
+-- The pictures of the page that is open (the island picker on joining), by IsLoaded: the fetch status can
+-- say Failure for a picture that is on the screen.
+local function page(): (number, number)
 	local n, all = 0, 0
-	local screen = gui:FindFirstChild("Hud")
-	for _, inst in if screen then screen:GetDescendants() else {} do
+	local screens = gui:FindFirstChild("Screens")
+	local canvas = screens and screens:FindFirstChild("Canvas", true)
+	for _, inst in if canvas then canvas:GetDescendants() else {} do
 		if (inst:IsA("ImageLabel") or inst:IsA("ImageButton")) and inst.Image ~= "" then
 			all += 1
 			n += if inst.IsLoaded then 1 else 0
@@ -41,6 +44,31 @@ local function hud(): (number, number)
 	end
 	return n, all
 end
+
+-- Says when the first page opened and when its last picture came in.
+task.spawn(function()
+	local opened: number? = nil
+	while os.clock() - began < 60 do
+		local n, all = page()
+		if all > 0 then
+			local now = os.clock() - began
+			opened = opened or now
+			if n == all then
+				print(
+					string.format(
+						"[LoadProbe] first page: opened %.2f s, all %d pictures in at %.2f s",
+						opened :: number,
+						all,
+						now
+					)
+				)
+				return
+			end
+		end
+		task.wait()
+	end
+	print("[LoadProbe] first page: never complete within 60 s")
+end)
 
 local function sheets(): (number, number)
 	local seen, ids = {}, {}
@@ -55,13 +83,13 @@ local function sheets(): (number, number)
 end
 
 local function line(at: number)
-	local a, b = hud()
+	local a, b = page()
 	local c, d = sheets()
 	local e, f = here(pages)
 	local g, h = here(items)
 	print(
 		string.format(
-			"[LoadProbe] %5.1f s: hud %d/%d, map sheets %d/%d, pages %d/%d, icons %d/%d, queue %d",
+			"[LoadProbe] %5.1f s: page %d/%d, map sheets %d/%d, pages %d/%d, icons %d/%d, queue %d",
 			at,
 			a,
 			b,

@@ -2,6 +2,8 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
+  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
 - **2026-12-27: The lines on the sea are drawn with curves, not with an image made by the game.** See [[Gameplay in the game]].
   **Why:** the image way (EditableImage) needs a Roblox permission this experience does not have. Without it players would see a pink and blue checkerboard on the water.
 

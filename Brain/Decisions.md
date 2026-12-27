@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: No wood behind the hotbar and the Bag button.** Each slot and the Bag is its own see-through cream card with a dark outline, like the Run button; what is in use (rod, bait) is solid cream with an orange edge. Read as the bar on the play screen, not the Bag page. The four wood pictures are out of `Layers.luau`, so they no longer download. See [[HUD]]. ![[hotbar-no-wood-2026-12-27.jpg]]
+  **Why:** Kiel: "also maybe just remove the wooden part of the inventory and bag".
+
 - **2026-12-27: Spirits can't be bought.** They come only from the Spirits banner in Draws. The free ones planned for Daily Day 7 and the bounty chest are not built. The Spirits page, its pearl prices and the server's buy request are gone; the Bag shows and equips them. This replaces the direct pearl price of 2026-12-07 and 2026-12-08. Players in places where paid draws are blocked have no way to get one until those free rewards exist.
   **Why:** Kiel: "also spriits should not be buyable".
 

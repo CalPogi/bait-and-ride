@@ -520,12 +520,6 @@ local Layers: { [string]: Layer } = {
 		h = 197,
 		o = { 0, 0, 1024, 197 },
 	},
-	["hud-bag-plank"] = {
-		id = "rbxassetid://76215052124330",
-		w = 272,
-		h = 256,
-		o = { 0, 0, 272, 256 },
-	},
 	["hud-cast-face"] = {
 		id = "rbxassetid://119953263612461",
 		w = 367,
@@ -545,12 +539,6 @@ local Layers: { [string]: Layer } = {
 		o = { 0, 0, 277, 282 },
 	},
 	["hud-hook"] = { id = "rbxassetid://94732529189345", w = 693, h = 826, o = { 0, 0, 693, 826 } },
-	["hud-hotbar"] = {
-		id = "rbxassetid://133092368050584",
-		w = 595,
-		h = 166,
-		o = { 1, 0, 594, 166 },
-	},
 	["hud-ico-sell"] = {
 		id = "rbxassetid://115806458459355",
 		w = 285,
@@ -574,13 +562,6 @@ local Layers: { [string]: Layer } = {
 		w = 1024,
 		h = 541,
 		o = { 0, 0, 1024, 541 },
-	},
-	["hud-slot"] = { id = "rbxassetid://106762789202450", w = 180, h = 183, o = { 0, 0, 180, 182 } },
-	["hud-slot-selected"] = {
-		id = "rbxassetid://132946830869132",
-		w = 183,
-		h = 183,
-		o = { 0, 0, 183, 182 },
 	},
 	["hud-store"] = {
 		id = "rbxassetid://112045528788928",

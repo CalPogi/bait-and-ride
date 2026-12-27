@@ -1,6 +1,6 @@
 # Lookout
 
-The hangout deck on the main island's hilltop, west of the lighthouse. Status on 2026-12-27: **proposal**, waiting for Kiel's yes. Nothing is in Studio or uploaded to Roblox.
+The hangout deck on the main island's hilltop, west of the lighthouse. Status on 2026-12-27: Kiel likes the look ("thats better"); the permanent upload still waits for a typed yes. Nothing is in Studio or uploaded to Roblox.
 
 ![[lookout-before-after-2026-12-27.jpg]]
 ![[lookout-views-2026-12-27.jpg]]
@@ -22,7 +22,7 @@ A script using the collision boxes finds a clear way from the lighthouse to ever
 
 ## Left to do after a yes
 1. One Roblox upload: 8 models and their outlines (permanent, needs a typed yes). It adds about 37,000 triangles to the map (1.46M to 1.50M, outlines counted).
-2. Write the new `map-data.json` and `outline-data.json`, on top of the new player islands ([[Home island]]).
+2. Upload `lookout-2026-12-27.glb` only (21 meshes, outlines included), then stock the kit. `map-data.json` and `outline-data.json` on this branch already hold the lookout and the new player islands, so the islands' models must be on Roblox before this map is built.
 3. Rebuild the map in Studio, sit on every seat, walk plaza to deck, and measure lag.
 4. The telescope is only a model. A look-through zoom would need client code.
 

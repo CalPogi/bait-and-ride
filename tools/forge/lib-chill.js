@@ -55,7 +55,7 @@ piece('FirePit',(W,N,L)=>{ const r=rng(12), n=10;
   tongue(L,{at:[0,0,.8],h:3.2,r:.7,a:.4,lean:.16,curl:.4,sides:9});
   for(let i=0;i<5;i++){ const a=i/5*TAU+.5+TAU/10; tongue(L,{at:[Math.cos(a)*.6,Math.sin(a)*.6,.6],h:[2.15,1.55,2.4,1.7,1.95][i],r:[.44,.4,.46,.4,.43][i],a,lean:.5,curl:[.2,.75,.1,.65,.3][i]}); }
   for(let i=0;i<4;i++){ const a=i/4*TAU+.9; tongue(L,{at:[Math.cos(a)*1.02,Math.sin(a)*1.02,.5],h:[1.0,1.25,.9,1.15][i],r:.25,a,lean:.2,curl:.3,sides:6}); }
- },{L:[1,.55,.16],lights:[{at:[0,0,3],range:18,color:[1,.6,.3]}],spots:{fire:[0,0,1.2]},solids:[{at:[0,0,0],size:[4.6,4.6,1.3]}]});
+ },{L:[1,.37,.05],lights:[{at:[0,0,3],range:18,color:[1,.6,.3]}],spots:{fire:[0,0,1.2]},solids:[{at:[0,0,0],size:[4.6,4.6,1.3]}]});
 
 // a point on the bench's arc: radius from the fire, angle from its middle, height
 const arcP=(R,a,z)=>[Math.sin(a)*R,-7.5+Math.cos(a)*R,z], SEAT3=[-.35,0,.35];

@@ -442,7 +442,7 @@ local function glide(at: number)
 		q.T = mix(p.T, 0.05, dt * 5)
 	end
 	q.fvx, q.reel, q.steer, q.f, q.bump = 0, false, 0, nil, nil
-	q.dashDir, q.dashRun = 0, false
+	q.dashDir, q.dashRun, q.hot = 0, false, 0
 	table.insert(log, q)
 end
 
@@ -1462,7 +1462,8 @@ local function words(R: Rider, leapP: Vector3)
 	end
 	put("hush", odd or (wait > 0.5 and wait < C.tug and C.tug > 1))
 	-- the ride
-	local e = R.e
+	-- once it is lost the bar stays where it broke; it dropped to empty before "The line snapped!" came up
+	local e = if t > FAIL then moment(FAIL) else R.e
 	if r and e and t < min(DONE, FAIL) + 0.2 then
 		RideHud.fight(
 			e,

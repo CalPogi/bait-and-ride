@@ -5,6 +5,9 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
   **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.
 
+- **2026-12-28: The line bar shows everything that moves the line.** The line no longer sways by itself. The bar shows how long a full line still holds, says when a hit jerked it, says to steer when a dash pulls harder than letting go helps, and stays full when the line snaps (it dropped to empty first). Rare and Epic lines hold 0.5 seconds at full tension instead of 0.4, which keeps those rides about as hard as before. In the repo, not in Studio yet. See [[Ride and catch]].
+  **Why:** Kiel: "why does the line tension sometimes isnt accurate". The needle was right, but hidden things moved it and broke the line.
+
 - **2026-12-28: The hardest rides (Legendary and up) are easier.** The line holds 0.7 seconds at full tension instead of 0.4, a dash pulls less (1.05, was 1.18), and the gold zone is a little wider and slower. Speed, obstacles and lane stay. Made-up players, 300 rides each: beginner 44% to 77% caught, average 62% to 90%, good 79% to 97%, about the same as Rare and Epic but a longer and faster ride. In the repo, not in Studio yet. See [[Ride and catch]].
   **Why:** Kiel, after playing: "also the hardest part of the game is too hard". Snapped lines were what lost most fish.
 

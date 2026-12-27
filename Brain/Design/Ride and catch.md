@@ -45,7 +45,8 @@ The cast lands up to 6.4 km out, but the ride starts at the dock with the fish c
 ## The ride bar: line tension
 - Hold to reel and the tension climbs. Let go and it falls.
 - **Gold zone:** the fish tires fastest. On a Common it stays put (62% to 86%). From Epic up it slides to a new place every few seconds, and it is narrower. Below it reeling barely works. Above it, red: the line is about to snap.
-- Full bar for 0.4 seconds: the line snaps and the fish is lost (0.7 seconds from Legendary up, since 2026-12-28).
+- Full bar for a moment: the line snaps and the fish is lost. 0.4 seconds for Common and Uncommon, 0.5 for Rare and Epic, 0.7 from Legendary up. A white strip along the bottom of the bar drains to show the time left.
+- **Only what the player can see moves the line:** reeling, a dash, and hitting something (the bar says so). During a dash, letting go is not always enough: the further the board is from the fish, the harder it pulls, so the bar says "Steer with the fish!".
 - **Dashes:** the words on the fight card, the lit steering key and the fish itself show the side 0.7 seconds ahead. **No arrows anywhere** (Kiel: "remove the arrow thingy everytime"). Steering the same way softens the pull; staying put makes it spike. Below 40% strength the fish dashes twice in a row.
 - **Reeling works in the air**, and tires the fish 1.5 times as fast, so a jump is worth reeling through.
 - **Speed:** 44, 55 and 66 studs a second on Common, Epic and Legendary, and up to 22% faster as the fish wears out.

@@ -73,6 +73,8 @@ export type Moment = {
 	fvx: number,
 	ahead: number,
 	T: number,
+	hot: number, -- how close the line is to breaking: 1 breaks it
+	jerk: number, -- seconds since a hit jerked the line
 	low: number, -- the gold zone on the bar
 	high: number,
 	left: number,
@@ -160,7 +162,7 @@ local LEVELS: { [Level]: LevelInfo } = {
 		tire = 0.110,
 		pull = 0.85,
 		quick = 1.15,
-		snap = 0.4,
+		snap = 0.5,
 		every = { 3.0, 4.2 },
 		move = { wide = 0.23, from = 0.46, to = 0.76, wait = { 2.3, 3.4 }, pace = 0.18 },
 		gap = { 78, 46 },
@@ -384,7 +386,7 @@ type Fields = {
 	goal: number,
 	slide: number,
 	shift: number,
-	ph: number,
+	jerk: number, -- when the last hit jerked the line
 }
 export type Fight = typeof(setmetatable({} :: Fields, Fight))
 
@@ -431,7 +433,7 @@ function Fight.new(level: Level, seed: number, tire: number, keep: boolean): Fig
 			goal = 0.74,
 			slide = 0,
 			shift = 1.6,
-			ph = rnd() * 6,
+			jerk = -9,
 		} :: Fields,
 		Fight
 	)
@@ -628,14 +630,15 @@ function Fight.step(self: Fight, steer: number, reel: boolean)
 		self.mid += self.slide * dt
 	end
 
-	-- the line: a dash pulls hardest when the fish is far off to one side
+	-- the line: a dash pulls hardest when the fish is far off to one side. Only things the player can see may
+	-- move it (reel, dash, a hit): it once also swayed by itself, and felt inaccurate (Kiel, 2026-12-28)
 	local side = min(1, abs(self.fx - self.x) / 13)
 	local tug = if run and not air then (0.22 + 0.78 * side) * L.pull else 0
-	local going = (if reel then F.reel else -F.rest) * L.quick
-		+ tug
-		+ 0.13 * sin(t * 2.3 + self.ph)
-		+ 0.08 * sin(t * 5.7)
+	local going = (if reel then F.reel else -F.rest) * L.quick + tug
 	self.T = clamp(self.T + going * dt + jolt, 0, 1)
+	if jolt > 0 then
+		self.jerk = t
+	end
 	self.hot = if self.T >= 0.999 then self.hot + dt else 0
 
 	-- the fish tires
@@ -675,6 +678,8 @@ function Fight.step(self: Fight, steer: number, reel: boolean)
 		fvx = self.fvx,
 		ahead = self.ahead,
 		T = T,
+		hot = min(1, self.hot / L.snap),
+		jerk = t - self.jerk,
 		low = a,
 		high = b,
 		left = self.left,

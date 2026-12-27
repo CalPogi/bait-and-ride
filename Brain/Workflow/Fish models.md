@@ -89,9 +89,12 @@ Kiel must recognise every fish from its icon at a glance. Put the model beside i
 - The mouth lies flush on the skin, just under the nose, on a fine grid. Closing also pulls the lip inward by as much as the skin bulges, or it stands off the face.
 
 ## Mythic fire
-The phoenix's fire is drawn by `mythicBack` and `mythicFire` in `board/engine.js`, not modelled. ![[phoenix-fire-2026-12-26.jpg]]
+The phoenix's fire is drawn by `mythicFire` (flames and wings, before the fish) and `embers` (after it) in `board/engine.js`, not modelled. The fish is `phoenix_fish()` in `mythics.py`. ![[phoenix-2026-12-27.jpg]]
 - Each fin tip leaves a true trail (`flames` in the fish file lists the tips), plus one from the root of the tail. The flame starts inside the tip, swells and thins out. It stays in the water where the fin was and does not swing along with it. Up close the fish swims in place, so the water carries the fire back at the speed the fins beat for.
 - Every seven seconds the fire swells and two wings of fire open from the shoulders.
+- **The fire never covers the fish.** It is drawn first, so fins and face stand in front of it. Each flame is cut at a longest distance, not only by time; otherwise it bunches up when the fish slows into its glide.
+- Yellow turns mustard in the shade. The phoenix is tinted warmer when it is drawn, as if lit by its own fire; Roblox will need the same through its light or colour.
+- Judge a shut mouth from the side and from straight ahead. A line that curves up in side view can look like a frown from the front.
 - Up close it is shown in deep dark water, because glow hardly shows on light blue.
 - **Do not use flame-shaped pictures, sun wheels or rings.** The first version did, and Kiel called it "fire emojis". The second had strips along the fins, and Kiel saw that "the fire follows" the fins.
 - In Roblox this is the plan: a Trail on each fin's last bone and Beams for the wings, with a scrolling fire texture, one spark emitter and one PointLight. Not tried there yet.

@@ -338,17 +338,17 @@ def phoenix_fish():
         c = mix(c, fade(along, [(215, "ff5a1e"), (290, "ff8a22"), (360, "ffbe36")]), step(.16, .32, deep) * step(.86, .46, deep) * on * (.55 + .35 * who))
         c = mix(c, hexc("8e1410"), ring * on * .8)
         face = region(q, [(330, 120), (420, 100), (540, 120), (540, 260), (430, 300), (398, 272), (376, 246), (364, 216), (367, 186), (350, 166)], 2)
-        skin = fade(v, [(0, "ffd07c"), (.16, "ffdf98"), (.24, "fff0b6"), (.44, "ffeaa0"), (.56, "ffb63a"), (.68, "ff8420"), (.84, "fb6a1a"), (.93, "ffb45c"), (1, "ffe9b8")])
-        skin = mix(skin, fade(v, [(0, "ffd98a"), (.35, "fff0a0"), (.55, "ffc85a"), (.75, "ffa23a"), (1, "ff9030")]), step(448, 476, x))  # no pale ridge down to the nose
+        skin = fade(v, [(0, "ffc48a"), (.16, "ffd48c"), (.24, "ffe3a6"), (.44, "ffe09a"), (.56, "ffb63a"), (.68, "ff8420"), (.84, "fb6a1a"), (.93, "ffb45c"), (1, "ffe9b8")])
+        skin = mix(skin, fade(v, [(0, "ffcf90"), (.35, "ffe4ae"), (.55, "ffc85a"), (.75, "ffa23a"), (1, "ff9030")]), step(448, 476, x))  # no pale ridge down to the nose
         c = mix(c, skin, face)
         c = mix(c, hexc("ffc21e"), region(q, [(364, 196), (380, 190), (400, 206), (398, 232), (384, 240), (368, 226)], 4) * .8)
         c = mix(c, hexc("8e1810"), stroke(q, [(370, 188), (363, 210), (370, 234), (388, 250), (412, 256)], [.5, 1.8, 2.3, 1.8, .4]))
         return c
-    m = f.jaw([(440, 204, 1), (452, 193), (466, 182), (560, 146, 1), (560, 196, 1), (480, 219), (463, 223), (448, 215)], .34, small=.62, smile=.05, meet=.9, lick=(.44, .42))
+    m = f.jaw([(440, 204, 1), (452, 193), (466, 182), (560, 146, 1), (560, 196, 1), (480, 219), (463, 223), (448, 215)], .34, small=.58, smile=.055, meet=.86, seam=(-.065, -.005), lick=(.36, .34))
     m.steep, m.half_way = .85, (.5, .8)
-    f.body(colour, m, shine=[(366, 152, 5), (378, 149, 3)], lips="fff0a8", lipw=.13, tongue="ff7a5c", inside="6e1212", tris=4000, step_=.031)
+    f.body(colour, m, shine=[(366, 152, 5), (378, 149, 3)], lips="ffe2a2", lipw=.10, tongue="ff7a5c", inside="6e1212", tris=4000, step_=.031)
 
-    HOT = [("c8140e", .00), ("ef3410", .20), ("ff6a10", .34), ("ff9c0c", .44), ("ffc414", .54), ("ffe636", .64), ("fff27a", .84)]
+    HOT = [("c8140e", .00), ("ef3410", .20), ("ff6a10", .34), ("ff9c0c", .44), ("ffbe22", .54), ("ffd940", .64), ("ffe98e", .84)]
 
     def feathers(*ways, shift=0.0, folds=(), rootcol=None, edge=.066, pale=.9, cols=HOT, far=1.0):
         """The paint of a sheet of flame feathers. ways: the middle of each feather from its root to its tip, and its half width, in icon

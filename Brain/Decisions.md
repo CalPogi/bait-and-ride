@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: The Phoenix Fish is sculpted again, and its fire flies behind it.** It now has a longer scaled body, a rounder face with a smile, cream flame plumes behind the cheeks, and separate flame feathers that run from red to yellow in crisp steps. The fire leaves the fin tips, is drawn behind the fish and gets shorter when the fish slows, so the fins and face always show. See [[Fish models]]. ![[phoenix-2026-12-27.jpg]]
+  **Why:** Kiel: "can u make the phoenix better?". It was one of the oldest sculpts, and the fire hid its fins.
+
 - **2026-12-27: All four Mythics are sculpted, glow in their own colour and have stronger effects.** The Sakura Bream and Storm Swordfish are sculpted from their new icons, which ends the hold on the Mythics. Glow colours: bream pink, swordfish electric violet, serpent sea green, phoenix fire orange. The serpent leaves a wake of flowing water instead of thin lines. The phoenix swims with one wave that grows from a steady head to a whipping tail, a few strong strokes and then a glide. The swordfish throws forked bolts, arcs between its fins and has big strikes about every seven seconds. The Legendaries' gold is lighter and their stars are half the size. On the design board only. See [[Fish models]]. ![[mythics-2026-12-27.jpg]]
   **Why:** Kiel: "the remodel of some in the mythic", "make the trail better and the phoenix fish swimming animation bbetter", "these mythics should have their own color glow", "more lightning for the storm swordfish", "the glistening effect of the legendaries are too big" and "why not make the gold aura lighter".
 

@@ -276,7 +276,7 @@ class FishView {
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 4, 128, 0, g.RGBA, g.FLOAT, this.rows);
     g.activeTexture(g.TEXTURE0);
     g.enable(g.CULL_FACE);  // like Roblox: only faces turned this way show, which makes the inside-out copy a dark outline
-    this.draw(f, M, f.tex, color);
+    this.draw(f, M, f.tex, color || (effect(f) === 'fire' ? [1.18, 1.07, 1, 1] : undefined));  // lit from inside by its fire, so its yellow never turns muddy in the shade
     g.disable(g.CULL_FACE);
   }
   // a picture to draw into, a part of the canvas's size

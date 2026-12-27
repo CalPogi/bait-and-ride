@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Twelve kinds of map things redone to match the fish.** Painted sky with still clouds instead of Roblox's, clean coral, mangroves, snow peaks, grass, barrels, sails and more; tanks nobody owns stay empty. See [[Texture audit 2026-12-27]].
+  **Why:** Kiel: "give another agent a task where he finds textures that still doesnt match our art style", then "yes" to the upload.
+
 - **2026-12-27: No wood behind the hotbar and the Bag button.** Each slot and the Bag is its own see-through cream card with a dark outline, like the Run button; what is in use (rod, bait) is solid cream with an orange edge. Read as the bar on the play screen, not the Bag page. The four wood pictures are out of `Layers.luau`, so they no longer download. See [[HUD]]. ![[hotbar-no-wood-2026-12-27.jpg]]
   **Why:** Kiel: "also maybe just remove the wooden part of the inventory and bag".
 
@@ -11,8 +14,6 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Every menu page wears the same title sign.** One helper, `Canvas.titleSign`, draws it at one size ([[Design rules]]). The Store's sign went from 85% to full size, so its tabs moved down and are 60 high. Draws, the last page on the old frame, sits on the same canvas.
   **Why:** Kiel, on the Draws and Spirits titles: "inconsistent size, these are too big". Those two had no mock, so the old frame drew them with its own bigger sign.
 
-<<<<<<< HEAD
-=======
 - **2026-12-28: The lines on the sea keep their look but use a third of the points, and blocks of them off the screen are hidden.** See [[Gameplay in the game]] for the numbers.
   **Why:** of the web, the dark outlines and the spray, the web cost the most each frame. Joining the lines into fewer strokes looked the same but was slower.
 
@@ -22,18 +23,11 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
   **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
 
->>>>>>> 21694ee
 - **2026-12-27: The lines on the sea are drawn with curves, not with an image made by the game.** See [[Gameplay in the game]].
   **Why:** the image way (EditableImage) needs a Roblox permission this experience does not have. Without it players would see a pink and blue checkerboard on the water.
 
 - **2026-12-27: The ride's keys, line bar and cards are see-through cream glass, like the Run button.** Dark outline, dark text, and a pressed key turns orange. Not painted wood, and no solid orange buttons. See [[Gameplay in the game]].
   **Why:** Kiel: "make these guys match the style of the dialogues", then "not woodd, but similar to the button run".
-<<<<<<< HEAD
-
-- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
-  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
-=======
->>>>>>> 21694ee
 
 - **2026-12-27: The length of a catch depends on the rarity.** Common and Uncommon are short, Rare and Epic medium, Legendary and up get the full show, and scenes already seen can be skipped. Never the ride. See [[Ride and catch]].
   **Why:** Kiel asked if the 56 second catch was too long for gameplay, and said "let's go with that" to this plan. Players catch hundreds of fish, so a long scene every time gets old.

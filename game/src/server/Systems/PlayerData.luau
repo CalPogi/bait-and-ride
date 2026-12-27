@@ -56,6 +56,8 @@ local loadedEvent = Instance.new("BindableEvent")
 
 local PlayerData = {}
 PlayerData.loaded = loadedEvent.Event -- fires (player, profile)
+local changedEvent = Instance.new("BindableEvent")
+PlayerData.changed = changedEvent.Event -- fires (player) after a change was sent to them
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -260,6 +262,7 @@ local function push(player: Player)
 			Net.fire(player, Remotes.Profile, session.profile)
 			-- everyone sees everyone's tank; an unchanged text is not sent again
 			player:SetAttribute(TankCode.ATTRIBUTE, TankCode.write(session.profile.tank))
+			changedEvent:Fire(player)
 		end
 	end)
 end

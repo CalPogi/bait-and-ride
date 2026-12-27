@@ -120,7 +120,7 @@ local function key(id: string, name: string, note: string, at: UDim2, anchor: Ve
 end
 function RideHud.lit(id: string, on: boolean)
 	ui[id].BackgroundColor3 = if on then Theme.ORANGE1 else Theme.PAPER
-	ui[id].BackgroundTransparency = if on then Theme.GLASS2 else Theme.GLASS
+	ui[id].BackgroundTransparency = if on then Theme.PRESSED else Theme.GLASS
 end
 
 local function layout()
@@ -479,7 +479,7 @@ function RideHud.fight(e: any, red: number, far: number, feel: string, t: number
 		else "low"
 	ui.pullFill.Size = UDim2.fromScale(T, 1)
 	ui.gold.Position, ui.gold.Size = UDim2.fromScale(e.low, 0), UDim2.fromScale(e.high - e.low, 1)
-	ui.gold.BackgroundTransparency = if zone == "gold" then 0 else 0.3
+	ui.gold.BackgroundTransparency = if zone == "gold" then 0 else 0.15
 	ui.hot.Position, ui.hot.Size = UDim2.fromScale(red, 0), UDim2.fromScale(1 - red, 1)
 	ui.hot.BackgroundTransparency = if zone == "red" then 0 else 0.35
 	ui.needle.Position = UDim2.fromScale(T, 0.5)

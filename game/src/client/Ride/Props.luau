@@ -426,14 +426,14 @@ function Props.lamp(at: Vector3, tint: Color3, glow: number, wide: number, up: n
 		if on then
 			local r = wide * mix(2.6, 0.7, (i - 1) / 3)
 			Stage.scale(p, Vector3.new(r * 2, 0.05, r * 2))
-			p.Color = tint
+			p.Color = Stage.neon(tint)
 			p.Transparency = 1 - clamp01(glow) * mix(0.16, 0.6, (i - 1) / 3)
 			Stage.move(p, CFrame.new(at.X, 0.12 + i * 0.015, at.Z))
 		else
 			p.Transparency = 1
 		end
 	end
-	lampLight.Color, lampLight.Brightness = tint, if on then 5 * glow else 0
+	lampLight.Color, lampLight.Brightness = tint, if on then 2 * glow else 0
 	for i, q in shafts do
 		q.beam.Enabled = on
 		if on then
@@ -494,7 +494,7 @@ function Props.orb(at: Vector3?, u: number, tint: Color3, eye: Vector3, t: numbe
 	Stage.scale(orb[1], Vector3.one * r * 2)
 	Stage.move(orb[1], CFrame.new(mid))
 	Stage.scale(orbCore, Vector3.one * r * 2.01)
-	orbCore.Color = tint
+	orbCore.Color = Stage.neon(tint)
 	orbCore.Transparency = mix(0.92, 0.35, ease(0.05, 0.95, u))
 	Stage.move(orbCore, CFrame.new(mid))
 	-- two bright spots that lie flat on the ball

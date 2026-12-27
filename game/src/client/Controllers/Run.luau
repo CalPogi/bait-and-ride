@@ -33,6 +33,7 @@ local function apply()
 		hum.WalkSpeed = if on then Config.RUN_SPEED else Config.WALK_SPEED
 	end
 	button.BackgroundColor3 = if on then Theme.ORANGE1 else Theme.PAPER
+	button.BackgroundTransparency = if on then Theme.PRESSED else Theme.GLASS
 end
 
 local function toggle()

@@ -1,6 +1,7 @@
 --!strict
 -- What the screen shows from the throw to the catch: distance, bite, the fight card, the line, prompts and
--- fades. Show decides what and when; this only draws it. Cream cards and outlined text as on the HUD.
+-- fades. Show decides what and when; this only draws it. Cards and keys are the see-through cream glass of
+-- the Run button and the dialogues (Kiel, 2026-12-27: "not wood"), a pressed key turns orange like Run.
 -- No arrows anywhere (Kiel, 2026-12-27): a dash is told in words, by the lit key and by the fish itself.
 
 local Players = game:GetService("Players")
@@ -96,37 +97,30 @@ local function title(
 end
 
 local function key(id: string, name: string, note: string, at: UDim2, anchor: Vector2, wide: number)
-	local b = Kit.make("Frame", {
+	local b = Kit.card({
 		Size = UDim2.fromOffset(wide, 116),
 		AnchorPoint = anchor,
 		Position = at,
+		Radius = 28,
 		Parent = ui.canvas,
-	}, { Kit.corner(28), Kit.stroke(4) })
-	ui[id .. "Fill"] = Kit.make("UIGradient", {
-		Color = ColorSequence.new(Theme.TEAL1, Theme.TEAL2),
-		Rotation = 90,
-		Parent = b,
 	})
-	Kit.title(name, 50, nil, {
+	Kit.text(name, 44, {
+		Font = Theme.DISPLAY,
 		AnchorPoint = MIDDLE,
-		Position = UDim2.fromScale(0.5, 0.40),
+		Position = UDim2.fromScale(0.5, 0.38),
 		Parent = b,
 	})
-	ui[id .. "Note"] = Kit.title(note, 21, nil, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -10),
+	ui[id .. "Note"] = Kit.text(note, 20, {
+		AnchorPoint = MIDDLE,
+		Position = UDim2.fromScale(0.5, 0.76),
 		Parent = b,
 	})
+	Kit.halo(b)
 	keep(id, b)
 end
 function RideHud.lit(id: string, on: boolean)
-	local g = ui[id .. "Fill"]
-	if ui[id .. "On"] ~= on then
-		ui[id .. "On"] = on
-		g.Color = if on
-			then ColorSequence.new(Color3.fromRGB(255, 224, 138), Color3.fromRGB(255, 157, 31))
-			else ColorSequence.new(Theme.TEAL1, Theme.TEAL2)
-	end
+	ui[id].BackgroundColor3 = if on then Theme.ORANGE1 else Theme.PAPER
+	ui[id].BackgroundTransparency = if on then Theme.PRESSED else Theme.GLASS
 end
 
 local function layout()
@@ -140,6 +134,14 @@ local function layout()
 	end
 	uiScale.Scale = s
 	ui.canvas.Size = UDim2.fromOffset(size.X / s, size.Y / s)
+	-- on a phone the line fills the room between the thumbstick and Reel
+	local box, wide, x = ui.tension, 740, UDim.new(0.5, 20)
+	if touch() then
+		wide = math.min(740, size.X / s - 266 - 174)
+		x = UDim.new(1, -266 - wide / 2)
+	end
+	box.Size = UDim2.fromOffset(wide, 116)
+	homes.tension = UDim2.new(x, UDim.new(1, -24))
 end
 
 function RideHud.build(onSkip: () -> ())
@@ -232,7 +234,8 @@ function RideHud.build(onSkip: () -> ())
 		Parent = ui.canvas,
 	})
 	Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromRGB(22, 32, 43),
+		BackgroundColor3 = Theme.PAPER2,
+		BackgroundTransparency = Theme.GLASS2,
 		Size = UDim2.fromOffset(100, 118),
 		Position = UDim2.fromOffset(11, 11),
 		Parent = fight,
@@ -315,7 +318,8 @@ function RideHud.build(onSkip: () -> ())
 		Parent = box,
 	})
 	local bar = Kit.make("Frame", {
-		BackgroundColor3 = Theme.NIGHT,
+		BackgroundColor3 = Theme.PAPER2,
+		BackgroundTransparency = Theme.GLASS2,
 		Size = UDim2.new(1, -36, 0, 50),
 		Position = UDim2.fromOffset(18, 50),
 		ClipsDescendants = true,
@@ -483,7 +487,7 @@ function RideHud.fight(e: any, red: number, far: number, feel: string, t: number
 		else "low"
 	ui.pullFill.Size = UDim2.fromScale(T, 1)
 	ui.gold.Position, ui.gold.Size = UDim2.fromScale(e.low, 0), UDim2.fromScale(e.high - e.low, 1)
-	ui.gold.BackgroundTransparency = if zone == "gold" then 0 else 0.3
+	ui.gold.BackgroundTransparency = if zone == "gold" then 0 else 0.15
 	ui.hot.Position, ui.hot.Size = UDim2.fromScale(red, 0), UDim2.fromScale(1 - red, 1)
 	ui.hot.BackgroundTransparency = if zone == "red" then 0 else 0.35
 	ui.needle.Position = UDim2.fromScale(T, 0.5)

@@ -1003,6 +1003,9 @@ local function drawCatch(
 	end
 	local f = fish
 	if frozen then
+		if f then -- a long fish would stick out of the ball: it waits under the sea, still loaded
+			f:step(Stage.cf(CFrame.new(leapP - V(0, 80, 0))), gone, 1, 0, t)
+		end
 		return
 	end
 	local out = since - FREEZE[2]
@@ -1530,7 +1533,7 @@ local function words(R: Rider, leapP: Vector3)
 	put(
 		"what",
 		frozen,
-		0.72
+		1.75 -- text itself can be no larger than 100
 			* pop(stop - 0.10, 0.14)
 			* (1 + 0.16 * abs(sin(stop * PI * 3)) ^ 6 + 0.35 * ease(0.72, 1, stop)),
 		7 * sin(stop * 60) * ease(0.6, 1, stop)

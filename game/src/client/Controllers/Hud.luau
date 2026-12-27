@@ -768,7 +768,8 @@ local function build()
 	end
 	ui.rodChip, ui.baitChip = chip(1), chip(2)
 	local track = Kit.make("Frame", {
-		BackgroundColor3 = Theme.NIGHT,
+		BackgroundColor3 = Theme.PAPER2,
+		BackgroundTransparency = Theme.GLASS2,
 		Size = UDim2.new(1, 0, 0, 52),
 		ClipsDescendants = true,
 		LayoutOrder = 2,
@@ -812,7 +813,7 @@ local function build()
 	ui.track = track
 	ui.powerHint = Kit.text(
 		"",
-		T.caption,
+		T.body,
 		{ TextColor3 = Theme.INK, RichText = true, LayoutOrder = 4, Parent = powerBody }
 	)
 	ui.power = power
@@ -1092,7 +1093,7 @@ local function renderPhase()
 	end
 	if charging then
 		ui.powerHint.Text =
-			'Hold to charge. Let go in the <font color="#b77a00">gold zone</font> for a Perfect cast and ×1.5 distance.'
+			'Let go in the <font color="#8a5200">gold zone</font> for a Perfect cast.'
 	elseif phase == "Idle" and State.phaseData.escaped then
 		State.phaseData.escaped = nil
 		notice("It got away…")

@@ -64,6 +64,25 @@ local function say(title: string?, text: string?, button: string?)
 	end
 end
 
+-- Turns the camera so that the player sees where to go.
+local function face(at: Vector3)
+	local camera, character = workspace.CurrentCamera, player.Character
+	if camera and character then
+		local from = character:GetPivot().Position
+		local way = (at - from) * Vector3.new(1, 0, 1)
+		if way.Magnitude > 1 then
+			camera.CFrame = CFrame.lookAt(from - way.Unit * 12 + Vector3.new(0, 6, 0), from)
+		end
+	end
+end
+
+-- During the ride the card stands to the right, so it hides nothing that it talks about.
+local function place(riding: boolean)
+	card.AnchorPoint = if riding then Vector2.new(1, 0.5) else Vector2.new(0.5, 0)
+	card.Position = if riding then UDim2.new(1, -24, 0.5, 0) else UDim2.fromScale(0.5, 0.25)
+	card.Size = UDim2.fromOffset(if riding then 470 else 620, 0)
+end
+
 local function mark(at: Vector3?)
 	if not at then
 		if marker then
@@ -89,11 +108,17 @@ local function mark(at: Vector3?)
 			Parent = workspace,
 		})
 		marker = p
+		face(at)
 	end
 	local q = p :: Part
 	local wide = 6.5 + 0.8 * math.sin(os.clock() * 3)
 	q.Size = Vector3.new(14, wide, wide)
 	q.CFrame = CFrame.new(at + Vector3.new(0, 6, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	-- never a yellow screen when the camera passes through it
+	local camera = workspace.CurrentCamera
+	local off = if camera then camera.CFrame.Position - at else Vector3.one * 99
+	q.LocalTransparencyModifier = 1
+		- math.clamp((off * Vector3.new(1, 0, 1)).Magnitude / 6 - 1, 0, 1)
 end
 
 -- The nearest throwing line of the player's own.
@@ -132,6 +157,7 @@ local function teach(name: string, title: string, text: string, done: () -> bool
 	lesson = { title = title, text = text, done = done, least = least or 0.7 }
 	lessonAt = os.clock()
 	Show.hold = true
+	place(true)
 	say(title, text)
 end
 
@@ -151,6 +177,7 @@ local function duringRide()
 	end
 	local stage, e, since = Show.now()
 	if stage == "pull" then
+		place(true)
 		say(
 			"Almost yours!",
 			`When you see "Pull!", {words("press Space", "press R2", "tap the right side")}`
@@ -172,6 +199,9 @@ local function duringRide()
 			),
 			Ride.reeling
 		)
+	end
+	if not told.reel then
+		return -- first things first
 	end
 	if e.reel and e.T >= e.low and e.T <= e.high then
 		teach(
@@ -259,10 +289,12 @@ local function onDock()
 		mark(nil)
 		return
 	end
+	place(false)
 	local p = State.profile
-	if caughtOne then
+	-- whoever sold that first fish needs another one for the tank
+	if caughtOne and p and #p.tank + #p.bag > 0 then
 		mark(nil)
-		if p and #p.tank > 0 then
+		if #p.tank > 0 then
 			say(
 				"You are ready!",
 				"Your fish earns coins while you play. Sell the rest, buy better rods, and cast further for rarer fish.",

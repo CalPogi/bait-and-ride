@@ -1,21 +1,20 @@
 --!strict
 --!native
--- The sea as in the approved mockup: clean flat blue with a soft web of light that drifts and breathes.
+-- The sea as in the approved mockup: clean flat blue with a soft web of light that drifts.
 -- Local to each player and laid just over the terrain's water, which stays for swimming. The web is drawn
--- by the game itself into a picture that repeats (AssetService:CreateEditableImage), so nothing is
--- uploaded. Where that is not allowed the sea is the plain blue: published games need "Mesh / Image APIs"
--- switched on in the Creator Dashboard. Near the camera the web is stacked in three squares, so it fades
--- out with distance instead of ending at a line.
+-- as curves (Path2D) on one square of screen that lies on the sea and follows the camera, so nothing is
+-- uploaded and no permission is needed. It was an EditableImage first (2026-12-27): with "Mesh / Image
+-- APIs" off in the Creator Dashboard Roblox hands out a picture that shows as a magenta checkerboard.
 
-local AssetService = game:GetService("AssetService")
 local RunService = game:GetService("RunService")
 
 local LEVEL = 0.05 -- just above the terrain's water, below the lowest dock plank
 local FAR, PLATE = 4096, 2048
-local COLOR = Color3.fromRGB(12, 168, 208)
-local PIXELS, CELLS, FRAMES, PERIOD = 256, 14, 40, 7.85
-local TILE = CELLS / 0.27 -- studs one picture covers
-local PATCHES = { { 3, 0.35 }, { 6, 0.45 }, { 10, 0.6 } } -- how many pictures across, how see-through
+local COLOR = Color3.fromRGB(12, 142, 186)
+local LINE, SOFT = Color3.fromRGB(170, 250, 255), Color3.fromRGB(40, 215, 240)
+local CELLS, ACROSS, NEAR = 10, 5, 3 -- cells in one tile, tiles across, tiles across with the soft glow
+local TILE = CELLS / 0.27 -- studs one tile covers
+local PIXELS = 20 -- per stud
 
 local Water = {}
 
@@ -52,54 +51,102 @@ local function noise(x: number, y: number, n: number, k: number): number
 	return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v
 end
 
--- One moment of the web. It repeats at its edges and, after FRAMES of them, in time.
-local function web(frame: number): buffer
-	local out = buffer.create(PIXELS * PIXELS * 4)
-	local px: { number }, py: { number } = {}, {}
+-- The web, cut into one curve per cell: the edges of the cell that its neighbours further on don't draw.
+-- It repeats every CELLS. In studs from the tile's corner, with how brightly it is lit.
+type Curve = { points: { Vector2 }, light: number }
+local function web(): { Curve }
+	local function seed(i: number, j: number): Vector2
+		local a, b = i % CELLS, j % CELLS
+		return Vector2.new(i + 0.12 + 0.76 * hash(a, b, 0), j + 0.12 + 0.76 * hash(a, b, 5))
+	end
+	-- bent a little, so the lines curve and swell instead of making straight-sided cells
+	local function bent(p: Vector2): Vector2
+		local u, v = p.X * 5 / CELLS, p.Y * 5 / CELLS
+		return (p + Vector2.new(noise(u, v, 5, 11), noise(u, v, 5, 12)) * 1.4) / 0.27
+	end
+	local out: { Curve } = {}
 	for j = 0, CELLS - 1 do
 		for i = 0, CELLS - 1 do
-			local w = frame / FRAMES * 2 * math.pi
-			table.insert(px, 0.5 + 0.42 * math.sin(w + 6.28 * hash(i, j, 0)))
-			table.insert(py, 0.5 + 0.42 * math.sin(w + 6.28 * hash(i, j, 5)))
-		end
-	end
-	for y = 0, PIXELS - 1 do
-		for x = 0, PIXELS - 1 do
-			-- bent a little, so the lines curve and swell instead of making straight-sided cells
-			local across, down = x / PIXELS * 7, y / PIXELS * 7
-			local u = x / PIXELS * CELLS + 1.5 * noise(across, down, 7, 11)
-			local v = y / PIXELS * CELLS + 1.5 * noise(across, down, 7, 12)
-			local i, j = math.floor(u), math.floor(v)
-			local a, b = 9, 9
-			for dj = -1, 1 do
-				local row = ((j + dj) % CELLS) * CELLS
-				for di = -1, 1 do
-					local n = row + (i + di) % CELLS + 1
-					local dx, dy = i + di + px[n] - u, j + dj + py[n] - v
-					local d = dx * dx + dy * dy
-					if d < a then
-						a, b = d, a
-					elseif d < b then
-						b = d
+			local me = seed(i, j)
+			type Corner = { at: Vector2, mine: boolean } -- mine: this cell draws the edge that starts here
+			local cell: { Corner } = {
+				{ at = me + Vector2.new(-3, -3), mine = false },
+				{ at = me + Vector2.new(3, -3), mine = false },
+				{ at = me + Vector2.new(3, 3), mine = false },
+				{ at = me + Vector2.new(-3, 3), mine = false },
+			}
+			for dj = -2, 2 do
+				for di = -2, 2 do
+					if di == 0 and dj == 0 then
+						continue
 					end
+					local other = seed(i + di, j + dj)
+					local way, middle = other - me, (other + me) / 2
+					local cut: { Corner } = {}
+					for n, a in cell do
+						local b = cell[n % #cell + 1]
+						local da, db = (a.at - middle):Dot(way), (b.at - middle):Dot(way)
+						if da <= 0 then
+							table.insert(cut, a)
+						end
+						if (da <= 0) ~= (db <= 0) then
+							local at = a.at:Lerp(b.at, da / (da - db))
+							local mine = if da <= 0 then dj > 0 or (dj == 0 and di > 0) else a.mine
+							table.insert(cut, { at = at, mine = mine })
+						end
+					end
+					cell = cut
 				end
 			end
-			local e = math.sqrt(b) - math.sqrt(a)
-			local lit = 0.25 + 0.75 * step(0.30, 0.75, noise(across * 5 / 7, down * 5 / 7, 5, 3))
-			local light = 0.62 * (1 - step(0.01, 0.12, e)) * lit
-				+ 0.20 * (1 - step(0, 0.40, e)) * (0.35 + 0.65 * lit)
-			buffer.writeu32(
-				out,
-				(y * PIXELS + x) * 4,
-				-- alpha, blue, green, red
-				bit32.lshift(math.floor(math.min(1, light) * 255), 24) + 0xfff8c8
-			)
-		end
-		if y % 32 == 31 then
-			task.wait() -- a little each frame, so joining does not stutter
+			-- its own edges follow each other: start at the first one after an edge that is not
+			local first = 1
+			for n, a in cell do
+				if a.mine and not cell[(n - 2) % #cell + 1].mine then
+					first = n
+				end
+			end
+			local points: { Vector2 } = {}
+			for n = 0, #cell - 1 do
+				local a, b = cell[(first + n - 1) % #cell + 1], cell[(first + n) % #cell + 1]
+				if not a.mine then
+					break
+				end
+				for q = 0, 3 do
+					table.insert(points, bent(a.at:Lerp(b.at, q / 4)))
+				end
+				if not b.mine then
+					table.insert(points, bent(b.at))
+				end
+			end
+			if #points > 1 then
+				local lit = step(0.25, 0.75, noise(i * 0.5, j * 0.5, CELLS / 2, 3))
+				table.insert(out, { points = points, light = lit })
+			end
 		end
 	end
 	return out
+end
+
+local function draw(
+	curve: Curve,
+	corner: Vector2,
+	wide: number,
+	color: Color3,
+	seen: number
+): Path2D
+	local path = Instance.new("Path2D")
+	path.Thickness = wide * PIXELS
+	path.Color3 = color
+	local points = {}
+	for _, p in curve.points do
+		local at = (corner + p) * PIXELS
+		table.insert(points, Path2DControlPoint.new(UDim2.fromOffset(at.X, at.Y)))
+	end
+	path:SetControlPoints(points)
+	local fade = Instance.new("UIGradient")
+	fade.Transparency = NumberSequence.new(1 - seen)
+	fade.Parent = path
+	return path
 end
 
 function Water.start()
@@ -107,7 +154,8 @@ function Water.start()
 	folder.Name = "SeaSurface"
 	for x = -FAR + PLATE / 2, FAR - PLATE / 2, PLATE do
 		for z = -FAR + PLATE / 2, FAR - PLATE / 2, PLATE do
-			plate(Vector3.new(PLATE, 0.05, PLATE), Vector3.new(x, LEVEL - 0.025, z), folder)
+			-- a little too large: where two only touch, a hairline shows
+			plate(Vector3.new(PLATE + 2, 0.05, PLATE + 2), Vector3.new(x, LEVEL - 0.025, z), folder)
 		end
 	end
 	folder.Parent = workspace
@@ -115,68 +163,60 @@ function Water.start()
 		workspace.Terrain.WaterWaveSize = 0 -- no wave may poke through
 	end)
 
-	local ok, image = pcall(function()
-		return AssetService:CreateEditableImage({ Size = Vector2.new(PIXELS, PIXELS) }) :: any
-	end)
-	if not ok or not image then
-		warn("[Water] no picture for the web of light, plain sea instead:", image)
-		return
-	end
-	local patches: { { part: Part, texture: Texture } } = {}
-	local shown, why = pcall(function()
-		for i, q in PATCHES do
-			local wide = q[1] * TILE
-			local p = plate(Vector3.new(wide, 0.05, wide), Vector3.new(0, LEVEL, 0), folder)
-			p.Name = "Web"
-			p.Transparency = 1
-			local texture = Instance.new("Texture") :: any
-			texture.Face = Enum.NormalId.Top
-			texture.StudsPerTileU, texture.StudsPerTileV = TILE, TILE
-			texture.Transparency = q[2]
-			texture.ZIndex = i
-			texture.ColorMapContent = (Content :: any).fromObject(image)
-			texture.Parent = p
-			table.insert(patches, { part = p, texture = texture })
-		end
-	end)
-	if not shown then
-		warn("[Water] the web of light can't be shown:", why)
-		return
-	end
+	local wide = ACROSS * TILE
+	local square = plate(Vector3.new(wide, 0.05, wide), Vector3.new(0, LEVEL, 0), folder)
+	square.Name = "Web"
+	square.Transparency = 1
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = PIXELS
+	gui.LightInfluence = 0
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Active = false
+	gui.Parent = square
+	local sheet = Instance.new("Frame")
+	sheet.BackgroundTransparency = 1
+	sheet.Size = UDim2.fromScale(1, 1)
+	sheet.Parent = gui
 
-	local frames: { buffer } = {}
-	local size = Vector2.new(PIXELS, PIXELS)
-	local last = -1
 	RunService.RenderStepped:Connect(function()
 		local camera = workspace.CurrentCamera
 		if not camera then
 			return
 		end
+		-- in whole tiles, so the web stays where it is while the square follows the camera
 		local t = os.clock()
-		local at = camera.CFrame.Position
-		local ahead = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
-		for i, q in patches do
-			-- in whole pictures, so the web stays where it is while the square follows the camera
-			local lead = at + ahead * PATCHES[i][1] * TILE * 0.3
-			q.part.Position = Vector3.new(
-				math.round(lead.X / TILE) * TILE,
-				LEVEL + i * 0.012,
-				math.round(lead.Z / TILE) * TILE
-			)
-			q.texture.OffsetStudsU, q.texture.OffsetStudsV = (t * 0.9) % TILE, (t * 0.6) % TILE
-		end
-		if #frames == FRAMES then
-			local n = math.floor(t / PERIOD * FRAMES) % FRAMES
-			if n ~= last then
-				last = n
-				image:WritePixelsBuffer(Vector2.zero, size, frames[n + 1])
-			end
-		end
+		local drift = Vector3.new((t * 0.9) % TILE, 0, (t * 0.6) % TILE)
+		local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local at = camera.CFrame.Position + look * wide * 0.25 - drift
+		square.Position = Vector3.new(
+			math.round(at.X / TILE) * TILE + drift.X,
+			LEVEL + 0.02,
+			math.round(at.Z / TILE) * TILE + drift.Z
+		)
 	end)
-	for i = 1, FRAMES do
-		frames[i] = web(i - 1)
-		if i == 1 then
-			image:WritePixelsBuffer(Vector2.zero, size, frames[1])
+
+	local curves = web()
+	local middle = Vector2.new(wide, wide) / 2
+	for y = 0, ACROSS - 1 do
+		for x = 0, ACROSS - 1 do
+			local corner = Vector2.new(x, y) * TILE
+			for _, c in curves do
+				local away = ((corner + c.points[1]) - middle).Magnitude
+				local seen = (0.25 + 0.75 * c.light) * (1 - step(wide * 0.25, wide * 0.5, away))
+				if seen < 0.02 then
+					continue
+				end
+				local glow = seen * (1 - step(0, NEAR * TILE / 2, away))
+				if glow > 0.05 then
+					draw(c, corner, 0.8, SOFT, glow * 0.22).Parent = sheet
+				end
+				local line = draw(c, corner, 0.2, LINE, seen * 0.55)
+				line.ZIndex = 2
+				line.Parent = sheet
+			end
+			task.wait() -- a little each frame, so joining does not stutter
 		end
 	end
 end

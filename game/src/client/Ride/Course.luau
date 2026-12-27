@@ -128,7 +128,8 @@ function Course.build(f: Fight.Fight)
 				gold = Stage.part({
 					Shape = Enum.PartType.Cylinder,
 					Size = Vector3.new(0.44, 1.9, 1.9),
-					Color = Color3.fromHex("ffd23c"),
+					Color = Color3.fromHex("ffc21e"),
+					Material = Enum.Material.Neon, -- its face is upright, so shade makes it dull
 				}),
 				rim = Stage.part({
 					Shape = Enum.PartType.Cylinder,

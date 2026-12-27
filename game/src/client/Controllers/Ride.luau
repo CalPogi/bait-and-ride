@@ -53,7 +53,6 @@ local asked: number? = nil -- when the ride was sent to the server
 local wasReeling = false
 local pilot: any = nil
 local reelTouches: { [InputObject]: boolean } = {}
-local controls: any = nil
 
 -- The lane straight out from the throwing line the player stands at: -Z out to sea, zero in the middle of
 -- the map.
@@ -73,31 +72,25 @@ local function laneOf(pos: Vector3): CFrame
 	return CFrame.lookAt(Vector3.zero, flat)
 end
 
+-- -1 left to 1 right. The character's own move direction covers the thumbstick on a phone and a gamepad;
+-- Roblox's PlayerModule moved in 2026, so nothing here may wait for it.
 local function steer(): number
-	if not controls then
-		local ok, found = pcall(function()
-			local module = player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 2)
-			return (require :: any)(module):GetControls()
-		end)
-		controls = if ok then found else false
-	end
 	local x = 0
-	if controls then
-		x = controls:GetMoveVector().X
+	if
+		UserInputService:IsKeyDown(Enum.KeyCode.D)
+		or UserInputService:IsKeyDown(Enum.KeyCode.Right)
+	then
+		x += 1
 	end
-	if x == 0 then
-		if
-			UserInputService:IsKeyDown(Enum.KeyCode.D)
-			or UserInputService:IsKeyDown(Enum.KeyCode.Right)
-		then
-			x += 1
-		end
-		if
-			UserInputService:IsKeyDown(Enum.KeyCode.A)
-			or UserInputService:IsKeyDown(Enum.KeyCode.Left)
-		then
-			x -= 1
-		end
+	if
+		UserInputService:IsKeyDown(Enum.KeyCode.A)
+		or UserInputService:IsKeyDown(Enum.KeyCode.Left)
+	then
+		x -= 1
+	end
+	local b, camera = body, workspace.CurrentCamera
+	if x == 0 and b and camera then
+		x = b.humanoid.MoveDirection:Dot(camera.CFrame.RightVector)
 	end
 	return math.clamp(x * 1.15, -1, 1)
 end
@@ -257,7 +250,7 @@ local function begin()
 	ProximityPromptService.Enabled = false
 	landing, ending, clearing, asked, wasReeling = nil, nil, nil, nil, true
 	table.clear(reelTouches)
-	RideHud.fadeOnly(0)
+	RideHud.sheet("fade", 0)
 	State.setShowing(true)
 	ContextActionService:BindAction(STEP, function(_, state)
 		if state == Enum.UserInputState.Begin then

@@ -1665,6 +1665,7 @@ function Show.towing(level: Fight.Level, seed: number, tire: number, what: Types
 		HOOK = t
 	end
 	C = TIERS[level]
+	task.spawn(FishModel.preload, what)
 	glows = GLOWS[what] or { WHITE, PURPLE, GOLD, Rarities.byId[what].color }
 	RUSH = max(t + 0.28, HOOK + C.chase[1])
 	TURN = RUSH + C.chase[2]

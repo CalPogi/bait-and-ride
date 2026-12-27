@@ -11,6 +11,7 @@
 -- now, both as a share of cruising (`cruise`, studs a second at this size); FishPose.step explains them.
 -- place() only moves it, for fish too far away to pose every frame.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
@@ -98,6 +99,19 @@ function FishModel.new(speciesId: string, kg: number, scale: number?, seed: numb
 		} :: Fields,
 		FishModel
 	)
+end
+
+-- Fetches the pictures of every fish of a rarity, so the one that is caught is not grey at first. Yields.
+function FishModel.preload(rarity: string)
+	local folder = ReplicatedStorage:FindFirstChild("FishModels")
+	local list: { Instance } = {}
+	for id, species in Fish.byId do
+		local source = folder and folder:FindFirstChild(id)
+		if source and species.rarity == rarity then
+			table.insert(list, source)
+		end
+	end
+	ContentProvider:PreloadAsync(list)
 end
 
 -- Turns the glow of a Legendary or a Mythic on or off. Other fish have none.

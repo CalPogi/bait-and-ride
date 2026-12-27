@@ -38,7 +38,7 @@ local ROW_H = 31
 
 local Screen = {}
 Screen.title = "Draws"
-Screen.padTop = 62 -- tab row on the left starts right under the top beam (board 4.8)
+Screen.padTop = 70 -- tab row on the left starts under the top beam, clear of the title sign's lower edge
 
 local function pct(banner: Banner, prize: Prize): string
 	local v = Draws.percent(banner, prize)
@@ -244,19 +244,6 @@ function Screen.build(ctx)
 			Position = UDim2.fromOffset(14, 0),
 			Size = UDim2.new(1, -28, 1, -14),
 			Parent = tiles,
-		}, {
-			Kit.make("UIGridLayout", {
-				CellSize = UDim2.new(
-					1 / cols,
-					-gap * (cols - 1) / cols,
-					1 / rows,
-					-gap * (rows - 1) / rows
-				),
-				CellPadding = UDim2.fromOffset(gap, gap),
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
 		})
 		for i, prize in list do
 			local owned = Draws.owned(p, prize)
@@ -267,7 +254,12 @@ function Screen.build(ctx)
 				meta = prize.label,
 				big = not spirits,
 			})
-			card.LayoutOrder = i
+			-- Placed by hand: a UIGridLayout rounds its cells, and at some scales the last one wrapped
+			-- to a new row and ran off the panel.
+			local col, row = (i - 1) % cols, (i - 1) // cols
+			card.Position = UDim2.new(col / cols, gap * col / cols, row / rows, gap * row / rows)
+			card.Size =
+				UDim2.new(1 / cols, -gap * (cols - 1) / cols, 1 / rows, -gap * (rows - 1) / rows)
 			card.Parent = host
 			if owned then
 				-- Equipping lives in the Bag; the card takes you there.

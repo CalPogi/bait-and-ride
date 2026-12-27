@@ -1003,6 +1003,9 @@ local function drawCatch(
 	end
 	local f = fish
 	if frozen then
+		if f then -- a long fish would stick out of the ball: it waits under the sea, still loaded
+			f:step(Stage.cf(CFrame.new(leapP - V(0, 80, 0))), gone, 1, 0, t)
+		end
 		return
 	end
 	local out = since - FREEZE[2]

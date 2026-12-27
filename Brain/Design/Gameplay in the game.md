@@ -19,3 +19,14 @@ How the approved [[Ride and catch]] film is built in `game/`. Written 2026-12-27
 
 ## Testing in Studio
 Player attributes, read only in Studio: `TestRarity` (set on the server, for example "Legendary") picks what bites; `TestPilot` (true) rides by itself. Set the workspace attribute `TestSave` in Edit mode before Play to test as a new player without touching the real save (Studio playtests otherwise run on Kiel's own save); remove it before saving the place.
+
+## Look rules found in testing (2026-12-27)
+- Neon parts push colours: give them `Stage.neon(colour)`, or gold turns lemon and green.
+- The caught fish stays under the sea while the "?" ball hangs, so a long fish does not stick out of it.
+- On a phone the line bar fills the room between the thumbstick and Reel; it never lies under Reel.
+- The cast power bar has the same pale track as the line bar.
+- The test rider landed 4 of 7 Legendaries (2 snapped lines, 1 reached deep water). Difficulty was not changed.
+
+![[gameplay-game-ball.jpg]]
+![[gameplay-game-burst.jpg]]
+![[gameplay-game-phone.jpg]]

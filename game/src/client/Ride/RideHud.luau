@@ -134,6 +134,14 @@ local function layout()
 	end
 	uiScale.Scale = s
 	ui.canvas.Size = UDim2.fromOffset(size.X / s, size.Y / s)
+	-- on a phone the line fills the room between the thumbstick and Reel
+	local box, wide, x = ui.tension, 740, UDim.new(0.5, 20)
+	if touch() then
+		wide = math.min(740, size.X / s - 266 - 174)
+		x = UDim.new(1, -266 - wide / 2)
+	end
+	box.Size = UDim2.fromOffset(wide, 116)
+	homes.tension = UDim2.new(x, UDim.new(1, -24))
 end
 
 function RideHud.build(onSkip: () -> ())

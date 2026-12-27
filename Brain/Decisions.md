@@ -20,6 +20,12 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Every menu page wears the same title sign.** One helper, `Canvas.titleSign`, draws it at one size ([[Design rules]]). The Store's sign went from 85% to full size, so its tabs moved down and are 60 high. Draws, the last page on the old frame, sits on the same canvas.
   **Why:** Kiel, on the Draws and Spirits titles: "inconsistent size, these are too big". Those two had no mock, so the old frame drew them with its own bigger sign.
 
+- **2026-12-28: The lines on the sea keep their look but use a third of the points, and blocks of them off the screen are hidden.** See [[Gameplay in the game]] for the numbers.
+  **Why:** of the web, the dark outlines and the spray, the web cost the most each frame. Joining the lines into fewer strokes looked the same but was slower.
+
+- **2026-12-28: Players can carry a fish from their Bag in their hands.** Tap a fish in the hotbar (or its number key), or "Carry" in the Bag; again puts it away. It stays in the Bag, everyone sees it, a small one lies across both hands and a large one goes over the head. It is put away when it is sold or placed. How it works: `server/Systems/Carry.luau`, `client/Controllers/Carry.luau`, `shared/CarryCode.luau`.
+  **Why:** Kiel: "players could also carry the fish they caught while walking when they select in in their inventory".
+
 - **2026-12-27: The ride's keys, line bar and cards are see-through cream glass, like the Run button.** Dark outline, dark text, and a pressed key turns orange. Not painted wood, and no solid orange buttons. See [[Gameplay in the game]].
   **Why:** Kiel: "make these guys match the style of the dialogues", then "not woodd, but similar to the button run".
 
@@ -43,6 +49,9 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. Kiel approved it with the dark outlines, and it is in the Studio place (version 132, not published). See [[World textures]].
   **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models", then "Yes, with dark outlines" on the card.
+
+- **2026-12-27: A fish's length follows its kg, and the difference shows more.** Before, size was half length and half bulk: a 56 kg eel was 6.5 studs long and a 270 kg tuna 4.8. The glass also shrank big fish, a whale to 8. Now the longest side follows the weight, light fish differ more from each other, and big fish have room to swim at full size. 5 kg stays the minimum. Numbers: [[Fish models]]. ![[fish-size-matches-kg-2026-12-27.jpg]]
+  **Why:** Kiel: "the kg doesnt really match the size when it goes to the aquarium".
 
 - **2026-12-27: No fish weighs under 5 kg, and light fish are built bigger.** All kinds under 100 kg got new ranges in `Fish.luau`, in about their real order (Clownfish 11 to 35 kg). 1, 5 and 10 kg were compared in the tall tank: 5 kg reads clearly, 10 adds little. When a tank gets full the largest fish shrink the most, so a small one is still about 2 studs among 24. Fish caught before keep their size class and get a weight in the new range when a save loads. Formula: [[Fish models]]. ![[small-fish-before-after-2026-12-27.jpg]]
   **Why:** Kiel: "those are too small bro, like they even cant be seen in a aquarium, maybe 1kg minimum for all?", "or maybe more?", "u judge it".

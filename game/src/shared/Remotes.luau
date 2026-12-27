@@ -13,6 +13,7 @@ Remotes.Hook = "Hook"
 Remotes.Reel = "Reel"
 Remotes.RideEnd = "RideEnd" -- (presses: buffer) the whole ride, see shared/Fight.pack
 Remotes.Seen = "Seen" -- (what: string) a scene was watched, or the tutorial is done
+Remotes.Carry = "Carry" -- (uid: string) picks that fish from the Bag up, or puts it away again
 Remotes.SellFish = "SellFish" -- (uids: {string})
 Remotes.SellFilter = "SellFilter" -- (filter: {rarities: {string}, sizes: {string}, keepBest: boolean})
 Remotes.PlaceFish = "PlaceFish" -- (uid: string)
@@ -46,6 +47,7 @@ Remotes.ALL = table.freeze({
 	"Reel",
 	"RideEnd",
 	"Seen",
+	"Carry",
 	"SellFish",
 	"SellFilter",
 	"PlaceFish",

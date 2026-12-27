@@ -29,7 +29,7 @@ Checked against the code on 2026-12-17. Done and working: the server fishing loo
 - Economy sheet: coins per hour against prices.
 - Visiting a tank, likes, friend boost, server messages for rare catches.
 - Analytics and badges.
-- Mockups for Draws, Spirits, casting and towing panels.
+- Mockups for Draws, casting and towing panels.
 
 ## 5. Later
 - Frozen Fjord, then Abyssal Trench: 48 fish exist as data and icons. Each needs its island, ferry travel, longer rods, and the fishing code to know which map the player is on (`zoneUpdate` is fixed at 0).

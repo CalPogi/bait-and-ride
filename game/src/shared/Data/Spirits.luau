@@ -1,6 +1,6 @@
 --!strict
 -- Spirits (board section 5, Brain/Design/Spirits.md): seven sea-spirit companions, one small perk
--- each, bought directly with Pearls (no random eggs). Equip 1; a 2nd slot opens at Rebirth 3.
+-- each. Won in Draws or as a free reward, never sold. Equip 1; a 2nd slot opens at Rebirth 3.
 
 export type PerkKind =
 	"luck"
@@ -18,7 +18,6 @@ export type Spirit = {
 	perk: PerkKind,
 	amount: number, -- fraction: 0.05 = 5%
 	text: string, -- what the UI shows
-	pearls: number,
 }
 
 local list: { Spirit } = {
@@ -29,7 +28,6 @@ local list: { Spirit } = {
 		perk = "luck",
 		amount = 0.05,
 		text = "+5% luck",
-		pearls = 40,
 	},
 	{
 		id = "spirit-driftwood-sprite",
@@ -38,7 +36,6 @@ local list: { Spirit } = {
 		perk = "rampCoins",
 		amount = 0.10,
 		text = "+10% ramp coins",
-		pearls = 40,
 	},
 	{
 		id = "spirit-foam-puff",
@@ -47,7 +44,6 @@ local list: { Spirit } = {
 		perk = "towTime",
 		amount = 0.10,
 		text = "Tows 10% shorter",
-		pearls = 40,
 	},
 	{
 		id = "spirit-pebble-pal",
@@ -56,7 +52,6 @@ local list: { Spirit } = {
 		perk = "weight",
 		amount = 0.05,
 		text = "+5% fish weight",
-		pearls = 40,
 	},
 	{
 		id = "spirit-sand-swirl",
@@ -65,7 +60,6 @@ local list: { Spirit } = {
 		perk = "sellValue",
 		amount = 0.10,
 		text = "+10% sell value",
-		pearls = 120,
 	},
 	{
 		id = "spirit-coral-flame",
@@ -74,7 +68,6 @@ local list: { Spirit } = {
 		perk = "tankIncome",
 		amount = 0.10,
 		text = "+10% tank income",
-		pearls = 120,
 	},
 	{
 		id = "spirit-fog-ghostlight",
@@ -83,7 +76,6 @@ local list: { Spirit } = {
 		perk = "baitSave",
 		amount = 0.10,
 		text = "10% free casts",
-		pearls = 120,
 	},
 }
 

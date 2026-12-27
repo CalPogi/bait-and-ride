@@ -484,6 +484,20 @@ function Canvas.pill(
 	return label, icon
 end
 
+-- The hanging title sign every page wears: the same sign, text size, icon box and wave, so titles match
+-- from page to page (Brain/Design/Design rules.md). cx = the panel's centre. A long title shrinks to stay
+-- on the plank between its rivets.
+local TITLE_SIZE, TITLE_ICON, TITLE_GAP, TITLE_MAX_W = 62, 84, 12, 440
+function Canvas.titleSign(s: Surface, icon: string, t: string, cx: number)
+	Canvas.img(s, "title-sign", cx - 254.5, 3, 509, 170)
+	local a = Canvas.aspect(icon)
+	local iw, ih = TITLE_ICON * math.min(1, a), TITLE_ICON * math.min(1, 1 / a)
+	local size = Canvas.rowSize({ t }, TITLE_SIZE, TITLE_MAX_W - iw - TITLE_GAP)
+	Canvas.pill(s, icon, iw, ih, t, size, "3e2818", cx, 96, TITLE_GAP)
+	-- the wave sits under the text's centre
+	Canvas.img(s, "title-wave", cx + (iw + TITLE_GAP) / 2 - 80, 126, 160, 24)
+end
+
 -- Plays a tween forever; holds still under reduced motion; ends with the instance.
 local function loop(inst: Instance, info: TweenInfo, goal: { [string]: any })
 	if (GuiService :: any).ReducedMotionEnabled then

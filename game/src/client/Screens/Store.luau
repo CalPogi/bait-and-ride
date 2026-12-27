@@ -146,17 +146,11 @@ function Screen.build(ctx)
 	Canvas.img(s, "shop-panel", 131, 80, 1399, 844)
 	Canvas.fit(s, "close-button", 1480, 120, 128, 128)
 	Canvas.button(s, 1416, 56, 128, 128, ctx.close)
-	-- title sign at 85% (the Store's tabs sit higher than the Shop's); plank bottom lands at y 136
-	local k = 0.85
-	local sw, sh = 509 * k, 170 * k
-	local sy = 136 - 166 * k
-	Canvas.img(s, "title-sign", 830 - sw / 2, sy, sw, sh)
-	Canvas.pill(s, "hud-store", 76, 76, "Store", 56, "3e2818", 830, sy + 93 * k, 12)
-	local tcx = 830 + (76 + 12) / 2 -- the pill's text centre
-	Canvas.img(s, "title-wave", tcx - 90, sy + 121 * k, 180, 24)
+	Canvas.titleSign(s, "hud-store", "Store", 830)
 
-	-- four tabs, Shop size (246×80), 14 px apart, centred on x 830 at y 141; the selected one is teal
-	local tabW, tabH, tabY = 246, 80, 141
+	-- four tabs, 60 high like the Surf Shack, 14 px apart, centred on x 830 between the title sign and the cards;
+	-- the selected one is teal
+	local tabW, tabH, tabY = 246, 60, 171
 	local tx0 = 830 - (4 * tabW + 3 * 14) / 2
 	local woods: { [string]: Frame } = {}
 	local teals: { [string]: Frame } = {}
@@ -205,14 +199,14 @@ function Screen.build(ctx)
 		local name = t[1]
 		for _, sel in { false, true } do
 			local g, f = Canvas.group(s, tx, tabY, tabW, tabH)
-			Canvas.opaque(g, if sel then "tab-teal" else "tab-wood", tx, tabY, tabW, tabH)
+			Canvas.capped(g, if sel then "sf-tab-teal" else "sf-tab-wood", tx, tabY, tabW, tabH)
 			Canvas.pill(
 				g,
 				t[2],
-				62,
-				58,
+				54,
+				50,
 				name,
-				38,
+				36,
 				if sel then "04262c" else "3e3430",
 				tx + tabW / 2,
 				tabY + tabH / 2

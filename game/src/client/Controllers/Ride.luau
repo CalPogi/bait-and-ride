@@ -259,9 +259,11 @@ local function begin()
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 10, frame)
-	-- a full bag, or a step off the line: the server never starts the cast
+	-- a full bag, or a step off the line: the server never starts the cast, thrown already or not
+	local mine = body
 	task.delay(2, function()
-		if body and State.phase == "Idle" and Show.now() == "charge" then
+		if body == mine and State.phase == "Idle" and Show.fight() == nil then
+			Actions.reel()
 			finish()
 		end
 	end)
@@ -269,6 +271,10 @@ end
 
 local function onPhase(phase: Types.FishingPhase, data: { [string]: any })
 	if not body then
+		-- hooked, but the character was reset meanwhile: give the fish up, or the server waits for the ride
+		if phase == "Towing" then
+			Actions.send(Remotes.RideEnd, Fight.pack({ 0, Fight.code(0, false) }))
+		end
 		return
 	end
 	if phase == "Waiting" then
@@ -332,6 +338,7 @@ function Ride.start()
 	player.CharacterRemoving:Connect(function()
 		if body then
 			Show.quit()
+			Actions.reel() -- a line still in the water; the server ignores it after a hook
 			atDock()
 		end
 	end)

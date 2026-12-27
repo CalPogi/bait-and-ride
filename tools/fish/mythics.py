@@ -231,7 +231,4 @@ def sakura_bream():
     return f.done()
 
 
-SCULPTED = {**SCULPTED, "crystal-marlin": crystal_marlin}
-# Drafts that wait for Kiel's go-ahead (2026-12-27), so no build uses them yet. To use them, add them to SCULPTED and set their
-# poses in board/looks.json: storm-swordfish [0.25, 0.08, -0.5], sakura-bream [0.3, 0.08, 0.34].
-DRAFTS = {"storm-swordfish": storm_swordfish, "sakura-bream": sakura_bream}
+SCULPTED = {**SCULPTED, "crystal-marlin": crystal_marlin, "storm-swordfish": storm_swordfish, "sakura-bream": sakura_bream}

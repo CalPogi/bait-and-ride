@@ -2,7 +2,10 @@
 
 Newest first. Each one has a date and a **Why**.
 
-- **2026-12-27: Only its kg decides how large a fish is.** A heavier fish is always larger, whatever its kind, and the steps are bigger than before: about an eighth more for twice the weight. In a tank all fish shrink together when it gets full, so the heavier one stays the larger; only a fish too large for the glass is made to fit on its own. On the design board; Studio gets it once Kiel likes it. Formula: [[Fish models]].
+- **2026-12-27: No fish weighs under 5 kg, and light fish are built bigger.** All kinds under 100 kg got new ranges in `Fish.luau`, in about their real order (Clownfish 11 to 35 kg). 1, 5 and 10 kg were compared in the tall tank: 5 kg reads clearly, 10 adds little. When a tank gets full the largest fish shrink the most, so a small one is still about 2 studs among 24. Fish caught before keep their size class and get a weight in the new range when a save loads. Formula: [[Fish models]]. ![[small-fish-before-after-2026-12-27.jpg]]
+  **Why:** Kiel: "those are too small bro, like they even cant be seen in a aquarium, maybe 1kg minimum for all?", "or maybe more?", "u judge it".
+
+- **2026-12-27: Only its kg decides how large a fish is.** A heavier fish is always larger, whatever its kind. A fish too large for the glass is made to fit. Formula: [[Fish models]].
   **Why:** Kiel, asked if the fish in the tall tank should all be bigger: "it really should depends on their kg honestly".
 
 - **2026-12-27: All 66 fish models and the eight waiting icons are on Roblox, and the fish swim in the tanks.** Ids are in `assets/art/fish-model-ids.json` and `icon-asset-ids.json`; the models sit in `ReplicatedStorage.FishModels` in the place (saved, not published). The Dragon Arowana and Leafy Seadragon joined `Fish.luau` as Legendaries. How it went: [[Fish models]].

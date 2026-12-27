@@ -1,7 +1,7 @@
 --!strict
 -- How large a fish is. Only its weight decides (the same sums as tools/fish/board/engine.js): a heavier
--- fish is always larger, whatever its kind. Twice the weight is about an eighth more in size, so the
--- smallest can still be seen beside a whale 3 million times heavier.
+-- fish is always larger, whatever its kind. Twice the weight is about a tenth more in size, so the
+-- smallest is easy to see in a tank that also holds a whale.
 
 local Types = require(script.Parent.Types)
 
@@ -15,7 +15,7 @@ function FishSize.usual(species: Types.Species): number
 end
 
 function FishSize.studs(species: Types.Species, kg: number?): number
-	return 1.45 * (kg or FishSize.usual(species)) ^ 0.18
+	return 2.305 * (kg or FishSize.usual(species)) ^ 0.1424
 end
 
 -- How much to scale the model, whose measurements are `box`. Long thin fish run longer than round ones

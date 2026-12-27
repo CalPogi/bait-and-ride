@@ -103,7 +103,8 @@ local function settle(tank: Tank, now: number)
 		local rig = FishModel.rig(item.speciesId)
 		if rig then
 			local a, b = rig.box[1], rig.box[2]
-			local k = FishSize.scale(Fish.byId[item.speciesId], rig.box, item.weightKg)
+			local species = Fish.byId[item.speciesId]
+			local k = FishSize.scale(species, rig.box, item.weightKg)
 			table.insert(kinds, item)
 			table.insert(guests, {
 				reach = math.max(b[1], -a[1]) * k,
@@ -113,6 +114,7 @@ local function settle(tank: Tank, now: number)
 				middle = (a[3] + b[3]) / 2 * k,
 				scale = k,
 				cruise = rig.move.cruise * k,
+				studs = FishSize.studs(species, item.weightKg),
 			})
 		end
 	end

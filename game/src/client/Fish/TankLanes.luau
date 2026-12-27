@@ -32,6 +32,7 @@ export type Guest = {
 	middle: number,
 	scale: number,
 	cruise: number,
+	studs: number, -- how large its weight makes it (FishSize.studs)
 } -- at the size its weight gives
 export type Lane = { scale: number, height: number, speed: number, from: number, row: number }
 
@@ -119,16 +120,32 @@ local function clear(
 	)
 end
 
--- How large the fish of one row may be so that they never touch on their way round.
-local function apart(loop: Loop, row: { Guest }, fit: { number }): number
-	local n = #row
-	local least = math.huge
+-- Where the fish of a row of `n` are at 24 moments of the lap: x, y and heading of each, one after another.
+local function places(loop: Loop, n: number): { number }
+	local list = table.create(24 * n * 4)
 	for step = 0, 23 do
 		for i = 1, n do
-			local ax, ay, acx, acy = spot(loop, step / 24 + i / n)
+			local x, y, cx, cy = spot(loop, step / 24 + i / n)
+			table.insert(list, x)
+			table.insert(list, y)
+			table.insert(list, cx)
+			table.insert(list, cy)
+		end
+	end
+	return list
+end
+
+-- Do the fish of one row never touch on their way round? `at` is its places().
+local function apart(at: { number }, row: { Guest }, fit: { number }): boolean
+	local n = #row
+	for step = 0, 23 do
+		for i = 1, n do
+			local p = (step * n + i - 1) * 4
+			local ax, ay, acx, acy = at[p + 1], at[p + 2], at[p + 3], at[p + 4]
 			local a, ka = row[i], fit[i]
 			for j = i + 1, n do
-				local bx, by, bcx, bcy = spot(loop, step / 24 + j / n)
+				local q = (step * n + j - 1) * 4
+				local bx, by, bcx, bcy = at[q + 1], at[q + 2], at[q + 3], at[q + 4]
 				local b, kb = row[j], fit[j]
 				local most = clear(
 					bx - ax,
@@ -142,11 +159,13 @@ local function apart(loop: Loop, row: { Guest }, fit: { number }): number
 					b.reach * kb,
 					b.wide / 2 * kb
 				)
-				least = math.min(least, most)
+				if most < 1 then
+					return false
+				end
 			end
 		end
 	end
-	return least
+	return true
 end
 
 -- Splits `n` fish over `rows`; the first rows get the tallest fish, and fewer of them.
@@ -191,30 +210,80 @@ function TankLanes.plan(water: Vector3, loop: Loop, guests: { Guest }): { Lane }
 		return if ha ~= hb then ha > hb else a < b
 	end)
 
-	-- the number of rows that lets the fish be largest
-	local room = water.Y - INSIDE.sand - INSIDE.surface
-	local best, rows = -1, 1
-	for r = math.ceil(n / 6), math.clamp(math.ceil(n / 2), 1, #START) do
-		if n <= 6 and r ~= math.ceil(n / 2) then
-			continue
+	-- When it gets full, all shrink, the largest most: a small one would vanish if all shrank alike, and
+	-- the heavier one still stays the larger. `press` is how hard: 0 leaves them as they are.
+	local function pressed(press: number): { number }
+		local out = table.create(n, 1)
+		for i, g in guests do
+			out[i] = fit[i] / (1 + press * g.studs * fit[i])
 		end
-		local sum, tight, i = 0, 1, 1
-		for _, count in split(n, r) do
-			sum += high(order[i])
+		return out
+	end
+	local room = water.Y - INSIDE.sand - INSIDE.surface
+	local known: { [number]: { number } } = {}
+	local function fits(rows: number, size: { number }): boolean
+		local counts = split(n, rows)
+		local sum, i = INSIDE.gap * rows, 1
+		for _, count in counts do
+			local tall = 0
+			for j = i, i + count - 1 do
+				tall = math.max(tall, guests[order[j]].high * size[order[j]])
+			end
+			sum += tall
+			i += count
+		end
+		if sum > room then
+			return false
+		end
+		i = 1
+		for _, count in counts do
 			if count > 1 then
 				local row, sizes = {}, {}
 				for j = i, i + count - 1 do
 					table.insert(row, guests[order[j]])
-					table.insert(sizes, fit[order[j]])
+					table.insert(sizes, size[order[j]])
 				end
-				tight = math.min(tight, apart(loop, row, sizes))
+				known[count] = known[count] or places(loop, count)
+				if not apart(known[count], row, sizes) then
+					return false
+				end
 			end
 			i += count
 		end
-		local size = math.min(1, tight, (room - INSIDE.gap * r) / sum)
-		if size > best then
-			best, rows = size, r
+		return true
+	end
+
+	-- the number of rows that lets the fish be largest
+	local least, rows = math.huge, 1
+	for r = math.ceil(n / 6), math.clamp(math.ceil(n / 2), 1, #START) do
+		if n <= 6 and r ~= math.ceil(n / 2) then
+			continue
 		end
+		if fits(r, fit) then
+			least, rows = 0, r
+			break
+		end
+		local lo, hi = 0, math.min(least, 4)
+		if not fits(r, pressed(hi)) then
+			continue
+		end
+		for _ = 1, 14 do
+			local mid = (lo + hi) / 2
+			if fits(r, pressed(mid)) then
+				hi = mid
+			else
+				lo = mid
+			end
+		end
+		least, rows = hi, r
+	end
+	local size = pressed(if least == math.huge then 4 else least)
+	local function tallOf(first: number, count: number): number
+		local tall = 0
+		for j = first, first + count - 1 do
+			tall = math.max(tall, guests[order[j]].high * size[order[j]])
+		end
+		return tall
 	end
 
 	-- the tallest row swims in the middle, the next under it, then over it, and so on outwards
@@ -230,22 +299,22 @@ function TankLanes.plan(water: Vector3, loop: Loop, guests: { Guest }): { Lane }
 	local begins, sum, i = {}, 0, 1
 	for r, count in counts do
 		begins[r] = i
-		sum += high(order[i]) * best
+		sum += tallOf(i, count)
 		i += count
 	end
 	local spare = (room - sum) / rows
 	local z = INSIDE.sand - water.Y / 2
 	for row, r in stack do
 		local first, count = begins[r], counts[r]
-		local tall = high(order[first]) * best + spare
+		local tall = tallOf(first, count) + spare
 		local speed = 0
 		for j = first, first + count - 1 do
 			local g = order[j]
-			speed += guests[g].cruise * fit[g] * best / count
+			speed += guests[g].cruise * size[g] / count
 		end
 		for j = first, first + count - 1 do
 			local g = order[j]
-			local k = fit[g] * best
+			local k = size[g]
 			lanes[g] = {
 				scale = guests[g].scale * k,
 				height = z + tall / 2 - guests[g].middle * k,

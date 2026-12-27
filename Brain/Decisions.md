@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Updates add no new islands.** Frozen Fjord, Abyssal Trench and every later water lie farther out from the same eight islands, reached with a longer rod. This drops the ferry trip in [[World map]]. First release is planned for the first week of February 2027, then one update a month: [[Update plan]] (a proposal until Kiel has looked).
+  **Why:** Kiel: "I don't think we need another island for that, similar to throw a food bro".
+
 - **2026-12-27: Luck stacks less, and a rebirth asks twice.** The Golden Lure gives +60% luck (was +100%), the other good baits a little less than before, and luck over +100% counts half. A rebirth also takes the coins waiting in the tank, and its button needs a second tap because the Bag's fish are lost. See [[Progression]].
   **Why:** Kiel: "make sure the rebirth works well and the luck is not that op".
 

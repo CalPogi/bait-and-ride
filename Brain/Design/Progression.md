@@ -72,7 +72,7 @@ The road needs a next stretch, or grinders (done by day 14) and fans leave. For 
 3. Add one more tank or ride goal behind the next two or three rebirths.
 4. Run the simulation and keep "fan" near day 30.
 
-Update 1 still needs its island, travel and longer rods ([[What the game needs]]).
+New water lies farther out from the same islands and needs a longer rod. No new island. Month by month: [[Update plan]].
 
 ## Check it
 `lune run tools/studio-tests/economy_sim.luau` plays 60 days with made-up players on the game's real files. Add `20 fan` for 20 players of one kind. It also fails if the rolls do not match the table. `lune run tools/studio-tests/rebirth_test.luau` does ten rebirths on the real server code, with saving and joining again, and checks the stacked luck.

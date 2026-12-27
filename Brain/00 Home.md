@@ -23,6 +23,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[UI motion]]: how every piece of UI should move so it feels satisfying
 - [[Art style]]: chibi sticker style and rejected directions
 - [[Progression]]: how rare fish are, prices and income, paced for monthly updates
+- [[Update plan]]: two years of monthly updates from February 2027
 - [[Design rules]]: rules the user has set (shops, Bag, rarities, numbers)
 - [[Stall keepers]]: the NPC at each hub stall you talk to, and how to add one
 - [[Ride and catch]], [[Gameplay in the game]]: the line tension fight, the board jump and the build-up to a catch

@@ -14,25 +14,40 @@ end
 local profileChanged = signal()
 local phaseChanged = signal()
 local caught = signal()
-local ramp = signal()
 local notice = signal()
 local drawResult = signal()
+local showChanged = signal()
+local landed = signal()
 
 local State = {
 	profile = nil :: Types.PlayerProfile?,
 	phase = "Idle" :: Types.FishingPhase,
 	phaseData = {} :: { [string]: any },
 	phaseStartedAt = 0,
+	-- true from the throw until the player stands on the dock again: the cast, the ride and the catch fill
+	-- the screen (Controllers/Ride), so the HUD and everything you can walk up to step aside.
+	showing = false,
 
 	ProfileChanged = profileChanged.Event, -- (profile)
 	PhaseChanged = phaseChanged.Event, -- (phase, data)
-	Caught = caught.Event, -- (item, value, isNew, isBest)
-	Ramp = ramp.Event, -- (amount, combo)
+	Caught = caught.Event, -- (item, value, isNew, isBest), the moment the server says so
+	Landed = landed.Event, -- the same, once the player has seen the catch: show cards on this one
+	ShowChanged = showChanged.Event, -- (showing)
 	Notice = notice.Event, -- (text)
 	DrawResult = drawResult.Event, -- (bannerId, results)
 }
 
 local listening = false
+
+function State.setShowing(on: boolean)
+	if State.showing ~= on then
+		State.showing = on
+		showChanged:Fire(on)
+	end
+end
+function State.land(item: any, value: number, isNew: boolean, isBest: boolean)
+	landed:Fire(item, value, isNew, isBest)
+end
 
 -- Hook up to the server once; safe to call from several controllers.
 function State.listen()
@@ -52,9 +67,6 @@ function State.listen()
 	end)
 	Remotes.get(Remotes.Caught).OnClientEvent:Connect(function(item, value, isNew, isBest)
 		caught:Fire(item, value, isNew, isBest)
-	end)
-	Remotes.get(Remotes.RampCoins).OnClientEvent:Connect(function(amount, combo)
-		ramp:Fire(amount, combo)
 	end)
 	Remotes.get(Remotes.DrawResult).OnClientEvent:Connect(function(bannerId, results)
 		drawResult:Fire(bannerId, results)

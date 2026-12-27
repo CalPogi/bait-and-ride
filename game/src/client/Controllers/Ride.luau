@@ -1,0 +1,362 @@
+--!strict
+-- Runs a catch on the player's screen: starts the show when they begin to cast, passes on what the server
+-- says, reads the steering and the reel, and gives the camera and the character back at the end.
+-- What is seen is in Ride/Show, the rules are in shared/Fight, and the server has the last word.
+--
+-- The character itself is hidden and moved along with the ride, so other players and streaming follow.
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local CastZone = require(ReplicatedStorage.Shared.CastZone)
+local Catch = require(ReplicatedStorage.Shared.Catch)
+local Gear = require(ReplicatedStorage.Shared.Data.Gear)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local Actions = require(script.Parent.Parent.Actions)
+local Fight = require(ReplicatedStorage.Shared.Fight)
+local Pilot = require(script.Parent.Parent.Ride.Pilot)
+local RideHud = require(script.Parent.Parent.Ride.RideHud)
+local Show = require(script.Parent.Parent.Ride.Show)
+local State = require(script.Parent.Parent.State)
+
+local STEP = "BaitAndRideShow"
+local FADE_IN, FADE_OUT = 0.22, 0.35
+local ANSWER = 10 -- seconds to wait for the server after a ride
+
+type Body = {
+	character: Model,
+	root: BasePart,
+	humanoid: Humanoid,
+	home: CFrame,
+	view: CFrame,
+	jump: number,
+	jumpPower: number,
+	parts: { any },
+}
+
+local Ride = {}
+-- The tutorial stops the ride to explain something: it may set this to hold the clock.
+Ride.beforeStep = nil :: ((dt: number) -> ())?
+
+local player = Players.LocalPlayer :: Player
+local body: Body? = nil
+local landing: { any }? = nil -- the catch, waiting for its card
+local ending: number? = nil -- when the fade to the dock began
+local clearing: number? = nil -- when the fade back began
+local asked: number? = nil -- when the ride was sent to the server
+local wasReeling = false
+local pilot: any = nil
+local reelTouches: { [InputObject]: boolean } = {}
+
+-- The lane straight out from the throwing line the player stands at: -Z out to sea, zero in the middle of
+-- the map.
+local function laneOf(pos: Vector3): CFrame
+	local best, distance = nil :: BasePart?, math.huge
+	for _, zone in game:GetService("CollectionService"):GetTagged(CastZone.TAG) do
+		if zone:IsA("BasePart") and CastZone.allows(player, zone) then
+			local d = (zone.Position - pos).Magnitude
+			if d < distance then
+				best, distance = zone, d
+			end
+		end
+	end
+	local out = if best then best.Position else pos
+	local flat = Vector3.new(out.X, 0, out.Z)
+	flat = if flat.Magnitude > 1 then flat.Unit else -Vector3.zAxis
+	return CFrame.lookAt(Vector3.zero, flat)
+end
+
+-- -1 left to 1 right. The character's own move direction covers the thumbstick on a phone and a gamepad;
+-- Roblox's PlayerModule moved in 2026, so nothing here may wait for it.
+local function steer(): number
+	local x = 0
+	if
+		UserInputService:IsKeyDown(Enum.KeyCode.D)
+		or UserInputService:IsKeyDown(Enum.KeyCode.Right)
+	then
+		x += 1
+	end
+	if
+		UserInputService:IsKeyDown(Enum.KeyCode.A)
+		or UserInputService:IsKeyDown(Enum.KeyCode.Left)
+	then
+		x -= 1
+	end
+	local b, camera = body, workspace.CurrentCamera
+	if x == 0 and b and camera then
+		x = b.humanoid.MoveDirection:Dot(camera.CFrame.RightVector)
+	end
+	return math.clamp(x * 1.15, -1, 1)
+end
+
+local function reeling(): boolean
+	return UserInputService:IsKeyDown(Enum.KeyCode.Space)
+		or UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+		or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonR2)
+		or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonA)
+		or next(reelTouches) ~= nil
+end
+
+Ride.steer, Ride.reeling = steer, reeling
+
+local function hide(b: Body, on: boolean)
+	for _, p in b.parts do
+		p.LocalTransparencyModifier = if on then 1 else 0
+	end
+end
+
+-- Back on the dock, behind the fade.
+local function giveBack()
+	RunService:UnbindFromRenderStep(STEP)
+	Show.stop()
+	local b = body
+	body = nil
+	local camera = workspace.CurrentCamera
+	if b then
+		hide(b, false)
+		if b.root.Parent then
+			b.root.CFrame = b.home
+			b.root.AssemblyLinearVelocity = Vector3.zero
+			b.root.AssemblyAngularVelocity = Vector3.zero
+		end
+		b.humanoid.JumpHeight, b.humanoid.JumpPower = b.jump, b.jumpPower
+		b.humanoid.PlatformStand = false
+		b.humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+		if camera then
+			camera.CFrame = b.view
+		end
+	end
+	if camera then
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = 70
+	end
+	ContextActionService:UnbindAction(STEP)
+	ProximityPromptService.Enabled = true
+	table.clear(reelTouches)
+end
+
+-- Fades to the dock, then shows the card of the fish that was caught.
+local function finish()
+	if not ending then
+		ending = os.clock()
+	end
+end
+
+local function atDock()
+	giveBack()
+	RideHud.open(false)
+	RideHud.fadeOnly(1)
+	ending, asked = nil, nil
+	clearing = os.clock()
+	State.setShowing(false)
+	local item = landing
+	landing = nil
+	if item then
+		State.land(item[1], item[2], item[3], item[4])
+	end
+end
+
+local function frame(dt: number)
+	local b = body
+	if not b then
+		return
+	end
+	local e = ending
+	if e then
+		local k = (os.clock() - e) / FADE_IN
+		if k >= 1 then
+			atDock()
+			return
+		end
+	end
+	local before = Ride.beforeStep
+	if before then
+		before(dt)
+	end
+	local side, pulling = steer(), reeling()
+	if RunService:IsStudio() and player:GetAttribute("TestPilot") then
+		local f = Show.fight()
+		if f and #f.log > 0 and not f.over then
+			pilot = pilot or Pilot.new(Fight, { seed = 7, late = 0.16, sure = 0.65 })
+			side, pulling = (pilot :: any)(f)
+		else
+			pilot = nil
+			pulling = os.clock() % 0.5 < 0.25 -- answers every "Pull!"
+		end
+	end
+	Show.step(dt, side, pulling, pulling and not wasReeling)
+	wasReeling = pulling
+	if e then
+		RideHud.sheet("fade", (os.clock() - e) / FADE_IN)
+	end
+	hide(b, true)
+	b.humanoid.PlatformStand = true
+	b.root.CFrame = Show.where() or b.home
+	b.root.AssemblyLinearVelocity = Vector3.zero
+	b.root.AssemblyAngularVelocity = Vector3.zero
+	if asked and os.clock() - asked > ANSWER and not landing then
+		asked = nil
+		Show.lost("away")
+	end
+end
+
+local function begin()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local camera = workspace.CurrentCamera
+	if body or not (character and humanoid and camera and root and root:IsA("BasePart")) then
+		return
+	end
+	local p = State.profile
+	Show.lane = laneOf(root.Position)
+	Show.profile = p
+	if p then
+		for name in p.seen do
+			Show.seen[name] = true
+		end
+	end
+	local stand = root.Position - Vector3.new(0, root.Size.Y / 2 + humanoid.HipHeight, 0)
+	-- the player looks out over the water from now on
+	local _, yaw = Show.lane:ToEulerAnglesYXZ()
+	local home = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0)
+	if not Show.begin(character, stand) then
+		Actions.reel()
+		return
+	end
+	local parts: { any } = {}
+	for _, d in character:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			table.insert(parts, d)
+		end
+	end
+	body = {
+		character = character,
+		root = root,
+		humanoid = humanoid,
+		home = home,
+		view = camera.CFrame,
+		jump = humanoid.JumpHeight,
+		jumpPower = humanoid.JumpPower,
+		parts = parts,
+	}
+	humanoid.JumpHeight, humanoid.JumpPower = 0, 0 -- also takes the jump button off a phone's screen
+	ProximityPromptService.Enabled = false
+	landing, ending, clearing, asked, wasReeling = nil, nil, nil, nil, true
+	table.clear(reelTouches)
+	RideHud.sheet("fade", 0)
+	State.setShowing(true)
+	ContextActionService:BindAction(STEP, function(_, state)
+		if state == Enum.UserInputState.Begin then
+			Show.skip()
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
+	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 10, frame)
+	-- a full bag, or a step off the line: the server never starts the cast
+	task.delay(2, function()
+		if body and State.phase == "Idle" and Show.now() == "charge" then
+			finish()
+		end
+	end)
+end
+
+local function onPhase(phase: Types.FishingPhase, data: { [string]: any })
+	if not body then
+		return
+	end
+	if phase == "Waiting" then
+		Show.landed(data.distanceM or 0, data.perfect == true)
+	elseif phase == "Bite" then
+		Show.bite()
+	elseif phase == "Towing" then
+		Show.towing(data.level, data.seed, data.tire, data.rarity)
+	elseif phase == "Idle" then
+		if data.lost then
+			asked = nil
+			Show.lost(data.lost)
+		elseif Show.fight() == nil then
+			finish() -- reeled in, or missed the bite
+		end
+	end
+end
+
+function Ride.start()
+	State.listen()
+	RideHud.build(Show.skip)
+	Show.onSeen = function(name)
+		Actions.send(Remotes.Seen, name)
+	end
+	Show.onRideEnd = function(presses)
+		asked = os.clock()
+		Actions.send(Remotes.RideEnd, presses)
+	end
+	Show.onCard = finish
+	Show.onLost = finish
+
+	Actions.Charging:Connect(begin)
+	Actions.Threw:Connect(function(power: number)
+		if body then
+			local p = State.profile
+			local rod = p and Gear.rodById[p.rodId]
+			local distance, perfect = Catch.distance(power, if rod then rod.reachKm else 1)
+			Show.letgo(power, distance, perfect)
+		end
+	end)
+	Actions.Hooked:Connect(function()
+		if body then
+			Show.hook()
+		end
+	end)
+	State.PhaseChanged:Connect(onPhase)
+	State.Notice:Connect(function()
+		if body and State.phase == "Idle" and Show.now() == "charge" then
+			finish()
+		end
+	end)
+	State.Caught:Connect(function(item, value, isNew, isBest)
+		if body then
+			landing = { item, value, isNew, isBest }
+			asked = nil
+			Show.caught(item)
+		else
+			State.land(item, value, isNew, isBest)
+		end
+	end)
+	player.CharacterRemoving:Connect(function()
+		if body then
+			Show.quit()
+			atDock()
+		end
+	end)
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.UserInputType == Enum.UserInputType.Touch and body and not processed then
+			local camera = workspace.CurrentCamera
+			if camera and input.Position.X > camera.ViewportSize.X * 0.5 then
+				reelTouches[input] = true
+			end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		reelTouches[input] = nil
+	end)
+	RunService.RenderStepped:Connect(function()
+		local c = clearing
+		if c then
+			local k = (os.clock() - c) / FADE_OUT
+			RideHud.fadeOnly(1 - k)
+			if k >= 1 then
+				clearing = nil
+			end
+		end
+	end)
+end
+
+return Ride

@@ -11,6 +11,7 @@
 -- now, both as a share of cruising (`cruise`, studs a second at this size); FishPose.step explains them.
 -- place() only moves it, for fish too far away to pose every frame.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
@@ -98,6 +99,49 @@ function FishModel.new(speciesId: string, kg: number, scale: number?, seed: numb
 		} :: Fields,
 		FishModel
 	)
+end
+
+local fetching: { [string]: number } = {} -- when each species was asked for
+local fetched: { [string]: boolean } = {}
+local PATIENCE = 10 -- seconds, then a fish shows as it is
+
+-- Starts downloading a species' mesh and picture, and says if it can be shown without being grey or
+-- missing: true once they are here, or have failed. Never yields, so ask again on a later frame.
+function FishModel.fetch(speciesId: string): boolean
+	if fetched[speciesId] then
+		return true
+	end
+	local folder = ReplicatedStorage:FindFirstChild("FishModels")
+	local source = folder and folder:FindFirstChild(speciesId)
+	if not source then
+		return true -- nothing to wait for: new() decides
+	end
+	local since = fetching[speciesId]
+	if not since then
+		fetching[speciesId] = os.clock()
+		task.spawn(function()
+			ContentProvider:PreloadAsync({ source })
+			fetched[speciesId] = true
+		end)
+		return fetched[speciesId] == true
+	end
+	return os.clock() - since > PATIENCE
+end
+
+-- Fetches the pictures of every fish of a rarity, so the one that is caught is not grey at first. Yields.
+function FishModel.preload(rarity: string)
+	local folder = ReplicatedStorage:FindFirstChild("FishModels")
+	local list: { Instance } = {}
+	for id, species in Fish.byId do
+		local source = folder and folder:FindFirstChild(id)
+		if source and species.rarity == rarity and not fetched[id] then
+			table.insert(list, source)
+		end
+	end
+	ContentProvider:PreloadAsync(list)
+	for _, source in list do
+		fetched[source.Name] = true
+	end
 end
 
 -- Turns the glow of a Legendary or a Mythic on or off. Other fish have none.

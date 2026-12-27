@@ -86,8 +86,7 @@ function Economy.speciesCaught(profile: Profile): number
 end
 
 -- Ramp coins for one ramp jump during a tow. combo is 1-based (3rd ramp in a row = 3).
--- Scales with the rarity of the fish doing the towing, so ramps stay a bonus on top of the catch
--- (a full Common tow's ramps pay about what the fish sells for) instead of out-earning it.
+-- Scales with the rarity of the fish doing the towing, so ramps stay a bonus on top of the catch.
 function Economy.rampCoins(
 	profile: Profile,
 	rampMult: number,
@@ -101,6 +100,13 @@ function Economy.rampCoins(
 			* math.min(combo, Config.RAMP_MAX_COMBO)
 			* Economy.coinMult(profile)
 			* (1 + Spirits.perk(profile, "rampCoins"))
+	)
+end
+
+-- What one coin on the water pays during a ride.
+function Economy.seaCoin(profile: Profile, rarity: Types.RarityId): number
+	return math.floor(
+		Rarities.byId[rarity].baseValue * Config.SEA_COIN_SHARE * Economy.coinMult(profile)
 	)
 end
 

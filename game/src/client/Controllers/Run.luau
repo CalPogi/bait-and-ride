@@ -33,6 +33,7 @@ local function apply()
 		hum.WalkSpeed = if on then Config.RUN_SPEED else Config.WALK_SPEED
 	end
 	button.BackgroundColor3 = if on then Theme.ORANGE1 else Theme.PAPER
+	button.BackgroundTransparency = if on then Theme.PRESSED else Theme.GLASS
 end
 
 local function toggle()
@@ -99,9 +100,9 @@ function Run.start()
 	end)
 	press.Pressed:Connect(toggle)
 
-	-- the fight controls need that side of the screen during a tow
-	State.PhaseChanged:Connect(function(phase)
-		button.Visible = phase ~= "Towing"
+	-- the catch fills the screen
+	State.ShowChanged:Connect(function(on)
+		button.Visible = not on
 	end)
 
 	player.CharacterAdded:Connect(function(char)
@@ -115,7 +116,7 @@ function Run.start()
 		local hum = humanoid()
 		local fast = (held or toggled) and hum ~= nil and hum.MoveDirection.Magnitude > 0.1
 		local camera = workspace.CurrentCamera
-		if fast ~= wide and camera then
+		if fast ~= wide and camera and not State.showing then
 			wide = fast
 			TweenService
 				:Create(camera, Theme.SLIDE, { FieldOfView = if fast then FOV_RUN else FOV })

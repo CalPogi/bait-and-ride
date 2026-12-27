@@ -22,7 +22,6 @@ Screen.canvas = true
 
 local WHITE = Color3.new(1, 1, 1)
 local INK = "2a211c"
-local BROWN = "3e2818"
 local GOLD = "ffe27a"
 local NAVY = "0d2f52"
 local CHIP: { [string]: string } = { teal = "0b4a52", grey = "3a3a3a", lime = "2f5a12" }
@@ -40,9 +39,7 @@ function Screen.build(ctx)
 
 	-- panel, title, close
 	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
-	Canvas.img(s, "title-sign", 834 - 254.5, 3, 509, 170)
-	Canvas.pill(s, "rw-gift", 82, 86, "Rewards", 62, BROWN, 834, 96, 14)
-	Canvas.img(s, "title-wave", 834 + (82 + 14) / 2 - 80, 126, 160, 24) -- under the text's centre
+	Canvas.titleSign(s, "rw-gift", "Rewards", 834)
 	Canvas.fit(s, "close-button", 1494, 128, 128, 128)
 	Canvas.button(s, 1430, 64, 128, 128, ctx.close)
 

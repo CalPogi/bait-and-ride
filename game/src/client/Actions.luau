@@ -6,11 +6,18 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CastZone = require(ReplicatedStorage.Shared.CastZone)
-local Config = require(ReplicatedStorage.Shared.Config)
+local Catch = require(ReplicatedStorage.Shared.Catch)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
 
-local Actions = {}
+local began, threw, hooked =
+	Instance.new("BindableEvent"), Instance.new("BindableEvent"), Instance.new("BindableEvent")
+
+local Actions = {
+	Charging = began.Event, -- the player started to hold
+	Threw = threw.Event, -- (power) and let go
+	Hooked = hooked.Event, -- pressed on the bite
+}
 
 local charging = false
 local chargeStart = 0
@@ -25,37 +32,40 @@ function Actions.power(): number
 	if not charging then
 		return 0
 	end
-	return math.clamp((os.clock() - chargeStart) / Config.CAST_CHARGE_TIME, 0, 1)
+	return Catch.power(os.clock() - chargeStart)
 end
 
 function Actions.press()
 	local phase = State.phase
 	-- A cast starts only at the throwing line (the server checks this too).
-	if phase == "Idle" and not charging and CastZone.playerNear(Players.LocalPlayer :: Player) then
+	if
+		phase == "Idle"
+		and not State.showing
+		and not charging
+		and CastZone.playerNear(Players.LocalPlayer :: Player)
+	then
 		charging = true
 		chargeStart = os.clock()
 		send(Remotes.CastStart)
+		began:Fire()
 	elseif phase == "Bite" then
 		send(Remotes.Hook)
+		hooked:Fire()
 	end
 end
 
 function Actions.release()
 	if charging then
-		send(Remotes.CastRelease, Actions.power())
+		local power = Actions.power()
 		charging = false
+		send(Remotes.CastRelease, power)
+		threw:Fire(power)
 	end
 end
 
 function Actions.reel()
 	charging = false
 	send(Remotes.Reel)
-end
-
-function Actions.ramp()
-	if State.phase == "Towing" then
-		send(Remotes.RampHit)
-	end
 end
 
 -- If the server ends the charge on its own (timeout, full Bag), stop charging here too.

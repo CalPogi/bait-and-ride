@@ -4,7 +4,7 @@
 - **Top centre:** travel bar: Shop, Tank, Sell, Surf. Big gradient pills, each with an illustrated icon.
 - **Top left:** menu tiles, 2 wide (Index, Daily, Rewards, Rebirth, Store). White squares with illustrated icons and labels.
 - **Top right:** weather + bait-stock card.
-- **Bottom centre:** coins (big, gold, outlined) with tank income under them, then a 9-slot hotbar (rod, bait, then catches) and a Bag button.
+- **Bottom centre:** coins (big, gold, outlined) with tank income under them, then a 9-slot hotbar (rod, bait, then catches) and a Bag button. Since 2026-12-27 there is no wood behind them: every slot and the Bag is its own see-through cream card with a dark outline, like the Run button. The rod in hand and the equipped bait are solid cream with an orange edge.
 - **Bottom right:** a big orange Cast button.
 - Code: `game/src/client/Controllers/Hud.luau`; sizes come from `Theme.T` / `Theme.S`.
 

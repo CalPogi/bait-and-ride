@@ -87,9 +87,7 @@ function Screen.build(ctx)
 
 	-- panel, title, close
 	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
-	Canvas.img(s, "title-sign", 834 - 254.5, 3, 509, 170)
-	Canvas.pill(s, "tank-1-fishbowl", 84, 84, "Aquarium", 62, "3e2818", 834, 96, 12)
-	Canvas.img(s, "title-wave", 834 + (84 + 12) / 2 - 80, 126, 160, 24)
+	Canvas.titleSign(s, "tank-1-fishbowl", "Aquarium", 834)
 	Canvas.fit(s, "close-button", 1494, 128, 128, 128)
 	Canvas.button(s, 1430, 64, 128, 128, ctx.close)
 

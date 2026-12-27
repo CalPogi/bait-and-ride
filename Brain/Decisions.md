@@ -2,6 +2,35 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: No wood behind the hotbar and the Bag button.** Each slot and the Bag is its own see-through cream card with a dark outline, like the Run button; what is in use (rod, bait) is solid cream with an orange edge. Read as the bar on the play screen, not the Bag page. The four wood pictures are out of `Layers.luau`, so they no longer download. See [[HUD]]. ![[hotbar-no-wood-2026-12-27.jpg]]
+  **Why:** Kiel: "also maybe just remove the wooden part of the inventory and bag".
+
+- **2026-12-27: Spirits can't be bought.** They come only from the Spirits banner in Draws. The free ones planned for Daily Day 7 and the bounty chest are not built. The Spirits page, its pearl prices and the server's buy request are gone; the Bag shows and equips them. This replaces the direct pearl price of 2026-12-07 and 2026-12-08. Players in places where paid draws are blocked have no way to get one until those free rewards exist.
+  **Why:** Kiel: "also spriits should not be buyable".
+
+- **2026-12-27: Every menu page wears the same title sign.** One helper, `Canvas.titleSign`, draws it at one size ([[Design rules]]). The Store's sign went from 85% to full size, so its tabs moved down and are 60 high. Draws, the last page on the old frame, sits on the same canvas.
+  **Why:** Kiel, on the Draws and Spirits titles: "inconsistent size, these are too big". Those two had no mock, so the old frame drew them with its own bigger sign.
+
+- **2026-12-27: The lines on the sea are drawn with curves, not with an image made by the game.** See [[Gameplay in the game]].
+  **Why:** the image way (EditableImage) needs a Roblox permission this experience does not have. Without it players would see a pink and blue checkerboard on the water.
+
+- **2026-12-27: The ride's keys, line bar and cards are see-through cream glass, like the Run button.** Dark outline, dark text, and a pressed key turns orange. Not painted wood, and no solid orange buttons. See [[Gameplay in the game]].
+  **Why:** Kiel: "make these guys match the style of the dialogues", then "not woodd, but similar to the button run".
+
+- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
+  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
+
+- **2026-12-27: The length of a catch depends on the rarity.** Common and Uncommon are short, Rare and Epic medium, Legendary and up get the full show, and scenes already seen can be skipped. Never the ride. See [[Ride and catch]].
+  **Why:** Kiel asked if the 56 second catch was too long for gameplay, and said "let's go with that" to this plan. Players catch hundreds of fish, so a long scene every time gets old.
+
+- **2026-12-27: A hooked fish races in from where the bobber landed.** Proposed in the gameplay mockup, waiting for Kiel's look. The fish swims at the dock, turns, and drags the player off, so a far cast leads naturally to a close fight. See [[Ride and catch]].
+  **Why:** Kiel: "casting far away and sudenly it was near doesnt make sense".
+
+- **2026-12-27: No generated sound effects.** The gameplay mockup is silent. The game's sounds should be real recordings from Roblox's own audio library, picked in Studio. See [[Ride and catch]].
+  **Why:** Kiel: "I dont want ai slop sound effects".
+
+- **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. On the design board only (section 7), waiting for Kiel's look. See [[World textures]].
+  **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models".
 - **2026-12-27: A lookout deck on the main island's hilltop.** The bushes beside the lighthouse make way for a deck with a campfire, 18 seats, a telescope and string lights, open to the sea on both sides. Kiel on the pictures: "thats better", then "yes upload it bro". See [[Lookout]].
   **Why:** Kiel, on a screenshot of the hilltop: "i also need a better view here so players can hang out".
 
@@ -15,6 +44,16 @@ Newest first. Each one has a date and a **Why**.
   **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models", then "Yes, with dark outlines" on the card.
 
 - **2026-12-27: A fish's size follows its kg, and Legendaries and above weigh more.** Minimums: Legendary 2,000 kg, Mythic 10,000, Divine 50,000, Secret 100,000, updates included (`Fish.luau`). A heavier kind is larger, and a heavier catch of one kind is larger too; sizes are squeezed, so a seahorse still shows beside a whale. On the design board now; the game gets it with the models. See [[Fish models]]. ![[fish-sizes-by-kg-2026-12-27.jpg]]
+- **2026-12-27: No fish weighs under 5 kg, and light fish are built bigger.** All kinds under 100 kg got new ranges in `Fish.luau`, in about their real order (Clownfish 11 to 35 kg). 1, 5 and 10 kg were compared in the tall tank: 5 kg reads clearly, 10 adds little. When a tank gets full the largest fish shrink the most, so a small one is still about 2 studs among 24. Fish caught before keep their size class and get a weight in the new range when a save loads. Formula: [[Fish models]]. ![[small-fish-before-after-2026-12-27.jpg]]
+  **Why:** Kiel: "those are too small bro, like they even cant be seen in a aquarium, maybe 1kg minimum for all?", "or maybe more?", "u judge it".
+
+- **2026-12-27: Only its kg decides how large a fish is.** A heavier fish is always larger, whatever its kind. A fish too large for the glass is made to fit. Formula: [[Fish models]].
+  **Why:** Kiel, asked if the fish in the tall tank should all be bigger: "it really should depends on their kg honestly".
+
+- **2026-12-27: All 66 fish models and the eight waiting icons are on Roblox, and the fish swim in the tanks.** Ids are in `assets/art/fish-model-ids.json` and `icon-asset-ids.json`; the models sit in `ReplicatedStorage.FishModels` in the place (saved, not published). The Dragon Arowana and Leafy Seadragon joined `Fish.luau` as Legendaries. How it went: [[Fish models]].
+  **Why:** Kiel: "yes upload em all, including the fish models".
+
+- **2026-12-27: A fish's size follows its kg, and Legendaries and above weigh more.** Minimums: Legendary 2,000 kg, Mythic 10,000, Divine 50,000, Secret 100,000, updates included (`Fish.luau`). Sizes are squeezed, so a seahorse still shows beside a whale. See [[Fish models]]. ![[fish-sizes-by-kg-2026-12-27.jpg]]
   **Why:** Kiel: "in the game, it's based on kg" and "but legendaries above should have higher minimum kg". Before this a clownfish was as big as a whale, and the Phoenix Fish weighed 10 to 80 kg.
 
 - **2026-12-27: The Phoenix Fish is sculpted again, and its fire flies behind it.** It now has a longer scaled body, a rounder face with a smile, cream flame plumes behind the cheeks, and separate flame feathers that run from red to yellow in crisp steps. The fire leaves the fin tips, is drawn behind the fish and gets shorter when the fish slows, so the fins and face always show. See [[Fish models]]. ![[phoenix-2026-12-27.jpg]]
@@ -279,3 +318,9 @@ Newest first. Each one has a date and a **Why**.
   - One upload of the 17 changed pieces plus the cave pier: Model 120741866912167 (`fix-2026-12-26.glb`). Studio saved as v103.
   - **Why:** the two audits (one by look, one by measurement) found these; Kiel approved the single upload ("continue brotha").
   - Pictures: ![[assetfix-cave.jpg]] ![[assetfix-ferry.jpg]] ![[assetfix-plot.jpg]]
+- **2026-12-27: The gameplay film goes into the game, without arrows, with a tutorial and the film's water.** See [[Gameplay in the game]].
+  **Why:** Kiel said "remove the arrow thingy everytime, also make a tutorial at the start of the game. also use the same design of the water and put it in the game, all looks good now, u can put it now in the game".
+- **2026-12-27: The server replays every ride instead of steering it.** The client sends its key presses at the end.
+  **Why:** steering through the server would lag behind the player's fingers, and trusting the client's result would let cheaters name their own coins.
+- **2026-12-27: A jump pays 15% of the fish's base value (times combo, up to 3), a coin on the water 1%.** Claude's numbers, not Kiel's; tune after playtests.
+  **Why:** a ride now has two to four jumps and many coins, so each must be worth less than the fish.

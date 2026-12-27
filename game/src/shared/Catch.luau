@@ -4,6 +4,7 @@
 -- Pass a Random so results are reproducible in tests.
 
 local Types = require(script.Parent.Types)
+local Config = require(script.Parent.Config)
 local Rarities = require(script.Parent.Data.Rarities)
 local Fish = require(script.Parent.Data.Fish)
 local Sizes = require(script.Parent.Data.Sizes)
@@ -30,6 +31,17 @@ local Catch = {}
 Catch.PERFECT_MIN = 0.88
 Catch.PERFECT_MAX = 0.96
 Catch.PERFECT_MULT = 1.5
+
+-- The charge bar at `seconds` after the player started to hold: up, down, and up again.
+function Catch.power(seconds: number): number
+	local u = (math.max(0, seconds) / Config.CAST_CHARGE_TIME) % 2
+	return math.clamp(if u > 1 then 2 - u else u, 0.04, 1)
+end
+
+-- Seconds from letting go until the bobber lands.
+function Catch.flight(distanceM: number): number
+	return 1.38 + 1.2 * math.clamp(distanceM / 7000, 0, 1)
+end
 
 -- power is 0..1 from the charge bar. The rod's reach caps the result.
 function Catch.distance(power: number, reachKm: number): (number, boolean)

@@ -1,6 +1,8 @@
 -- Plays the core loop as the client would, through the same remotes the HUD uses.
 local RS = game:GetService("ReplicatedStorage")
 local R = RS:WaitForChild("Remotes", 10)
+local Fight = require(RS.Shared.Fight)
+local Pilot = require(game.Players.LocalPlayer.PlayerScripts.Client.Ride.Pilot)
 local out = {}
 local function log(s) table.insert(out, s) end
 
@@ -18,7 +20,6 @@ end))
 table.insert(conns, R.Caught.OnClientEvent:Connect(function(item, value, isNew, isBest)
 	table.insert(caught, { item = item, value = value, isNew = isNew, isBest = isBest })
 end))
-table.insert(conns, R.RampCoins.OnClientEvent:Connect(function(amount, combo) ramps += 1 end))
 table.insert(conns, R.Notice.OnClientEvent:Connect(function(t) table.insert(notices, t) end))
 
 -- Ask for a fresh snapshot: any harmless request triggers one; collect 0 coins.
@@ -38,18 +39,30 @@ for cast = 1, 3 do
 	local before = #caught
 	R.CastStart:FireServer()
 	if not waitPhase("Charging", 3) then log("cast " .. cast .. ": never Charging (phase=" .. phase .. ")") break end
-	task.wait(1.45) -- ~0.9 power: inside the gold Perfect zone
+	task.wait(1.23) -- ~0.9 power: inside the gold Perfect zone
 	R.CastRelease:FireServer(0.91)
 	if not waitPhase("Waiting", 3) then log("cast " .. cast .. ": never landed (phase=" .. phase .. ")") break end
 	log(("cast %d landed %s m band=%s perfect=%s"):format(cast, tostring(phaseData.distanceM), tostring(phaseData.band), tostring(phaseData.perfect)))
 	if not waitPhase("Towing", 8) then log("cast " .. cast .. ": no tow (phase=" .. phase .. ", escaped=" .. tostring(phaseData.escaped) .. ")") continue end
-	local towSecs = phaseData.seconds
-	-- Hit ramps during the tow, faster than allowed, to check the server's cooldown.
-	local t = os.clock()
-	while phase == "Towing" and os.clock() - t < 20 do
-		R.RampHit:FireServer()
-		task.wait(0.4)
+	-- Ride it here with a made-up player, then send the presses once the ride could really be over.
+	local began, data = os.clock(), phaseData
+	local ride, pilot = Fight.new(data.level, data.seed, data.tire, true), Pilot.new(Fight, { seed = cast, late = 0.16, sure = 0.65 })
+	local presses, last = {}, -1
+	while not ride.over do
+		local code = Fight.code(pilot(ride))
+		if code ~= last then
+			last = code
+			table.insert(presses, ride.steps)
+			table.insert(presses, code)
+		end
+		ride:step(Fight.decode(code))
 	end
+	ramps += #ride.jumps
+	task.wait(math.max(0, ride.t - (os.clock() - began)))
+	R.RideEnd:FireServer(Fight.pack(presses))
+	waitPhase("Idle", 3)
+	task.wait(0.3)
+	local towSecs = `{math.floor(ride.t)} ({ride.over}, {#ride.jumps} jumps)`
 	local c = caught[#caught]
 	if #caught > before then
 		log(("cast %d tow %ss → caught %s %s %.2fkg mut=%s worth %d new=%s"):format(cast, tostring(towSecs), c.item.sizeId, c.item.speciesId, c.item.weightKg, tostring(c.item.mutation), c.value, tostring(c.isNew)))

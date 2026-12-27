@@ -11,7 +11,8 @@ Remotes.CastStart = "CastStart"
 Remotes.CastRelease = "CastRelease" -- (power: number)
 Remotes.Hook = "Hook"
 Remotes.Reel = "Reel"
-Remotes.RampHit = "RampHit"
+Remotes.RideEnd = "RideEnd" -- (presses: buffer) the whole ride, see shared/Fight.pack
+Remotes.Seen = "Seen" -- (what: string) a scene was watched, or the tutorial is done
 Remotes.SellFish = "SellFish" -- (uids: {string})
 Remotes.SellFilter = "SellFilter" -- (filter: {rarities: {string}, sizes: {string}, keepBest: boolean})
 Remotes.PlaceFish = "PlaceFish" -- (uid: string)
@@ -28,7 +29,6 @@ Remotes.RedeemCode = "RedeemCode" -- (code: string)
 Remotes.ClaimSocial = "ClaimSocial" -- ("group")
 Remotes.ClaimPlot = "ClaimPlot"
 Remotes.BuyStore = "BuyStore" -- (storeItemId: string)
-Remotes.BuySpirit = "BuySpirit" -- (spiritId: string), paid in pearls
 Remotes.EquipSpirit = "EquipSpirit" -- (spiritId: string), toggles
 Remotes.Draw = "Draw" -- (bannerId: string, count: 1 | 10), paid in pearls
 
@@ -36,7 +36,6 @@ Remotes.Draw = "Draw" -- (bannerId: string, count: 1 | 10), paid in pearls
 Remotes.Profile = "Profile" -- (profile snapshot)
 Remotes.FishingState = "FishingState" -- (phase, data)
 Remotes.Caught = "Caught" -- (item, value, isNew, isBest)
-Remotes.RampCoins = "RampCoins" -- (amount, combo)
 Remotes.Notice = "Notice" -- (text) short feedback such as "Bag full"
 Remotes.DrawResult = "DrawResult" -- (bannerId, { { index, new, refund } })
 
@@ -45,7 +44,8 @@ Remotes.ALL = table.freeze({
 	"CastRelease",
 	"Hook",
 	"Reel",
-	"RampHit",
+	"RideEnd",
+	"Seen",
 	"SellFish",
 	"SellFilter",
 	"PlaceFish",
@@ -62,13 +62,11 @@ Remotes.ALL = table.freeze({
 	"ClaimSocial",
 	"ClaimPlot",
 	"BuyStore",
-	"BuySpirit",
 	"EquipSpirit",
 	"Draw",
 	"Profile",
 	"FishingState",
 	"Caught",
-	"RampCoins",
 	"Notice",
 	"DrawResult",
 })

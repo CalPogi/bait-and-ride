@@ -1,0 +1,1842 @@
+--!strict
+-- One catch from the first press to the fish in the player's arms: what happens when, where the camera is
+-- and how everything moves. It is the film Kiel approved (tools/mockup/ride/film.js) with the server's
+-- answers let in: Controllers/Ride tells it what happened (letgo, landed, bite, hook, towing, caught, lost)
+-- and calls step() each frame. Times are in film seconds; rate() says how fast those pass.
+--
+-- Space: the lane's (see Stage). R: the rider, F: the fish in the water, t: the film's clock.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Catch = require(ReplicatedStorage.Shared.Catch)
+local Economy = require(ReplicatedStorage.Shared.Economy)
+local Fight = require(ReplicatedStorage.Shared.Fight)
+local Fish = require(ReplicatedStorage.Shared.Data.Fish)
+local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Gear = require(ReplicatedStorage.Shared.Data.Gear)
+local Rarities = require(ReplicatedStorage.Shared.Data.Rarities)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local FishModel = require(script.Parent.Parent.Fish.FishModel)
+local Course = require(script.Parent.Course)
+local Doll = require(script.Parent.Doll)
+local Num = require(script.Parent.Num)
+local POSES = require(script.Parent.Poses)
+local Props = require(script.Parent.Props)
+local RideHud = require(script.Parent.RideHud)
+local Stage = require(script.Parent.Stage)
+
+local clamp01, mix, ease, pop, rand, curve =
+	Num.clamp01, Num.mix, Num.ease, Num.pop, Num.rand, Num.curve
+local puff, splash, ring = Stage.puff, Stage.splash, Stage.ring
+local sin, cos, exp, abs, floor, min, max, PI =
+	math.sin, math.cos, math.exp, math.abs, math.floor, math.min, math.max, math.pi
+
+local function V(x: number, y: number, z: number): Vector3
+	return Vector3.new(x, y, z)
+end
+
+local NEVER = 1e6
+local DOCK, DOCK_Y = 247, 4 -- where the player stands, from the middle of the map and above the water
+local SIDE = 0.26 -- how long the side camera stays after the throw
+local FREEZE = { 0.26, 0.84 } -- of the leap: time stands still in between
+local HELD, HOIST, CARD_AT = 3.05, 4.0, 5.7 -- the fish lands in the arms, goes up, and the card opens
+local RED = Color3.fromRGB(255, 59, 42)
+local WHITE = Color3.new(1, 1, 1)
+local LINES = {
+	{ 360, "Uncommon" },
+	{ 510, "Rare" },
+	{ 660, "Epic" },
+	{ 810, "Legendary" },
+	{ 1010, "Mythic" },
+}
+
+-- How long each part takes. hop: how fast the jump to the board runs; open: when each pull is asked for;
+-- tug: when the line first jerks; fake, swell, out: after the last pull the light goes out, the sea lifts,
+-- the fish is out; still: seconds that time stands still; pace: how fast the reveal runs.
+type Tier = {
+	chase: { number },
+	hop: number,
+	open: { number },
+	tug: number,
+	fake: number,
+	swell: number,
+	out: number,
+	still: number,
+	pace: number,
+	lift: number,
+	feel: string,
+}
+local TIERS: { [string]: Tier } = {
+	easy = {
+		chase = { 0.55, 0.85 },
+		hop = 2.3,
+		open = { 0.6 },
+		tug = 0.28,
+		fake = 9,
+		swell = 0.05,
+		out = 0.5,
+		still = 0,
+		pace = 1.9,
+		lift = 1.5,
+		feel = "Something small",
+	},
+	medium = {
+		chase = { 0.65, 1.0 },
+		hop = 2,
+		open = { 1.4, 0.7 },
+		tug = 1.05,
+		fake = 0.5,
+		swell = 0.8,
+		out = 1.15,
+		still = 0.75,
+		pace = 1.5,
+		lift = 1.4,
+		feel = "Something strong",
+	},
+	hard = {
+		chase = { 0.7, 1.1 },
+		hop = 2,
+		open = { 2.6, 0.8, 0.8 },
+		tug = 2.2,
+		fake = 0.9,
+		swell = 1.7,
+		out = 2.25,
+		still = 1.6,
+		pace = 1.12,
+		lift = 1,
+		feel = "Something huge!",
+	},
+}
+-- The light under the water: white, then one colour better with every pull.
+local BLUE, PURPLE, GOLD, PINK =
+	Color3.fromHex("2f7bff"),
+	Color3.fromHex("b34dff"),
+	Color3.fromHex("ffb80f"),
+	Color3.fromHex("ff3f96")
+local GLOWS: { [string]: { Color3 } } = {
+	Common = { WHITE, Color3.fromHex("cfefff") },
+	Uncommon = { WHITE, Color3.fromHex("5fe05a") },
+	Rare = { WHITE, Color3.fromHex("8fd0ff"), BLUE },
+	Epic = { WHITE, BLUE, PURPLE },
+	Legendary = { WHITE, BLUE, PURPLE, GOLD },
+	Mythic = { WHITE, PURPLE, GOLD, PINK },
+}
+
+type Rider = {
+	p: Vector3,
+	r: number,
+	yaw: number,
+	pitch: number,
+	roll: number,
+	head: number,
+	air: number,
+	flip: number,
+	f: Fight.Flight?,
+	e: Fight.Moment?,
+}
+type Swimmer = { p: Vector3, yaw: number, pace: number }
+
+local Show = {}
+
+-- What the controller sets before begin().
+Show.lane = CFrame.identity
+Show.profile = nil :: Types.PlayerProfile?
+Show.seen = {} :: { [string]: boolean } -- scenes watched before: these may be skipped
+Show.onSeen = function(_: string) end
+Show.onRideEnd = function(_: buffer) end
+Show.onCard = function() end -- the fish is held up: open the card
+Show.onLost = function() end
+Show.hold = false -- stops the clock (the tutorial explains something)
+
+local t = 0
+local doll: Doll.Doll? = nil
+local shiftX, shiftZ = 0, 0 -- where on the dock the player really stood
+local fromView: CFrame? = nil -- the camera before the cast, to glide away from
+local fromFov = 70
+local clock = 0 -- seconds since begin()
+
+local LETGO, FLY, PLOP, BITE, HOOK = NEVER, NEVER, NEVER, NEVER, NEVER
+local RUSH, TURN, LEAVE, JUMP, BURST, MEET, SLAM, ON =
+	NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER
+local DONE, FAIL, LEAP, CARD = NEVER, NEVER, NEVER, NEVER
+local POWER, LAND, LANDED = 0, DOCK + 60, false
+local HEAVES: { number } = {}
+local C: Tier = TIERS.easy
+local glows: { Color3 } = GLOWS.Common
+local seaCoin, jumpPay = 0, {} :: { number }
+local run: Fight.Fight? = nil
+local log: { Fight.Moment } = {}
+local steps: { number } = {} -- the presses, for the server
+local lastCode = -1
+local caughtItem: Types.FishItem? = nil
+local whyLost = "away"
+local fish: FishModel.FishModel? = nil
+local fishRest, fishSmall = 1, false
+local fishTop = 0 -- how far it reaches above its middle
+local cardShown, lostShown = false, false
+local nowIn: string? = nil
+local gone = 0 -- how far the caught fish has swum in the air
+
+-- ---------- the clock ----------
+local function rate(): number
+	if t > LEAVE and t < ON - 0.25 then
+		return C.hop
+	end
+	local a = t - LEAP
+	if a < 0 then
+		return 1
+	end
+	if a > FREEZE[1] and a < FREEZE[2] then
+		return if C.still > 0 then (FREEZE[2] - FREEZE[1]) / C.still else 6
+	end
+	return if a > FREEZE[2] and t < CARD then C.pace else 1
+end
+
+local function askAt(): number
+	return (if #HEAVES > 0 then HEAVES[#HEAVES] else DONE) + (C.open[#HEAVES + 1] or NEVER)
+end
+local function third(): number
+	return HEAVES[#C.open] or NEVER
+end
+local function heave()
+	if DONE == NEVER or FAIL < NEVER or #HEAVES >= #C.open or t < askAt() then
+		return
+	end
+	table.insert(HEAVES, t)
+	if #HEAVES == #C.open then
+		LEAP = t + C.out
+		CARD = LEAP + CARD_AT
+	end
+end
+local function out_(at: number): number -- 1 while the light is out, after the last pull
+	return ease(third() + C.fake, third() + C.fake + 0.12, at)
+end
+local function swell(at: number): number
+	return if LEAP < NEVER then ease(third() + C.swell, LEAP, at) else 0
+end
+local function beat(at: number): number
+	local s = 0
+	for _, h in HEAVES do
+		if at > h then
+			s = max(s, ease(0, 0.10, at - h) * exp(-(at - h) * 3.4))
+		end
+	end
+	return s
+end
+local function lift(at: number): number
+	local s = 0
+	for _, h in HEAVES do
+		s += ease(h, h + 0.35, at)
+	end
+	return s * C.lift
+end
+
+-- ---------- the ride ----------
+local LEAP_U = { { 0, 0 }, { 0.32, 0.40 }, { 0.86, 0.64 }, { 1.26, 1 } }
+local function leapU(at: number): number
+	return curve(LEAP_U, at - JUMP)
+end
+local function moment(at: number): Fight.Moment?
+	if #log == 0 then
+		return nil
+	end
+	return log[math.clamp(floor((at - ON) / Fight.STEP) + 1, 1, #log)]
+end
+local function ran(at: number): number
+	if at < LEAVE then
+		return DOCK
+	elseif at < ON then
+		return DOCK
+			+ 11.5 * leapU(at)
+			+ (Fight.RULES.start - DOCK - 11.5) * clamp01((at - SLAM) / (ON - SLAM)) ^ 2.2
+	end
+	local e = moment(at)
+	return if e then e.r else Fight.RULES.start
+end
+
+local function rider(at: number): Rider
+	if at < LEAVE then
+		return {
+			p = V(0, DOCK_Y, -DOCK),
+			r = DOCK,
+			yaw = 0,
+			pitch = 0,
+			roll = 0,
+			head = 0,
+			air = 0,
+			flip = 0,
+			f = nil,
+			e = nil,
+		}
+	end
+	local r = ran(at)
+	local e = if at >= ON then moment(at) else nil
+	if not e then
+		local u = leapU(at)
+		local after = at - SLAM
+		local dip = if after > 0 then -0.35 * exp(-after * 5) * cos(after * 13) else 0
+		return {
+			p = V(0, DOCK_Y * (1 - u) + 4 * 6.4 * u * (1 - u) + 0.14 * u + dip, -r),
+			r = r,
+			yaw = 0,
+			pitch = if after > 0
+				then 0.22 * sin(after * 12) * exp(-after * 4) + 0.25 * ease(ON - 0.35, ON, at)
+				else 0,
+			roll = 0,
+			head = 0,
+			air = 0,
+			flip = -PI * 2 * ease(0.06, 0.70, u),
+			f = nil,
+			e = nil,
+		}
+	end
+	local head = -math.atan(e.vx / max(12, e.v))
+	if at > DONE then -- the board answers every pull, is lifted, thrown up and pushed under by the weight
+		local a, n, b, q = at - DONE, lift(at), beat(at), at - LEAP
+		local jerk = if a > C.tug then exp((C.tug - a) * 3.2) else 0
+		local whirl = max(0, n - 1) * (1 - out_(at))
+		local up = swell(at)
+		local fly = if q > 0 and q < 1.5 then sin(PI * (q / 1.5) ^ 0.7) else 0
+		local sunk = if q > HELD then exp((HELD - q) * 1.7) * cos((q - HELD) * 9) else 0
+		local taut = if q < 0 then ease(C.tug, C.tug + 0.1, a) * (1 - out_(at)) else 0
+		local still = head * (1 - ease(0, 0.8, a))
+		return {
+			p = V(
+				e.x + 0.5 * whirl * sin(at * 2.6),
+				e.y
+					+ (if q < 0 then 1.5 * up * up else 1.5 * (1 - ease(0, 0.8, q)))
+					+ 3.4 * fly
+					- 0.75 * sunk
+					- 0.12 * taut,
+				-e.r - 1.6 * jerk + 0.5 * b
+			),
+			r = e.r,
+			yaw = still + 0.22 * whirl * sin(at * 2.1),
+			head = still,
+			pitch = -0.10 * taut
+				- 0.22 * jerk
+				+ 0.16 * b
+				+ (if q < 0 then 0.20 * up else 0)
+				+ 0.35 * fly * cos(q * 5),
+			roll = 0.14 * whirl * sin(at * 3.3) + 0.02 * sin(at * 1.7),
+			air = 0,
+			flip = 0,
+			f = nil,
+			e = e,
+		}
+	end
+	local b = moment(at - 0.06) or e
+	local f = e.f
+	local rise = math.clamp((e.y - b.y) / max(1, e.r - b.r), -0.5, 0.6) * (if f then 0.8 else 1)
+	local spin = if f and f.n % 2 == 0 then ease(0.10, 0.84, f.u) * PI * 2 else 0
+	local bump = e.bump
+	local hurt = if bump and bump < 0.8 then exp(-bump * 4) else 0
+	local since = bump or 0
+	return {
+		p = V(e.x, e.y + 1.1 * hurt * abs(sin(since * 9)), -e.r),
+		r = e.r,
+		yaw = head * 1.1 + spin + 0.5 * hurt * sin(since * 16),
+		head = head,
+		pitch = rise * 0.8 - 0.25 * hurt,
+		roll = 0.35 * hurt * sin(since * 13) - e.lean * (if f then 0.12 else 0.40),
+		air = if f then sin(PI * clamp01(f.u)) else 0,
+		flip = 0,
+		f = f,
+		e = e,
+	}
+end
+
+-- Hooked far out, it races all the way in, swings round in front of the dock and runs back out.
+local function chargeIn(at: number): Vector3
+	local near = DOCK + 19
+	local u = clamp01((at - RUSH) / (TURN - RUSH))
+	local a = clamp01((at - TURN) / 0.36) * PI
+	local out = ease(TURN + 0.32, SLAM, at)
+	local first = at < TURN
+	local x = if first
+		then mix(26, -6, ease(0, 1, u)) + 12 * sin(u * 9) * (1 - u)
+		else mix(-6 * cos(a), 0, out)
+	local r = if first then near + (LAND - near) * (1 - u) ^ 1.9 else near - 6 * sin(a)
+	return V(x, -1, -mix(r, ran(at) + 28, out))
+end
+
+-- The fish under water, ahead of the rider.
+local function pull(at: number): Swimmer
+	if at < RUSH then -- circling the bobber
+		local a = (at - PLOP) * 1.5 + 2.4
+		local close = if BITE < NEVER then ease(BITE - 0.15, BITE + 0.15, at) else 0
+		local rad = mix(mix(15, 7, ease(PLOP, PLOP + 1.6, at)), 1.2, close)
+		return { p = V(cos(a) * rad, -1, -LAND + sin(a) * rad), yaw = -a + PI, pace = 1 }
+	end
+	local e = if at >= ON then moment(at) else nil
+	if not e then
+		local p, q = chargeIn(at), chargeIn(at + 0.02)
+		return { p = p, yaw = math.atan2(p.X - q.X, p.Z - q.Z), pace = 3 }
+	end
+	if at > DONE then -- it sinks out of sight, then something far bigger slides in right under the board
+		local a = at - DONE
+		if a < 0.45 then
+			return { p = V(e.fx, -1, -e.r - e.ahead), yaw = 0, pace = 1 }
+		end
+		local u = if C.tug > 2 then (a - 0.45) / (C.tug - 0.75) else 1
+		if u < 1 then
+			return {
+				p = V(e.x + 2.2 * sin(u * 5), -1, -e.r + mix(27, -27, u)),
+				yaw = -0.35 * cos(u * 5),
+				pace = 1.4,
+			}
+		end
+		return { p = V(e.x + 1, -1, -e.r - 11), yaw = at * 1.3, pace = 1.2 }
+	end
+	return {
+		p = V(e.fx, -1, -e.r - e.ahead),
+		yaw = -math.atan(e.fvx / 34),
+		pace = if e.dashRun then 3.4 else 2.2,
+	}
+end
+
+local function flyAt(at: number): Vector3
+	local u = clamp01((at - FLY) / (PLOP - FLY))
+	local w = 1 - (1 - u) ^ 1.25
+	return V(
+		0,
+		mix(12, 0, u) + 4 * mix(24, 62, clamp01((LAND - DOCK) / 650)) * w * (1 - w),
+		-mix(DOCK + 8, LAND, w)
+	)
+end
+local function crossAt(r: number): number -- when the bobber passes a buoy line
+	local k = clamp01((r - DOCK - 8) / (LAND - DOCK - 8))
+	return FLY + (PLOP - FLY) * (1 - (1 - k) ^ 0.8)
+end
+local function zoneAt(r: number): (number, Types.RarityId)
+	local at, name = 0, "Common" :: Types.RarityId
+	for _, q in LINES do
+		if r > (q[1] :: any) then
+			at, name = q[1] :: any, q[2] :: any
+		end
+	end
+	return at, name
+end
+
+-- After the fight the board glides to a stop and the fish sinks under it, or swims off if it got away.
+local function glide(at: number)
+	local p = log[#log]
+	local dt = Fight.STEP
+	local lost = FAIL < NEVER
+	local v = mix(p.v, if lost then 4 else 1.2, dt * (if lost then 0.9 else 2.4))
+	local q = table.clone(p)
+	q.v = v
+	q.r = p.r + v * dt
+	q.vx = p.vx * 0.97
+	q.x = p.x + p.vx * dt * 0.6
+	q.lean = p.lean * 0.97
+	q.y = mix(p.y, 0.14 + 0.06 * sin(at * 2.2), dt * 6)
+	if lost then
+		q.fx = p.fx + 14 * dt * (if p.fx < p.x then -1 else 1)
+		q.ahead = p.ahead + 46 * dt
+		q.T = 0
+	else
+		q.fx = mix(p.fx, p.x + 1, dt * 1.6)
+		q.ahead = mix(p.ahead, 11, dt * 1.9)
+		q.T = mix(p.T, 0.05, dt * 5)
+	end
+	q.fvx, q.reel, q.steer, q.f, q.bump = 0, false, 0, nil, nil
+	q.dashDir, q.dashRun = 0, false
+	table.insert(log, q)
+end
+
+local function advance(steer: number, reel: boolean)
+	local r = run
+	if not r then
+		return
+	end
+	local code = Fight.code(steer, reel)
+	local s, held = Fight.decode(code)
+	while ON + #log * Fight.STEP < min(t, LEAP) do
+		local at = ON + #log * Fight.STEP
+		if r.over then
+			glide(at)
+			continue
+		end
+		if code ~= lastCode then
+			lastCode = code
+			table.insert(steps, r.steps)
+			table.insert(steps, code)
+		end
+		r:step(s, held)
+		if r.over then
+			if r.over == "tired" then
+				DONE = at
+			else
+				FAIL, whyLost = at, r.over :: string
+			end
+			Show.onRideEnd(Fight.pack(steps))
+		end
+	end
+end
+
+-- ---------- poses ----------
+local function poseAt(at: number): Doll.Pose
+	local p: Doll.Pose = POSES.wait
+	local function add(when: number, name: string, over: number)
+		if at > when then
+			p = Doll.mix(p, POSES[name], ease(when, when + over, at))
+		end
+	end
+	add(0, "wind", 0.45)
+	add(0.3, "aim", 0.7)
+	add(LETGO, "step", 0.20)
+	add(FLY - 0.15, "whip", 0.15)
+	add(FLY + 0.35, "cast", 0.4)
+	add(PLOP, "wait", 0.7)
+	add(HOOK, "yank", 0.22)
+	add(RUSH - 0.25, "slack", 0.14)
+	add(RUSH + 0.15, "peer", 0.35)
+	add(TURN - 0.5, "flinch", 0.25)
+	add(TURN + 0.2, "tug", 0.12)
+	add(LEAVE - 0.03, "coil", 0.25)
+	add(JUMP - 0.02, "hop", 0.14)
+	add(JUMP + 0.10, "tuck", 0.16)
+	add(JUMP + 0.62, "open", 0.3)
+	add(SLAM - 0.03, "slam", 0.10)
+	add(SLAM + 0.28, "ride", 0.30)
+	local r = run
+	if r and at > ON then
+		for n, j in r.jumps do
+			add(ON + j.t + 0.08, if n % 2 == 0 then "star" else "grab", 0.35)
+			local flight = Fight.RULES.jump[(n - 1) % 2 + 1] / 46
+			add(ON + min(j.down or NEVER, j.t + flight) - 0.4, "ride", 0.4)
+		end
+	end
+	if DONE < NEVER then
+		add(DONE + min(0.4, C.tug * 0.15), "rest", min(0.5, C.tug * 0.6))
+		add(DONE + C.tug, "lurch", 0.09)
+		add(DONE + C.tug + 0.32, "haul", 0.3)
+	end
+	if LEAP < NEVER then
+		if C.fake < C.out then
+			add(third() + C.fake, "rest", 0.35)
+			add(third() + C.swell, "brace", 0.3)
+		end
+		add(LEAP, "thrown", 0.15)
+		add(LEAP + 1.15, "awe", 0.35)
+		add(LEAP + HELD - 0.7, "reach", 0.35)
+		add(LEAP + HELD - 0.02, "crush", 0.10)
+		add(LEAP + HOIST - 0.12, "hoist", 0.16)
+	end
+	local e = if at > ON and at < DONE and at < FAIL then moment(at) else nil
+	if e and not e.f then -- leaning back shows how tight the line is
+		p = Doll.mix(p, POSES.haul, clamp01(e.T * 1.1) * 0.85)
+	end
+	p = table.clone(Doll.mix(p, POSES.heave, beat(at)))
+	local since = at - LEAP
+	if fishSmall and since > HELD - 0.7 then -- a small fish is held out in both hands
+		local k = ease(HELD - 0.7, HELD - 0.2, since)
+		local up = ease(HOIST - 0.12, HOIST + 0.06, since)
+		p.handL = p.handL:Lerp(V(-0.42, 2.9 + 1.0 * up, -1.55), k)
+		p.handR = p.handR:Lerp(V(0.42, 2.9 + 1.0 * up, -1.55), k)
+		p.nod = mix(p.nod, -0.05, k)
+		p.hip = V(p.hip.X, mix(p.hip.Y, 1.95, k * 0.6), p.hip.Z)
+	end
+	if since > HELD and since < HOIST then
+		local shaky = 0.07 * sin(at * 44)
+		p.handL += V(0, shaky, 0)
+		p.handR -= V(0, shaky, 0)
+	end
+	if at > third() + C.fake + 0.2 and at < third() + C.swell then -- where is it?
+		p.look += sin((at - third() - C.fake - 0.2) * 7) * 0.7
+	end
+	p.hip += V(0, sin(at * 2.4) * 0.02, 0)
+	return p
+end
+
+-- ---------- camera ----------
+local from, to, fov, tilt = Vector3.zero, Vector3.zero, 60, 0
+local function shake(big: number)
+	from += V(sin(t * 61) * big, sin(t * 73 + 1) * big, sin(t * 53 + 2) * big * 0.5)
+end
+
+local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
+	tilt = 0
+	if t < LETGO then -- over the shoulder, closing in as the power builds
+		local c = ease(0, 1.4, t)
+		from = V(mix(4.6, 5.2, c), DOCK_Y + mix(8.2, 6.6, c), -DOCK + mix(15, 13.2, c))
+		to = V(-0.4 * c, DOCK_Y + mix(3.6, 4.6, c), -DOCK - 14)
+		fov = mix(62, 57, c)
+		shake(0.035 * ease(0.6, 1, Catch.power(t)) * c)
+		return
+	end
+	if t < FLY + SIDE then -- from the side for the throw: step, whip, gone
+		local u = (t - LETGO) / (FLY + SIDE - LETGO)
+		local hit = if t > FLY - 0.05 then exp((FLY - 0.05 - t) * 7) else 0
+		from = V(12.5 - 1.2 * u, DOCK_Y + 2, -DOCK - 7.5 - 1.5 * u)
+		to = V(0, DOCK_Y + 4.3, -DOCK - 1.2 - 4 * ease(0.55, 1, u))
+		fov = 54 + 6 * hit
+		tilt = -0.05 + 0.07 * ease(0.5, 0.8, u)
+		shake(0.22 * hit)
+		return
+	end
+	if t < PLOP - 0.24 then -- racing after the bobber
+		local b = flyAt(t)
+		local u, g = ease(FLY + SIDE, PLOP - 0.24, t), exp((FLY + SIDE - t) * 4)
+		from = b + V(mix(3, 7, u), mix(1.5, 7, u), mix(10, 17, u) + 6 * g)
+		from = V(from.X, max(from.Y, 5), from.Z)
+		to = b + V(0, 1 - 4 * u, -16)
+		fov = 66 + 16 * g
+		tilt = 0.10 * sin(u * PI)
+		return
+	end
+	if t < HOOK + 0.12 then -- low on the water as it drops in, then up to see what comes
+		local up = ease(PLOP + 0.4, PLOP + 1.15, t)
+		local u = 1 - exp(-max(0, t - PLOP) * 0.7)
+		local a, d = 0.35 + u * 0.28, mix(24, 14.5, u)
+		from = V(
+			mix(5.5, sin(a) * d, up),
+			mix(2.2, mix(16, 10.5, u), up),
+			-LAND + mix(13, cos(a) * d, up)
+		)
+		to = V(0, mix(1.2 + 3.4 * (1 - ease(PLOP - 0.24, PLOP, t)), 0, up), -LAND - 1)
+		fov = mix(56, 52, up)
+		if t > BITE then
+			shake(0.07)
+		end
+		shake(if t > PLOP then 0.22 * exp((PLOP - t) * 6) else 0)
+		return
+	end
+	if t > RUSH and t < LEAVE then -- behind the player: a wake on the horizon that does not stop coming
+		local n = ease(0.55, 1, (t - RUSH) / (TURN - RUSH))
+		from = V(mix(4.4, 3.4, n), DOCK_Y + mix(7.6, 8.6, n), -DOCK + mix(9.5, 11, n))
+		to = V(-1.2, DOCK_Y + mix(3.4, 1, n), -DOCK - 14)
+		fov = mix(50, 60, n)
+		shake(0.03 + 0.10 * n + 0.35 * exp(-abs(t - TURN - 0.25) * 5))
+		return
+	end
+	if t < JUMP - 0.02 then
+		local u = if t < RUSH then 0.7 * ease(HOOK, HOOK + 0.6, t) else ease(LEAVE - 0.3, JUMP, t)
+		local c = if JUMP < NEVER then ease(LEAVE - 0.05, JUMP, t) else 0
+		from = V(mix(-10.5, -8.4, u), DOCK_Y + mix(3.8, 2.2, u), -DOCK - mix(7.5, 8.6, u))
+		to = R.p + V(0, 2.7 - 0.7 * c, -0.6)
+		fov = 50 - 7 * c
+		shake(0.03 * c)
+		return
+	end
+	if t < SLAM + 0.22 then -- low on the water, looking up at the jump
+		local u = leapU(t)
+		local slowly = ease(JUMP + 0.3, JUMP + 0.6, t) * (1 - ease(SLAM - 0.25, SLAM, t))
+		from = V(mix(9.5, 8.2, u), mix(1.3, 2.3, u), -DOCK - mix(20, 23.5, u))
+		to = R.p + V(0, mix(1.6, 2.1, u), -1)
+		fov, tilt = 51 - 10 * slowly, 0.05 * slowly
+		shake(if t > SLAM then 0.45 * exp((SLAM - t) * 7) else 0)
+		return
+	end
+	if t < min(DONE, LEAP) then
+		local e = R.e
+		local dash = if e and e.dashRun then sin(clamp01(e.dashAge / Fight.RULES.run) * PI) else 0
+		from = V(R.p.X * 0.72, max(R.p.Y * 0.72, 0) + 10.2, -R.r + 16)
+		to = V(R.p.X * 0.8 + F.p.X * 0.16, R.p.Y * 0.8 + 1.4, -R.r - 16)
+		fov = 68 + 4 * R.air + 7 * dash
+		tilt = R.roll * 0.10
+		local bump = if e then e.bump or 9 else 9
+		shake(0.018 + (if bump < 0.5 then 0.6 * exp(-bump * 7) else 0))
+		if t < ON + 0.30 then -- swing round behind as the line goes tight
+			local u = ease(SLAM + 0.22, ON + 0.30, t)
+			local side, look = V(8.2, 2.3, -DOCK - 23.5), R.p + V(0, 2.1, -1)
+			from = side:Lerp(from, u) + V(5, 1.5, 0) * sin(u * PI)
+			to = look:Lerp(to, u * u)
+			fov = mix(60, fov + 9 * ease(ON - 0.25, ON + 0.05, t), u)
+			return
+		end
+		fov += 9 * exp((ON + 0.3 - t) * 2.5)
+		return
+	end
+	if t < LEAP then
+		local a, b = t - DONE, beat(t)
+		local e = moment(t) :: Fight.Moment
+		local x, k = e.x, -e.r
+		local h1, h2, h3 = HEAVES[1] or NEVER, HEAVES[2] or NEVER, HEAVES[3] or NEVER
+		if C.tug > 2 and a < C.tug - 0.55 then -- straight up: a small board, and the shadow under it
+			local u, s = ease(0.05, 1, a), R.p
+			from = V(s.X * 0.72, 10.2, k + 16):Lerp(V(x + 2, 31 - 4 * ease(0.9, 1.8, a), k + 7), u)
+			to = V(s.X * 0.8, 1.4, k - 16):Lerp(V(x, 0, k - 2.5), u)
+			fov, tilt = mix(68, 50, u), 0.10 * u * (1 - a / (C.tug - 0.55))
+			return
+		end
+		if C.tug > 1 and a < C.tug then -- the face, a moment before it happens
+			local u = clamp01((a - C.tug + 0.55) / 0.55)
+			from, to, fov = V(x - 2.6 + 0.5 * u, 3, k - 7.4 + 1.2 * u), V(x + 0.1, 3.7, k), 40
+			return
+		end
+		if t < h1 + (if #C.open > 1 then 0.55 else 0.9) then -- the whole length of the rod
+			local u, j = ease(C.tug, C.tug + 1.2, a), exp(min(0, (C.tug - a) * 4))
+			from, to = V(x + 12.5 - u, 2.4, k - 5.6), V(x, 3, k - 4.6)
+			fov, tilt = 50 - 4 * b, -0.05 * j - 0.06 * b
+			shake(0.30 * j + 0.25 * b)
+			return
+		end
+		if #C.open > 1 and t < h2 + (if #C.open > 2 then 0.55 else C.fake + 0.1) then
+			-- from the water, over the light, at the player leaning back
+			local u = ease(h1 + 0.55, h1 + 1.7, t)
+			from, to = V(x - 4.6 + 0.9 * u, 1.5, k - 12.6 + u), V(x + 0.5, 3, k)
+			fov, tilt = 46 - 5 * b, -0.06 - 0.05 * b
+			shake(0.05 + 0.28 * b)
+			return
+		end
+		if #C.open > 2 and t < h3 + C.fake + 0.12 then -- circling the whirlpool
+			local w, d = 0.55 + (t - h2) * 0.42, 17 - 1.5 * b
+			from = V(x + sin(w) * d, 8.6 - 1.2 * b, k - 6.5 + cos(w) * d)
+			to = V(x + 0.4, 1, k - 6)
+			fov, tilt = 50 - 4 * b, 0.05
+			shake(0.06 + 0.34 * b)
+			return
+		end
+		-- nothing at all, then the sea lifts
+		local u, up = (t - third() - C.fake) / (C.out - C.fake), swell(t)
+		if #C.open == 1 then
+			u = 0
+		end
+		from = V(x + 6.6 - u, 2.7 - 0.6 * up, k + 10.5 - 1.8 * u)
+		to = V(x + 0.8, 2.4 + 1.2 * up, k - 9)
+		fov = 54 + 6 * up
+		shake(0.26 * up * up)
+		return
+	end
+	local a, k, x = t - LEAP, -leapR, leapX
+	if a < FREEZE[1] then
+		from = V(x + 5.6, 2.1, k + 8.7)
+		to = V(x + 1.2, mix(3.6, 7.2, ease(0, 0.2, a)), k - 8)
+		fov, tilt = mix(60, 66, a / FREEZE[1]), 0.05
+		shake(0.7 * exp(-a * 5))
+		return
+	end
+	-- from the front for the whole reveal: the fish comes at you, then into the player's arms
+	local f, g = ease(FREEZE[2], 2.6, a), ease(2.3, HELD + 0.1, a)
+	local z, o = ease(HOIST - 0.1, HOIST + 0.25, a), ease(HOIST, CARD_AT, a)
+	local stop = clamp01((a - FREEZE[1]) / (FREEZE[2] - FREEZE[1]))
+	local turn = 1 - stop -- the camera drifts round while time stands still
+	from = V(
+		x + mix(mix(-5.2, -1.2, f), 1.2, g) + 2.4 * o - 9 * turn,
+		mix(mix(8.4, 7.4, f), 2.8, g),
+		k - mix(mix(23.5, 21.5, f), 13.4 - 1.4 * z, g)
+	)
+	to = V(x + 0.4 * (1 - g), mix(mix(8, 6.9, f), 4.4 + 0.9 * z, g), k - mix(6, 0, g))
+	fov, tilt = mix(58, 54, g), mix(-0.06, 0.03, f) * (1 - g)
+	if C.still > 0 and a < FREEZE[2] then
+		from = V(x + 1 - 9 * turn, 7.6 - 1.6 * turn, k - 24.5 + 2.5 * stop)
+		to, fov = V(x + 1, 9.3, k - 11), 52
+	end
+	if fishSmall then
+		from = to + (from - to) * mix(0.72, 0.60, g) - V(0, 0.5 * g, 0)
+		to -= V(0, 0.9 * g, 0)
+	else -- a tall fish overhead: step back until its top is under the words, the board stays at the foot
+		local far = math.clamp((5.2 + fishRest + fishTop + 1.1) / 10.5, 1, 2.4)
+		local more = 1 + (far - 1) * z
+		from = to + (from - to) * more
+		local rise = V(0, 6.4 * (more - 1), 0)
+		from, to = from + rise * 0.5, to + rise
+	end
+	if a < FREEZE[2] then
+		shake(0.02 + 0.22 * ease(0.7, 1, stop))
+	elseif a > HELD then
+		shake(0.5 * exp((HELD - a) * 6) + (if a > HOIST then 0.2 * exp((HOIST - a) * 8) else 0))
+	else
+		shake(0.35 * exp((FREEZE[2] - a) * 7))
+	end
+end
+
+-- ---------- one moment ----------
+local function drawWater(R: Rider, F: Swimmer)
+	local r = run
+	local riding = t > ON and t < LEAP + FREEZE[1]
+	-- white water behind the board and the fish
+	local e = R.e
+	if riding and e and R.p.Y < 1 and t < min(DONE, FAIL) + 1 then
+		local across = CFrame.Angles(0, R.head, 0).RightVector
+		Props.wake(1, V(R.p.X, 0.12, R.p.Z + 2), 0.8, across)
+	else
+		Props.wake(1, nil)
+	end
+	if t > RUSH and t < min(DONE, FAIL) then
+		local across = CFrame.Angles(0, F.yaw, 0).RightVector
+		local wild = if e and e.dashRun then 1.5 else 1
+		Props.wake(2, V(F.p.X, 0.10, F.p.Z), (if t < ON then 1.4 else 0.7) * wild, across)
+	else
+		Props.wake(2, nil)
+	end
+	if t > ON and t < LEAP then
+		for i = 0, 89 do -- spray off the board
+			local life = 0.62
+			local n = floor(t / life + i / 90)
+			local born = (n - i / 90) * life
+			local a = t - born
+			if born < ON or a < 0 then
+				continue
+			end
+			local q = moment(born) :: Fight.Moment
+			local v = math.clamp(q.v / 46 - 0.1, 0, 1)
+			if q.y > 1 or v < 0.12 then
+				continue
+			end
+			local sd = if i % 2 == 0 then -1 else 1
+			local hard = 1 + max(0, sd * -q.lean * 0.4) * 2.4
+			local d = rand(i + n * 7)
+			local y = 0.1 + (3.2 + 5 * d) * hard * v * a - 13 * a * a
+			if y > 0 then
+				puff(
+					q.x + sd * (0.8 + (3 + 5 * rand(i * 3 + n)) * a * hard),
+					y,
+					-q.r + 1.4 - rand(i * 5 + n) * 2.2 - 5 * a,
+					(0.10 + 0.20 * rand(i * 9 + n)) * (1 - a / life) * 1.5
+				)
+			end
+		end
+		for i = 0, 49 do -- and round the line
+			local life = 0.55
+			local n = floor(t / life + i / 50)
+			local born = (n - i / 50) * life
+			local a = t - born
+			if born < ON or a < 0 or born > min(DONE, FAIL) then
+				continue
+			end
+			local q = moment(born) :: Fight.Moment
+			local wild = if q.dashRun then 1.6 else 1
+			local w = rand(i + n * 3) * 6.28
+			local y = (5 + 7 * rand(i * 7 + n)) * math.sqrt(wild) * a - 15 * a * a
+			if y > 0 then
+				puff(
+					q.fx + cos(w) * (0.4 + 5 * a),
+					y,
+					-q.r - q.ahead - 3 + sin(w) * (0.4 + 5 * a),
+					(0.12 + 0.30 * rand(i * 5 + n)) * (1 - a / life) * 1.4 * wild
+				)
+			end
+		end
+	end
+	if t > RUSH and t < ON then -- the fish as it comes in
+		for i = 0, 119 do
+			local life = 0.75
+			local n = floor(t / life + i / 120)
+			local born = (n - i / 120) * life
+			local a = t - born
+			if born < RUSH or a < 0 then
+				continue
+			end
+			local h = chargeIn(born)
+			local w = rand(i + n * 3) * 6.28
+			local y = (7 + 12 * rand(i * 7 + n)) * a - 19 * a * a
+			if y > 0 then
+				puff(
+					h.X + cos(w) * (0.6 + 8 * a),
+					y,
+					h.Z + sin(w) * (0.6 + 8 * a),
+					(0.16 + 0.42 * rand(i * 5 + n))
+						* (1 - a / life)
+						* 1.4
+						* (1 + abs(h.Z - from.Z) / 85)
+				)
+			end
+		end
+		splash(V(0, 0, -DOCK - 14), t - TURN - 0.2, 3.6, 61, 110)
+		for _, o in { 0, 0.14, 0.3 } do
+			local a = t - TURN - 0.2 - o
+			if a > 0 and a < 1.1 then
+				ring(V(0, 0, -DOCK - 14), 2 + a * 15, 0.85 * (1 - a / 1.1))
+			end
+		end
+	end
+	if t > LEAVE and t < ON + 2 then -- the board bursts up, and lands
+		local down = V(0, 0, -ran(SLAM))
+		splash(V(2.2, 0, -DOCK - 13), t - BURST, 1.5, 17, 46)
+		splash(down, t - SLAM, 3.4, 21, 110)
+		splash(V(0, 0, -ran(ON) + 2), t - ON + 0.1, 1.6, 25, 50)
+		for _, o in { 0, 0.1, 0.24 } do
+			local a = t - SLAM - o
+			if a > 0 and a < 1.2 then
+				ring(down, 2 + a * 12, 0.85 * (1 - a / 1.2))
+			end
+		end
+		for i = 0, 59 do
+			local born = BURST + i * 0.017
+			local a = t - born
+			if a < 0 or a > 0.8 or born > MEET then
+				continue
+			end
+			local u = (born - BURST) / (MEET - BURST)
+			local y = 1 + 8 * u - 9 * a * a
+			if y > 0 then
+				puff(
+					mix(2.2, 0, u) + (rand(i) - 0.5) * 2.4,
+					y,
+					-DOCK - 13 + (rand(i * 3) - 0.5) * 4,
+					(0.10 + 0.16 * rand(i * 5)) * (1 - a / 0.8)
+				)
+			end
+		end
+	end
+	if r and t > ON then
+		for i, j in r.jumps do
+			local at = j.down
+			if at then
+				local p, a = V(j.downX, 0, -j.downR), t - ON - at
+				splash(p, a, 2.2, 31 + i, 70)
+				for _, o in { 0, 0.18 } do
+					if a > o and a < o + 1 then
+						ring(p, 2 + (a - o) * 10, 0.8 * (1 - a + o))
+					end
+				end
+			end
+		end
+		if whyLost == "snap" then
+			splash(V(R.p.X, 1, -R.r - 8), t - FAIL, 1, 15, 30)
+		end
+	end
+end
+
+-- The light from below: a better colour with every pull, boiling before the leap.
+local function drawDeep(at: Vector3): Color3
+	local tint = glows[1]
+	for i, h in HEAVES do
+		tint = tint:Lerp(glows[i + 1] or tint, ease(h, h + 0.18, t))
+	end
+	local calm = t > DONE and t < LEAP
+	local since = t - LEAP
+	if not calm then
+		Props.lamp(at, tint, if since > 0 then 1.2 * (1 - ease(1.6, 2.7, since)) else 0, 5, 8, t)
+		Props.dome(at, 0, tint)
+		return tint
+	end
+	local n, pulse, near = lift(t), beat(t), swell(t)
+	local lit = 1 - out_(t)
+	local glow = (0.25 * ease(DONE + C.tug, DONE + C.tug + 0.2, t) + 0.36 * n + 0.5 * pulse) * lit
+		+ 1.5 * near
+	Props.lamp(
+		at,
+		tint,
+		glow,
+		(4.2 + 2.6 * n + 2.4 * pulse + 3 * near) * 0.62,
+		3 + 3.4 * n + 5 * pulse + 6 * near,
+		t
+	)
+	Props.dome(at, near, tint)
+	local function wave(h: number)
+		local a = t - h
+		if a > 0 and a < 1.3 then
+			ring(at, 1 + a * 7, 0.8 * (1 - a / 1.3))
+		end
+	end
+	wave(DONE + C.tug)
+	wave(DONE + C.tug + 0.14)
+	wave(third() + C.fake + 0.45)
+	for i, h in HEAVES do
+		wave(h)
+		wave(h + 0.16)
+		splash(at, t - h, 0.7 + 0.5 * (i - 1), 70 + i, 16 + 14 * i)
+	end
+	splash(at, t - DONE - C.tug, 1.5, 81, 50)
+	local stir = n * lit
+	local many = (if t > DONE + C.tug then 6 else 0) * lit + 40 * stir + 60 * near
+	for i = 0, min(150, floor(many)) do
+		local life = 0.5 + 0.3 * rand(i)
+		local k = floor(t / life + rand(i * 5))
+		local born = (k - rand(i * 5)) * life
+		local a = t - born
+		if born < DONE + C.tug then
+			continue
+		end
+		local w = rand(i * 3 + k * 7) * 6.28 - 2.4 * stir * a
+		local d = math.sqrt(rand(i * 7 + k * 3)) * (1.4 + 1.3 * n)
+		local y = (2 + 2.6 * n * rand(i + k)) * a - 9 * a * a
+		if y > -0.1 then
+			puff(
+				at.X + cos(w) * d,
+				y,
+				at.Z + sin(w) * d,
+				(0.10 + 0.22 * rand(i * 9)) * sin(clamp01(a / life) * PI) * (1 + 0.3 * n)
+			)
+		end
+	end
+	if stir > 0.6 then -- a whirlpool turns round the light
+		for i = 0, 35 do
+			local a = (t * 0.7 + rand(i * 11)) % 1
+			local d = (5 + 2 * n) * (1 - a) + 1.5
+			local w = (i % 3) * 2.09 + 0.8 * rand(i * 3) - a * 6 - t * 2
+			puff(at.X + cos(w) * d, 0.14, at.Z + sin(w) * d, 0.45 * sin(a * PI))
+		end
+	end
+	return tint
+end
+
+local WARP =
+	{ { 0, 0 }, { FREEZE[1], 0.32 }, { FREEZE[2], 0.36 }, { 2.4, 1 }, { 2.9, 1.5 }, { 9, 7.6 } }
+local OVER =
+	{ { 0, 0 }, { FREEZE[1], 0.36 }, { FREEZE[2], 0.39 }, { 2.35, 0.70 }, { HELD, 1 }, { 9, 1 } }
+
+-- Out of the water, over, and down into the player's hands.
+local function drawCatch(
+	R: Rider,
+	at: Vector3,
+	leapP: Vector3,
+	sit: number,
+	tint: Color3,
+	dt: number
+)
+	local since = t - LEAP
+	if since <= 0 then
+		Props.orb(nil, 0, tint, from, t)
+		Props.rays(nil, 1, tint, 0, t)
+		return
+	end
+	local frozen = C.still > 0 and since > FREEZE[1] - 0.02 and since < FREEZE[2]
+	local sight = (leapP - from).Unit
+	local g, arms = ease(0, 0.3, since), ease(2.2, HELD, since)
+	Props.orb(
+		if frozen then leapP else nil,
+		clamp01((since - FREEZE[1]) / (FREEZE[2] - FREEZE[1])),
+		tint,
+		from,
+		t
+	)
+	local size = (if fishSmall then 11 else 24) * g * (1 + 0.05 * sin(t * 6))
+	Props.rays(leapP + sight * 5, size, tint, if frozen then 0 else g, t)
+	for i = 1, Props.STARS do
+		local a = ((t + rand(i) * 1.1) % 1.1) / 1.1
+		local w = rand(i * 3) * 6.28 + i
+		local d = (3.6 + 4 * a * rand(i * 5 + 1)) * (if fishSmall then 0.4 else 1)
+		Props.star(
+			i,
+			if frozen then nil else leapP + V(cos(w) * d, sin(w) * d - a * 1.2, 0.6),
+			(0.35 + 0.75 * rand(i * 7)) * sin(a * PI) * g * 1.6
+		)
+	end
+	local f = fish
+	if frozen then
+		if f then -- a long fish would stick out of the ball: it waits under the sea, still loaded
+			f:step(Stage.cf(CFrame.new(leapP - V(0, 80, 0))), gone, 1, 0, t)
+		end
+		return
+	end
+	local out = since - FREEZE[2]
+	if out > 0 and out < 1.3 then -- the ball of water bursts
+		for i = 0, if fishSmall then 90 else 200 do
+			local y = 1 - 2 * rand(i * 3 + 5)
+			local c = math.sqrt(1 - y * y)
+			local w = rand(i * 7 + 2) * 6.28
+			local d = 2.4 + (7 + 17 * rand(i * 11)) * (1 - exp(-3.4 * out))
+			local py = leapP.Y + y * d - 7 * out * out
+			if py > 0 then
+				puff(
+					leapP.X + cos(w) * c * d,
+					py,
+					leapP.Z + sin(w) * c * d,
+					(0.12 + 0.55 * rand(i * 5) ^ 2.4) * (1 - ease(0.5, 1.3, out))
+				)
+			end
+		end
+	end
+	if f then
+		local lunge = if out > 0 and not fishSmall then sin(clamp01(out / 0.85) * PI) * 5.5 else 0
+		local pace = if since > HELD then 1 else 2
+		gone += dt * (if since > HELD then 1.2 else 2.4)
+		f:step(
+			Stage.cf(
+				CFrame.new(leapP - sight * lunge)
+					* CFrame.fromEulerAnglesYXZ(
+						mix(-0.30, -0.30, arms),
+						mix(0.45 - 0.3 * ease(FREEZE[2], 2, since), 0, arms),
+						PI * 2 * ease(1.45, 2.25, since)
+							+ 0.16 * sin((since - FREEZE[2]) * 4) * (1 - arms)
+							+ sit * 0.3
+					)
+			),
+			gone,
+			pace,
+			0,
+			t
+		)
+		if not f.model.Parent then
+			f.model.Parent = Stage.folder()
+		end
+	end
+	local W = curve(WARP, since)
+	splash(at, W + 0.02, if fishSmall then 1.6 else 4.4, 51, if fishSmall then 60 else 130)
+	splash(at, W * 0.8, 2.2, 91, 60)
+	for i = 0, 69 do -- water pulled up with it
+		local b = 0.02 + i * 0.013
+		local a = (W - b) * 0.9
+		if a < 0 or a > 1.1 then
+			continue
+		end
+		local y = 9.5 * ease(0, 0.32, b) - 9 * a * a - rand(i * 3) * 1.4
+		if y > 0 then
+			puff(
+				at.X + (rand(i) - 0.5) * 4 + a * 2 * (rand(i * 11) - 0.5),
+				y,
+				at.Z + (rand(i * 7) - 0.5) * 4,
+				(0.10 + 0.2 * rand(i * 5)) * (1 - a / 1.1)
+			)
+		end
+	end
+	for _, o in { 0, 0.10, 0.22 } do
+		local a = W - o
+		if a > 0 and a < 1.6 then
+			ring(at, 2 + a * 14, 0.9 * (1 - a / 1.6))
+		end
+	end
+	if since > HELD then
+		splash(V(R.p.X, 0, R.p.Z), since - HELD, 2.4, 63, 80)
+		for _, o in { 0, 0.15 } do
+			local a = clamp01((since - HELD - o) / 1.1)
+			ring(R.p, 2.4 + 8 * a, 0.8 * (1 - a))
+		end
+	end
+end
+
+local function drawBobber(tip: Vector3, drawn: number, lag: number)
+	if t < FLY then -- it hangs from the tip and swings
+		local sway = 0.16 * sin(t * 3.2) - 0.5 * drawn + 0.18 * drawn * sin(t * 5) - 1.3 * lag
+		local p = tip + CFrame.Angles(sway, 0, 0):VectorToWorldSpace(V(0, -1.2, 0))
+		Props.bobber(CFrame.new(p), 0.42)
+		Props.line(tip, p, 0)
+		Props.wake(3, nil)
+		return
+	end
+	if t < PLOP then
+		local p = flyAt(t)
+		Props.bobber(CFrame.new(p) * CFrame.Angles(t * 9, 0, t * 4), 0.95)
+		Props.line(tip, p, 3 * ease(FLY, FLY + 0.8, t), nil, 1.3)
+		local _, name = zoneAt(-p.Z)
+		Props.wake(3, p, 0.5, Vector3.xAxis, Rarities.byId[name].color:Lerp(WHITE, 0.35))
+		for _, z in LINES do
+			local r = z[1] :: any
+			local a = t - crossAt(r)
+			if r < LAND and a > 0 and a < 0.9 then
+				for _, o in { 0, 0.12 } do
+					ring(
+						V(0, 0, -r),
+						3 + max(0, a - o) * 34,
+						if a > o then 0.8 * (1 - a / 0.9) else 0
+					)
+				end
+			end
+		end
+		return
+	end
+	Props.wake(3, nil)
+	if t >= HOOK + 0.12 then
+		Props.bobber(nil)
+		return
+	end
+	local bit = t > BITE
+	local nib = 0
+	for _, at in { PLOP + 0.75, PLOP + 1.5 } do -- it noses at the bait first
+		nib += exp(-((t - at) * 9) ^ 2) * 0.55
+	end
+	local under = if bit then ease(BITE - 0.05, BITE + 0.1, t) * (1.35 + 0.25 * sin(t * 34)) else 0
+	local p =
+		V(if bit then sin(t * 20) * 0.12 else 0, 0.28 + 0.12 * sin(t * 2.6) - nib - under, -LAND)
+	Props.bobber(
+		CFrame.new(p) * CFrame.Angles(0.12 * sin(t * 2), 0, 0.15 * sin(t * 1.7) + nib * 0.5),
+		1.15
+	)
+	Props.line(V(4.5, 24, -LAND + 48), p + V(0, 1.55, 0), if bit then 0.2 else 2.6)
+	for _, s in
+		{ PLOP, PLOP + 0.25, PLOP + 0.5, PLOP + 0.75, PLOP + 1.5, BITE, BITE + 0.35, BITE + 0.7 }
+	do
+		local a = t - s
+		if a > 0 and a < 1.6 then
+			ring(p, 1 + a * 5.5, 0.75 * (1 - a / 1.6))
+		end
+	end
+	splash(p, t - PLOP, 1.5, 3, 80)
+	splash(p, t - PLOP - 0.28, 0.7, 13, 20)
+	splash(p, t - BITE, 1.1, 9, 60)
+	splash(p, t - BITE - 0.4, 0.8, 5, 40)
+end
+
+local function draw(dt: number)
+	local d = doll :: Doll.Doll
+	local R, F = rider(min(t, LEAP + 3)), pull(min(t, LEAP))
+	local leapT = min(t, LEAP)
+	local leapR = ran(leapT)
+	local at = moment(leapT)
+	local leapX = if t > ON and at then at.x else 0
+	-- the player may stand anywhere along the line: the lane slides back under them during the jump
+	local slide = if LEAVE < NEVER then 1 - ease(LEAVE, SLAM, t) else 1
+	Stage.frame = Show.lane * CFrame.new(shiftX * slide, 0, 0)
+	Stage.base().CFrame = Stage.frame
+
+	shoot(R, F, leapR, leapX)
+	Stage.begin(from)
+	local since = t - LEAP
+	local hero = since > FREEZE[1]
+	local lampAt = V(leapX + 1, 0, -leapR - 11)
+
+	-- player, board and rod
+	local shown = not (t > FLY + SIDE and t < HOOK + 0.12)
+	local tip = V(0, DOCK_Y + 6, -DOCK - 4)
+	local drawn = if t < LETGO then ease(0, 0.9, t) else 0
+	local lag = ease(LETGO, FLY - 0.13, t) * (1 - ease(FLY - 0.12, FLY - 0.02, t))
+	local push = ease(HOIST - 0.12, HOIST + 0.06, since)
+	local sit = if since > HOIST
+		then exp((HOIST - since) * 5) * sin((since - HOIST) * 15) * 0.5
+		else 0
+	local over = curve(OVER, since)
+	local leapP = V(
+		mix(lampAt.X, R.p.X, over),
+		mix(
+			-2.6,
+			(if fishSmall then 2.9 + fishRest + push else 3.35 + fishRest + 1.85 * push) * d.k
+				+ max(0, R.p.Y - 0.15) * 0.6
+				+ min(0, R.p.Y - 0.15),
+			over
+		)
+			+ 4 * 8.2 * over * (1 - over)
+			+ sit * 0.5,
+		mix(lampAt.Z, R.p.Z - (if fishSmall then 1.6 else 0.3), over ^ 3)
+	)
+	if shown then
+		local pose = poseAt(t)
+		local way =
+			V(sin(pose.rodS) * cos(pose.rodE), sin(pose.rodE), -cos(pose.rodS) * cos(pose.rodE))
+		pose.handL = (pose.handR - way * 0.62):Lerp(pose.handL, pose.free)
+		local yaw, roll = R.yaw, R.roll
+		if hero then
+			yaw, roll = 0, 0
+		end
+		local turn = CFrame.fromEulerAnglesYXZ(R.pitch * 0.75 + R.flip, yaw, roll * 0.8)
+		local hips = V(0, 2.3 * d.k, 0)
+		local back = V(0, 0, shiftZ * (1 - ease(0, 0.35, t)))
+		local me = if R.flip ~= 0
+			then CFrame.new(R.p + hips) * turn * CFrame.new(-hips)
+			else CFrame.new(R.p + back) * turn
+		d:put(me, pose)
+		if hero then
+			Props.hideRod()
+		else
+			local toward, bend = V(0, -0.75, 0.8).Unit, 0.10
+			local hold = if t < RUSH then V(0, 0.6, -LAND) else V(F.p.X, 0.1, F.p.Z)
+			if t < PLOP then
+				local sprung = if t > FLY - 0.06
+					then exp((FLY - 0.06 - t) * 5) * cos((t - FLY + 0.06) * 17)
+					else 0
+				if sprung ~= 0 then
+					toward = V(0, -0.55, -1).Unit * math.sign(sprung)
+					bend = 0.65 * abs(sprung)
+				else
+					bend = 0.10
+						+ 0.22 * drawn * (1 + 0.15 * sin(t * 30) * Catch.power(t))
+						+ 0.55 * lag
+				end
+			else
+				local loose = ease(RUSH - 0.28, RUSH - 0.2, t)
+					* (1 - ease(TURN + 0.16, TURN + 0.25, t))
+				if t > LEAP then
+					hold = leapP
+				elseif t > DONE then
+					hold = V(lampAt.X, 0.1, lampAt.Z)
+				end
+				toward = (hold - d.grip).Unit
+				local e = R.e
+				if t < HOOK then
+					bend = 0.10
+				elseif t < JUMP then
+					bend = mix(0.85, 0.04, loose) + (1 - loose) * 0.08 * sin(t * 40)
+				elseif t > FAIL then
+					bend = 0.25 * exp((FAIL - t) * 3) * cos((t - FAIL) * 24)
+				elseif t > LEAP then
+					bend = 0.55
+				elseif t > DONE then
+					local tug = DONE + C.tug
+					bend = 0.08
+						+ (1 - out_(t))
+							* (0.60 * ease(tug, tug + 0.06, t) + (if t > tug
+								then 0.30 * exp((tug - t) * 4) + (0.02 + 0.02 * lift(t)) * sin(
+									t * 38
+								)
+								else 0) + 0.24 * beat(t))
+				elseif e then
+					bend = 0.30
+						+ 0.62 * e.T
+						+ 0.03 * sin(t * 9)
+						+ (if e.T > 0.84 then 0.03 * sin(t * 47) else 0)
+				else
+					bend = 0.7
+				end
+			end
+			tip = Props.rod(d.grip, me:VectorToWorldSpace(way), toward, bend, d.k)
+			if t >= HOOK + 0.12 then -- the line turns red and shivers when it is about to break
+				if t < FAIL then
+					local T = if R.e then R.e.T else 0.8
+					local loose = ease(RUSH - 0.28, RUSH - 0.2, t)
+						* (1 - ease(TURN + 0.16, TURN + 0.25, t))
+					local slack = 1.5 * (1 - T) * (1 - T)
+					if t > LEAP then
+						slack = 0.3
+					elseif t < TURN + 0.22 then
+						slack = if t < RUSH - 0.25 then 0.4 else 5 * loose
+					elseif t > DONE then
+						slack = 2.2
+							* (
+								1
+								- ease(DONE + C.tug - 0.02, DONE + C.tug + 0.05, t)
+									* (1 - out_(t))
+							)
+					end
+					local hot = if t > ON then ease(0.8, 1, T) else 0
+					Props.line(
+						tip,
+						hold + V(sin(t * 70) * 0.10 * hot, 0, 0),
+						slack,
+						WHITE:Lerp(RED, hot),
+						1 + 0.5 * hot
+					)
+				else
+					Props.line(nil, Vector3.zero, 0)
+				end
+			end
+		end
+	else
+		d:hide()
+		Props.hideRod()
+	end
+	if hero then
+		Props.line(nil, Vector3.zero, 0)
+	end
+	if t > BURST and shown then
+		if t < MEET then -- it shoots out of the water, turns over once and meets the feet in the air
+			local k = (t - BURST) / (MEET - BURST)
+			local u = clamp01((leapU(t) - leapU(BURST)) / (leapU(MEET) - leapU(BURST)))
+			local v = mix(k, u, 0.6)
+			local goal = rider(MEET).p
+			Props.board(
+				CFrame.new(
+					mix(2.2, 0, ease(0, 1, v)),
+					mix(-1.6, goal.Y, v) + 4 * 2.6 * v * (1 - v),
+					mix(-DOCK - 13, goal.Z, v)
+				)
+					* CFrame.fromEulerAnglesYXZ(
+						(1 - v) * 1.25,
+						(1 - ease(0, 1, v)) * PI * 2,
+						(1 - ease(0.1, 1, v)) * PI * 2
+					)
+			)
+		elseif hero then
+			Props.board(CFrame.new(R.p) * CFrame.Angles(0, 1.35, 0))
+		else
+			Props.board(CFrame.new(R.p) * CFrame.fromEulerAnglesYXZ(R.pitch, R.yaw, R.roll))
+		end
+	else
+		Props.board(nil)
+	end
+	drawBobber(tip, drawn, lag)
+
+	-- light gathers at the tip near full power
+	local pw = if t < LETGO then Catch.power(t) else POWER
+	if since <= 0 then
+		for i = 1, Props.STARS do
+			if t < FLY and pw > 0.5 then
+				local a = (t * 2.4 + rand(i)) % 1
+				local w = rand(i * 3) * 6.28 + t * 2
+				local o = 1.9 * (1 - a)
+				Props.star(
+					i,
+					tip + V(cos(w) * o, sin(w) * o, 0),
+					0.9 * ease(0.5, 0.9, pw) * sin(a * PI)
+				)
+			else
+				Props.star(i, nil, 0)
+			end
+		end
+	end
+
+	-- the unknown fish: a dark shape under the water
+	local dark = 0
+	if t > PLOP + 0.3 and t < LEAP + 0.1 then
+		dark = ease(PLOP + 0.3, PLOP + 1.4, t) * 0.92
+		if t > HOOK and t < RUSH then
+			dark = 0
+		end
+		if t > DONE then
+			local a = t - DONE
+			dark = if a < 0.45
+				then dark * (1 - ease(0.05, 0.42, a))
+				else max(
+					if C.tug > 2
+						then 0.95 * ease(0.45, 0.8, a) * (1 - ease(C.tug - 0.5, C.tug - 0.1, a))
+						else 0,
+					0.25 * lift(t) * (1 - out_(t)) + 0.85 * ease(0.1, 1, swell(t))
+				)
+		end
+		if t > FAIL then
+			dark *= 1 - ease(FAIL + 0.4, FAIL + 1.8, t)
+		end
+	end
+	local small = if C == TIERS.easy then 0.6 else 1
+	local large = if t > DONE + 0.45
+		then (if C.tug > 2 and t < DONE + C.tug - 0.1
+			then 3.7
+			else (1.4 + 0.5 * lift(t) + 1.4 * swell(t)) * small)
+		else (if t > HOOK then 2.1 else 1.4) * small
+	Props.smudge(if dark > 0 then F.p else nil, F.yaw, large * 3, clamp01(dark), t)
+
+	if t > ON - 3 then
+		Course.draw(
+			t - ON,
+			R.r,
+			R.p,
+			ease(LEAVE - 0.2, ON + 0.5, t) * (1 - ease(DONE + 0.1, DONE + 1.1, t)),
+			t
+		)
+	end
+	drawWater(R, F)
+	local tint = drawDeep(lampAt)
+	drawCatch(R, lampAt, leapP, sit, tint, dt)
+	Stage.finish()
+
+	-- the camera
+	local camera = workspace.CurrentCamera
+	if camera then
+		local view = Stage.cf(CFrame.lookAt(from, to) * CFrame.Angles(0, 0, tilt))
+		local glideIn = ease(0, 0.45, clock)
+		local before = fromView
+		if before and glideIn < 1 then
+			view = before:Lerp(view, glideIn)
+			fov = mix(fromFov, fov, glideIn)
+		end
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = view
+		camera.Focus = Stage.cf(CFrame.new(to))
+		camera.FieldOfView = fov
+	end
+	return R, leapP
+end
+
+-- ---------- what the screen says ----------
+local function words(R: Rider, leapP: Vector3)
+	local put, text = RideHud.put, RideHud.text
+	local touch = RideHud.touch()
+	local since = t - LEAP
+	local r = run
+	-- the cast
+	put("perfect", t > LETGO and t < LETGO + 1.1, pop(t - LETGO), -4)
+	-- distance, and which water it landed in
+	local coming = t > RUSH and t < TURN
+	local flying = t > FLY + SIDE and t < min(BITE, HOOK)
+	if coming or flying then
+		local out = if coming then -chargeIn(t).Z else -flyAt(min(t, PLOP)).Z
+		text("km", Format.distance(max(0, out - DOCK - 8) * 10, true))
+		local line, name = zoneAt(out)
+		text("band", if coming then "and closing!" else `{name} water`)
+		RideHud.fill(
+			"band",
+			if coming then Color3.fromRGB(255, 122, 92) else Rarities.byId[name].color
+		)
+		put("km", true, if t > PLOP and not coming then 1 + 0.12 * exp((PLOP - t) * 7) else 1)
+		put(
+			"band",
+			true,
+			if coming
+				then 1 + 0.06 * sin(t * 20)
+				elseif t > PLOP then pop(t - PLOP)
+				else pop(t - crossAt(line), 0.2)
+		)
+	else
+		put("km", false)
+		put("band", false)
+	end
+	-- the bite
+	local bit = t > BITE and t < min(HOOK, BITE + 9) + 0.12
+	put("bang", bit, pop(t - BITE), sin(t * 30) * 5)
+	text("hook", if touch then "Tap now to hook it!" else "Click now to hook it!")
+	put("hook", bit, 1 + 0.06 * sin(t * 16))
+	-- quiet moments
+	local odd = t > RUSH - 0.25 and t < TURN
+	local wait = t - DONE
+	if odd then
+		text(
+			"hush",
+			if t < RUSH + 0.2 then "Huh? The line went slack…" else "It is coming right at you!"
+		)
+	else
+		text("hush", "It stopped fighting…")
+	end
+	put("hush", odd or (wait > 0.5 and wait < C.tug and C.tug > 1))
+	-- the ride
+	local e = R.e
+	if r and e and t < min(DONE, FAIL) + 0.2 then
+		RideHud.fight(
+			e,
+			Fight.RULES.red,
+			(R.r - Fight.RULES.start) / (r.L.finish - Fight.RULES.start),
+			C.feel,
+			t
+		)
+		RideHud.danger(ease(Fight.RULES.red - 0.02, 1, e.T) * (0.75 + 0.25 * sin(t * 22)))
+		RideHud.flash("ouch", if e.bump then e.bump else -1, 0.9, -5)
+		local smash = -1
+		for _, o in r.blocks do
+			if o.kind == "crates" and o.hit and t - ON - o.hit < 0.9 then
+				smash = t - ON - o.hit
+			end
+		end
+		text("smash", `Smash! +{Format.short(seaCoin * Fight.RULES.smash.coins)}`)
+		RideHud.flash("smash", smash, 0.9, 4)
+		local best = 0
+		for n, j in r.jumps do
+			local a = t - ON - j.t - 0.3
+			if a > 0 and a < 1.6 then
+				best = n
+			end
+		end
+		if best > 0 then
+			local j = r.jumps[best]
+			local combo = min(j.combo, 3)
+			text("gain", `+{Format.short(jumpPay[combo] or 0)}`)
+			text(
+				"gainNote",
+				if best % 2 == 0
+					then "Full spin!" .. (if combo > 1 then ` Combo ×{combo}` else "")
+					elseif combo > 1 then `Combo ×{combo}`
+					else "Nice jump!"
+			)
+			local a = t - ON - j.t - 0.3
+			RideHud.flash("gain", a, 1.6, -5)
+			RideHud.flash("gainNote", a - 0.08, 1.5, -5)
+		else
+			put("gain", false)
+			put("gainNote", false)
+		end
+		local line, name = zoneAt(R.r)
+		text("zone", `{name} water`)
+		RideHud.fill("zone", Rarities.byId[name].color)
+		RideHud.flash("zone", if line > 0 then (R.r - line) / 46 else -1, 1.5)
+	else
+		RideHud.hideFight()
+		RideHud.danger(0)
+		for _, id in { "ouch", "smash", "gain", "gainNote", "zone" } do
+			put(id, false)
+		end
+	end
+	-- the quiet water and the pulls
+	local film = if t > DONE and t < CARD
+		then ease(DONE, DONE + 0.6, t) * (1 - ease(LEAP + HOIST - 0.1, LEAP + HOIST + 0.2, t))
+		else 0
+	RideHud.bars(film)
+	RideHud.sheet("dark", if t < LEAP then film * (0.10 + 0.20 * out_(t) * (1 - swell(t))) else 0)
+	local ask = t - askAt()
+	local asking = DONE < NEVER and #HEAVES < #C.open and ask > 0
+	put("pull", asking, pop(ask, 0.16))
+	put("pullRing", asking, 1 + 1.1 * max(0, 1 - ask / 0.42))
+	-- the ball of water
+	local stop = clamp01((since - FREEZE[1]) / (FREEZE[2] - FREEZE[1]))
+	local frozen = C.still > 0 and since > FREEZE[1] and since < FREEZE[2] and stop > 0.1
+	if frozen then
+		local camera = workspace.CurrentCamera
+		if camera then
+			local p = camera:WorldToViewportPoint(Stage.at(leapP))
+			RideHud.aim("what", p.X / camera.ViewportSize.X, p.Y / camera.ViewportSize.Y)
+		end
+	end
+	put(
+		"what",
+		frozen,
+		1.75 -- text itself can be no larger than 100
+			* pop(stop - 0.10, 0.14)
+			* (1 + 0.16 * abs(sin(stop * PI * 3)) ^ 6 + 0.35 * ease(0.72, 1, stop)),
+		7 * sin(stop * 60) * ease(0.6, 1, stop)
+	)
+	local flash = 0
+	if since > 0 and t < CARD then
+		flash = (if C.still > 0 then 1 else 0.5) * (1 - ease(0, 0.16, since))
+		if C.still > 0 and since > FREEZE[2] then
+			flash = max(flash, 0.9 * (1 - ease(FREEZE[2], FREEZE[2] + 0.16, since)))
+		end
+	end
+	RideHud.sheet("white", flash)
+	put(
+		"rare",
+		since > 1.35 and t < CARD,
+		if since < 1.52
+			then mix(1.9, 1, ease(1.35, 1.52, since))
+			else 1 + 0.05 * exp((1.52 - since) * 8) * cos((since - 1.52) * 40),
+		-3
+	)
+	put("caught", since > HOIST + 0.1 and t < CARD, pop(since - HOIST - 0.1, 0.3))
+	-- it got away
+	local lost = t - FAIL - 0.15
+	text("lost", if whyLost == "snap" then "The line snapped!" else "It got away!")
+	text(
+		"lostNote",
+		if whyLost == "snap"
+			then "Let go of the reel before the line turns red"
+			else "It reached deep water before it was tired"
+	)
+	put("lost", lost > 0, pop(lost), -3)
+	put("lostNote", lost > 0.2, pop(lost - 0.2))
+end
+
+-- ---------- scenes a player may skip once they have seen them (never the ride itself) ----------
+local function scene(): (string?, number)
+	if t > HOOK + 0.15 and t < ON - 0.6 and ON < NEVER then
+		return "chase", ON - 0.2
+	end
+	if
+		DONE < NEVER
+		and C.open[1] > 1.2
+		and #HEAVES == 0
+		and t > DONE + 0.3
+		and t < askAt() - 0.7
+	then
+		return "build-up", askAt() - 0.3
+	end
+	if t > LEAP + 0.15 and t < CARD - 0.4 then
+		return "reveal", CARD
+	end
+	return nil, 0
+end
+
+function Show.skip()
+	local name, goal = scene()
+	if name and Show.seen[name] and not Show.hold then
+		t = goal
+	end
+end
+
+-- ---------- what the controller calls ----------
+-- stand: the character's feet, in the world. Call on the first press; the bar starts to fill now.
+function Show.begin(character: Model, stand: Vector3): boolean
+	local lane = Show.lane
+	Stage.open(lane)
+	Props.build()
+	RideHud.build(Show.skip)
+	local d = Doll.new(character)
+	if not d then
+		return false
+	end
+	doll = d
+	local at = lane:PointToObjectSpace(stand)
+	shiftX, shiftZ = at.X, at.Z + DOCK
+	local camera = workspace.CurrentCamera
+	fromView, fromFov = camera and camera.CFrame, camera and camera.FieldOfView or 70
+	t, clock = 0, 0
+	LETGO, FLY, PLOP, BITE, HOOK = NEVER, NEVER, NEVER, NEVER, NEVER
+	RUSH, TURN, LEAVE, JUMP, BURST = NEVER, NEVER, NEVER, NEVER, NEVER
+	MEET, SLAM, ON, DONE, FAIL, LEAP, CARD = NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER
+	HEAVES, log, steps, lastCode = {}, {}, {}, -1
+	run, caughtItem, fish, fishSmall, fishRest = nil, nil, nil, false, 1
+	C, cardShown, lostShown, nowIn, whyLost, gone = TIERS.easy, false, false, nil, "away", 0
+	LANDED = false
+	Show.hold = false
+	RideHud.open(true)
+	return true
+end
+
+-- The player let go. distanceM is a guess until the server answers with landed().
+function Show.letgo(power: number, distanceM: number, perfect: boolean)
+	if LETGO < NEVER then
+		return
+	end
+	t = max(t, 0.05)
+	POWER = power
+	LETGO = t
+	FLY = LETGO + 0.38
+	LAND = DOCK + 8 + distanceM / 10
+	PLOP = LETGO + Catch.flight(distanceM)
+	RideHud.text(
+		"perfect",
+		if perfect then "Perfect cast!" elseif power > 0.55 then "Nice cast!" else "Short cast"
+	)
+end
+function Show.landed(distanceM: number, perfect: boolean)
+	if LETGO == NEVER then
+		Show.letgo(0.5, distanceM, perfect)
+	end
+	LANDED = true
+	if t <= FLY + 0.05 then
+		LAND = DOCK + 8 + distanceM / 10
+		PLOP = LETGO + Catch.flight(distanceM)
+	end
+end
+function Show.bite()
+	if HOOK == NEVER then
+		BITE = max(t, PLOP + 0.2)
+	end
+end
+-- The player pressed on the bite.
+function Show.hook()
+	if HOOK == NEVER then
+		BITE = min(BITE, t)
+		HOOK = t
+	end
+end
+-- The server says what is on the line, but not which fish.
+function Show.towing(level: Fight.Level, seed: number, tire: number, what: Types.RarityId)
+	if HOOK == NEVER then
+		HOOK = t
+	end
+	C = TIERS[level]
+	task.spawn(FishModel.preload, what)
+	glows = GLOWS[what] or { WHITE, PURPLE, GOLD, Rarities.byId[what].color }
+	RUSH = max(t + 0.28, HOOK + C.chase[1])
+	TURN = RUSH + C.chase[2]
+	LEAVE = TURN + 0.4
+	JUMP, BURST, MEET = LEAVE + 0.42, LEAVE + 0.30, LEAVE + 1.36
+	SLAM, ON = LEAVE + 1.68, LEAVE + 2.35
+	local r = Fight.new(level, seed, tire, true)
+	run, log = r, r.log
+	Course.build(r)
+	jumpPay, seaCoin = {}, 0
+	local p = Show.profile
+	if p then
+		local board = Gear.rideById[p.rideId]
+		seaCoin = Economy.seaCoin(p, what)
+		for i = 1, 3 do
+			jumpPay[i] = Economy.rampCoins(p, board.rampMult, i, what)
+		end
+	end
+end
+function Show.caught(item: Types.FishItem)
+	caughtItem = item
+	local species = Fish.byId[item.speciesId]
+	local f = FishModel.new(item.speciesId, item.weightKg)
+	fish = f
+	if f then
+		local box = (FishModel.rig(item.speciesId) :: any).box
+		fishRest = -box[1][3] * f.scale
+		fishTop = box[2][3] * f.scale
+		fishSmall = max(box[2][1] - box[1][1], box[2][2] - box[1][2]) * f.scale < 4.2
+		f:glow(true)
+	end
+	RideHud.text("rare", `{string.upper(species.rarity)}!`)
+	RideHud.tint("rare", Rarities.byId[species.rarity].color)
+	RideHud.text("caught", species.name)
+end
+-- The server ended it without a fish.
+function Show.lost(why: string)
+	if FAIL == NEVER and caughtItem == nil then
+		if run and t > ON then
+			FAIL, whyLost = t, why
+			DONE, LEAP, CARD, HEAVES = NEVER, NEVER, NEVER, {}
+		else
+			lostShown = true
+			Show.onLost()
+		end
+	end
+end
+
+-- The player left in the middle: what was ridden so far goes to the server, which ends the ride.
+function Show.quit()
+	local r = run
+	if r and not r.over then
+		if #steps == 0 then
+			steps = { 0, Fight.code(0, false) }
+		end
+		r.over = "away"
+		Show.onRideEnd(Fight.pack(steps))
+	end
+end
+
+-- Where the real character should be, in the world, so other players and streaming follow the ride.
+function Show.where(): CFrame?
+	if t < LEAVE or LEAVE == NEVER then
+		return nil
+	end
+	local R = rider(min(t, LEAP + 3))
+	return Stage.cf(CFrame.new(R.p + V(0, 3, 0)) * CFrame.Angles(0, R.head, 0))
+end
+
+-- What is going on, for the tutorial.
+function Show.now(): (string, Fight.Moment?, number)
+	if t < LETGO then
+		return "charge", nil, t
+	elseif t < BITE then
+		return "wait", nil, t - LETGO
+	elseif t < HOOK then
+		return "bite", nil, t - BITE
+	elseif t < ON then
+		return "chase", nil, t - HOOK
+	elseif t > FAIL then
+		return "lost", nil, t - FAIL
+	elseif t < DONE then
+		return "ride", moment(t), t - ON
+	elseif t < LEAP then
+		return "pull", nil, t - DONE
+	end
+	return "catch", nil, t - LEAP
+end
+function Show.fight(): Fight.Fight?
+	return run
+end
+
+-- One frame. pressed: the reel button went down just now.
+function Show.step(dt: number, steer: number, reel: boolean, pressed: boolean)
+	if not doll then
+		return
+	end
+	dt = min(dt, 0.1)
+	clock += dt
+	if not Show.hold then
+		local before = t
+		t += dt * rate()
+		-- wait for the server where its answer is needed
+		if not LANDED and t > FLY - 0.02 and FLY < NEVER then
+			t = FLY - 0.02
+		end
+		if HOOK < NEVER and not run then
+			t = min(t, HOOK + 0.55)
+		end
+		if LEAP < NEVER and not caughtItem then
+			t = min(t, LEAP - 0.01)
+		end
+		local name = scene()
+		if nowIn and name ~= nowIn and not Show.seen[nowIn] then
+			Show.seen[nowIn] = true
+			Show.onSeen(nowIn)
+		end
+		nowIn = name
+		if t > ON then
+			advance(steer, reel)
+			if DONE < NEVER and FAIL == NEVER and #HEAVES < #C.open then
+				if (pressed and t > askAt()) or t > askAt() + 2.2 then
+					heave()
+				end
+			end
+		end
+		dt = t - before
+	else
+		dt = 0
+	end
+	local name = scene()
+	RideHud.skip(name ~= nil and Show.seen[name] == true)
+	local R, leapP = draw(dt)
+	words(R, leapP)
+	if t >= CARD and not cardShown then
+		cardShown = true
+		Show.onCard()
+	elseif t > FAIL + 2.6 and not lostShown then
+		lostShown = true
+		Show.onLost()
+	end
+end
+
+-- Puts everything away; the caller gives the camera and the character back.
+function Show.stop()
+	local d = doll
+	if not d then
+		return
+	end
+	doll = nil
+	d:destroy()
+	if fish then
+		fish:destroy()
+		fish = nil
+	end
+	Course.clear()
+	Stage.begin(Vector3.zero)
+	Props.clear()
+	Stage.finish()
+	run = nil
+	t = 0
+end
+
+return Show

@@ -1,0 +1,224 @@
+--!strict
+--!native
+-- The sea as in the approved mockup: clean flat blue with a soft web of light that drifts.
+-- Local to each player and laid just over the terrain's water, which stays for swimming. The web is drawn
+-- as curves (Path2D) on one square of screen that lies on the sea and follows the camera, so nothing is
+-- uploaded and no permission is needed. It was an EditableImage first (2026-12-27): with "Mesh / Image
+-- APIs" off in the Creator Dashboard Roblox hands out a picture that shows as a magenta checkerboard.
+
+local RunService = game:GetService("RunService")
+
+local LEVEL = 0.05 -- just above the terrain's water, below the lowest dock plank
+local FAR, PLATE = 4096, 2048
+local COLOR = Color3.fromRGB(12, 142, 186)
+local LINE, SOFT = Color3.fromRGB(170, 250, 255), Color3.fromRGB(40, 215, 240)
+local CELLS, ACROSS, NEAR = 10, 5, 3 -- cells in one tile, tiles across, tiles across with the soft glow
+local TILE = CELLS / 0.27 -- studs one tile covers
+local PIXELS = 20 -- per stud
+
+local Water = {}
+
+local function plate(size: Vector3, at: Vector3, parent: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = "Sea"
+	p.Anchored = true
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Color = COLOR
+	p.Size = size
+	p.Position = at
+	p.Parent = parent
+	return p
+end
+
+local function hash(x: number, y: number, k: number): number
+	local s = math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453
+	return s - math.floor(s)
+end
+
+local function step(a: number, b: number, x: number): number
+	local u = math.clamp((x - a) / (b - a), 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
+-- Smooth noise that repeats after `n` cells.
+local function noise(x: number, y: number, n: number, k: number): number
+	local i, j = math.floor(x), math.floor(y)
+	local u, v = step(0, 1, x - i), step(0, 1, y - j)
+	local a, b = hash(i % n, j % n, k), hash((i + 1) % n, j % n, k)
+	local c, d = hash(i % n, (j + 1) % n, k), hash((i + 1) % n, (j + 1) % n, k)
+	return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v
+end
+
+-- The web, cut into one curve per cell: the edges of the cell that its neighbours further on don't draw.
+-- It repeats every CELLS. In studs from the tile's corner, with how brightly it is lit.
+type Curve = { points: { Vector2 }, light: number }
+local function web(): { Curve }
+	local function seed(i: number, j: number): Vector2
+		local a, b = i % CELLS, j % CELLS
+		return Vector2.new(i + 0.12 + 0.76 * hash(a, b, 0), j + 0.12 + 0.76 * hash(a, b, 5))
+	end
+	-- bent a little, so the lines curve and swell instead of making straight-sided cells
+	local function bent(p: Vector2): Vector2
+		local u, v = p.X * 5 / CELLS, p.Y * 5 / CELLS
+		return (p + Vector2.new(noise(u, v, 5, 11), noise(u, v, 5, 12)) * 1.4) / 0.27
+	end
+	local out: { Curve } = {}
+	for j = 0, CELLS - 1 do
+		for i = 0, CELLS - 1 do
+			local me = seed(i, j)
+			type Corner = { at: Vector2, mine: boolean } -- mine: this cell draws the edge that starts here
+			local cell: { Corner } = {
+				{ at = me + Vector2.new(-3, -3), mine = false },
+				{ at = me + Vector2.new(3, -3), mine = false },
+				{ at = me + Vector2.new(3, 3), mine = false },
+				{ at = me + Vector2.new(-3, 3), mine = false },
+			}
+			for dj = -2, 2 do
+				for di = -2, 2 do
+					if di == 0 and dj == 0 then
+						continue
+					end
+					local other = seed(i + di, j + dj)
+					local way, middle = other - me, (other + me) / 2
+					local cut: { Corner } = {}
+					for n, a in cell do
+						local b = cell[n % #cell + 1]
+						local da, db = (a.at - middle):Dot(way), (b.at - middle):Dot(way)
+						if da <= 0 then
+							table.insert(cut, a)
+						end
+						if (da <= 0) ~= (db <= 0) then
+							local at = a.at:Lerp(b.at, da / (da - db))
+							local mine = if da <= 0 then dj > 0 or (dj == 0 and di > 0) else a.mine
+							table.insert(cut, { at = at, mine = mine })
+						end
+					end
+					cell = cut
+				end
+			end
+			-- its own edges follow each other: start at the first one after an edge that is not
+			local first = 1
+			for n, a in cell do
+				if a.mine and not cell[(n - 2) % #cell + 1].mine then
+					first = n
+				end
+			end
+			local points: { Vector2 } = {}
+			for n = 0, #cell - 1 do
+				local a, b = cell[(first + n - 1) % #cell + 1], cell[(first + n) % #cell + 1]
+				if not a.mine then
+					break
+				end
+				for q = 0, 3 do
+					table.insert(points, bent(a.at:Lerp(b.at, q / 4)))
+				end
+				if not b.mine then
+					table.insert(points, bent(b.at))
+				end
+			end
+			if #points > 1 then
+				local lit = step(0.25, 0.75, noise(i * 0.5, j * 0.5, CELLS / 2, 3))
+				table.insert(out, { points = points, light = lit })
+			end
+		end
+	end
+	return out
+end
+
+local function draw(
+	curve: Curve,
+	corner: Vector2,
+	wide: number,
+	color: Color3,
+	seen: number
+): Path2D
+	local path = Instance.new("Path2D")
+	path.Thickness = wide * PIXELS
+	path.Color3 = color
+	local points = {}
+	for _, p in curve.points do
+		local at = (corner + p) * PIXELS
+		table.insert(points, Path2DControlPoint.new(UDim2.fromOffset(at.X, at.Y)))
+	end
+	path:SetControlPoints(points)
+	local fade = Instance.new("UIGradient")
+	fade.Transparency = NumberSequence.new(1 - seen)
+	fade.Parent = path
+	return path
+end
+
+function Water.start()
+	local folder = Instance.new("Folder")
+	folder.Name = "SeaSurface"
+	for x = -FAR + PLATE / 2, FAR - PLATE / 2, PLATE do
+		for z = -FAR + PLATE / 2, FAR - PLATE / 2, PLATE do
+			-- a little too large: where two only touch, a hairline shows
+			plate(Vector3.new(PLATE + 2, 0.05, PLATE + 2), Vector3.new(x, LEVEL - 0.025, z), folder)
+		end
+	end
+	folder.Parent = workspace
+	pcall(function()
+		workspace.Terrain.WaterWaveSize = 0 -- no wave may poke through
+	end)
+
+	local wide = ACROSS * TILE
+	local square = plate(Vector3.new(wide, 0.05, wide), Vector3.new(0, LEVEL, 0), folder)
+	square.Name = "Web"
+	square.Transparency = 1
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = PIXELS
+	gui.LightInfluence = 0
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Active = false
+	gui.Parent = square
+	local sheet = Instance.new("Frame")
+	sheet.BackgroundTransparency = 1
+	sheet.Size = UDim2.fromScale(1, 1)
+	sheet.Parent = gui
+
+	RunService.RenderStepped:Connect(function()
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return
+		end
+		-- in whole tiles, so the web stays where it is while the square follows the camera
+		local t = os.clock()
+		local drift = Vector3.new((t * 0.9) % TILE, 0, (t * 0.6) % TILE)
+		local look = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local at = camera.CFrame.Position + look * wide * 0.25 - drift
+		square.Position = Vector3.new(
+			math.round(at.X / TILE) * TILE + drift.X,
+			LEVEL + 0.02,
+			math.round(at.Z / TILE) * TILE + drift.Z
+		)
+	end)
+
+	local curves = web()
+	local middle = Vector2.new(wide, wide) / 2
+	for y = 0, ACROSS - 1 do
+		for x = 0, ACROSS - 1 do
+			local corner = Vector2.new(x, y) * TILE
+			for _, c in curves do
+				local away = ((corner + c.points[1]) - middle).Magnitude
+				local seen = (0.25 + 0.75 * c.light) * (1 - step(wide * 0.25, wide * 0.5, away))
+				if seen < 0.02 then
+					continue
+				end
+				local glow = seen * (1 - step(0, NEAR * TILE / 2, away))
+				if glow > 0.05 then
+					draw(c, corner, 0.8, SOFT, glow * 0.22).Parent = sheet
+				end
+				local line = draw(c, corner, 0.2, LINE, seen * 0.55)
+				line.ZIndex = 2
+				line.Parent = sheet
+			end
+			task.wait() -- a little each frame, so joining does not stutter
+		end
+	end
+end
+
+return Water

@@ -6,7 +6,7 @@ Checked against the code on 2026-12-17. Done and working: the server fishing loo
 - **The map** ([[World map]]). The place is an empty baseplate.
 - **The cast in the world:** line, bobber, splash, camera follow.
 - **The bite:** a dark shadow circling the bobber. Today it is only text.
-- **The ride.** Today it is a timer and a stamina bar; the player never moves. Needs tow movement, steering, real ramps, coins, the ride camera and the trip home.
+- **The ride.** Today it is a timer and a stamina bar; the player never moves. Needs tow movement, steering, real ramps, coins, the ride camera and the trip home. Animated mockup: [[Gameplay film]].
 - **3D models:** rods in hand, rides, six tank sizes, and fish. Start with the 64 base fish.
 - **Animations:** cast, reel, ride stance, jump, holding up a catch.
 - **Sound and music.** There is none.
@@ -29,7 +29,7 @@ Checked against the code on 2026-12-17. Done and working: the server fishing loo
 - Economy sheet: coins per hour against prices.
 - Visiting a tank, likes, friend boost, server messages for rare catches.
 - Analytics and badges.
-- Mockups for Draws, Spirits, casting and towing panels.
+- Mockups for Draws, casting and towing panels.
 
 ## 5. Later
 - Frozen Fjord, then Abyssal Trench: 48 fish exist as data and icons. Each needs its island, ferry travel, longer rods, and the fishing code to know which map the player is on (`zoneUpdate` is fixed at 0).

@@ -221,7 +221,7 @@ class FishView {
     const d = await (await fetch(url('fish-core.json'))).json();
     this.url = url; this.list = d.fish; this.fish = {}; this.files = {};
     this.wood = await this.texture(new Blob([this.bytes(d.wood)], { type: 'image/jpeg' }));
-    this.tank = Object.entries(d.tank).map(([n, m]) => ({ ...this.mesh(m), glow: n.endsWith('_L') }));
+    this.tank = Object.entries(d.tank).map(([n, m]) => ({ ...this.mesh(m), glow: n.endsWith('_L'), ink: n.endsWith('i') }));
   }
   once(file, job) { return this.files[file] ||= fetch(this.url(file)).then((r) => { if (!r.ok) throw new Error(file); return job(r); }).catch((e) => { delete this.files[file]; throw e; }); }
   // makes sure these fish are ready to draw
@@ -262,11 +262,11 @@ class FishView {
   }
   pane(a, b, c, d, color) {
     const g = this.g, v = [a, b, c, a, c, d], i = new Int16Array(72);
-    v.forEach((q, j) => { for (let e = 0; e < 3; e++) i[j * 12 + e] = q[e] / 20 * 32767; });
+    v.forEach((q, j) => { for (let e = 0; e < 3; e++) i[j * 12 + e] = q[e] / 30 * 32767; });
     g.bindBuffer(g.ARRAY_BUFFER, this.quad);
     g.bufferData(g.ARRAY_BUFFER, i, g.STREAM_DRAW);
     g.enable(g.BLEND); g.depthMask(color[3] === 1);
-    this.draw({ b: this.quad, k: 20, uv: [0, 1], n: 6 }, move(0, 0, 0), this.wood, color, 1);
+    this.draw({ b: this.quad, k: 30, uv: [0, 1], n: 6 }, move(0, 0, 0), this.wood, color, 1);
     g.disable(g.BLEND); g.depthMask(true);
   }
   drawFish(name, M, t, going, bend = 0, color) {
@@ -546,10 +546,10 @@ class FishView {
     }
   }
 }
-// How large a fish is, from its weight, as in the game. A heavier kind is larger, and a heavier catch of the same kind grows faster
-// than that, so a Colossal one shows. Real sizes would leave the small fish as dots beside a whale, so the steps are much smaller.
+// How large a fish is, as in the game: only its weight decides, so a heavier fish is always larger, whatever its kind. Twice the weight is
+// about a tenth more in size, so the smallest is easy to see in a tank that also holds a whale.
 const usual = ([least, most]) => least + .4 * (most - least);  // the middle of a Normal catch
-const studs = (range, kg = usual(range)) => 2.4 * usual(range) ** .105 * (kg / usual(range)) ** .22;
+const studs = (range, kg = usual(range)) => 2.305 * kg ** .1424;  // only the weight decides
 // how much to scale its model. Long thin fish run longer than round ones of the same weight
 function grown(f, kg) {
   const [a, b] = f.box, d = a.map((q, i) => b[i] - q), long = Math.max(...d);
@@ -562,17 +562,42 @@ function groups(list) {
   return [FIRST, ...Array.from({ length: n }, (_, i) => rest.filter((_, j) => j % n === i))];
 }
 // Places for a group, once its fish are loaded: name, size, height, studs a second, place on the loop. Two fish swim at each height, on
-// opposite sides; the tallest pair takes the middle, and every pair gets the room it needs.
+// opposite sides; the tallest pair takes the middle. A fish too large for the glass is made to fit
 function lanes(v, names) {
-  const FLOOR = 3.9, TOP = 15.3, GAP = .7;
-  let fit = names.map((n) => { const f = v.fish[n], [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = Math.min(grown(f), 8 / l, 5 / w); return { n, f, k, h: h * k }; }).sort((a, b) => b.h - a.h);
-  const pairs = [fit.slice(2, 4), fit.slice(0, 2), fit.slice(4, 6)].filter((q) => q.length), high = (q) => Math.max(...q.map((o) => o.h)), sum = pairs.reduce((s, q) => s + high(q), 0), fits = Math.min(1, (TOP - FLOOR - GAP * pairs.length) / sum), spare = (TOP - FLOOR - sum * fits) / pairs.length;
+  const FLOOR = 3.35, TOP = 27.25, GAP = .7;
+  const all = names.map((n) => { const f = v.fish[n], [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = grown(f), reach = Math.max(b[0], -a[0]) * k, c = Math.min(1, 11 / (l * k), 7 / (w * k), behindGlass(reach, w * k)); return { n, f, k, h: h * k, reach, half: w * k / 2, studs: studs(f.kg), c }; }).sort((a, b) => b.studs - a.studs);
+  // a fish the glass holds back (a whale) also holds back the lighter ones, so none looks larger than it
+  let most = Infinity;
+  for (const o of all) { most = Math.min(most, o.studs * o.c); o.c = most / o.studs; for (const q of ['k', 'h', 'reach', 'half']) o[q] *= o.c; }
+  all.sort((a, b) => b.h - a.h);
+  // when it gets full all shrink, the largest most: 0 leaves them as they are
+  const high = (q) => Math.max(...q.map((o) => o.h)), press = (p) => { const fit = all.map((o) => { const m = Math.min(1, 1 / (1 + p * o.studs) / o.c); return { ...o, k: o.k * m, h: o.h * m, reach: o.reach * m, half: o.half * m }; }); return [fit.slice(2, 4), fit.slice(0, 2), fit.slice(4, 6)].filter((q) => q.length); };
+  const room = TOP - FLOOR, fits = (q) => q.reduce((s, r) => s + high(r) + GAP, 0) <= room && q.every((r) => !r[1] || apart(r));
+  let lo = 0, hi = 4, pairs = press(0);
+  if (!fits(pairs)) { for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (fits(press(mid))) hi = mid; else lo = mid; } pairs = press(hi); }
+  const spare = (room - pairs.reduce((s, q) => s + high(q), 0)) / pairs.length;
   let z = FLOOR;
   return pairs.flatMap((q, row) => {
-    const mid = z + (high(q) * fits + spare) / 2, pace = q.reduce((s, { f, k }) => s + f.move.cruise * k * fits / q.length, 0);
-    z += high(q) * fits + spare;
-    return q.map(({ n, f, k }, i) => [n, k * fits, mid - (f.box[0][2] + f.box[1][2]) / 2 * k * fits, Math.min(3.6, Math.max(1, pace)), [.57, .3, 0][row] + i / 2]);
+    const mid = z + (high(q) + spare) / 2, pace = q.reduce((s, { f, k }) => s + f.move.cruise * k / q.length, 0);
+    z += high(q) + spare;
+    return q.map(({ n, f, k }, i) => [n, k, mid - (f.box[0][2] + f.box[1][2]) / 2 * k, Math.min(3.6, Math.max(1, pace)), [.57, .3, 0][row] + i / 2]);
   });
+}
+// where the loop is at a share of the lap, and which way it heads there
+function spotAt(share) {
+  const { A, B } = LOOP, { w } = LOOP.find(share * LOOP.time), x = -A * Math.sin(w), y = B * Math.cos(w), d = Math.hypot(x, y);
+  return [A * Math.cos(w), B * Math.sin(w), x / d, y / d];
+}
+// how large (1 = as it is) a fish may be to stay behind the glass all the way round, as an oval seen from above
+function behindGlass(reach, wide) {
+  let least = 1;
+  for (let i = 0; i < 8; i++) { const [x, y, c, s] = spotAt(i / 28); least = Math.min(least, (12.4 - .45 - Math.abs(x)) / Math.hypot(reach * c, wide / 2 * s), (6.6 - .45 - Math.abs(y)) / Math.hypot(reach * s, wide / 2 * c)); }
+  return least;
+}
+// do the two fish of a pair never touch? They are opposite each other, so they always head opposite ways
+function apart([a, b]) {
+  for (let i = 0; i < 24; i++) { const [x, y, c, s] = spotAt(i / 24); if (Math.max((2 * Math.abs(x * c + y * s) - .4) / (a.reach + b.reach), (2 * Math.abs(y * c - x * s) - .4) / (a.half + b.half)) < 1) return false; }
+  return true;
 }
 // the loop, walked once in small steps: seconds and studs so far at a speed of 1, slower round the two tight ends
 const LOOP = (() => {
@@ -589,10 +614,12 @@ const LOOP = (() => {
 })();
 function drawTank(v, t, yaw, pitch, group = lanes(v, FIRST)) {
   for (const [n] of group) v.fish[n].posed = false;
-  const at = [0, 0, 9.3], r = 40;
+  const at = [0, 0, 14], r = 75;
   v.begin([at[0] + r * Math.sin(yaw) * Math.cos(pitch), -r * Math.cos(yaw) * Math.cos(pitch), at[2] + r * Math.sin(pitch)], at, 32);
-  for (const m of v.tank) v.draw(m, move(0, 0, 0), v.wood, m.glow ? [1, .82, .45, 1] : [1, 1, 1, 1], m.glow ? 1 : 0);
-  const X = 12.4, Y = 6.6, a = 3.75, b = 15.6, s = Math.sin(yaw) > 0 ? 1 : -1;
+  v.g.enable(v.g.CULL_FACE);
+  for (const m of v.tank) v.draw(m, move(0, 0, 0), v.wood, m.ink ? [.24, .13, .10, 1] : m.glow ? [1, .82, .45, 1] : [1, 1, 1, 1], m.glow ? 1 : 0);
+  v.g.disable(v.g.CULL_FACE);
+  const X = 12.4, Y = 6.6, a = 3.05, b = 27.9, s = Math.sin(yaw) > 0 ? 1 : -1;
   v.pane([-X, -Y, a], [X, -Y, a], [X, Y, a], [-X, Y, a], [.94, .87, .70, 1]);
   const blue = [.30, .74, .93];
   v.pane([-X, Y, a], [X, Y, a], [X, Y, b], [-X, Y, b], [...blue, .5]);

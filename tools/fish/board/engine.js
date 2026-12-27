@@ -565,7 +565,11 @@ function groups(list) {
 // opposite sides; the tallest pair takes the middle. A fish too large for the glass is made to fit
 function lanes(v, names) {
   const FLOOR = 3.35, TOP = 27.25, GAP = .7;
-  const all = names.map((n) => { const f = v.fish[n], [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = grown(f), reach = Math.max(b[0], -a[0]) * k, c = Math.min(1, 11 / (l * k), 7 / (w * k), behindGlass(reach, w * k)); return { n, f, k: k * c, h: h * k * c, reach: reach * c, half: w * k * c / 2, studs: studs(f.kg), c }; }).sort((a, b) => b.h - a.h);
+  const all = names.map((n) => { const f = v.fish[n], [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = grown(f), reach = Math.max(b[0], -a[0]) * k, c = Math.min(1, 11 / (l * k), 7 / (w * k), behindGlass(reach, w * k)); return { n, f, k, h: h * k, reach, half: w * k / 2, studs: studs(f.kg), c }; }).sort((a, b) => b.studs - a.studs);
+  // a fish the glass holds back (a whale) also holds back the lighter ones, so none looks larger than it
+  let most = Infinity;
+  for (const o of all) { most = Math.min(most, o.studs * o.c); o.c = most / o.studs; for (const q of ['k', 'h', 'reach', 'half']) o[q] *= o.c; }
+  all.sort((a, b) => b.h - a.h);
   // when it gets full all shrink, the largest most: 0 leaves them as they are
   const high = (q) => Math.max(...q.map((o) => o.h)), press = (p) => { const fit = all.map((o) => { const m = Math.min(1, 1 / (1 + p * o.studs) / o.c); return { ...o, k: o.k * m, h: o.h * m, reach: o.reach * m, half: o.half * m }; }); return [fit.slice(2, 4), fit.slice(0, 2), fit.slice(4, 6)].filter((q) => q.length); };
   const room = TOP - FLOOR, fits = (q) => q.reduce((s, r) => s + high(r) + GAP, 0) <= room && q.every((r) => !r[1] || apart(r));

@@ -202,6 +202,16 @@ function TankLanes.plan(water: Vector3, loop: Loop, guests: { Guest }): { Lane }
 		)
 		order[i] = i
 	end
+	-- a fish the glass holds back (a whale) also holds back the lighter ones, so none looks larger than it
+	table.sort(order, function(a, b)
+		local sa, sb = guests[a].studs, guests[b].studs
+		return if sa ~= sb then sa > sb else a < b
+	end)
+	local most = math.huge
+	for _, i in order do
+		most = math.min(most, guests[i].studs * fit[i])
+		fit[i] = most / guests[i].studs
+	end
 	local function high(i: number): number
 		return guests[i].high * fit[i]
 	end

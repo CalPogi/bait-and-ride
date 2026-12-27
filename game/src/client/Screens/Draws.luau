@@ -127,7 +127,8 @@ local function hang(body: Frame): number
 	return math.max(0, math.ceil(top / k) + 5 - WORD_TOP)
 end
 
--- More of the sign's two ropes, from where the picture ends (y 3) up past the edge of the screen.
+-- More of the sign's two ropes, from where the picture ends (y 3) up past the edge of the screen: as far
+-- as the backdrop, since a phone with a notch shows a strip above the canvas too.
 local function ropes(s: Surface, cx: number, up: number)
 	local l = Layers["title-sign"]
 	if not l then
@@ -135,7 +136,7 @@ local function ropes(s: Surface, cx: number, up: number)
 	end
 	local kx, ky = 509 / l.w, 170 / l.h
 	for _, rope in { { 140, 58 }, { 858, 56 } } do -- x and width in the picture; y 2 to 27 is plain rope
-		for i = 1, math.ceil((up + 5) / (25 * ky)) do
+		for i = 1, math.ceil((up + 160) / (25 * ky)) do
 			local img = Canvas.img(
 				s,
 				"title-sign",
@@ -148,6 +149,24 @@ local function ropes(s: Surface, cx: number, up: number)
 			img.ImageRectSize = Vector2.new(rope[2], 25)
 		end
 	end
+end
+
+-- The shared window cuts pages off at a phone's safe area, which left the ropes ending under the notch
+-- strip. This page runs past it while it is open.
+local opened = 0
+local function runToEdge(body: Frame, far: Frame)
+	local gui = body:FindFirstAncestorWhichIsA("ScreenGui")
+	if not gui then
+		return
+	end
+	opened += 1
+	local mine = opened
+	gui.ClipToDeviceSafeArea = false
+	far.Destroying:Once(function()
+		if mine == opened then -- not when the page was rebuilt in the meantime
+			gui.ClipToDeviceSafeArea = true
+		end
+	end)
 end
 
 local function pct(banner: Banner, prize: Prize): string
@@ -407,7 +426,8 @@ function Screen.build(ctx)
 	local update: ((Profile) -> ())? = nil
 
 	-- the backdrop fills the window; everything else hangs from the page, lower on phones
-	local far = Canvas.group(Canvas.on(body), -720, -160, 3112, 1400)
+	local far, farFrame = Canvas.group(Canvas.on(body), -720, -160, 3112, 1400)
+	runToEdge(body, farFrame)
 	local down = hang(body)
 	local _, page = Canvas.group(Canvas.on(body), 0, down, 1672, 941, { ZIndex = 2 })
 	local s = Canvas.on(page)

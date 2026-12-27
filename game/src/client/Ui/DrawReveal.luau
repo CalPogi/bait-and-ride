@@ -644,6 +644,9 @@ function DrawReveal.play(items: { Item }, cost: number, onAgain: () -> ())
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
 
+	-- drawn all but invisible from the start, so the ribbon has loaded by the time a prize wears it
+	Canvas.img(Canvas.on(stage), "rv-new", 108, 408, 150, 78).ImageTransparency = 0.99
+
 	local s = Canvas.on(stage)
 	s.z = 50
 	local page: Frame? = nil

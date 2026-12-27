@@ -7,7 +7,7 @@ const p=await b.newPage({viewport:{width:w,height:h}});p.on('console',m=>['error
 await p.addInitScript(()=>{window.__step=1});
 await p.goto('http://localhost:'+srv.address().port);
 await p.addStyleTag({content:'body{padding:0!important}#frame{width:100vw!important;border-radius:0!important}#bar2{display:none!important}'});
-await p.waitForFunction(()=>window.__film,null,{timeout:120000});
+await p.waitForFunction(()=>window.__film,null,{timeout:25000});
 console.log(await p.evaluate(()=>JSON.stringify([__film.end,__film.marks])));
 let ts=process.argv[2].split(',').map(Number);const out=process.argv[3];fs.mkdirSync(out,{recursive:true});
 for(const t of ts){const a=Date.now();if(process.env.LOOK)await p.evaluate(s=>{window.__look=eval(s)},process.env.LOOK);await p.evaluate(t=>__film.at(t),t);if(process.env.LOOK)await p.evaluate(t=>__film.at(t),t);await p.screenshot({path:`${out}/${t.toFixed(3).padStart(7,'0')}.jpg`,type:'jpeg',quality:90});if(ts.length<30)console.log(t,Date.now()-a,await p.evaluate(()=>__film.info().triangles));}

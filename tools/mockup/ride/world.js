@@ -40,13 +40,11 @@ for (let k = 0; k < 3; k++) {
 scene.add(clouds);
 
 // ---------- sea ----------
-// `mask` is the shape of the fish seen from above: the sea darkens where it swims
-const maskSize = 256, mask = new T3.WebGLRenderTarget(maskSize, maskSize);
-const seaU = { t: { value: 0 }, mask: { value: mask.texture }, fish: { value: new T3.Vector4(0, 0, 20, 0) }, blob: { value: new T3.Vector4(0, 0, 0, 0) }, fogC: { value: scene.fog.color } };
+const seaU = { t: { value: 0 }, way: { value: 0 }, fish: { value: new T3.Vector4(0, 0, 20, 0) }, lamp: { value: new T3.Vector4(0, 0, 1, 0) }, lampC: { value: new T3.Vector3(1, 1, 1) }, fogC: { value: scene.fog.color } };
 const sea = new T3.Mesh(new T3.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new T3.ShaderMaterial({
   uniforms: seaU,
   vertexShader: 'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
-  fragmentShader: `varying vec3 w;uniform float t;uniform sampler2D mask;uniform vec4 fish,blob;uniform vec3 fogC;
+  fragmentShader: `varying vec3 w;uniform float t;uniform float way;uniform vec4 fish,lamp;uniform vec3 fogC,lampC;
 vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i).x,h2(i+vec2(1,0)).x,f.x),mix(h2(i+vec2(0,1)).x,h2(i+vec2(1,1)).x,f.x),f.y);}
 float web(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=h2(i+g);o=.5+.42*sin(t*.8+6.28*o);float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
@@ -59,10 +57,11 @@ void main(){vec3 v=cameraPosition-w;float d=length(v),up=v.y/d;
  c+=vec3(.05,.10,.10)*(1.-smoothstep(.0,.40,e))*near*.45*(.35+.65*lit);
  float band=n1(vec2(w.x*.05,w.z*.22+t*.5));c+=vec3(.05,.08,.08)*smoothstep(.62,.72,band)*exp(-d*.0045);
  vec2 g=floor(w.xz*.9),r=h2(g);float tw=step(.985,r.x)*pow(max(0.,sin(t*2.2+r.y*40.)),6.);vec2 gf=fract(w.xz*.9)-.5;c+=tw*smoothstep(.42,.0,length(gf*vec2(.8,2.6)))*exp(-d*.010);
- vec2 q=(w.xz-fish.xy)/fish.z+.5;
- if(fish.w>0.&&q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){float s=0.;q+=(vec2(n1(w.xz*.5+t),n1(w.xz*.5-t+5.))-.5)*.03;for(int i=0;i<12;i++){float a=float(i)*2.4;s+=texture2D(mask,q+vec2(cos(a),sin(a))*.006*sqrt(float(i))).r;}c=mix(c,vec3(.0,.21,.37),s/12.*fish.w);}
- float bl=length((w.xz-blob.xy)*vec2(1.,.55))/max(blob.z,.01);c=mix(c,vec3(.0,.28,.45),blob.w*(1.-smoothstep(.55,1.,bl)));
- c=pow(c,vec3(2.2));c=mix(c,fogC,smoothstep(420.,2100.,d)*.92);gl_FragColor=vec4(c,1.);
+ // the fish: a long dark smudge with ragged edges, so it gives away the size and the way it swims but never the kind
+ if(fish.w>0.){vec2 q=w.xz-fish.xy;float cs=cos(way),sn=sin(way);q=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs)/fish.z;q.x+=.10*sin(q.y*4.+t*7.)*smoothstep(-.4,1.,q.y);q+=(vec2(n1(w.xz*.55+t*1.1),n1(w.xz*.55-t*.9+5.))-.5)*.34;
+  float bw=mix(.40,.13,smoothstep(-.3,1.1,q.y)),dd=length(vec2(q.x/bw,q.y/.98));c=mix(c,vec3(.0,.21,.37),(1.-smoothstep(.45,1.12,dd))*fish.w*.9);}
+ if(lamp.w>0.){vec2 lp=w.xz-lamp.xy;lp+=(vec2(n1(w.xz*.6+t*1.4),n1(w.xz*.6-t*1.2+4.))-.5)*1.6;float ld=length(lp)/lamp.z,lk=exp(-ld*ld*1.5)*lamp.w;c=mix(c,sqrt(lampC),clamp(lk*1.15,0.,.94));c+=lampC*lk*.55*(1.-smoothstep(.0,.16,e));}
+ c=pow(min(c,vec3(1.)),vec3(2.2));c=mix(c,fogC,smoothstep(420.,2100.,d)*.92);gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`,
 }));
@@ -90,6 +89,8 @@ async function loadMap(d, tex) {
     g.setAttribute('normal', new T3.BufferAttribute(new Int8Array(bytes(m.n).buffer), 3, true));
     const ix = bytes(m.i).buffer; g.setIndex(new T3.BufferAttribute(m.wide ? new Uint32Array(ix) : new Uint16Array(ix), 1));
   }
+  const ramp = d.list.find((e) => e.p === 'Ramp'), out = spin.clone().invert();
+  for (const [r, x, s] of [[860, 9, 1.3], [1000, -7, 1.3]]) d.list.push({ ...ramp, s: [s, s, s], a: V(x, ramp.a[1], -r).applyMatrix4(out).toArray() });
   const sets = {};
   for (const e of d.list) {
     const g = e.g === 'Plot1' || e.g === 'Plot3' ? 'Next' : e.g === 'Ring' ? 'Hub' : e.g;
@@ -148,22 +149,6 @@ q=vec4(dot(x,q),dot(y,q),dot(z,q),1.);vec3 o=vec3(dot(x.xyz,normal),dot(y.xyz,no
     this.mesh.matrixWorldNeedsUpdate = true;
   }
 }
-const topCam = new T3.OrthographicCamera(-1, 1, 1, -1, .1, 100);
-// draws the fish's outline from above into the sea's mask
-function castShape(renderer, fish, at, wide) {
-  const keep = [fish.mesh.material, fish.mesh.visible, scene.background], shown = scene.children.map((c) => c.visible);
-  scene.children.forEach((c) => { c.visible = c === fish.mesh; });
-  fish.mesh.material = fish.flat;
-  Object.assign(topCam, { left: -wide / 2, right: wide / 2, top: wide / 2, bottom: -wide / 2 }); topCam.updateProjectionMatrix();
-  // looking up from below keeps u with +x and v with +z
-  topCam.position.set(at.x, at.y - 40, at.z); topCam.up.set(0, 0, 1); topCam.lookAt(at.x, at.y, at.z);
-  // seen from below, +x runs the other way: mirror it
-  topCam.projectionMatrix.elements[0] *= Math.sign(V(1, 0, 0).applyQuaternion(topCam.quaternion.clone().invert()).x) || 1;
-  topCam.projectionMatrixInverse.copy(topCam.projectionMatrix).invert();
-  renderer.setRenderTarget(mask); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, topCam); renderer.setRenderTarget(null);
-  [fish.mesh.material, fish.mesh.visible, scene.background] = keep; scene.children.forEach((c, i) => { c.visible = shown[i]; });
-}
-
 // ---------- strips: the line, the wake, trails ----------
 class Strip {
   constructor(max, mat, order = 0) { this.max = max; const g = this.g = new T3.BufferGeometry(); this.p = new Float32Array(max * 6); this.u = new Float32Array(max * 6);
@@ -190,9 +175,10 @@ void main(){vec2 p=w.xz*.75,i=floor(p),f=fract(p);float a=9.;for(int y=-1;y<=1;y
 float side=1.-abs(q.y*2.-1.),k=smoothstep(.0,.5,side)*q.z;float s=smoothstep(.0,.10,k-(.92-a*1.25));gl_FragColor=vec4(mix(vec3(.72,.93,1.),vec3(1.),smoothstep(.1,.4,k)),s*min(1.,q.z*2.2)*.95);}` });
 
 // ---------- puffs of spray ----------
+const inkSpray = { value: 0 };
 const PUFFS = 900, puffs = new T3.InstancedMesh(new T3.IcosahedronGeometry(1, 2), new T3.ShaderMaterial({
   vertexShader: 'varying vec3 n;void main(){n=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
-  fragmentShader: 'varying vec3 n;void main(){float l=.5+.5*dot(normalize(n),normalize(vec3(.45,.8,.42)));gl_FragColor=vec4(mix(vec3(.62,.86,.97),vec3(1.),smoothstep(.25,.6,l)),1.);}' }), PUFFS);
+  fragmentShader: 'varying vec3 n;uniform float ink;void main(){float l=.5+.5*dot(normalize(n),normalize(vec3(.45,.8,.42)));gl_FragColor=vec4(mix(vec3(.62,.86,.97),vec3(1.),smoothstep(.25,.6,l))*(1.-ink)+ink*mix(vec3(.02,.20,.42),vec3(.05,.36,.62),smoothstep(.3,.9,l)),1.);}', uniforms: { ink: inkSpray } }), PUFFS);
 puffs.frustumCulled = false; scene.add(puffs);
 let puffN = 0; const pm = new T3.Matrix4();
 // long: drops stretch along the way they fly
@@ -302,3 +288,10 @@ const card = (map, order, blending = T3.NormalBlending) => { const s = new T3.Sp
 const halo = card(soft, 3), rays = card(beams, 2), stars = Array.from({ length: 26 }, () => card(star, 6));
 const water = new T3.Mesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial({ color: '#7fdcff', transparent: true, opacity: .20, depthWrite: false })); water.visible = false; scene.add(water);
 const wakeA = new Strip(60, foamMat, 1), wakeB = new Strip(60, foamMat, 1), wakeF = new Strip(60, foamMat, 1), bobTrail = new Strip(30, plainStrip('#ffffff'), 4);
+
+// ---------- the build-up: light under the water, the swell before the leap, and the wall of gold when it freezes ----------
+const pale = paint(64, 256, (g) => { const u = g.createLinearGradient(0, 256, 0, 0); u.addColorStop(0, 'rgba(255,255,255,1)'); u.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = u; g.beginPath(); g.moveTo(20, 256); g.lineTo(44, 256); g.lineTo(64, 0); g.lineTo(0, 0); g.fill(); });
+const shafts = new T3.Group(); scene.add(shafts); shafts.visible = false;
+for (let i = 0; i < 7; i++) { const m = new T3.Mesh(new T3.PlaneGeometry(1, 1).translate(0, .5, 0), new T3.MeshBasicMaterial({ map: pale, transparent: true, depthWrite: false, side: T3.DoubleSide, fog: false, blending: T3.AdditiveBlending })); m.renderOrder = 4; shafts.add(m); }
+const dome = new T3.Mesh(new T3.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new T3.MeshLambertMaterial({ transparent: true, opacity: .85, emissive: '#1583a5', emissiveIntensity: .35 })); dome.visible = false; scene.add(dome);
+const veil = card(paint(256, 256, (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 150); r.addColorStop(0, '#fffbe0'); r.addColorStop(.35, '#ffd84a'); r.addColorStop(1, '#f08a12'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }), 10); veil.material.depthTest = false; veil.scale.setScalar(14);

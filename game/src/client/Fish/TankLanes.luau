@@ -8,19 +8,19 @@
 
 -- The room inside the glass, in shares of the water block (its own size comes from the map).
 local INSIDE = {
-	loopX = 7 / 24.8, -- half the oval's length and depth, of the water's length and depth: narrow, so the
-	loopZ = 2.4 / 13.2, -- largest fish have room to turn
+	loopX = 6.5 / 24.8, -- half the oval's length and depth, of the water's length and depth: narrow, so the
+	loopZ = 1.9 / 13.2, -- largest fish have room to turn
 	crowdX = 7.6 / 24.8, -- wider when more than FEW share the tank: all are smaller then, and need the way
 	crowdZ = 2.9 / 13.2,
-	longest = 11 / 24.8, -- the largest a fish may be, of the water's length and depth
-	widest = 8.6 / 13.2,
+	longest = 12.5 / 24.8, -- the largest a fish may be, of the water's length and depth
+	widest = 11 / 13.2,
 	sand = 0.45, -- studs kept free over the bottom and under the surface
 	surface = 0.65,
 	gap = 0.7, -- between two rows: they bob 0.3 up and down
 	nose = 0.4, -- between two fish of a row
 	glass = 0.45, -- also room for a tail to swing
 }
-local FEW = 8
+local FEW = 6
 local STEPS = 360
 local START = { 0.57, 0.3, 0, 0.42, 0.15, 0.72 } -- where each row's first fish begins, from the bottom row up
 local TAU = 2 * math.pi

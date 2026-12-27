@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-28: Fish are bigger, up to 45% for the light and mid ones.** A clownfish is 4.4 studs long (was 3.1), a bluefin tuna 7.5 (was 5.3), a Starcrown Whale 11.3 (was 10.4). The catch, the carried fish and the aquarium use the same size; only a crowded tank shrinks them. In the repo, not in Studio yet. A tank 1.35 times as large in every direction would fit a whale of 15: Kiel is asked. Numbers: [[Fish models]]. ![[fish-bigger-options-2026-12-28.jpg]]
+  **Why:** Kiel: "kg still isnt accurate and they still look small".
+
 - **2026-12-27: A fish's length follows its kg, and the difference shows more.** Before, size was half length and half bulk: a 56 kg eel was 6.5 studs long and a 270 kg tuna 4.8. The glass also shrank big fish, a whale to 8. Now the longest side follows the weight, light fish differ more from each other, and big fish have room to swim at full size. 5 kg stays the minimum. Numbers: [[Fish models]]. ![[fish-size-matches-kg-2026-12-27.jpg]]
   **Why:** Kiel: "the kg doesnt really match the size when it goes to the aquarium".
 

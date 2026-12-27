@@ -547,9 +547,9 @@ class FishView {
   }
 }
 // How large a fish is, as in the game: only its weight decides, so a heavier fish is always longer, whatever its kind. Up to a tonne, twice
-// the weight is a sixth more in length; over it size grows slower, or a whale would not fit in a tank where the smallest can still be seen.
+// the weight is a seventh more in length; over it size hardly grows: about 11 studs is the most that can turn round in a tank 13.2 deep.
 const usual = ([least, most]) => least + .4 * (most - least);  // the middle of a Normal catch
-const studs = (range, kg = usual(range)) => 1.65 * Math.min(kg, 1000) ** .21 * Math.max(kg / 1000, 1) ** .085;  // only the weight decides
+const studs = (range, kg = usual(range)) => 2.46 * Math.min(kg, 1000) ** .2 * Math.max(kg / 1000, 1) ** .03;  // only the weight decides
 // how much to scale its model: its longest side follows the weight, a long thin fish runs only a little longer than a round one
 function grown(f, kg) {
   const [a, b] = f.box, d = a.map((q, i) => b[i] - q), long = Math.max(...d);
@@ -565,7 +565,7 @@ function groups(list) {
 // on opposite sides; the tallest take the middle. A fish too large for the glass is made to fit
 function lanes(v, names) {
   const FLOOR = 3.35, TOP = 27.25, GAP = .7;
-  const all = names.map((n) => { const f = v.fish[n], [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = grown(f), long = l * k / 2, c = Math.min(1, 11 / (l * k), 8.6 / (w * k), behindGlass(long, w * k)); return { n, f, k, h: h * k, long, half: w * k / 2, studs: studs(f.kg), c }; }).sort((a, b) => b.studs - a.studs);
+  const all = names.map((n) => { const f = v.fish[n], [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = grown(f), long = l * k / 2, c = Math.min(1, 12.5 / (l * k), 11 / (w * k), behindGlass(long, w * k)); return { n, f, k, h: h * k, long, half: w * k / 2, studs: studs(f.kg), c }; }).sort((a, b) => b.studs - a.studs);
   // a fish the glass holds back (a whale) also holds back the lighter ones, so none looks larger than it
   let most = Infinity;
   for (const o of all) { most = Math.min(most, o.studs * o.c); o.c = most / o.studs; for (const q of ['k', 'h', 'long', 'half']) o[q] *= o.c; }
@@ -615,7 +615,7 @@ function apart([a, b]) {
 }
 // the loop, walked once in small steps: seconds and studs so far at a speed of 1, slower round the two tight ends
 const LOOP = (() => {
-  const A = 7, B = 2.4, N = 720, time = [0], way = [0], pace = (w) => .62 + .38 * Math.sin(w) ** 2;
+  const A = 6.5, B = 1.9, N = 720, time = [0], way = [0], pace = (w) => .62 + .38 * Math.sin(w) ** 2;
   for (let i = 0; i < N; i++) { const w = (i + .5) / N * 2 * Math.PI, ds = Math.hypot(A * Math.sin(w), B * Math.cos(w)) * 2 * Math.PI / N; way.push(way[i] + ds); time.push(time[i] + ds / pace(w)); }
   const find = (T) => {
     const laps = Math.floor(T / time[N]), q = T - laps * time[N];

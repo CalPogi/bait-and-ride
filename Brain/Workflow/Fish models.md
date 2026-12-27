@@ -101,16 +101,18 @@ The phoenix's fire is drawn by `mythicFire` (flames and wings, before the fish) 
 
 ## Size in the world
 A model's size comes from its weight alone: `studs()` and `grown()` in `board/engine.js`, `Shared/FishSize.luau` in the game. The longest side follows the weight, because that is what one sees as size:
-- up to 1,000 kg: 1.65 x kg^0.21 studs, so twice the weight is about 16% longer
-- over it: 7.04 x (kg / 1000)^0.085, or a whale would not fit in the tank
+- up to 1,000 kg: 2.46 x kg^0.2 studs, so twice the weight is about 15% longer
+- over it: 9.8 x (kg / 1000)^0.03, because about 11 studs is the most that can turn round in a tank 13.2 deep
 - its bulk counts for a tenth, so a long thin fish is only a little longer than a round one
 
-A seahorse is about 2.7 studs long, a clownfish 3.1, a bluefin tuna 5.3, an orca 7.9, a Starcrown Whale 10.4. ![[fish-sizes-by-length-2026-12-27.jpg]]
+A seahorse is about 3.9 studs long, a clownfish 4.4, a bluefin tuna 7.5, an orca 10.2, a Starcrown Whale 11.3. A player is about 5 high. ![[fish-sizes-bigger-2026-12-28.jpg]]
+
+The tank decides the top end. A deeper and longer tank alone does not help, because fish swim one above the other and the height runs out: it has to grow in all three directions. ![[fish-bigger-options-2026-12-28.jpg]]
 
 In the tank (24.8 x 13.2 x 25 studs, `lanes()` and `TankLanes.luau`; the two must stay the same):
 - A fish swims with its middle on the oval, not its model's origin. A whale's origin is near its nose, which cost it a third of its size before.
-- The oval is narrow for up to 8 fish, so the largest can turn, and wider for more.
-- There can be a row for every fish, 6 rows at most, and the number of rows that keeps the fish largest wins. In random tanks of up to 16, fish now shrink little or not at all.
+- The oval is narrow for up to 6 fish, so the largest can turn, and wider for more.
+- There can be a row for every fish, 6 rows at most, and the number of rows that keeps the fish largest wins. In random tanks fish keep about 95% of their size with 5 of them, 80% with 12 and half with 24.
 - When it still gets full, size becomes size / (1 + press x size), with the smallest `press` that fits, counted from the size the weight gives. A fish the glass holds back also caps every lighter fish.
 
 The catch scene uses the same size, so a fish looks the same in the hand and in a tank that isn't full. `board/sizes.js` draws the charts.

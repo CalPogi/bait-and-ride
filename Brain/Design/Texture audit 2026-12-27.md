@@ -1,6 +1,6 @@
 # Texture audit 2026-12-27
 
-Kiel asked for "textures that still doesnt match our art style". All 105 map pieces (map of commit `82ac351`) were rendered up close with the live sheets and outlines and compared with the style in [[World textures]]; sky, sand, effects and code-made parts were checked in Studio pictures and `tools/forge/build.luau`. Nothing is fixed yet. Studio itself was not opened.
+Kiel asked for "textures that still doesnt match our art style". All 105 map pieces (map of commit `82ac351`) were rendered up close with the live sheets and outlines and compared with the style in [[World textures]]; sky, sand, effects and code-made parts were checked in Studio pictures and `tools/forge/build.luau`. All 12 are redone in the repo (below), not uploaded and not in Studio yet.
 
 ![[texture-audit-2026-12-27.jpg]]
 
@@ -23,4 +23,21 @@ Smaller: the pink lump on each island's sand (a shell with no shell marks), and 
 
 Left out: the sea (being replaced with the gameplay work) and the stall keepers (Roblox avatars; Kiel rejected own-made ones).
 
-Fixing 9 and 12 needs only the build script. The rest needs new model or picture uploads, which are permanent and need Kiel's typed yes.
+## The redo (2026-12-27)
+![[texture-redo-2026-12-27.jpg]]
+
+The three sheets did not change: everything was fixed with texture mapping and shape, so no sheet needs a new upload and loading order is not affected.
+- 30 pieces are in `assets/art/models/painted/style-2026-12-27.glb`, outlines included; `map-data.json` and `outline-data.json` match it. The map goes from 881K to 898K triangles, plus 4K of outline kinds.
+- The sky is `sky-a.png`, `sky-b.png` and `sky-up.png` (`tools/world/sheet_sky.py`), about 70 KB each. `build.luau` removes Roblox's `Clouds`, so the clouds no longer drift.
+- `build.luau`: the rowboat's floor parts are invisible (the model has the planks) and unowned tanks stay empty.
+- The extra bush on each plant box is gone from `layout.js`; the box has its own.
+- The cave pool (`CaveSpring`) lost its neon and is painted water now.
+
+**To put it in Studio** (needs Kiel's typed yes; uploads are permanent): upload the three sky pictures and the GLB once each, add the sky ids to `fish-style/ids.json` (`make-build.py` stops without them), stock the GLB with `tools/map/stock.luau`, build, and run `ride-kit.luau` again on branches that have it. Check the sky's sides, the horizon against the new sea, and that `Flower_L` and `CaveSpring_L` are gone.
+
+**Weak spots:** pink and violet coral look a little like hands; the baskets at the market still have smudged wood; the waterfall mist and the pink shell on the sand are untouched. Seen only in Blender so far.
+
+**Lessons**
+- Take a clean column of a sheet row for a body's gradient and add markings as their own small shapes. Never stretch a row with spots.
+- The `grass` row also repeats upwards: between lines 412 and 546 with a shift of 128 px.
+- Round forms need at least 11 sides to shade smoothly.

@@ -2,7 +2,7 @@
 
 What a player has to download, and in which order. Code: `Controllers/Preload.luau`, `FishModel.fetch`, `Kit.retryImage`.
 
-## What was slow (found in the code, 2026-12-27; not timed yet)
+## What was slow (found in the code, 2026-12-27)
 - On joining, `init.client.luau` asked for all 336 page pictures at once (43.6 megapixels), in no order. The HUD uses about 25 of them. The HUD, the map and the fish waited in the same queue.
 - The item icons (129 in `Layers`, more in `Icons`) were never fetched early, so the Bag and the Index filled in one by one.
 - Tank fish were shown before their picture had arrived, so they were grey first.
@@ -19,9 +19,16 @@ The fish on the line is fetched during the fight (`FishModel.preload`).
 
 ## Rules
 - Never hand `PreloadAsync` everything at once, and never call it once per picture in a loop that waits: one is a jam, the other goes one at a time ([forum](https://devforum.roblox.com/t/preloadasync-taking-forever-despite-each-image-only-being-10kb/4552060)).
-- Text ids work for pictures only. For a mesh, pass the MeshPart ([forum](https://devforum.roblox.com/t/contentproviderpreloadasync-has-an-extremely-high-failure-rate-when-using-content-strings/2660912)).
+- Pass pictures as ImageLabels, never as text ids. Tested in Studio 2026-12-27: with text ids `PreloadAsync` returned in 0.1 to 0.3 s and called all 20 pictures a failure while they were still loading; with ImageLabels it waited 1.1 to 1.3 s and all 20 succeeded.
+- For a mesh, pass the MeshPart ([forum](https://devforum.roblox.com/t/contentproviderpreloadasync-has-an-extremely-high-failure-rate-when-using-content-strings/2660912)).
 - `SurfaceAppearance` can't be preloaded; use `TextureID` ([Roblox docs](https://create.roblox.com/docs/reference/engine/classes/ContentProvider)).
-- Roblox advises 512 px or less for most pictures and streaming for large maps ([Roblox docs](https://create.roblox.com/docs/projects/performance-optimization/load-times)). Whether streaming is on in our place is not checked yet.
+- Roblox advises 512 px or less for most pictures and streaming for large maps ([Roblox docs](https://create.roblox.com/docs/projects/performance-optimization/load-times)). Streaming is on in our place: min radius 128, target 600 (2026-12-27).
 
 ## Measuring
 In Studio, `[Preload] ... ready after N s` lines in the output give the time of each step. Studio keeps downloads on disk, so only the first run after clearing that cache shows what a new player sees.
+
+Timed in Studio with a warm cache (2026-12-27, two runs each way):
+- Opening a page for the first time took 0.5 to 1.6 s before and 0.6 to 1.3 s after: no clear gain. A fully preloaded page that had not been shown yet still took about 1 s; a page shown before took about 0.05 s.
+- The first page after joining was complete 4.0 and 5.7 s after the probe started before, 7.5 and 7.0 s after. Not explained yet.
+- Not measured: a new player with an empty cache or a slow connection.
+- `GetAssetFetchStatus` can say Failure for a picture that is on the screen, so time pages with `IsLoaded` on the visible pictures. `load_probe.luau` counts the HUD as 0 while a page is open, because the HUD is switched off then.

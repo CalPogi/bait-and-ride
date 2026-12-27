@@ -32,14 +32,10 @@ add(0, "Reef", "Common", {
 	{ "clownfish", "Clownfish", 0.1, 0.7 },
 	{ "blue-tang", "Blue Tang", 0.2, 1 },
 	{ "yellow-tang", "Yellow Tang", 0.1, 0.6 },
-	{ "butterflyfish", "Butterflyfish", 0.1, 0.5 },
 	{ "damselfish", "Damselfish", 0.05, 0.3 },
-	{ "angelfish", "Angelfish", 0.2, 1.2 },
-	{ "moorish-idol", "Moorish Idol", 0.1, 0.6 },
 	{ "wrasse", "Wrasse", 0.1, 0.8 },
-	{ "parrotfish", "Parrotfish", 0.5, 4 },
-	{ "triggerfish", "Triggerfish", 0.3, 2.5 },
-	{ "cowfish", "Cowfish", 0.1, 0.8 },
+	{ "pipefish", "Pipefish", 0.01, 0.1 },
+	{ "grouper", "Grouper", 2, 40 },
 })
 add(0, "Shallows", "Common", {
 	{ "goatfish", "Goatfish", 0.2, 1.2 },
@@ -53,38 +49,54 @@ add(0, "Open sea", "Common", {
 	{ "mackerel", "Mackerel", 0.2, 1.5 },
 })
 add(0, "Reef", "Uncommon", {
+	{ "butterflyfish", "Butterflyfish", 0.1, 0.5 },
+	{ "moorish-idol", "Moorish Idol", 0.1, 0.6 },
+	{ "triggerfish", "Triggerfish", 0.3, 2.5 },
+	{ "cowfish", "Cowfish", 0.1, 0.8 },
 	{ "pufferfish", "Pufferfish", 0.3, 2 },
 	{ "seahorse", "Seahorse", 0.01, 0.05 },
-	{ "pipefish", "Pipefish", 0.01, 0.1 },
-	{ "mandarinfish", "Mandarinfish", 0.05, 0.3 },
-	{ "lionfish", "Lionfish", 0.3, 2 },
 	{ "frogfish", "Frogfish", 0.1, 1.5 },
-	{ "grouper", "Grouper", 2, 40 },
 	{ "moray-eel", "Moray Eel", 2, 25 },
 	{ "octopus", "Octopus", 1, 15 },
 	{ "cuttlefish", "Cuttlefish", 0.5, 8 },
 })
 add(0, "Open sea", "Uncommon", {
-	{ "lanternfish", "Lanternfish", 0.01, 0.1 },
-	{ "flying-fish", "Flying Fish", 0.1, 0.8 },
 	{ "stingray", "Stingray", 3, 60 },
 	{ "moon-jelly", "Moon Jelly", 0.2, 2 },
-})
-add(0, "Open sea", "Rare", {
-	{ "mahi-mahi", "Mahi-mahi", 5, 30 },
 	{ "barracuda", "Barracuda", 3, 40 },
 	{ "salmon", "Salmon", 2, 20 },
 	{ "bluefin-tuna", "Bluefin Tuna", 50, 600 },
-	{ "sailfish", "Sailfish", 20, 100 },
-	{ "swordfish", "Swordfish", 50, 500 },
-	{ "sunfish", "Ocean Sunfish", 200, 2000 },
-	{ "manta-ray", "Manta Ray", 300, 2000 },
-	{ "sea-turtle", "Sea Turtle", 50, 300 },
-	{ "dolphin", "Dolphin", 100, 600 },
 })
 add(0, "Reef", "Rare", {
-	{ "anglerfish", "Anglerfish", 1, 50 },
+	{ "angelfish", "Angelfish", 0.2, 1.2 },
+	{ "parrotfish", "Parrotfish", 0.5, 4 },
+	{ "lionfish", "Lionfish", 0.3, 2 },
 	{ "hammerhead", "Hammerhead", 80, 450 },
+})
+add(0, "Open sea", "Rare", {
+	{ "lanternfish", "Lanternfish", 0.01, 0.1 },
+	{ "flying-fish", "Flying Fish", 0.1, 0.8 },
+	{ "mahi-mahi", "Mahi-mahi", 5, 30 },
+	{ "swordfish", "Swordfish", 50, 500 },
+	{ "sunfish", "Ocean Sunfish", 200, 2000 },
+	{ "sea-turtle", "Sea Turtle", 50, 300 },
+	{ "dolphin", "Dolphin", 100, 600 },
+	{ "sawfish", "Sawfish", 100, 600 },
+	{ "great-white", "Great White", 500, 2500 },
+	{ "thresher-shark", "Thresher Shark", 150, 500 },
+	{ "tiger-shark", "Tiger Shark", 300, 900 },
+	{ "beluga", "Beluga", 700, 1600 },
+})
+add(0, "Reef", "Epic", {
+	{ "mandarinfish", "Mandarinfish", 0.05, 0.3 },
+	{ "anglerfish", "Anglerfish", 1, 50 },
+})
+add(0, "Open sea", "Epic", {
+	{ "sailfish", "Sailfish", 20, 100 },
+	{ "manta-ray", "Manta Ray", 300, 2000 },
+	{ "whale-shark", "Whale Shark", 5000, 20000 },
+	{ "narwhal", "Narwhal", 800, 1600 },
+	{ "orca", "Orca", 2000, 6000 },
 })
 add(0, "Deep sea", "Epic", {
 	{ "oarfish", "Oarfish", 50, 270 },
@@ -92,26 +104,16 @@ add(0, "Deep sea", "Epic", {
 	{ "coelacanth", "Coelacanth", 50, 120 },
 	{ "megalodon", "Megalodon", 20000, 60000 },
 })
-add(0, "Open sea", "Epic", {
-	{ "sawfish", "Sawfish", 100, 600 },
-	{ "great-white", "Great White", 500, 2500 },
-	{ "thresher-shark", "Thresher Shark", 150, 500 },
-	{ "tiger-shark", "Tiger Shark", 300, 900 },
-	{ "whale-shark", "Whale Shark", 5000, 20000 },
-	{ "narwhal", "Narwhal", 800, 1600 },
-	{ "orca", "Orca", 2000, 6000 },
-	{ "beluga", "Beluga", 700, 1600 },
-})
 add(0, "Deep sea", "Legendary", {
-	{ "kraken", "Kraken", 10000, 50000 },
-	{ "sea-serpent", "Sea Serpent", 5000, 30000 },
+	{ "kraken", "Royal Kraken", 10000, 50000 },
 	{ "golden-turtle", "Golden Turtle", 100, 500 },
-	{ "blue-whale", "Blue Whale", 50000, 150000 },
+	{ "blue-whale", "Starcrown Whale", 50000, 150000 },
+	{ "crystal-marlin", "Crystal Marlin", 200, 900 },
 })
 add(0, "Deep sea", "Mythic", {
+	{ "sea-serpent", "Tidecaller Serpent", 5000, 30000 },
 	{ "phoenix-fish", "Phoenix Fish", 10, 80 },
 	{ "sakura-bream", "Sakura Bream", 5, 40 },
-	{ "crystal-marlin", "Crystal Marlin", 200, 900 },
 	{ "storm-swordfish", "Storm Swordfish", 300, 1200 },
 })
 

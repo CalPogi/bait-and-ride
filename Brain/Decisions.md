@@ -2,6 +2,12 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: The 66 base-game fish have new rarities, rated on looks, and three have new names.** 25 fish move: 14 up, 11 down. The game now has 14 Common, 15 Uncommon, 16 Rare, 11 Epic, 6 Legendary and 4 Mythic fish, counting the two that wait for their icon upload. Every score is in the picture. The Sea Serpent goes up to Mythic and gets its own water effect; the Crystal Marlin comes down to Legendary. New names: Tidecaller Serpent (was Sea Serpent), Starcrown Whale (was Blue Whale), Royal Kraken (was Kraken). Their ids stay the same, so icons and saves still match. Price and catch distance follow the rarity. ![[rarities-by-looks-2026-12-27.jpg]]
+  **Why:** Kiel: "reroster the whole main fishes coz I dont think some doesnt deserve the rarity they have, rate them in their appearance", then "put the leafy dragon to legendary, rename sea serpernt into a better one" and "same with the whale and kraken".
+
+- **2026-12-27: The Legendary glow is a gold rim with a soft halo.** A thin bright gold line hugs the fish's outline, a soft gold halo sits behind it, a light runs along both, and fine gold dust and a few glints drift off. It replaces the loose dust alone. On the design board only. See [[Fish models]]. ![[gold-glow-2026-12-27.jpg]]
+  **Why:** Kiel: "I need a better gold glow".
+
 - **2026-12-27: The Dragon Arowana and Leafy Seadragon are the two new Legendaries, and the Blue Whale is rebuilt from its icon.** Both new fish are sculpted from icon option B and are on the design board. They are listed in `COMING` in `tools/fish/build.py`, not in `Fish.luau`, until their icons are on Roblox; otherwise players would catch a fish with no picture. The whale's crown is now one gold piece with a tall blue crystal, a jewelled peak and two flame tongues. See [[Fish models]]. ![[whale-arowana-seadragon-2026-12-27.jpg]]
   **Why:** Kiel picked "Arowana B and Seadragon B", and on the whale: "still aint identical, specially the crown".
 

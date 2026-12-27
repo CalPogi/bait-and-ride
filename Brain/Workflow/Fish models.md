@@ -110,3 +110,7 @@ With the outline a fish has about 2,050 to 7,250 triangles and 16 to 61 bones. T
 - Read the board's live version just before saving, because other work edits the same board.
 
 See also [[Painted 3D models]], [[Asset pipeline]] and [[Art style]].
+
+## Glow and rarity
+- The Legendary glow follows the rarity (`halo` in `board/engine.js`); a Mythic's effect goes by its id (`EFFECTS`). The board blurs the fish's outline. In Roblox, make the rim one more inside-out copy of the fish in gold Neon and let Bloom make the halo; not tested in Studio yet.
+- To change a rarity, move the row in `Fish.luau`, then change it in the board's `fish-core.json` and draw the pictures again. `PLACES` in `build.py` keeps each fish in its own file and sheet.

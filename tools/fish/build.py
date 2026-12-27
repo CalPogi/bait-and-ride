@@ -24,7 +24,7 @@ from species import FISH
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 BUNDLE = 8  # fish in each file the board loads
-# the game's own list gives the order, names and rarities; a fish's place in it fixes its sheet and cell
+# the game's own list gives the order, names and rarities
 ROSTER, rarity = {}, None
 for line in open(os.path.join(REPO, "game/src/shared/Data/Fish.luau")):
     if m := re.match(r'add\((\d), "[^"]+", "(\w+)"', line):
@@ -32,7 +32,17 @@ for line in open(os.path.join(REPO, "game/src/shared/Data/Fish.luau")):
     if rarity:
         for n, label in re.findall(r'\{ "([a-z-]+)", "([^"]+)"', line):
             ROSTER[n] = {"name": label, "rarity": rarity}
-place = {n: i for i, n in enumerate(ROSTER)}
+# a fish's place fixes its file, sheet and cell on the design board, so it stays the same when a rarity changes
+PLACES = """
+clownfish blue-tang yellow-tang butterflyfish damselfish angelfish moorish-idol wrasse parrotfish triggerfish
+cowfish goatfish red-snapper goby flounder cod sardine mackerel pufferfish seahorse pipefish mandarinfish
+lionfish frogfish grouper moray-eel octopus cuttlefish lanternfish flying-fish stingray moon-jelly mahi-mahi
+barracuda salmon bluefin-tuna sailfish swordfish sunfish manta-ray sea-turtle dolphin anglerfish hammerhead
+oarfish giant-squid coelacanth megalodon sawfish great-white thresher-shark tiger-shark whale-shark narwhal
+orca beluga kraken sea-serpent golden-turtle blue-whale phoenix-fish sakura-bream crystal-marlin
+storm-swordfish
+""".split()
+place = {n: i for i, n in enumerate([*PLACES, *(n for n in ROSTER if n not in PLACES)])}
 # fish that are not in the game yet, because their icons are not on Roblox: shown after the last fish of their rarity.
 # Move them into Fish.luau once the icons are uploaded
 COMING = {"dragon-arowana": {"name": "Dragon Arowana", "rarity": "Legendary"}, "leafy-seadragon": {"name": "Leafy Seadragon", "rarity": "Legendary"}}

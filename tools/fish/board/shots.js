@@ -7,7 +7,7 @@ const LOOKS = ${fs.readFileSync(path.join(__dirname, 'looks.json'), 'utf8')};
 window.start = async () => { window.v = new FishView(document.getElementById('c')); await v.load((n) => '/data/' + n); lids = () => 0; gulp = () => window.wide ?? 1; return v.list; };  // nobody blinks in a photo
 window.poster = async (names, js) => { await v.need(...names); eval(js); return v.c.toDataURL('image/webp', .9); };
 // the fish cut out of a big picture and fitted in w x h: its place is measured without effects, then a Mythic gets room for its own
-function cut(y, X, Y, w, h, draw, mythic) {
+function cut(y, X, Y, w, h, draw, mythic, name) {
   const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
   v.bare = true; draw(); c.width = v.c.width; c.height = v.c.height; x.drawImage(v.c, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height).data; let l = 1e9, r = 0, t = 1e9, b = 0;
@@ -15,8 +15,9 @@ function cut(y, X, Y, w, h, draw, mythic) {
   if (mythic) { const q = b - t; l -= .3 * (r - l); t -= .08 * q; b += .08 * q; }
   v.bare = false; draw(); x.clearRect(0, 0, c.width, c.height); x.drawImage(v.c, 0, 0);
   if (mythic) { x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(l, 0, l + .3 * (r - l), 0); g.addColorStop(0, 'transparent'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); }  // the trail fades out
+  const gold = v.list[name].rarity === 'Legendary' ? .13 * Math.max(r - l, b - t) : 0;  // and a Legendary for its glow, which may reach past its place
   const k = Math.min(w / (r - l), h / (b - t)), W = (r - l) * k, H = (b - t) * k;
-  y.drawImage(c, l, t, r - l, b - t, X + (w - W) / 2, Y + (h - H) / 2, W, H);
+  y.drawImage(c, l - gold, t - gold, r - l + 2 * gold, b - t + 2 * gold, X + (w - W) / 2 - gold * k, Y + (h - H) / 2 - gold * k, W + 2 * gold * k, H + 2 * gold * k);
 }
 window.rows = async (names) => {
   const o = document.createElement('canvas'), y = o.getContext('2d'); o.width = 3600; o.height = Math.ceil(names.length / 6) * 400; y.imageSmoothingQuality = 'high';
@@ -24,7 +25,7 @@ window.rows = async (names) => {
     await v.need(n); const X = i % 6 * 600, Y = Math.floor(i / 6) * 400, m = v.list[n].rarity === 'Mythic', im = new Image(); im.src = '/icons/' + n + '.png'; await im.decode();
     const k = Math.min(210 / im.width, 230 / im.height); y.drawImage(im, X + 30 + (210 - im.width * k) / 2, Y + 60 + (230 - im.height * k) / 2, im.width * k, im.height * k);
     v.plain = true; const [yaw, pitch, lean, still = 2.7, wide = 1] = LOOKS[n] || LOOKS['']; v.still = still; window.wide = wide;
-    cut(y, X + 250, Y + 40, 330, 270, () => drawClose(v, n, 1.3, yaw, pitch, lean), m);
+    cut(y, X + 250, Y + 40, 330, 270, () => drawClose(v, n, 1.3, yaw, pitch, lean), m, n);
   }
   return o.toDataURL('image/webp', .88);
 };</script>`;

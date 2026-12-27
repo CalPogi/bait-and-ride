@@ -90,13 +90,13 @@ for rarity in ("Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"):
     names = [n for n, f in info.items() if f["rarity"] == rarity]
     lines = -(-len(names) // 6)
     cells = "".join(f'<p style="margin: 0; height: 40px; padding-top: 160px; text-align: center; font-size: 24px; line-height: 30px; font-weight: 500">{info[n]["name"]}</p>' for n in names)
-    rows += f"""<h2 style="margin: 0 0 12px; font-size: 36px; line-height: 44px; font-weight: 600">{rarity}</h2>
-<div role="img" aria-label="{rarity} fish, each icon beside its 3D model" style="width: 1800px; height: {lines * 200}px; margin-bottom: 32px; border-radius: 28px; background: #e4f2fa url(\'{urls[f"all-{rarity.lower()}.webp"]}\') 0 0 / 1800px {lines * 200}px no-repeat; display: grid; grid-template-columns: repeat(6, 300px); grid-auto-rows: 200px">
+    rows += f"""<h2 style="margin: 0 0 4px; font-size: 32px; line-height: 36px; font-weight: 600">{rarity}</h2>
+<div role="img" aria-label="{rarity} fish, each icon beside its 3D model" style="width: 1800px; height: {lines * 200}px; margin-bottom: 14px; border-radius: 28px; background: #e4f2fa url(\'{urls[f"all-{rarity.lower()}.webp"]}\') 0 0 / 1800px {lines * 200}px no-repeat; display: grid; grid-template-columns: repeat(6, 300px); grid-auto-rows: 200px">
 {cells}
 </div>
 """
-    H += 44 + 12 + lines * 200 + 32
-H += 80
+    H += 36 + 4 + lines * 200 + 14
+H += 84
 sheet = f"""<div style="width: 1880px; height: {H}px; box-sizing: border-box; padding: 40px; background: #cfe6f4; color: #173a47; font-family: Fredoka, sans-serif">
 {rows}</div>"""
 

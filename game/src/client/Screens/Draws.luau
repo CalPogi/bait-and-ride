@@ -9,6 +9,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Draws = require(ReplicatedStorage.Shared.Data.Draws)
@@ -19,6 +20,7 @@ local Canvas = require(script.Parent.Parent.Ui.Canvas)
 local DrawArt = require(script.Parent.Parent.Ui.DrawArt)
 local DrawReveal = require(script.Parent.Parent.Ui.DrawReveal)
 local Kit = require(script.Parent.Parent.Ui.Kit)
+local Layers = require(script.Parent.Parent.Ui.Layers)
 local Actions = require(script.Parent.Parent.Actions)
 local State = require(script.Parent.Parent.State)
 
@@ -107,6 +109,64 @@ local ORDER = { "spirits", "rods", "boards" }
 
 local function calm(): boolean
 	return (GuiService :: any).ReducedMotionEnabled
+end
+
+-- How far this page hangs below the canvas top, board px. On a phone (same test as Controllers/Hud)
+-- Roblox's own buttons would cover the sign's icon and word, so they start under them. The strip the
+-- Router leaves free at the bottom is always a little higher than this.
+local WORD_TOP = 52 -- the top of the sign's icon
+local function hang(body: Frame): number
+	local gui = body:FindFirstAncestorWhichIsA("ScreenGui")
+	local view = if gui then gui.AbsoluteSize else Vector2.zero
+	local phone = (UserInputService.TouchEnabled and view.X / view.Y >= 1.6) or view.Y < 480
+	if not phone or view.Y <= 0 then
+		return 0
+	end
+	local top = GuiService.TopbarInset.Height
+	local k = math.min(view.X / 1672, (view.Y - top) / 941) -- the Router's canvas scale
+	return math.max(0, math.ceil(top / k) + 5 - WORD_TOP)
+end
+
+-- More of the sign's two ropes, from where the picture ends (y 3) up past the edge of the screen: as far
+-- as the backdrop, since a phone with a notch shows a strip above the canvas too.
+local function ropes(s: Surface, cx: number, up: number)
+	local l = Layers["title-sign"]
+	if not l then
+		return
+	end
+	local kx, ky = 509 / l.w, 170 / l.h
+	for _, rope in { { 140, 58 }, { 858, 56 } } do -- x and width in the picture; y 2 to 27 is plain rope
+		for i = 1, math.ceil((up + 160) / (25 * ky)) do
+			local img = Canvas.img(
+				s,
+				"title-sign",
+				cx - 254.5 + rope[1] * kx,
+				4 - i * 25 * ky,
+				rope[2] * kx,
+				25 * ky + 1 -- 1 px over the next, so rounding leaves no gap
+			)
+			img.ImageRectOffset = Vector2.new(rope[1], 2)
+			img.ImageRectSize = Vector2.new(rope[2], 25)
+		end
+	end
+end
+
+-- The shared window cuts pages off at a phone's safe area, which left the ropes ending under the notch
+-- strip. This page runs past it while it is open.
+local opened = 0
+local function runToEdge(body: Frame, far: Frame)
+	local gui = body:FindFirstAncestorWhichIsA("ScreenGui")
+	if not gui then
+		return
+	end
+	opened += 1
+	local mine = opened
+	gui.ClipToDeviceSafeArea = false
+	far.Destroying:Once(function()
+		if mine == opened then -- not when the page was rebuilt in the meantime
+			gui.ClipToDeviceSafeArea = true
+		end
+	end)
 end
 
 local function pct(banner: Banner, prize: Prize): string
@@ -293,7 +353,8 @@ local function oddsSheet(body: Frame, banner: Banner)
 	local paper, sheet = DrawArt.box(s, 136, 24, 1400, 890, Color3.fromHex("fff6e0"), 1, 26, 5)
 	sheet.Active = true
 	local brown, soft = "422a1a", "80624a"
-	Canvas.text(paper, `{banner.name}: all odds`, 190, 82, 56, brown, nil, 1290, "left")
+	-- centred: Roblox's own buttons lie over the sheet's top-left corner
+	Canvas.text(paper, `{banner.name}: all odds`, 836, 82, 56, brown, nil, 900)
 
 	local x = { 190, 760, 1200, 1482 }
 	local function right(t: string, edge: number, cy: number, size: number, color: string)
@@ -364,11 +425,18 @@ function Screen.build(ctx)
 	local waiting = 0 -- until when a draw is on its way, so a double tap doesn't pay twice
 	local update: ((Profile) -> ())? = nil
 
-	local s = Canvas.on(body)
-	local far = Canvas.group(s, -720, -160, 3112, 1400)
+	-- the backdrop fills the window; everything else hangs from the page, lower on phones
+	local far, farFrame = Canvas.group(Canvas.on(body), -720, -160, 3112, 1400)
+	runToEdge(body, farFrame)
+	local down = hang(body)
+	local _, page = Canvas.group(Canvas.on(body), 0, down, 1672, 941, { ZIndex = 2 })
+	local s = Canvas.on(page)
 	local sceneHost, sceneFrame = Canvas.group(s, SX, SY, SW, SH, { ClipsDescendants = true })
 	DrawArt.ropeFrame(s, 38, 144, 1596, 644)
-	Canvas.titleSign(s, "bw-ico-draws", "Draws", 290)
+	if down > 0 then
+		ropes(s, 290, down)
+	end
+	Canvas.titleSign(s, "bw-ico-draws", "Draws", 290, if down > 0 then 0 else 56)
 
 	-- ---------- top row ----------
 	local tabs: { [string]: { frame: TextButton, stroke: UIStroke, cover: Frame } } = {}

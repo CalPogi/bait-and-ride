@@ -573,7 +573,7 @@ local function onePage(page: Frame, item: Item, i: number, count: number)
 		popIn(newRibbon(s, 108, 408, 150, 78, 34), say + 0.42 + rank * 0.07, 0.1)
 	end
 	if count > 1 then
-		Canvas.text(s, `{i} of {count}`, 44, 60, 32, WHITE, INK, 0, "left")
+		Canvas.text(s, `{i} of {count}`, W / 2, 60, 32, WHITE, INK)
 		Canvas.text(s, "Tap to go on", W / 2, 894, 26, WHITE, INK)
 	end
 end
@@ -627,6 +627,7 @@ function DrawReveal.play(items: { Item }, cost: number, onAgain: () -> ())
 		Name = "DrawReveal",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
+		ClipToDeviceSafeArea = false, -- the lights run on under a phone's notch
 		DisplayOrder = 30,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = player:WaitForChild("PlayerGui"),
@@ -657,6 +658,9 @@ function DrawReveal.play(items: { Item }, cost: number, onAgain: () -> ())
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
+
+	-- drawn all but invisible from the start, so the ribbon has loaded by the time a prize wears it
+	Canvas.img(Canvas.on(stage), "rv-new", 108, 408, 150, 78).ImageTransparency = 0.99
 
 	local s = Canvas.on(stage)
 	s.z = 50

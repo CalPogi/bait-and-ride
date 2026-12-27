@@ -10,7 +10,12 @@ local RunService = game:GetService("RunService")
 
 local Smooth = require(script.Parent.Smooth)
 
-local LEVEL = 0.05 -- just above the terrain's water, below the lowest dock plank
+-- Just above the terrain's water. Not higher: the ride lays its pools, fish shadow and wakes from 0.10 up,
+-- and a higher sea hides them.
+local LEVEL = 0.05
+-- Thin, so the underside stays clear of the terrain's water at 0: at 0.05 the two met and flickered in
+-- dark stripes, seen from below.
+local THICK = 0.01
 local FAR, PLATE = 4096, 2048
 local COLOR = Color3.fromRGB(12, 142, 186)
 local LINE, SOFT = Color3.fromRGB(170, 250, 255), Color3.fromRGB(40, 215, 240)
@@ -188,7 +193,11 @@ function Water.start()
 	for x = -FAR + PLATE / 2, FAR - PLATE / 2, PLATE do
 		for z = -FAR + PLATE / 2, FAR - PLATE / 2, PLATE do
 			-- a little too large: where two only touch, a hairline shows
-			plate(Vector3.new(PLATE + 2, 0.05, PLATE + 2), Vector3.new(x, LEVEL - 0.025, z), folder)
+			plate(
+				Vector3.new(PLATE + 2, THICK, PLATE + 2),
+				Vector3.new(x, LEVEL - THICK / 2, z),
+				folder
+			)
 		end
 	end
 	folder.Parent = workspace

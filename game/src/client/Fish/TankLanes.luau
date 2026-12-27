@@ -8,24 +8,28 @@
 
 -- The room inside the glass, in shares of the water block (its own size comes from the map).
 local INSIDE = {
-	loopX = 7.6 / 24.8, -- half the oval's length and depth, of the water's length and depth
-	loopZ = 2.9 / 13.2,
+	loopX = 7 / 24.8, -- half the oval's length and depth, of the water's length and depth: narrow, so the
+	loopZ = 2.4 / 13.2, -- largest fish have room to turn
+	crowdX = 7.6 / 24.8, -- wider when more than FEW share the tank: all are smaller then, and need the way
+	crowdZ = 2.9 / 13.2,
 	longest = 11 / 24.8, -- the largest a fish may be, of the water's length and depth
-	widest = 7 / 13.2,
+	widest = 8.6 / 13.2,
 	sand = 0.45, -- studs kept free over the bottom and under the surface
 	surface = 0.65,
 	gap = 0.7, -- between two rows: they bob 0.3 up and down
 	nose = 0.4, -- between two fish of a row
 	glass = 0.45, -- also room for a tail to swing
 }
+local FEW = 8
 local STEPS = 360
 local START = { 0.57, 0.3, 0, 0.42, 0.15, 0.72 } -- where each row's first fish begins, from the bottom row up
 local TAU = 2 * math.pi
 
 export type Loop = { a: number, b: number, time: { number }, way: { number }, lap: number }
--- `reach`: from its origin to its nose or tail, whichever is further
+-- A fish swims with its middle on the oval, wherever its model's origin is: a whale's is near its nose, and
+-- its tail would need twice the room. `ahead`: how far its middle lies in front of that origin
 export type Guest = {
-	reach: number,
+	ahead: number,
 	long: number,
 	wide: number,
 	high: number,
@@ -34,13 +38,23 @@ export type Guest = {
 	cruise: number,
 	studs: number, -- how large its weight makes it (FishSize.studs)
 } -- at the size its weight gives
-export type Lane = { scale: number, height: number, speed: number, from: number, row: number }
+export type Lane = {
+	scale: number,
+	height: number,
+	ahead: number,
+	speed: number,
+	from: number,
+	row: number,
+}
 
 local TankLanes = {}
 
--- The oval, walked once in small steps: seconds and studs so far at a speed of 1, slower round the ends.
-function TankLanes.loop(water: Vector3): Loop
-	local a, b = water.X * INSIDE.loopX, water.Z * INSIDE.loopZ
+-- The oval for `n` fish, walked once in small steps: seconds and studs so far at a speed of 1, slower round
+-- the ends.
+function TankLanes.loop(water: Vector3, n: number): Loop
+	local crowd = n > FEW
+	local a = water.X * (if crowd then INSIDE.crowdX else INSIDE.loopX)
+	local b = water.Z * (if crowd then INSIDE.crowdZ else INSIDE.loopZ)
 	local time, way = table.create(STEPS + 1, 0), table.create(STEPS + 1, 0)
 	for i = 1, STEPS do
 		local w = (i - 0.5) / STEPS * TAU
@@ -85,7 +99,7 @@ local function behindGlass(water: Vector3, loop: Loop, g: Guest): number
 	local least = math.huge
 	for i = 0, 7 do -- a quarter of the lap: the others mirror it
 		local x, y, cx, cy = spot(loop, i / 28)
-		local l, d = g.reach, g.wide / 2
+		local l, d = g.long / 2, g.wide / 2
 		local ex = math.sqrt((l * cx) ^ 2 + (d * cy) ^ 2)
 		local ey = math.sqrt((l * cy) ^ 2 + (d * cx) ^ 2)
 		least = math.min(
@@ -152,11 +166,11 @@ local function apart(at: { number }, row: { Guest }, fit: { number }): boolean
 					by - ay,
 					acx,
 					acy,
-					a.reach * ka,
+					a.long / 2 * ka,
 					a.wide / 2 * ka,
 					bcx,
 					bcy,
-					b.reach * kb,
+					b.long / 2 * kb,
 					b.wide / 2 * kb
 				)
 				if most < 1 then
@@ -171,7 +185,7 @@ end
 -- Splits `n` fish over `rows`; the first rows get the tallest fish, and fewer of them.
 local function split(n: number, rows: number): { number }
 	local counts = table.create(rows, n // rows)
-	if n <= 6 then -- the board's own order: two and two, and the last row takes what is left
+	if n <= 6 and rows == math.ceil(n / 2) then -- the board's own order: two and two, the last row what is left
 		for i = 1, rows do
 			counts[i] = math.min(2, n - 2 * (i - 1))
 		end
@@ -266,10 +280,7 @@ function TankLanes.plan(water: Vector3, loop: Loop, guests: { Guest }): { Lane }
 
 	-- the number of rows that lets the fish be largest
 	local least, rows = math.huge, 1
-	for r = math.ceil(n / 6), math.clamp(math.ceil(n / 2), 1, #START) do
-		if n <= 6 and r ~= math.ceil(n / 2) then
-			continue
-		end
+	for r = if n <= 6 then math.ceil(n / 2) else math.ceil(n / 6), math.min(n, #START) do
 		if fits(r, fit) then
 			least, rows = 0, r
 			break
@@ -329,6 +340,7 @@ function TankLanes.plan(water: Vector3, loop: Loop, guests: { Guest }): { Lane }
 			lanes[g] = {
 				scale = guests[g].scale * k,
 				height = z + tall / 2 - guests[g].middle * k,
+				ahead = guests[g].ahead * k,
 				speed = math.clamp(speed, 1, 3.6),
 				from = START[row] + (j - first) / count,
 				row = row,

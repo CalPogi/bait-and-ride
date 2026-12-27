@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. On the design board only (section 7), waiting for Kiel's look. See [[World textures]].
+  **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models".
+
 - **2026-12-27: All four Mythics are sculpted, glow in their own colour and have stronger effects.** The Sakura Bream and Storm Swordfish are sculpted from their new icons, which ends the hold on the Mythics. Glow colours: bream pink, swordfish electric violet, serpent sea green, phoenix fire orange. The serpent leaves a wake of flowing water instead of thin lines. The phoenix swims with one wave that grows from a steady head to a whipping tail, a few strong strokes and then a glide. The swordfish throws forked bolts, arcs between its fins and has big strikes about every seven seconds. The Legendaries' gold is lighter and their stars are half the size. On the design board only. See [[Fish models]]. ![[mythics-2026-12-27.jpg]]
   **Why:** Kiel: "the remodel of some in the mythic", "make the trail better and the phoenix fish swimming animation bbetter", "these mythics should have their own color glow", "more lightning for the storm swordfish", "the glistening effect of the legendaries are too big" and "why not make the gold aura lighter".
 

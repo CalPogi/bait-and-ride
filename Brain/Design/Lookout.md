@@ -21,7 +21,7 @@ The hangout deck on the main island's hilltop, west of the lighthouse. Status on
 A script using the collision boxes finds a clear way from the lighthouse to every seat and to the telescope. Not walked in a playtest yet.
 
 ## Left to do after a yes
-1. One Roblox upload: 8 models and their outlines (permanent, needs a typed yes).
+1. One Roblox upload: 8 models and their outlines (permanent, needs a typed yes). It adds about 37,000 triangles to the map (1.46M to 1.50M, outlines counted).
 2. Write the new `map-data.json` and `outline-data.json`, on top of the new player islands ([[Home island]]).
 3. Rebuild the map in Studio, sit on every seat, walk plaza to deck, and measure lag.
 4. The telescope is only a model. A look-through zoom would need client code.

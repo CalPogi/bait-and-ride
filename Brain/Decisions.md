@@ -5,6 +5,9 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Proposed: a lookout deck on the main island's hilltop.** The bushes beside the lighthouse make way for a deck with a campfire, 18 seats, a telescope and string lights, open to the sea on both sides. Waiting for Kiel's yes. See [[Lookout]].
   **Why:** Kiel, on a screenshot of the hilltop: "i also need a better view here so players can hang out".
 
+- **2026-12-27: The aquarium gets higher itself, not lifted on a hill.** Twice the water height, straight on the sand, standing sideways along the left so the way from the dock to the bridge is open. One plank path, open sand. Kiel approved it from the design board (section 8): "I like the new one, apply it to every island". See [[Home island]].
+  **Why:** Kiel: "all aquarium should be higher and need a better placement in the island, redesign the small island per player, make em better not cluttered", and on the first version, a tank on a rocky hill with steps: "thats not what I meant, I mean higher or bigger aquarium via height, not a stone with a stair", then "and maybe standing sideways so the way isnt really blocked".
+
 - **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. Kiel approved it with the dark outlines, and it is in the Studio place (version 132, not published). See [[World textures]].
   **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models", then "Yes, with dark outlines" on the card.
 

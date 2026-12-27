@@ -4,7 +4,7 @@ import {registerHooks} from 'node:module'; import fs from 'node:fs';
 registerHooks({resolve:(s,c,n)=>s==='bpy'?{url:'data:text/javascript,export default {data:{},context:{}}',shortCircuit:true}:n(s,c)});
 const [file,...want]=process.argv.slice(2);
 const {pieces,manifest,KINDS}=await import('./pieces.js'), {out,spots}=await import('./layout.js');
-for(const l of ['hub','isle','land','sea','yard','deco','tank','look','chill']) await import(`./lib-${l}.js`);
+for(const l of ['hub','isle','land','sea','yard','deco','tank','plot','look','chill']) await import(`./lib-${l}.js`);
 const used=[...new Set(out.map(e=>e.p))]; for(const n of used) if(!pieces.has(n)) throw new Error('no such piece: '+n);
 const names=used.flatMap(n=>KINDS.filter(k=>pieces.get(n)[k].f.length).map(k=>`${n}_${k}`)), man=manifest(names);
 const R=x=>typeof x==='number'?+x.toFixed(3):Array.isArray(x)?x.map(R):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([a,b])=>[a,R(b)])):x, at=p=>[p[0],p[2],-p[1]];

@@ -109,15 +109,7 @@ def cull(m):
 tex = pathlib.Path(A.tex)
 MAT = {k: material(k, tex / f"trim-{v}.png") for k, v in (("W", "wood"), ("N", "nature"), ("S", "sea"))}
 INKS = {k: ink(k) for k in INK} if A.ink else {}
-kit = load()
-for f in A.map[:1]:  # pieces that are not in the game yet
-    before = set(D.objects)
-    bpy.ops.import_scene.gltf(filepath=f)
-    for o in set(D.objects) - before:
-        if o.type == "MESH":
-            o.data.transform(o.matrix_world)
-            kit[o.name.split(".")[0]] = o.data
-        D.objects.remove(o)
+kit = load(A.map[:1])
 
 tris = inked = 0
 shells = {}

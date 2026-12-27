@@ -1,8 +1,0 @@
-{
-  "goby": 0.1, "damselfish": 0.1, "clownfish": 0.12, "pipefish": 0.2, "yellow-tang": 0.2, "sardine": 0.2, "wrasse": 0.25, "blue-tang": 0.3, "goatfish": 0.35, "mackerel": 0.4, "flounder": 0.5, "red-snapper": 0.7, "cod": 0.9, "grouper": 1.6,
-  "butterflyfish": 0.18, "seahorse": 0.18, "cowfish": 0.25, "moorish-idol": 0.22, "pufferfish": 0.35, "frogfish": 0.25, "triggerfish": 0.4, "moon-jelly": 0.4, "cuttlefish": 0.5, "salmon": 0.9, "octopus": 1.2, "barracuda": 1.4, "stingray": 1.8, "moray-eel": 2.4, "bluefin-tuna": 2.6,
-  "lanternfish": 0.12, "angelfish": 0.35, "lionfish": 0.35, "flying-fish": 0.35, "parrotfish": 0.5, "mahi-mahi": 1.2, "sea-turtle": 1.5, "dolphin": 2.8, "sunfish": 2.6, "swordfish": 3.4, "tiger-shark": 4.2, "hammerhead": 4, "beluga": 4.5, "sawfish": 5, "great-white": 5.5, "thresher-shark": 5,
-  "mandarinfish": 0.12, "anglerfish": 0.9, "coelacanth": 1.8, "sailfish": 3, "narwhal": 5, "manta-ray": 6, "orca": 7.5, "oarfish": 9, "giant-squid": 11, "whale-shark": 13, "megalodon": 17,
-  "leafy-seadragon": 1.2, "dragon-arowana": 2.4, "golden-turtle": 3, "crystal-marlin": 4.5, "kraken": 20, "blue-whale": 27,
-  "sakura-bream": 2.4, "phoenix-fish": 3, "storm-swordfish": 5.5, "sea-serpent": 18
-}

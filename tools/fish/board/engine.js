@@ -229,7 +229,7 @@ class FishView {
     await Promise.all(names.filter((n) => !this.fish[n]).map(async (n) => {
       const { file, sheet } = this.list[n];
       const [group, tex] = await Promise.all([this.once(file, (r) => r.json()), this.once(sheet, async (r) => this.texture(await r.blob()))]), m = group[n];
-      if (m) this.fish[n] ||= { ...this.mesh(m), ...ends(m.bones), tex, name: n, rarity: this.list[n].rarity, seed: Object.keys(this.list).indexOf(n) * 7.3 + 1 };
+      if (m) this.fish[n] ||= { ...this.mesh(m), ...ends(m.bones), tex, name: n, rarity: this.list[n].rarity, kg: this.list[n].kg, seed: Object.keys(this.list).indexOf(n) * 7.3 + 1 };
     }));
   }
   begin(eye, at, fov) {
@@ -546,20 +546,32 @@ class FishView {
     }
   }
 }
-// fish in the island tank: three heights, two fish at each on opposite sides of a loop. Name, size, height, studs a second, place on the loop
-const FIRST = [['hammerhead', 1.35, 13.0, 2.4, 0], ['clownfish', .8, 13.1, 2.4, .5], ['phoenix-fish', .92, 9.5, 3.4, .3], ['bluefin-tuna', 1.15, 9.6, 3.4, .8], ['moray-eel', .56, 6.3, 1.7, .57], ['octopus', .8, 6.6, 1.7, .07]];
-// the other fish swim in groups of six at most, each a mix of plain and rare ones
-function groups(list) {
-  const rank = ['Mythic', 'Legendary', 'Epic', 'Rare', 'Uncommon', 'Common'], rest = Object.keys(list).filter((n) => !FIRST.some(([q]) => q === n)).sort((a, b) => rank.indexOf(list[a].rarity) - rank.indexOf(list[b].rarity)), n = Math.ceil(rest.length / 6);
-  return [FIRST.map(([q]) => q), ...Array.from({ length: n }, (_, i) => rest.filter((_, j) => j % n === i))];
+// How large a fish is, from its weight, as in the game. A heavier kind is larger, and a heavier catch of the same kind grows faster
+// than that, so a Colossal one shows. Real sizes would leave the small fish as dots beside a whale, so the steps are much smaller.
+const usual = ([least, most]) => least + .4 * (most - least);  // the middle of a Normal catch
+const studs = (range, kg = usual(range)) => 2.4 * usual(range) ** .105 * (kg / usual(range)) ** .22;
+// how much to scale its model. Long thin fish run longer than round ones of the same weight
+function grown(f, kg) {
+  const [a, b] = f.box, d = a.map((q, i) => b[i] - q), long = Math.max(...d);
+  return studs(f.kg, kg) / Math.sqrt(long * 1.56 * Math.cbrt(d[0] * d[1] * d[2]));
 }
-// sizes and speeds for a group, once its fish are loaded: nothing longer than 6.6 studs, taller than 3.3 or wider than 4.8
+// the tank shows this group first; the other fish swim in groups of six at most, each a mix of plain and rare ones
+const FIRST = ['hammerhead', 'clownfish', 'phoenix-fish', 'bluefin-tuna', 'moray-eel', 'octopus'];
+function groups(list) {
+  const rank = ['Mythic', 'Legendary', 'Epic', 'Rare', 'Uncommon', 'Common'], rest = Object.keys(list).filter((n) => !FIRST.includes(n)).sort((a, b) => rank.indexOf(list[a].rarity) - rank.indexOf(list[b].rarity)), n = Math.ceil(rest.length / 6);
+  return [FIRST, ...Array.from({ length: n }, (_, i) => rest.filter((_, j) => j % n === i))];
+}
+// Places for a group, once its fish are loaded: name, size, height, studs a second, place on the loop. Two fish swim at each height, on
+// opposite sides; the tallest pair takes the middle, and every pair gets the room it needs.
 function lanes(v, names) {
-  if (names[0] === FIRST[0][0]) return FIRST;
-  const fit = names.map((n) => { const [a, b] = v.fish[n].box, [l, w, h] = a.map((q, i) => b[i] - q); return [n, Math.min(1.25, 6.6 / l, 3.3 / h, 4.8 / w)]; });
-  return fit.map(([n, k], i) => {
-    const row = i >> 1, pair = [fit[row * 2], fit[row * 2 + 1] || fit[row * 2]], pace = pair.reduce((s, [q, e]) => s + v.fish[q].move.cruise * e / 2, 0), mid = (v.fish[n].box[0][2] + v.fish[n].box[1][2]) / 2 * k;
-    return [n, k, [13.1, 9.6, 6.2][row] - mid, Math.min(3.6, Math.max(1.3, pace)), [0, .3, .57][row] + (i % 2) / 2];
+  const FLOOR = 3.9, TOP = 15.3, GAP = .7;
+  let fit = names.map((n) => { const f = v.fish[n], [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = Math.min(grown(f), 8 / l, 5 / w); return { n, f, k, h: h * k }; }).sort((a, b) => b.h - a.h);
+  const pairs = [fit.slice(2, 4), fit.slice(0, 2), fit.slice(4, 6)].filter((q) => q.length), high = (q) => Math.max(...q.map((o) => o.h)), sum = pairs.reduce((s, q) => s + high(q), 0), fits = Math.min(1, (TOP - FLOOR - GAP * pairs.length) / sum), spare = (TOP - FLOOR - sum * fits) / pairs.length;
+  let z = FLOOR;
+  return pairs.flatMap((q, row) => {
+    const mid = z + (high(q) * fits + spare) / 2, pace = q.reduce((s, { f, k }) => s + f.move.cruise * k * fits / q.length, 0);
+    z += high(q) * fits + spare;
+    return q.map(({ n, f, k }, i) => [n, k * fits, mid - (f.box[0][2] + f.box[1][2]) / 2 * k * fits, Math.min(3.6, Math.max(1, pace)), [.57, .3, 0][row] + i / 2]);
   });
 }
 // the loop, walked once in small steps: seconds and studs so far at a speed of 1, slower round the two tight ends
@@ -575,7 +587,7 @@ const LOOP = (() => {
   };
   return { A, B, time: time[N], find };
 })();
-function drawTank(v, t, yaw, pitch, group = FIRST) {
+function drawTank(v, t, yaw, pitch, group = lanes(v, FIRST)) {
   for (const [n] of group) v.fish[n].posed = false;
   const at = [0, 0, 9.3], r = 40;
   v.begin([at[0] + r * Math.sin(yaw) * Math.cos(pitch), -r * Math.cos(yaw) * Math.cos(pitch), at[2] + r * Math.sin(pitch)], at, 32);

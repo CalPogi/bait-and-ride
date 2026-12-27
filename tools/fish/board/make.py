@@ -45,7 +45,7 @@ def live(tank, draw, yaw, pitch, clamp, low):
     return engine + s
 
 
-BTN = "font: 600 24px Fredoka, sans-serif; min-height: 52px; padding: 0 22px; border: 0; border-radius: 26px; cursor: pointer"
+BTN = "font: 600 24px Fredoka, sans-serif; min-height: 52px; padding: 0 22px; white-space: nowrap; border: 0; border-radius: 26px; cursor: pointer"
 ROOT = "position: relative; width: 1600px; height: 900px; overflow: hidden; background: #cfe6f4; color: #173a47; font-family: Fredoka, sans-serif"
 LAYER = "position: absolute; inset: 0; width: 1600px; height: 900px"
 
@@ -61,7 +61,7 @@ tank = f"""<div style="{ROOT}">
 <div style="position: absolute; left: 40px; right: 40px; bottom: 32px; display: flex; gap: 14px; align-items: center">
 <button {PRESS.format("back")} style="{BTN}; background: #ffffff; color: #173a47">Back</button>
 <button {PRESS.format("next")} style="{BTN}; background: #0f5f73; color: #ffffff">Next fish</button>
-<p style="margin: 0; padding: 11px 24px; border-radius: 26px; background: #ffffff; font-size: 24px; line-height: 30px; font-weight: 500; pointer-events: none">{{{{ count }}}}: {{{{ who }}}}</p>
+<p style="margin: 0; padding: 11px 24px; border-radius: 26px; background: #ffffff; font-size: 20px; line-height: 30px; font-weight: 500; white-space: nowrap; pointer-events: none">{{{{ count }}}}: {{{{ who }}}}</p>
 </div>
 </div>"""
 close = f"""<div style="{ROOT}">

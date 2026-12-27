@@ -99,7 +99,10 @@ The phoenix's fire is drawn by `mythicFire` (flames and wings, before the fish) 
 - **Do not use flame-shaped pictures, sun wheels or rings.** The first version did, and Kiel called it "fire emojis". The second had strips along the fins, and Kiel saw that "the fire follows" the fins.
 - In Roblox this is the plan: a Trail on each fin's last bone and Beams for the wings, with a scrolling fire texture, one spark emitter and one PointLight. Not tried there yet.
 
-## Size
+## Size in the world
+A model's size comes from its weight: `studs()` and `grown()` in `board/engine.js`. Usual weight = min + 0.4 x (max - min), the middle of a Normal catch. Size in studs = 2.4 x usual^0.105 x (kg / usual)^0.22, then evened out so long thin fish run longer than round ones. The first part sets the kind, the second the catch, so a Colossal shows. The game must use the same formula. `board/sizes.js` draws the charts.
+
+## Triangles
 With the outline a fish has about 2,050 to 7,250 triangles and 16 to 61 bones. The plan was 1,500 for a normal fish and 3,000 for a Legendary or Mythic, so most are over. If full tanks lag in Roblox, drop the outline there first: that halves the count.
 
 ## Not proven yet

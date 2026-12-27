@@ -37,7 +37,7 @@ window.rows = async (names) => {
   p.on('pageerror', (e) => console.log('Error', e));
   await p.goto(`http://127.0.0.1:${s.address().port}/`);
   const list = await p.evaluate('start()'), save = (name, url) => fs.writeFileSync(`${out}/${name}.webp`, Buffer.from(url.split(',')[1], 'base64'));
-  save('poster-tank', await p.evaluate("poster(FIRST.map(([n]) => n), 'drawTank(v, 4, .28, .16)')"));
+  save('poster-tank', await p.evaluate("poster(FIRST, 'drawTank(v, 4, .28, .16)')"));
   save('poster-close', await p.evaluate(`poster(['phoenix-fish'], "drawClose(v, 'phoenix-fish', .2, .35, .1)")`));
   for (const rarity of new Set(Object.values(list).map((f) => f.rarity))) save(`all-${rarity.toLowerCase()}`, await p.evaluate((n) => rows(n), Object.keys(list).filter((n) => list[n].rarity === rarity)));
   await b.close(); s.close();

@@ -1,4 +1,5 @@
 const LOOKS = __LOOKS__;  // the side each fish shows on its icon: turn, height
+const weigh = (kg) => `${(+kg.toPrecision(2)).toLocaleString('en-US')} kg`;
 class Component extends DCLogic {
   state = { fish: 'phoenix-fish', rarity: 'Mythic', group: 0, slow: false, list: null, busy: false };
   canvas = null;
@@ -54,8 +55,8 @@ class Component extends DCLogic {
       rarities: rarities.map((id) => ({ id, look: tab(this.state.rarity === id), pressed: this.state.rarity === id, pick: () => this.setState({ rarity: id, fish: all.find(([, f]) => f.rarity === id)?.[0] || this.state.fish }) })),
       tabs: all.filter(([, f]) => f.rarity === this.state.rarity).map(([id, f]) => ({ id, label: f.name, look: tab(this.state.fish === id), pressed: this.state.fish === id, pick: () => { if (this.state.failed) this.asked = ''; this.setState({ fish: id }); } })),
       hint: list[this.state.fish]?.rarity === 'Mythic' || !this.state.list ? '#ffffff' : '#173a47', name: list[this.state.fish]?.name || 'Phoenix Fish',
-      note: this.state.busy ? 'Loading' : this.state.failed ? 'This fish did not load. Pick it again.' : 'Drag to turn it',
-      who: sets[this.state.group].map((n) => list[n].name).join(', '), count: `${this.state.group + 1} of ${sets.length}`,
+      note: this.state.busy ? 'Loading' : this.state.failed ? 'This fish did not load. Pick it again.' : `${list[this.state.fish] ? `${list[this.state.fish].kg.map(weigh).join(' to ')}. ` : ''}Drag to turn it`,
+      who: sets[this.state.group].map((n) => `${list[n].name}${list[n].kg ? ` ${weigh(usual(list[n].kg))}` : ''}`).join(', '), count: `${this.state.group + 1} of ${sets.length}`,
       next: () => this.setState({ group: (this.state.group + 1) % sets.length }), back: () => this.setState({ group: (this.state.group + sets.length - 1) % sets.length }),
       slowLook: tab(this.state.slow), slowOn: this.state.slow, slow: () => this.setState({ slow: !this.state.slow }),
     };

@@ -5,6 +5,15 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: One update is paced to last about a month.** Rare fish follow a table of odds per water, tanks earn far less, and rebirths, the big tanks and the last two rods cost more; bait costs less. A player with an hour a day finishes around day 30. This replaces the tank prices of 2026-12-26. Claude's numbers, checked by simulation, not by players. See [[Progression]].
   **Why:** Kiel: "make the players play a month coz Im planning to make the updates monthly". Before this, a simulated player with an hour a day finished everything on day 1.
 
+- **2026-12-27: The Draws page becomes a full-screen banner, like Genshin's wish screen.** Approved on the playable mockup: Kiel wrote "I fckn love that" and chose "Yes, build it", then "Yes, upload both", which covers uploading its four backgrounds, the rope frame and the effects sheet. Our own art and scenes, the same prices and odds, and the odds stay on the page. No way to buy spirits directly. See [[Draws]] (Page layout).
+  **Why:** Kiel: "I want a better one, similar to genshins pull windows or someething", and "also spriits should not be buyable". The page had kept the old frame because it never got a mock like the other menu pages.
+
+- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
+  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
+
+- **2026-12-27: The lines on the sea are drawn with curves, not with an image made by the game.** See [[Gameplay in the game]].
+  **Why:** the image way (EditableImage) needs a Roblox permission this experience does not have. Without it players would see a pink and blue checkerboard on the water.
+
 - **2026-12-27: No wood behind the hotbar and the Bag button.** Each slot and the Bag is its own see-through cream card with a dark outline, like the Run button; what is in use (rod, bait) is solid cream with an orange edge. Read as the bar on the play screen, not the Bag page. The four wood pictures are out of `Layers.luau`, so they no longer download. See [[HUD]]. ![[hotbar-no-wood-2026-12-27.jpg]]
   **Why:** Kiel: "also maybe just remove the wooden part of the inventory and bag".
 
@@ -14,16 +23,8 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Every menu page wears the same title sign.** One helper, `Canvas.titleSign`, draws it at one size ([[Design rules]]). The Store's sign went from 85% to full size, so its tabs moved down and are 60 high. Draws, the last page on the old frame, sits on the same canvas.
   **Why:** Kiel, on the Draws and Spirits titles: "inconsistent size, these are too big". Those two had no mock, so the old frame drew them with its own bigger sign.
 
-- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
-  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
-- **2026-12-27: The lines on the sea are drawn with curves, not with an image made by the game.** See [[Gameplay in the game]].
-  **Why:** the image way (EditableImage) needs a Roblox permission this experience does not have. Without it players would see a pink and blue checkerboard on the water.
-
 - **2026-12-27: The ride's keys, line bar and cards are see-through cream glass, like the Run button.** Dark outline, dark text, and a pressed key turns orange. Not painted wood, and no solid orange buttons. See [[Gameplay in the game]].
   **Why:** Kiel: "make these guys match the style of the dialogues", then "not woodd, but similar to the button run".
-
-- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
-  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
 
 - **2026-12-27: The length of a catch depends on the rarity.** Common and Uncommon are short, Rare and Epic medium, Legendary and up get the full show, and scenes already seen can be skipped. Never the ride. See [[Ride and catch]].
   **Why:** Kiel asked if the 56 second catch was too long for gameplay, and said "let's go with that" to this plan. Players catch hundreds of fish, so a long scene every time gets old.
@@ -34,8 +35,6 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: No generated sound effects.** The gameplay mockup is silent. The game's sounds should be real recordings from Roblox's own audio library, picked in Studio. See [[Ride and catch]].
   **Why:** Kiel: "I dont want ai slop sound effects".
 
-- **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. On the design board only (section 7), waiting for Kiel's look. See [[World textures]].
-  **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models".
 - **2026-12-27: A lookout deck on the main island's hilltop.** The bushes beside the lighthouse make way for a deck with a campfire, 18 seats, a telescope and string lights, open to the sea on both sides. Kiel on the pictures: "thats better", then "yes upload it bro". See [[Lookout]].
   **Why:** Kiel, on a screenshot of the hilltop: "i also need a better view here so players can hang out".
 
@@ -48,7 +47,6 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. Kiel approved it with the dark outlines, and it is in the Studio place (version 132, not published). See [[World textures]].
   **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models", then "Yes, with dark outlines" on the card.
 
-- **2026-12-27: A fish's size follows its kg, and Legendaries and above weigh more.** Minimums: Legendary 2,000 kg, Mythic 10,000, Divine 50,000, Secret 100,000, updates included (`Fish.luau`). A heavier kind is larger, and a heavier catch of one kind is larger too; sizes are squeezed, so a seahorse still shows beside a whale. On the design board now; the game gets it with the models. See [[Fish models]]. ![[fish-sizes-by-kg-2026-12-27.jpg]]
 - **2026-12-27: No fish weighs under 5 kg, and light fish are built bigger.** All kinds under 100 kg got new ranges in `Fish.luau`, in about their real order (Clownfish 11 to 35 kg). 1, 5 and 10 kg were compared in the tall tank: 5 kg reads clearly, 10 adds little. When a tank gets full the largest fish shrink the most, so a small one is still about 2 studs among 24. Fish caught before keep their size class and get a weight in the new range when a save loads. Formula: [[Fish models]]. ![[small-fish-before-after-2026-12-27.jpg]]
   **Why:** Kiel: "those are too small bro, like they even cant be seen in a aquarium, maybe 1kg minimum for all?", "or maybe more?", "u judge it".
 
@@ -147,6 +145,7 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-26: Cream cards over the world are see-through.** `Theme.GLASS` 0.5 for the card and `GLASS2` 0.35 for key caps, chips and dialogue choices; `Kit.halo` puts a thin cream edge round the text so it reads over dark wood and rock, and the orange name line is darker (`Theme.NAME`). It covers Run, the E prompt, the dialogue, the "Fishing spot" card and the HUD's power, fight, ride, toast, weather and stock cards. Full screens stay solid. ![[glass-cards-2026-12-26.jpg]] ![[glass-dialogue-2026-12-26.jpg]]
   **Why:** Kiel: "I need somthing with more transparency, same with the other things that has the same design".
+
 - **2026-12-26: No fishing from the hub decks.** The two throwing lines on the plaza's railed front decks are gone; casting is only from the open end of the eight island docks. This drops the shared hub fishing of the Party Pier idea in [[World map]].
   **Why:** Kiel, on the card over the railed deck: "this aint a fising spot".
 
@@ -189,9 +188,12 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-19: The plaza waterfall is moving water, not a painted mesh.** Scrolling Beam ribbons in two layers (blue body, white streaks) pour over the lip, with foam, spray and mist particles and terrain water in the stream above (`tools/forge/waterfall.luau`). The painted Waterfall and Foam meshes are no longer placed.
   **Why:** the user said "the waterfall aint real" and was not satisfied with the first fix.
+
 - **2026-12-19: Bridges have walkable floors, stairs are kept clear of rock, and the island tank is 1.5x bigger.**
   **Why:** the user found the bridges unwalkable, rocks blocking the lighthouse stairs, and the aquarium "too small".
+
 - **2026-12-17: Map models are made at painted quality with shared ChatGPT texture sheets; the flat-colour map is dropped.** **Why:** the user rejected the partial Studio build and its plain models, and asked for something better than the mock map. Method: [[Painted 3D models]].
+
 - **2026-12-17: Map models are made with Baku (headless Blender), and the map is built by script.** Baku 0.7.2 is in `C:/Users/titus/Tools/baku`; Blender 4.5 in the same Tools folder is the backup. The first piece is the hub, plot 1 and one sea lane; the other seven plots, lanes and the Party Pier follow once the user has walked around it. See [[Building the map]].
   **Why:** the user asked for "that better headless connection to blender" and chose "Yes, use Baku" when shown the options. A script lets one plot become eight without hand placing.
 
@@ -263,6 +265,7 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-08: Draws page added** (Spirits, Limited Rods, Limited Boards; see [[Draws]]). It replaces "no random eggs": the odds are on screen, pity is 60, duplicates refund pearls, and players flagged by PolicyService are blocked. Spirits keep their direct pearl price as the non-random route.
   **Why:** the user asked for "another page for draws, that includes the spirits, limited rods and surf boards".
+
 - **2026-12-08: Type and icon sizes went up about 1.3× on pages and 1.5× on the HUD.** Theme.T is now caption 18 / label 21 / body 23 / title 30 / display 38 / hero 58. Panels fill 90% of the screen (was 84%).
   **Why:** the user said font and icon sizes were "inconsistent and too small compared to the design board". Measured against the boards, HUD text was 1.5–1.8× too small.
 
@@ -274,6 +277,7 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-04 (draft): premium currency = Pearls,** replacing gems. Spent on cosmetics, convenience, timed boosts and rebirth perks, never on fish or rarities. See [[Pearls]].
   **Why:** the user asked for a premium currency and what players buy with it; the existing rule bans selling fish or rarities.
+
 - **2026-12-04: user approved building the Boardwalk kit** ("yes").
 
 - **2026-12-04: HUD + all pages go Boardwalk** (weathered wood planks, rope, brass rivets, driftwood beige / sea teal / buoy red). The cast button has no "CAST" text: an icon-only button with the hook icon.
@@ -281,30 +285,43 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-04: HUD redesign starts with research.** It covers Roblox hits *and* games outside Roblox, with motion counted as part of the design. Codex generates reference images before any code changes.
   **Why:** the user said the HUD "feels AI-ish" and asked for research first and for motion to be considered.
+
 - **2026-12-04: This vault is the project brain.** Research, decisions and lessons go here, not only in chat.
   **Why:** the user asked for it.
+
 - **2026-11-30: One panel size scaled to fit** (1280×762 full, 660×502 small), with deeper padding at the corners.
   **Why:** the old "compact" size made content spill onto the frame on short windows.
+
 - **2026-11-30: Daily and Rewards are separate screens with no tabs.** Rewards has its own HUD button.
   **Why:** matches the board, and everything fits on one page.
+
 - **2026-11-30: Leaderboards open from in-world boards, not the Index.**
   **Why:** the user asked "why is leaderboards in index".
+
 - **2026-11-29: Main HUD = concept F travel bar + concept E numbered hotbar.**
   **Why:** the user picked G first, then switched to this.
+
 - **2026-11-29: The chibi sticker art style was chosen.** See [[Art style]].
+
 - **2026-12-20: No downloaded asset packs; new models come from our own scripts in open-source tools (Baku / Blender).** Free CC0 packs (Quaternius, Kenney) are not used, not even as base shapes. Textures reuse the two painted trim sheets; Roblox AI mesh/texture generators are skipped because every result is a permanent upload.
   **Why:** the user said "I dont want free assets from the net, I want u to utilize tools from open source repos" and chose Baku again on the new laptop.
+
 - **2026-12-20: Map fixes upload only the changed pieces, as one Model asset (136049924448938).** The 44 changed or new pieces went up in `assets/art/models/painted/fix-2026-12-20.glb`; the rest stay from the first upload. Studio place saved as version 84.
   **Why:** uploads are permanent on the user's account, so re-uploading unchanged pieces would only add clutter.
+
 - **2026-12-21: Every plot is the same island.** One `Isle` piece (sand mound, shoreline boulders, shells, tufts) replaces the eight themed islands (boulder steps, arch, ruin, sea claw, volcano, spires, waterfall terraces, turtle). The palms, bushes, boulders, rocky rim and the gap where the bridge lands are the same on all eight plots, drawn from one seeded generator (`layout.js`). Only the bridge length differs, because the hub's front corners are slanted. Uploaded with the flatter grass and rounder bushes as Model 116348450951775 (`fix-2026-12-21.glb`); place saved as version 89.
   **Why:** the user asked "why is there a volcano, I want every plot to be identical". The 2026-12-19 audit's "islands look near-identical" note had been read as a call for more variety; that was wrong.
+
 - **2026-12-21: Plots have no hut; one big aquarium stands in the middle of the island.** The tank is placed at 2.3x (was 1.5x, beside the hut) at the island centre. The Tank prompt and the plot's arrival spot sit in front of it, toward the dock. The fish in the glass scale with the tank (`scale` on the Fish spot). No new upload was needed, because the Hut piece is just no longer placed.
   **Why:** the user said "remove hut and just the aquarium, more bigger aquarium".
+
 - **2026-12-21: The island aquarium is a big glass box tank on a plank plinth, not a fishbowl.** `TankReef` (`tools/forge/lib-tank.js`) is 30 x 18 studs and 20 tall at scale 1: a plank plinth with a rope rim, four chunky posts with brass caps and lanterns, a dark wood frame round the glass, an open plank frame on top so the water shows from above, and inside a sand bed, back rocks, corals, kelp and a small chest. The builder fills it with a tinted water block and a lighter surface (`spots.water`/`waterCorner` in `build.luau`), and three fish float inside. It matches the tank on the Tank page. A tall round tank was also rendered and dropped because it read as the old bowl again. Uploaded as Model 117336458762267 (`tank-2026-12-21.glb`); place saved as version 92.
   ![[tank-reef-render.png]] ![[tank-round-render.png]]
   **Why:** the user said they didn't like the old aquarium ("looks shit") and asked Claude to choose the redesign itself ("u do it urself").
+
 - **2026-12-21: Every hub stall has a keeper you talk to, and the stall's page opens through them.** Six chibi keepers (rod shop, fish market, surf shack, gift hut, lighthouse, crystal cave), modelled in Baku (`lib-npc.js`) and uploaded once as Model 115137375958439. Walking up shows a "Talk" prompt that opens a small speech box with a line and choices such as "Show me rods" or "Sell all fish". The old prompts on the stall spots are off; their teleport tags stay. Where the counter stock hid the keeper (fish market, surf shack, gift hut) they stand out front instead. Place saved as version 94. See [[Stall keepers]].
   **Why:** the user said "every stall should have a npc that we can talk to, like with rod and bait, sell, etc".
+
 - **2026-12-21: Keepers are Roblox R15 characters standing inside their stalls; the stalls were reworked to fit them.** The chibi Baku keepers are gone. Each keeper is built in Studio from a HumanoidDescription with Roblox-made catalog items (hats, hair, beards, classic shirts) and plays Roblox's idle, waving when you talk. Rod shop: the window mullion and middle stock are gone. Fish market: the middle ice table is low and flat. Surf shack: the stock and bunting moved to the right bay. Gift hut: gifts only at the ends. The lighthouse and the cave each got a small kiosk. Stall meshes uploaded as Models 115594724160633 and 73937809811463. See [[Stall keepers]].
   **Why:** the user said "wtf is this? I want them inside every stall and u should use roblox model as base, also redesign the stalls so they can fit inside".
 
@@ -317,15 +334,19 @@ Newest first. Each one has a date and a **Why**.
 - Uploaded as Model 139281363258194. Studio saved as v102.
 - **Why:** Kiel's look-check: rims looked like boxes with green lids, vines looked like a grid, plants grew out of the deck, islands were bare.
 - Pictures: ![[lookfix-plot.jpg]] ![[lookfix-hub.jpg]] ![[lookfix-vines.jpg]]
+
 - **2026-12-26: Map asset audit: misplaced pieces moved, weak models remade.** Kiel asked to "find off positioned assets and fix em, also assets that looks shit. remake them".
   - Placement (`layout.js`): plot dressing now turns with its plot (`yaw+R()*6`), so all 8 plots match plot 1 to 0.04 studs (they were rotated in world space before). Every bridge has two spans (plot 8 had one). Bushes moved out of the barrel, the plot sign and the tank glass; a doubled flower and boulder dropped; rim bushes lifted off the slope; water-line and back-mountain stones stand on the sand; plaza-edge stones no longer poke through the deck or planters.
   - Remade: cave (stacked-stone walls, roof and cobbled floor, new `CaveSpring` pool, CaveGlow light cut from range 34 to 11 so the shops are no longer lavender), tank reef rocks (stacked rounded stones and a low back wall), waterfall (ragged outer strips, foam over the lip and at the landing), Ferry (painted red and white hull, clean cabin, glass windows), KioskLight (gabled roof, rebirth sign, open front), market fish and NetCrate net, Buoy (painted dome, rarity-coloured glowing lantern), Wreck1-3 (curved lofted hulls), IcePeak1/2 (painted snow), WhaleBones spine, Ramp (framed wave panel, no grey plank).
   - One upload of the 17 changed pieces plus the cave pier: Model 120741866912167 (`fix-2026-12-26.glb`). Studio saved as v103.
   - **Why:** the two audits (one by look, one by measurement) found these; Kiel approved the single upload ("continue brotha").
   - Pictures: ![[assetfix-cave.jpg]] ![[assetfix-ferry.jpg]] ![[assetfix-plot.jpg]]
+
 - **2026-12-27: The gameplay film goes into the game, without arrows, with a tutorial and the film's water.** See [[Gameplay in the game]].
   **Why:** Kiel said "remove the arrow thingy everytime, also make a tutorial at the start of the game. also use the same design of the water and put it in the game, all looks good now, u can put it now in the game".
+
 - **2026-12-27: The server replays every ride instead of steering it.** The client sends its key presses at the end.
   **Why:** steering through the server would lag behind the player's fingers, and trusting the client's result would let cheaters name their own coins.
+
 - **2026-12-27: A jump pays 15% of the fish's base value (times combo, up to 3), a coin on the water 1%.** Claude's numbers, not Kiel's; tune after playtests.
   **Why:** a ride now has two to four jumps and many coins, so each must be worth less than the fish.

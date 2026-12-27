@@ -35,6 +35,7 @@ local orbCore: BasePart
 local spout: { BasePart }
 local ribbons: { { BasePart } }
 local night: BasePart
+local BEADS = 34 -- in each ribbon of water round the ball
 local rayGui: { [string]: { board: BillboardGui, image: ImageLabel } }
 local rayPin: Attachment
 local stars: { { pin: Attachment, board: BillboardGui } }
@@ -233,8 +234,8 @@ function Props.build()
 			Size = Vector3.one * 6.6,
 			Color = Color3.fromRGB(32, 140, 222),
 		}),
-		oval(Vector3.new(3.4, 2.2, 1.2), Color3.fromRGB(150, 222, 255)),
-		oval(Vector3.new(0.9, 0.6, 0.5), WHITE),
+		oval(Vector3.new(2.3, 1.3, 0.4), Color3.fromRGB(150, 222, 255)),
+		oval(Vector3.new(0.8, 0.5, 0.3), WHITE),
 	}
 	orbCore = part({
 		Shape = Enum.PartType.Ball,
@@ -267,13 +268,14 @@ function Props.build()
 	ribbons = {}
 	for n = 1, 3 do
 		ribbons[n] = {}
-		for i = 1, 16 do
+		for i = 1, BEADS do -- close enough to run together
 			ribbons[n][i] = part({
 				Shape = Enum.PartType.Ball,
-				Size = Vector3.one * (0.95 * math.sin(math.pi * ((i - 0.5) / 16) ^ 0.8) + 0.12),
+				Size = Vector3.one * (0.8 * math.sin(math.pi * ((i - 0.5) / BEADS) ^ 0.8) + 0.1),
 				Color = if n == 2
-					then Color3.fromRGB(150, 222, 255)
-					else Color3.fromRGB(238, 253, 255),
+					then Color3.fromRGB(150, 212, 250)
+					else Color3.fromRGB(232, 246, 255),
+				Material = Enum.Material.Neon,
 			})
 		end
 	end
@@ -281,7 +283,6 @@ function Props.build()
 		Name = "Night",
 		Size = Vector3.new(700, 420, 1),
 		Color = Color3.fromRGB(8, 34, 92),
-		Material = Enum.Material.Neon,
 	})
 
 	rayPin = pin()
@@ -464,6 +465,7 @@ end
 
 -- ---- time stands still: a ball of water on a twisting spout ----
 local ORB_AWAY = true
+local SPOT, SPOT2 = Vector3.new(2.3, 1.3, 0.4), Vector3.new(0.8, 0.5, 0.3)
 function Props.orb(at: Vector3?, u: number, tint: Color3, eye: Vector3, t: number)
 	if not at then
 		if not ORB_AWAY then
@@ -493,18 +495,14 @@ function Props.orb(at: Vector3?, u: number, tint: Color3, eye: Vector3, t: numbe
 	Stage.move(orb[1], CFrame.new(mid))
 	Stage.scale(orbCore, Vector3.one * r * 2.01)
 	orbCore.Color = tint
-	orbCore.Transparency = mix(0.92, 0.12, ease(0.05, 0.95, u))
+	orbCore.Transparency = mix(0.92, 0.35, ease(0.05, 0.95, u))
 	Stage.move(orbCore, CFrame.new(mid))
-	Stage.scale(orb[2], Vector3.new(3.4, 2.2, 1.2) * size)
-	Stage.move(
-		orb[2],
-		face * CFrame.new(1.1 * size, 1.5 * size, -2.35 * size) * CFrame.Angles(0.5, 0.4, 0.5)
-	)
-	Stage.scale(orb[3], Vector3.new(0.9, 0.6, 0.5) * size)
-	Stage.move(
-		orb[3],
-		face * CFrame.new(1.5 * size, 2.0 * size, -2.45 * size) * CFrame.Angles(0.5, 0.4, 0.5)
-	)
+	-- two bright spots that lie flat on the ball
+	for i, spot in { Vector3.new(1.05, 1.5, -2.65), Vector3.new(1.75, 0.55, -2.7) } do
+		local on = spot.Unit * 3.28 * size
+		Stage.scale(orb[i + 1], (if i == 1 then SPOT else SPOT2) * size)
+		Stage.move(orb[i + 1], face * CFrame.lookAt(on, on * 2) * CFrame.Angles(0, 0, 0.5))
+	end
 	for i, p in spout do
 		local v = (i - 1) / (#spout - 1)
 		local w = u * 5 + v * 7

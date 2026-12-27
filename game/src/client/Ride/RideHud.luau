@@ -292,6 +292,35 @@ function RideHud.build(onSkip: () -> ())
 		AnchorPoint = MIDDLE,
 		Parent = lane,
 	}, { Kit.round(), Kit.stroke(3) })
+	ui.lane = lane
+	ui.metres = Kit.text("", 22, { -- while reeling it in
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromOffset(126, 118),
+		Visible = false,
+		Parent = fight,
+	})
+	-- three hearts, drawn from round shapes: the fonts have no heart
+	ui.lives = {}
+	for i = 1, 3 do
+		local heart = Kit.make("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(30, 28),
+			Position = UDim2.fromOffset(126 + (i - 1) * 40, 104),
+			Visible = false,
+			Parent = fight,
+		})
+		for k, q in { { 9, 9, 0 }, { 21, 9, 0 }, { 15, 14, 45 } } do
+			Kit.make("Frame", {
+				Size = UDim2.fromOffset(17, 17),
+				AnchorPoint = MIDDLE,
+				Position = UDim2.fromOffset(q[1], q[2]),
+				Rotation = q[3],
+				BorderSizePixel = 0,
+				Parent = heart,
+			}, if k < 3 then { Kit.round() } else {})
+		end
+		ui.lives[i] = heart
+	end
 	Kit.halo(fight)
 	keep("fight", fight)
 
@@ -478,8 +507,37 @@ function RideHud.danger(a: number)
 end
 
 local GOLD_NOTE, RED_NOTE = Color3.fromRGB(160, 90, 0), Color3.fromRGB(194, 29, 16)
--- The fight card and the line. far: how far to deep water, 0 to 1. dash: -1, 0 or 1.
-function RideHud.fight(e: any, red: number, far: number, feel: string, t: number)
+-- The two-part catch shows one thing to do at a time: the line and Reel, or the steering keys and the hearts.
+local HEART, NO_HEART = Color3.fromRGB(226, 40, 60), Color3.fromRGB(150, 140, 128)
+local function parts(e: any, metres: number)
+	local whole = e.part == "ride"
+	ui.lane.Visible, ui.metres.Visible = whole, e.part == "reel"
+	for i, heart in ui.lives do
+		heart.Visible = e.part == "drag"
+		for _, piece in heart:GetChildren() do
+			piece.BackgroundColor3 = if i <= e.hearts then HEART else NO_HEART
+		end
+	end
+	if whole then
+		return
+	end
+	local way = if e.dashDir < 0 then "left" else "right"
+	if e.part == "reel" then
+		RideHud.text(
+			"fightNote",
+			if e.dashRun then "It is running! Let go!" else "Keep the line in the gold"
+		)
+		RideHud.text("metres", `{math.ceil(metres / 10) * 10} m to your island`)
+	else
+		RideHud.text(
+			"fightNote",
+			if e.dashDir ~= 0 then `It is dragging you {way}!` else "Hold on until it is worn out"
+		)
+	end
+end
+
+-- The fight card and the line. far: how far to deep water, 0 to 1. dash: -1, 0 or 1. metres: to the island.
+function RideHud.fight(e: any, red: number, far: number, feel: string, t: number, metres: number)
 	RideHud.text("fightTitle", feel)
 	RideHud.text(
 		"fightNote",
@@ -488,7 +546,8 @@ function RideHud.fight(e: any, red: number, far: number, feel: string, t: number
 			elseif e.left < 0.4 then "It is getting angry!"
 			else "Keep the line in the gold to tire it out"
 	)
-	ui.strength.Size = UDim2.fromScale(e.left, 1)
+	parts(e, metres)
+	ui.strength.Size = UDim2.fromScale(math.min(1, e.left), 1)
 	ui.spot.Position = UDim2.fromScale(math.clamp(far, 0, 1), 0.5)
 	local T = e.T
 	local zone = if T > red
@@ -508,7 +567,9 @@ function RideHud.fight(e: any, red: number, far: number, feel: string, t: number
 		"tensionNote",
 		if e.jerk < 0.6
 			then "Bump! It jerked the line"
-			elseif zone == "red" and not e.reel and e.dashRun then "Steer with the fish!"
+			elseif zone == "red" and not e.reel and e.dashRun then if e.part == "reel"
+				then "Wait for it…"
+				else "Steer with the fish!"
 			elseif e.hot > 0 then "It is breaking!"
 			elseif zone == "red" then if e.reel then "Let go!" else "Easing off"
 			elseif zone == "gold" then if e.f then "Air reel ×1.5!" else "Tiring it out!"
@@ -524,20 +585,30 @@ function RideHud.fight(e: any, red: number, far: number, feel: string, t: number
 	local shaky = zone == "red"
 	RideHud.put(
 		"tension",
-		true,
+		e.part ~= "drag",
 		1,
 		0,
 		if shaky then math.sin(t * 67) * 5 else 0,
 		if shaky then math.sin(t * 83) * 4 else 0
 	)
-	local keys = not touch()
-	RideHud.put("steerL", keys, if e.dashDir < 0 then 1 + 0.06 * math.sin(t * 14) else 1)
-	RideHud.put("steerR", keys, if e.dashDir > 0 then 1 + 0.06 * math.sin(t * 14) else 1)
-	RideHud.lit("steerL", e.steer < -0.2 or e.dashDir < 0)
-	RideHud.lit("steerR", e.steer > 0.2 or e.dashDir > 0)
-	RideHud.put("reel", true)
+	local keys = not touch() and e.part ~= "reel"
+	RideHud.put(
+		"steerL",
+		keys,
+		if e.dashDir < 0 and e.part ~= "drag" then 1 + 0.06 * math.sin(t * 14) else 1
+	)
+	RideHud.put(
+		"steerR",
+		keys,
+		if e.dashDir > 0 and e.part ~= "drag" then 1 + 0.06 * math.sin(t * 14) else 1
+	)
+	-- in a drag the lit key is only the one that is pressed: with the fish is not always the way to go
+	local dash = if e.part == "drag" then 0 else e.dashDir
+	RideHud.lit("steerL", e.steer < -0.2 or dash < 0)
+	RideHud.lit("steerR", e.steer > 0.2 or dash > 0)
+	RideHud.put("reel", e.part ~= "drag")
 	RideHud.lit("reel", e.reel)
-	RideHud.text("reelNote", if keys then "Space or hold click" else "Hold here")
+	RideHud.text("reelNote", if touch() then "Hold here" else "Space or hold click")
 	RideHud.put("fight", true)
 end
 function RideHud.hideFight()

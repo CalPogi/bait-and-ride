@@ -3,6 +3,8 @@
 -- The fight on the ride: steer, reel, and keep the line in the gold. Plain numbers and no Roblox services,
 -- so the client plays it, the server plays the same presses again to check the result (Fight.replay), and
 -- tools/studio-tests/fight_test.luau can ride it hundreds of times. Rules: Brain/Design/Ride and catch.md.
+-- The two-part catch (Kiel's idea, 2026-12-28, a test behind a switch) is the last argument of Fight.new:
+-- first "reel", from the island, only the line; then "drag", out on the water, only steering, with hearts.
 -- It is stepped 120 times a second. r: how far out from the middle of the map; x: to the right of the lane.
 
 export type Level = "easy" | "medium" | "hard"
@@ -61,8 +63,11 @@ export type Jump = {
 export type Flight = { i: number, n: number, len: number, high: number, u: number }
 export type Dash = { dir: number, at: number, to: number, said: boolean }
 export type Event = { t: number, name: string, p: any }
+export type Part = "ride" | "reel" | "drag" -- "ride": steering and reeling at once, the first version
 -- One kept moment, for drawing.
 export type Moment = {
+	part: Part,
+	hearts: number,
 	r: number,
 	v: number,
 	x: number,
@@ -108,6 +113,10 @@ local F = {
 	rush = 0.22, -- how much faster the fish runs by the time it is worn out
 	smash = { line = 0.10, slow = 0.8, coins = 3 }, -- breaking crates
 	bump = { line = 0.20, slow = 0.5, heal = 0.04, safe = 1.1 }, -- hitting something
+	hearts = 3, -- of a drag; every hit takes one, and some of the coins picked up
+	drop = 4,
+	loose = 4, -- seconds a slack line holds the fish while reeling it in
+	drift = 0.03, -- how fast a dash takes it away from the island again
 }
 Fight.RULES = F
 
@@ -139,6 +148,11 @@ type LevelInfo = {
 	pair: number,
 	drift: number,
 	kinds: { Kind },
+	-- the two-part catch only
+	near: number?, -- how much closer a second in the gold brings it: 1 is all the way
+	tug: number?, -- how hard a dash pulls on the line
+	drag: number?, -- how hard a dash pulls the board to its side
+	far: number?, -- how far it drags the player
 }
 
 local LEVELS: { [Level]: LevelInfo } = {
@@ -189,6 +203,39 @@ local LEVELS: { [Level]: LevelInfo } = {
 }
 Fight.LEVELS = LEVELS
 
+local function with(level: Level, changes: { [string]: any }): LevelInfo
+	local L: any = table.clone(LEVELS[level])
+	for key, value in changes do
+		L[key] = value
+	end
+	return L
+end
+-- The same water and gold zone, but only one thing to do at a time.
+local TWO: { [Level]: LevelInfo } = {
+	easy = with("easy", { near = 0.5, tug = 0.2, drag = 4, far = 130, gap = { 60, 50 } }),
+	medium = with(
+		"medium",
+		{ near = 0.24, tug = 0.55, snap = 0.25, drag = 12, far = 420, gap = { 48, 36 } }
+	),
+	hard = with(
+		"hard",
+		{ near = 0.18, tug = 0.58, snap = 0.25, drag = 24, far = 800, gap = { 40, 26 } }
+	),
+}
+for _, L in TWO do
+	L.finish = F.start + (L.far :: number) + 160
+end
+Fight.TWO = TWO
+
+-- How a fish fights while it is reeled in: long runs, quick jerks, or calm and then all at once.
+export type Style = "long" | "jerks" | "sly"
+local STYLES: { [Style]: { warn: number, run: number, tug: number, every: number } } = {
+	long = { warn = 0.7, run = 1.7, tug = 0.9, every = 1.1 },
+	jerks = { warn = 0.45, run = 0.5, tug = 1.25, every = 0.5 },
+	sly = { warn = 0.35, run = 1.1, tug = 1.1, every = 1 },
+}
+local STYLE_IDS: { Style } = { "long", "jerks", "sly" }
+
 -- The level of a rarity, by its order (1 = Common).
 function Fight.levelFor(order: number): Level
 	return if order <= 2 then "easy" elseif order <= 4 then "medium" else "hard"
@@ -235,8 +282,7 @@ local RAMP_AT = {
 }
 
 -- What stands on the water, closer together further out. Every kind comes by once before any comes again.
-local function course(level: Level, seed: number): ({ Ramp }, { Coin }, { Block })
-	local L = LEVELS[level]
+local function course(L: LevelInfo, seed: number): ({ Ramp }, { Coin }, { Block })
 	local any = Fight.luck(seed * 31 + 17)
 	local far = L.speed / 46
 	local ramps: { Ramp }, coins: { Coin }, blocks: { Block } = {}, {}, {}
@@ -358,10 +404,14 @@ type Fields = {
 	log: { Moment },
 	keep: boolean,
 	tire: number,
+	part: Part,
+	style: Style,
+	hearts: number,
+	loose: number, -- how long the line has been slack
 	rnd: () -> number,
 	steps: number,
-	t: number,
-	over: string?, -- "tired" (caught), "snap" or "away"
+	t: number, -- starts again at 0 when the drag begins
+	over: string?, -- "tired" (caught), "snap", "away", "slack" or "hearts"
 	got: number, -- coins picked up
 	combo: number,
 	safe: number,
@@ -391,12 +441,22 @@ type Fields = {
 export type Fight = typeof(setmetatable({} :: Fields, Fight))
 
 -- tire: how much faster the fish tires (a pass and a spirit give this). keep: remember every step.
-function Fight.new(level: Level, seed: number, tire: number, keep: boolean): Fight
-	local ramps, coins, blocks = course(level, seed)
+-- two: the two-part catch.
+function Fight.new(level: Level, seed: number, tire: number, keep: boolean, two: boolean?): Fight
+	local L = if two then TWO[level] else LEVELS[level]
+	local ramps, coins, blocks = course(L, seed)
 	local rnd = Fight.luck(seed)
+	-- its own row of numbers, so the first version's rides stay as they were
+	local style: Style = if two and level ~= "easy"
+		then STYLE_IDS[floor(Fight.luck(seed * 13 + 7)() * #STYLE_IDS) + 1]
+		else "long"
 	return setmetatable(
 		{
-			L = LEVELS[level],
+			L = L,
+			part = if two then "reel" else "ride",
+			style = style,
+			hearts = F.hearts,
+			loose = 0,
 			ramps = ramps,
 			coins = coins,
 			blocks = blocks,
@@ -445,6 +505,124 @@ local function say(self: Fight, name: string, p: any)
 	end
 end
 
+local function slideGold(self: Fight, dt: number): (number, number)
+	-- the gold zone slides to a new place now and then
+	local M, t = self.L.move, self.t
+	local half = if M then M.wide / 2 else 0.12
+	if M then
+		if t > self.shift then
+			repeat
+				self.goal = M.from + (M.to - M.from) * self.rnd()
+			until abs(self.goal - self.mid) >= 0.12
+			self.shift = t + M.wait[1] + (M.wait[2] - M.wait[1]) * self.rnd()
+		end
+		self.slide += (clamp((self.goal - self.mid) * 5, -M.pace, M.pace) - self.slide) * min(
+			1,
+			dt * 6
+		)
+		self.mid += self.slide * dt
+	end
+	return self.mid - half, self.mid + half
+end
+
+local function stretch(self: Fight, going: number, jolt: number, dt: number)
+	self.T = clamp(self.T + going * dt + jolt, 0, 1)
+	if jolt > 0 then
+		self.jerk = self.t
+	end
+	self.hot = if self.T >= 0.999 then self.hot + dt else 0
+end
+
+local function record(self: Fight, steer: number, reel: boolean, a: number, b: number)
+	if not self.keep then
+		return
+	end
+	if self.over then
+		say(self, self.over, nil)
+	end
+	local now, dash, t = self.f, self.dash, self.t
+	local style = STYLES[self.style]
+	local warn = if self.part == "reel" then style.warn else F.warn
+	local run = dash ~= nil and t >= dash.at
+	table.insert(self.log, {
+		part = self.part,
+		hearts = self.hearts,
+		r = self.r,
+		v = self.v,
+		x = self.x,
+		vx = self.vx,
+		lean = self.lean,
+		y = self.y,
+		fx = self.fx,
+		fvx = self.fvx,
+		ahead = self.ahead,
+		T = self.T,
+		hot = min(1, self.hot / self.L.snap),
+		jerk = t - self.jerk,
+		low = a,
+		high = b,
+		left = self.left,
+		reel = reel,
+		steer = steer,
+		combo = self.combo,
+		bump = if t < self.safe then F.bump.safe - (self.safe - t) else nil,
+		f = if now then table.clone(now) else nil,
+		dashDir = if dash then dash.dir else 0,
+		dashRun = run,
+		dashAge = if dash then t - (if run then dash.at else dash.at - warn) else 0,
+	})
+end
+
+-- Reeling it in from the island. Only the line counts: closest in the gold, and a dash is waited out.
+local function stepReel(self: Fight, reel: boolean)
+	local dt, L, S, t = Fight.STEP, self.L, STYLES[self.style], self.t
+	if not self.dash and t > self.next then
+		local dir = if abs(self.fx) > 7 then -sign(self.fx) elseif self.rnd() < 0.5 then -1 else 1
+		self.dash = { dir = dir, at = t + S.warn, to = t + S.warn + S.run, said = false }
+		say(self, "warn", dir)
+	end
+	local dash = self.dash
+	if dash and t > dash.to then
+		self.next = t + (L.every[1] + (L.every[2] - L.every[1]) * self.rnd()) * S.every
+		self.dash, dash = nil, nil
+	end
+	local run = dash ~= nil and t >= dash.at
+	if dash and run and not dash.said then
+		dash.said = true
+		say(self, "dash", dash.dir)
+	end
+	local want = if dash and run then dash.dir * 17 else sin(t * 0.9) * 6
+	self.fvx += (clamp((want - self.fx) * 2.4, -24, 24) - self.fvx) * min(1, dt * 5)
+	self.fx = clamp(self.fx + self.fvx * dt, -19, 19)
+
+	local a, b = slideGold(self, dt)
+	-- letting go always slackens the line, even in the hardest dash
+	local going = (if reel then F.reel else -F.rest) * L.quick
+		+ (if run then (L.tug or 0) * S.tug else 0)
+	stretch(self, going, 0, dt)
+	local T, near = self.T, L.near or 1
+	local pull = if T >= a and T <= b
+		then near
+		elseif T > b then near * 0.45
+		elseif reel then near * 0.30
+		else 0
+	self.left = clamp(self.left - pull * self.tire * dt + (if run then F.drift * dt else 0), 0, 1)
+	self.loose = if reel then 0 elseif T <= 0.02 then self.loose + dt else self.loose
+	if self.hot > L.snap then
+		self.over = "snap"
+	elseif self.loose > F.loose then
+		self.over = "slack"
+	end
+	record(self, 0, reel, a, b)
+	if self.left <= 0 and not self.over then -- it is at the island: now it drags the player out
+		say(self, "drag", nil)
+		self.part = "drag"
+		self.t, self.left, self.dash, self.next, self.T, self.hot, self.jerk =
+			0, 1, nil, 1.2 + self.rnd(), 0.5, 0, -9
+		self.fx, self.fvx = 0, 0
+	end
+end
+
 -- One 120th of a second. steer: -1 left to 1 right.
 function Fight.step(self: Fight, steer: number, reel: boolean)
 	if self.over then
@@ -454,6 +632,12 @@ function Fight.step(self: Fight, steer: number, reel: boolean)
 	local L = self.L
 	self.steps += 1
 	self.t += dt
+	if self.part == "reel" then
+		stepReel(self, reel)
+		return
+	end
+	local drag = self.part == "drag"
+	reel = reel and not drag
 	local t = self.t
 	local air = self.f ~= nil
 
@@ -492,7 +676,11 @@ function Fight.step(self: Fight, steer: number, reel: boolean)
 
 	-- the rider: steering, plus a little pull from the line
 	self.lean += (steer - self.lean) * min(1, dt * 7)
-	self.vx += (steer * 25 * (L.speed / 46) ^ 0.6 + clamp((self.fx - self.x) * 0.45, -6, 6) - self.vx) * min(
+	local tow = clamp((self.fx - self.x) * 0.45, -6, 6)
+	if drag and run then
+		tow = clamp(self.fx - self.x, -1, 1) * (L.drag or 6)
+	end
+	self.vx += (steer * 25 * (L.speed / 46) ^ 0.6 + tow - self.vx) * min(
 		1,
 		dt * (if air then 1.2 else 6)
 	)
@@ -526,7 +714,9 @@ function Fight.step(self: Fight, steer: number, reel: boolean)
 				downR = 0,
 				downX = 0,
 			})
-			self.left = max(0, self.left - F.rampHit)
+			if not drag then
+				self.left = max(0, self.left - F.rampHit)
+			end
 			say(self, "jump", n)
 		end
 	end
@@ -594,7 +784,12 @@ function Fight.step(self: Fight, steer: number, reel: boolean)
 		jolt = F.bump.line
 		self.v *= F.bump.slow
 		self.vx = (if d < 0 then -1 else 1) * 16
-		self.left = min(1, self.left + F.bump.heal)
+		if drag then
+			self.hearts -= 1
+			self.got = max(0, self.got - F.drop)
+		else
+			self.left = min(1, self.left + F.bump.heal)
+		end
 		self.safe = t + F.bump.safe
 		self.combo = 0
 		say(self, "bump", o.kind)
@@ -613,36 +808,29 @@ function Fight.step(self: Fight, steer: number, reel: boolean)
 		end
 	end
 
-	-- the gold zone slides to a new place now and then
-	local M = L.move
-	local half = if M then M.wide / 2 else 0.12
-	if M then
-		if t > self.shift then
-			repeat
-				self.goal = M.from + (M.to - M.from) * self.rnd()
-			until abs(self.goal - self.mid) >= 0.12
-			self.shift = t + M.wait[1] + (M.wait[2] - M.wait[1]) * self.rnd()
+	if drag then -- no line to watch: it is worn out when it has dragged the player far enough
+		self.T += ((if run then 0.8 else 0.5) - self.T) * min(1, dt * 5) -- only for the look of the rod
+		self.left = clamp(1 - (self.r - F.start) / (L.far or 1), 0, 1)
+		if self.hearts <= 0 then
+			self.over = "hearts"
+		elseif self.left <= 0 and not self.f and not self.up then
+			self.over = "tired"
 		end
-		self.slide += (clamp((self.goal - self.mid) * 5, -M.pace, M.pace) - self.slide) * min(
-			1,
-			dt * 6
-		)
-		self.mid += self.slide * dt
+		record(self, steer, false, 0, 1)
+		return
 	end
+
+	local a, b = slideGold(self, dt)
 
 	-- the line: a dash pulls hardest when the fish is far off to one side. Only things the player can see may
 	-- move it (reel, dash, a hit): it once also swayed by itself, and felt inaccurate (Kiel, 2026-12-28)
 	local side = min(1, abs(self.fx - self.x) / 13)
 	local tug = if run and not air then (0.22 + 0.78 * side) * L.pull else 0
 	local going = (if reel then F.reel else -F.rest) * L.quick + tug
-	self.T = clamp(self.T + going * dt + jolt, 0, 1)
-	if jolt > 0 then
-		self.jerk = t
-	end
-	self.hot = if self.T >= 0.999 then self.hot + dt else 0
+	stretch(self, going, jolt, dt)
 
 	-- the fish tires
-	local a, b, T = self.mid - half, self.mid + half, self.T
+	local T = self.T
 	local tire = if T >= a and T <= b
 		then L.tire
 		elseif T > b then L.tire * 0.45
@@ -660,38 +848,7 @@ function Fight.step(self: Fight, steer: number, reel: boolean)
 	elseif self.r > L.finish then
 		self.over = "away"
 	end
-	if not self.keep then
-		return
-	end
-	if self.over then
-		say(self, self.over, nil)
-	end
-	local now = self.f
-	table.insert(self.log, {
-		r = self.r,
-		v = self.v,
-		x = self.x,
-		vx = self.vx,
-		lean = self.lean,
-		y = self.y,
-		fx = self.fx,
-		fvx = self.fvx,
-		ahead = self.ahead,
-		T = T,
-		hot = min(1, self.hot / L.snap),
-		jerk = t - self.jerk,
-		low = a,
-		high = b,
-		left = self.left,
-		reel = reel,
-		steer = steer,
-		combo = self.combo,
-		bump = if t < self.safe then F.bump.safe - (self.safe - t) else nil,
-		f = if now then table.clone(now) else nil,
-		dashDir = if dash then dash.dir else 0,
-		dashRun = run,
-		dashAge = if dash then t - (if run then dash.at else dash.at - F.warn) else 0,
-	})
+	record(self, steer, reel, a, b)
 end
 
 -- ---- the presses of one ride, packed small: 3 bytes each time the player changes what they do ----
@@ -717,12 +874,12 @@ function Fight.pack(presses: { number }): buffer
 end
 
 -- Plays a packed ride again from the start. nil for something no ride could send.
-function Fight.replay(level: Level, seed: number, tire: number, b: buffer): Fight?
+function Fight.replay(level: Level, seed: number, tire: number, b: buffer, two: boolean?): Fight?
 	local n = buffer.len(b) // 3
 	if n < 1 or n * 3 ~= buffer.len(b) or n > MAX_STEPS or buffer.readu16(b, 0) ~= 0 then
 		return nil
 	end
-	local fight = Fight.new(level, seed, tire, false)
+	local fight = Fight.new(level, seed, tire, false, two)
 	local at, steer, reel, due = 0, 0, false, 0
 	for step = 0, MAX_STEPS do
 		while at < n and due <= step do

@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-28: A two-part catch is built as a test, beside the current ride.** First only reeling from the island, then the fish drags the player out and they only steer, with three hearts. A button switches between both. Kiel picks after playing. See [[Ride and catch]].
+  **Why:** Kiel: "what if as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics", and "yeah go for it". One thing to do at a time is easier to follow. Hearts, coin loss and lengths are Claude's numbers.
+
 - **2026-12-28: The line bar shows everything that moves the line.** The line no longer sways by itself. The bar shows how long a full line still holds, says when a hit jerked it, says to steer when a dash pulls harder than letting go helps, and stays full when the line snaps (it dropped to empty first). Rare and Epic lines hold 0.5 seconds at full tension instead of 0.4, which keeps those rides about as hard as before. In the repo, not in Studio yet. See [[Ride and catch]].
   **Why:** Kiel: "why does the line tension sometimes isnt accurate". The needle was right, but hidden things moved it and broke the line.
 

@@ -282,7 +282,7 @@ local function onPhase(phase: Types.FishingPhase, data: { [string]: any })
 	elseif phase == "Bite" then
 		Show.bite()
 	elseif phase == "Towing" then
-		Show.towing(data.level, data.seed, data.tire, data.rarity)
+		Show.towing(data.level, data.seed, data.tire, data.rarity, data.two == true)
 	elseif phase == "Idle" then
 		if data.lost then
 			asked = nil

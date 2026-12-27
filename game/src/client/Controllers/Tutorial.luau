@@ -203,18 +203,20 @@ local function duringRide()
 	if not told.reel then
 		return -- first things first
 	end
-	if e.reel and e.T >= e.low and e.T <= e.high then
+	if e.part ~= "drag" and e.reel and e.T >= e.low and e.T <= e.high then
 		teach(
 			"gold",
 			"Keep it in the gold",
-			"While the line is in the gold, the fish gets tired. Its strength is the bar at the top.",
+			if e.part == "reel"
+				then "While the line is in the gold, the fish comes closer to your island."
+				else "While the line is in the gold, the fish gets tired. Its strength is the bar at the top.",
 			function()
 				return true
 			end,
 			3
 		)
 	end
-	if told.gold and e.T > e.high then
+	if e.part ~= "drag" and told.gold and e.T > e.high then
 		teach(
 			"red",
 			"Too tight!",
@@ -224,7 +226,34 @@ local function duringRide()
 			end
 		)
 	end
-	if e.dashDir ~= 0 and not e.f then
+	if e.part == "reel" then
+		if e.dashRun then
+			teach(
+				"run",
+				"It is running!",
+				"Let go until it calms down, then reel again.",
+				function()
+					return not Ride.reeling()
+				end
+			)
+		end
+		return -- the water comes later
+	end
+	if e.part == "drag" then
+		teach(
+			"drag",
+			"Now it drags you!",
+			words(
+				"Only steer now, with A and D. Every hit takes a heart. Lose all three and it gets away.",
+				"Only steer now, with the stick. Every hit takes a heart. Lose all three and it gets away.",
+				"Only steer now, with the thumbstick. Every hit takes a heart. Lose all three and it gets away."
+			),
+			function()
+				return math.abs(Ride.steer()) > 0.3
+			end,
+			1.5
+		)
+	elseif e.dashDir ~= 0 and not e.f then
 		local way = if e.dashDir < 0 then "left" else "right"
 		teach(
 			"dash",
@@ -267,7 +296,9 @@ local function duringRide()
 			teach(
 				"ramp",
 				"A ramp!",
-				"Steer onto it. A jump pays coins, and reeling in the air tires the fish faster.",
+				if e.part == "drag"
+					then "Steer onto it. A jump pays coins."
+					else "Steer onto it. A jump pays coins, and reeling in the air tires the fish faster.",
 				function()
 					return true
 				end,

@@ -24,7 +24,7 @@ Replaces the unused **gems** field (rebirth "+3 gems"). The ocean theme fits bet
 Handful 20 · Pouch 110 (+10%) · Chest 600 (+20%) · Treasure 1,300 (+30%). Prices TBD.
 
 ## Spend on
-**Spirits** (see [[Spirits]]): 40 for a Common, 120 for an Uncommon. They're the first thing to build.
+**Draws** (see [[Draws]]): spirits, limited rods and limited boards. Spirits are not sold directly.
 
 **Style (the main sink)**
 - Rod skins (Coral glow, Neon, Pirate…)

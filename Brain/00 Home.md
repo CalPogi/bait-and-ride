@@ -15,7 +15,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Painted 3D models]]: how to model and texture so it matches the painted art
 - [[HUD]]: the main screen layout, its rules, and what's wrong with it now
 - [[Pearls]]: premium currency, how it's earned, bought and spent
-- [[Spirits]]: 7 companion spirits, one perk each, bought with Pearls
+- [[Spirits]]: 7 companion spirits, one perk each, won in Draws
 - [[Draws]]: Pearl banners for spirits, limited rods and limited boards, with odds and pity
 - [[Boardwalk UI kit]]: the chosen look for the HUD and every page, with references
 - [[HUD reference prompts]]: image prompts for the 3 redesign directions
@@ -38,6 +38,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Gameplay film]]: the animated mockup of cast, ride, jump and catch, and how to rebuild it
 - [[Asset pipeline]]: generating, cutting and uploading art
 - [[Draws mockup]]: rebuilding the playable Draws page and its painted scenes
+- [[Asset loading]]: what downloads when a player joins, and in which order
 - [[Fish models]]: how the 3D fish are modelled, animated and shown for approval
 - [[Working with the user]]: feedback on how to work
 

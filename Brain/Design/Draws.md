@@ -1,6 +1,6 @@
 # Draws
 
-A HUD menu page with three Pearl banners. The user asked for it on 2026-12-07: "another page for draws, that includes the spirits, limited rods and surf boards". It replaces the "Spirits" menu entry. The Spirits page stays as the direct-buy page and opens from a **Buy directly** button on the Spirits banner.
+A HUD menu page with three Pearl banners. The user asked for it on 2026-12-07: "another page for draws, that includes the spirits, limited rods and surf boards". It replaces the "Spirits" menu entry. Spirits are never sold: the old Spirits page and its **Buy directly** button were removed on 2026-12-27 ([[Decisions]]).
 
 Code: `shared/Data/Draws.luau` (banners and odds), `server/Systems/DrawSystem.luau`, `client/Screens/Draws.luau`.
 
@@ -20,7 +20,7 @@ Limited gear is never sold in the shops, and Rebirth keeps it (an equipped item 
 
 ## Rules
 - **The odds are always on screen.** The odds panel lists every prize with its %. Roblox requires this for paid random items.
-- **Policy:** the server asks `PolicyService:GetPolicyInfoForPlayerAsync`. If `ArePaidRandomItemsRestricted` is true, or the check fails, drawing is blocked. The page then shows a note instead of the buttons, and spirits can still be bought directly.
+- **Policy:** the server asks `PolicyService:GetPolicyInfoForPlayerAsync`. If `ArePaidRandomItemsRestricted` is true, or the check fails, drawing is blocked. The page then shows a note instead of the buttons. Those players have no way to get a spirit until the free rewards in [[Spirits]] are built.
 - **Duplicates turn into pearls:** Common 10, Uncommon 30, Epic 20, Legendary 60, Mythic 150. Coins, bait and boosts just stack.
 - **Pity** counts per banner in `profile.drawPity`. It resets on any Legendary or Mythic, and draw 60 rolls only among those.
 - Fish and rarities are still never sold ([[Design rules]]).

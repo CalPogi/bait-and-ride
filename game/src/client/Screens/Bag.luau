@@ -274,10 +274,7 @@ function Screen.build(ctx)
 
 	-- panel, title sign, close button ------------------------------------------------------
 	Canvas.opaque(s, "shop-panel", 62, 99, 1545, 812)
-	Canvas.img(s, "title-sign", 833 - 254.5, 3, 509, 170)
-	Canvas.pill(s, "bw-ico-bag", 84, 84, "Bag", 62, "3e2818", 833, 96, 12)
-	local tcx = 833 + (84 + 12) / 2 -- centre of the title text beside the 84 px icon
-	Canvas.img(s, "title-wave", tcx - 80, 126, 160, 24)
+	Canvas.titleSign(s, "bw-ico-bag", "Bag", 833)
 	Canvas.fit(s, "close-button", 1553, 137, 128, 128)
 	Canvas.button(s, 1489, 73, 128, 128, ctx.close)
 
@@ -670,7 +667,7 @@ function Screen.build(ctx)
 	end
 
 	-- Spirits ------------------------------------------------------------------------------------
-	-- Bought on the Spirits page or won in Draws; equipped here. Slots: 1, or 2 from Rebirth 3.
+	-- Won in Draws; equipped here. Slots: 1, or 2 from Rebirth 3.
 	local function renderSpirits(p: Profile, d: Surface)
 		local slots = Spirits.slots(p.rebirths)
 		local equipped = p.spiritsEquipped or {}
@@ -681,8 +678,7 @@ function Screen.build(ctx)
 			end
 		end
 		if #owned == 0 then
-			Canvas.text(d, "No spirits yet. Win them in Draws", 600, 530, 36, "4a2110", nil, 880)
-			Canvas.text(d, "or buy them with Pearls.", 600, 580, 36, "4a2110", nil, 880)
+			Canvas.text(d, "No spirits yet. Win them in Draws!", 600, 550, 36, "4a2110", nil, 880)
 			return
 		end
 		if not selected or not p.spirits[selected] then

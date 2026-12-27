@@ -1,6 +1,7 @@
 --!strict
 -- Small UI kit: builds the chunky outlined style of the mockups from plain Instances.
 
+local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
@@ -187,7 +188,8 @@ local FALLBACK_COLORS = {
 }
 
 -- A failed image fetch (flaky connection) leaves an ImageLabel blank for the whole session.
--- Re-assign the image a few times, backing off, until it reports loaded.
+-- Re-assign the image a few times, backing off, until it reports loaded. One that is still on its way is
+-- left alone: blanking it would only make a slow picture flicker or start over.
 function Kit.retryImage(image: ImageLabel | ImageButton)
 	task.spawn(function()
 		local delay = 2
@@ -197,8 +199,13 @@ function Kit.retryImage(image: ImageLabel | ImageButton)
 				return
 			end
 			local asset = image.Image
-			image.Image = ""
-			image.Image = asset
+			if
+				asset ~= ""
+				and ContentProvider:GetAssetFetchStatus(asset) ~= Enum.AssetFetchStatus.Loading
+			then
+				image.Image = ""
+				image.Image = asset
+			end
 			delay *= 2
 		end
 	end)

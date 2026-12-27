@@ -1,8 +1,8 @@
 --!strict
 -- Draws (Brain/Design/Draws.md): three Pearl banners, Spirits, Limited Rods and Limited Boards.
 -- Every banner shows the odds of each prize, the Legendary pity, and that duplicates turn into
--- pearls. Where paid random items are restricted, the buttons are replaced by a note and a way to
--- buy spirits directly. Buy-only like every shop: owned prizes show "Owned" and open the Bag,
+-- pearls. Where paid random items are restricted, the buttons are replaced by a note.
+-- Buy-only like every shop: owned prizes show "Owned" and open the Bag,
 -- where spirits and gear are equipped.
 
 local Players = game:GetService("Players")
@@ -82,17 +82,10 @@ function Screen.build(ctx)
 		Size = UDim2.new(1, 0, 0, BAR_H),
 		Parent = root,
 	})
-	-- Right side of the bar: "Buy directly" (Spirits banner only), then the pearl wallet.
-	local right = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(1, 0.5),
-		Size = UDim2.new(0, 500, 1, 0),
-		Parent = bar,
-	}, { Kit.list(Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Right) })
 	local wallet, amount = W.wallet("pearl")
-	wallet.LayoutOrder = 2
-	wallet.Parent = right
+	wallet.AnchorPoint = Vector2.new(1, 0.5)
+	wallet.Position = UDim2.fromScale(1, 0.5)
+	wallet.Parent = bar
 
 	local main = Kit.make("Frame", {
 		BackgroundTransparency = 1,
@@ -143,13 +136,6 @@ function Screen.build(ctx)
 		LayoutOrder = 2,
 		Parent = head,
 	})
-	-- Spirits banner only: buy a spirit directly (the non-random way in).
-	local buyDirect = W.button("Buy directly", "grey", nil, W.TAB_H - 12, "spirit-bubble-wisp")
-	buyDirect.LayoutOrder = 1
-	buyDirect.Parent = right
-	Kit.pressable(buyDirect, function()
-		ctx.open("Spirits")
-	end)
 	local tiles = Kit.make("Frame", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(0, 14),
@@ -229,18 +215,14 @@ function Screen.build(ctx)
 		Visible = false,
 		Parent = foot,
 	})
-	Kit.text(
-		"Draws aren't available where you are.\nSpirits can still be bought directly.",
-		T.label,
-		{
-			Font = Theme.DISPLAY,
-			TextColor3 = Theme.INK,
-			TextWrapped = true,
-			AutomaticSize = Enum.AutomaticSize.None,
-			Size = UDim2.new(1, 0, 0, 50),
-			Parent = blocked,
-		}
-	)
+	Kit.text("Draws aren't available where you are.", T.label, {
+		Font = Theme.DISPLAY,
+		TextColor3 = Theme.INK,
+		TextWrapped = true,
+		AutomaticSize = Enum.AutomaticSize.None,
+		Size = UDim2.new(1, 0, 0, 50),
+		Parent = blocked,
+	})
 
 	local function isBlocked(): boolean
 		-- Unknown (attribute not set yet) counts as blocked, like on the server.
@@ -357,7 +339,6 @@ function Screen.build(ctx)
 		amount.Text = Format.short(p.pearls)
 		showTitle.Text = banner.name
 		showSub.Text = banner.tagline
-		buyDirect.Visible = banner.id == "spirits"
 		renderTiles(banner, p)
 		renderOdds(banner)
 		if banner.pity then

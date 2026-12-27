@@ -66,7 +66,7 @@ function pose(f, t, [gone, pace], bend = 0) {
   });
 }
 // what each Mythic leaves in the water. A Legendary glows gold and sheds a little gold dust
-const EFFECTS = { 'phoenix-fish': 'fire', 'sakura-bream': 'petals', 'crystal-marlin': 'crystal', 'storm-swordfish': 'storm', 'sea-serpent': 'tide' };
+const EFFECTS = { 'phoenix-fish': 'fire', 'sakura-bream': 'petals', 'storm-swordfish': 'storm', 'sea-serpent': 'tide' };
 const effect = (f) => EFFECTS[f.name] || (f.rarity === 'Legendary' ? 'gold' : '');
 // the last bone of each fin, and a point near its tip: where the fire comes out
 function ends(bones) {
@@ -85,7 +85,7 @@ const curve = (P, n) => Array.from({ length: n + 1 }, (_, k) => {
   return b.map((_, e) => .5 * (2 * b[e] + (c[e] - a[e]) * q + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * q * q + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * q * q * q));
 });
 // Fire is flat strips that face the viewer, with a noise that streams along them. kind: 0 fire strip, 1 soft glow, 2 ember,
-// 3 deep water, 4 silk strip, 5 petal, 6 crystal, 7 lightning strip, 8 glint, 9 coloured glow, 10 gold mote, 11 bubble. From 4 on the whole part of the seed
+// 3 deep water, 4 silk strip, 5 petal, 6 gold star, 7 lightning strip, 8 glint, 9 coloured glow, 10 gold mote, 11 bubble. From 4 on the whole part of the seed
 // picks a colour: 0 pink, 1 violet, 2 ice, 3 gold, 4 cyan
 // The Legendary glow, made from the fish's own outline: `S` is its shape at half size. First two passes blur it (go is the step
 // in x or y), then the last one puts a thin bright gold rim round it and a soft halo behind, with a light running along both.
@@ -119,9 +119,9 @@ void light(vec2 p){
     vec3 h=mix(vec3(1.,.46,.70),vec3(1.,.88,.94),smoothstep(-.9,.5,y+.25*abs(p.x)));
     gl_FragColor=vec4(mix(h,vec3(1.,.60,.78),(1.-smoothstep(.0,.07,abs(p.x)))*(1.-smoothstep(-.2,.7,y))*.6)*k,k);
   }else if(m.w<6.5){
-    float d=abs(p.x)*1.75+abs(p.y),k=(1.-smoothstep(.94,1.,d))*min(1.,m.z);
-    vec3 h=p.x*1.75+p.y*.25>0.?vec3(.80,.90,1.):vec3(.96,.86,1.);h=mix(h,vec3(1.,.80,.96),step(.12,p.y)*step(p.x,.0)*.7);h=mix(h,vec3(1.),step(p.y+abs(p.x)*.8,-.30)*.7);
-    h=mix(h,vec3(1.),smoothstep(.80,.90,d));gl_FragColor=vec4(h*k,k*.88);
+    vec2 a=abs(p);float e=1.-pow(pow(a.x*1.12,.62)+pow(a.y,.62),1.613),k=smoothstep(0.,.05,e)*min(1.,m.z),g=pow(max(0.,1.-length(p)),2.5)*.55*m.z;
+    vec3 h=mix(vec3(.93,.55,.04),mix(vec3(1.,.82,.24),vec3(1.,.99,.86),smoothstep(.16,.42,e)),smoothstep(.03,.12,e));
+    gl_FragColor=vec4(mix(vec3(1.,.80,.30)*g,h,k),mix(g,1.,k));
   }else if(m.w>10.5){float d=length(p),e=smoothstep(.55,.88,d)*(1.-smoothstep(.90,1.,d)),w=1.-smoothstep(.10,.24,length(p-vec2(-.35,.38))),k=(.16*(1.-smoothstep(.92,1.,d))+.75*e+w)*m.z;gl_FragColor=vec4(mix(vec3(.45,.92,1.),vec3(1.),max(w,e*.5))*min(1.,k),min(1.,k)*.85);}
   else if(m.w>9.5){float d=length(p),k=(1.-smoothstep(.30,.52,d))*m.z,g=pow(max(0.,1.-d),2.)*.55*m.z;gl_FragColor=vec4(vec3(1.,.72+.08*m.z,.14)*min(1.,k+g),min(1.,k+g));
   }else if(m.w<7.5){float a=abs(p.y),k=m.z*(1.-smoothstep(.9,1.,q.x)*.6),g=exp(-a*a*7.)*(1.-smoothstep(.7,1.,a)),w=1.-smoothstep(.14,.26,a);gl_FragColor=vec4((mix(col,vec3(.25,.55,1.),.4)*g*.8+vec3(1.)*w)*k,min(1.,g*.6+w)*k);}
@@ -327,7 +327,7 @@ class FishView {
   }
   // Behind the Mythic: one soft light in its own colour.
   behind(f, M, t) {
-    const kind = effect(f), n = { fire: 0, petals: 0, crystal: 2, storm: 1, tide: 4 }[kind];
+    const kind = effect(f), n = { fire: 0, petals: 0, storm: 1, tide: 4 }[kind];
     if (n === undefined) return;
     const z = this.eye.map((q, i) => q - this.at[i]), l = Math.hypot(...z), k = Math.hypot(M[0], M[1], M[2]), out = [], at = place(M, [kind === 'fire' ? -1.6 : -.6, 0, .4]).map((q, i) => q - z[i] / l * 3 * k), big = (kind === 'fire' ? 6.4 : 5) + 1.2 * surge(t);
     this.card(out, at, big * k, (.75 + .25 * surge(t)) * (kind === 'fire' ? 1 : .7), kind === 'fire' ? 1 : 9, n);
@@ -375,16 +375,6 @@ class FishView {
     }
     this.shed(16, t, where, [1, 2], [[-3, -.8, -1], [1, .8, 1.6]], (p, q, r, a) => this.card(out, [p[0], p[1], p[2] + .2 * a * k], .13 * k, Math.sin(Math.PI * q) * .9, 9, 0));
   }
-  // Crystal Marlin: chips of crystal break off and tumble, its edges glint, and rainbow light trails from the sail
-  crystal(out, f, bones, where, t) {
-    const k = this.silk(out, f, bones, where, t, { Tail: [.40, 1.3, .75], Fin: [.34, 1.0, .55], Side: [.2, .8, .5] }, 2), M = where(0), more = surge(t), now = bones(0);
-    this.shed(26, t, where, [1.4, 2.8], [[-2.8, -.5, -.9], [.4, .5, 1.9]], (p, q, r, a, i) => this.flake(out, [p[0], p[1] + .2 * k * Math.sin(a * 1.5 + i), p[2] - .22 * a * k], (.09 + .15 * r(5) ** 2) * k * Math.min(1, q * 8), r(6) * 6.3 + a * (r(7) - .5) * 2.4, a * 2 + i, Math.min(1, (1 - q) * 3), 6));
-    if (more > .01) for (let i = 0; i < 9; i++) {  // a crown of large crystals circles it
-      const a = i / 9 * 2 * Math.PI + t * .9, wide = 1.4 + 1.1 * more;
-      this.flake(out, place(M, [-.5 - .5 * Math.sin(a * 2), Math.cos(a) * wide, .2 + Math.sin(a) * wide]), (.30 + .10 * (i % 3)) * k * more, .4 * Math.sin(a), a, 1, 6);
-    }
-    f.tips.forEach(([name, tip], i) => { const c = t * .8 + dice(i) * 5, q = wrap(c, 1), on = dice(Math.floor(c) * 3.3 + i) < .55 + .4 * more ? Math.sin(Math.PI * Math.min(1, q * 2.2)) ** 2 : 0; if (on > .02) this.flake(out, place(M, place(now[f.index[name]], tip)), (.38 + .2 * more) * k * on, 0, 0, 1.1 * on, 8, 2); });
-  }
   // Storm Swordfish: lightning jumps off its fins
   storm(out, f, bones, where, t) {
     const k = this.silk(out, f, bones, where, t, { Tail: [.42, 1.3, .9], Fin: [.34, 1.0, .7], Wing: [.24, .8, .6] }, 1), M = where(0), more = surge(t), now = bones(0), N = 6 + Math.round(5 * more);
@@ -418,8 +408,16 @@ class FishView {
   gold(out, f, bones, where, t) {
     const M = where(0), k = Math.hypot(M[0], M[1], M[2]), [a, b] = f.box, L = b[0] - a[0], s = Math.min(1.6, Math.max(.8, L / 5));
     this.shed(34, t, where, [1.6, 3.2], [[a[0], a[1] * .8, a[2] * .9], [b[0] - L * .12, b[1] * .8, b[2]]], (p, q, r, u, i) => this.flake(out, [p[0] + .10 * k * Math.sin(u * 2 + i), p[1], p[2] + (.12 * u + .10 * u * u) * k], (.05 + .07 * r(5) ** 2) * s * k, 0, 0, Math.sin(Math.PI * q) ** .7 * (.75 + .35 * Math.sin(t * 6 + i * 2)), 10, 3));
-    const now = bones(0);
-    f.tips.forEach(([name, tip], i) => { const c = t * .45 + dice(i + 3) * 5, q = wrap(c, 1), on = dice(Math.floor(c) * 3.3 + i) < .45 ? Math.sin(Math.PI * Math.min(1, q * 2.4)) ** 2 : 0; if (on > .02) this.flake(out, place(M, place(now[f.index[name]], tip)), .30 * s * k * on, q * .5, 0, 1.1 * on, 8, 3); });
+    // It glistens: gold stars open, turn a little and close again. Most sit along its outline, some on the body itself, on the side turned to the viewer
+    const now = bones(0), z = this.eye.map((q, i) => q - this.at[i]), n = Math.hypot(...z), size = [0, 1, 2].map((e) => b[e] - a[e]), skin = f.bones.filter((q) => !/^(Eye|Lid|Jaw|Body)/.test(q.name));
+    for (let i = 0; i < 13; i++) {
+      const T = 1.3 + .8 * dice(i + 3), c = t / T + dice(i + 20) * 9, q = wrap(c, 1), d = (j) => dice(Math.floor(c) * 5.7 + i * 2.9 + j), open = Math.sin(Math.PI * Math.min(1, q / .8)) ** 1.5;
+      if (open < .02) continue;
+      const body = i % 3 === 0, g = (i * 5 % 13 + d(1)) / 13 * 2 * Math.PI, bone = skin[Math.floor(d(2) * skin.length)];
+      let at = body ? place(M, place(now[f.index[bone.name]], bone.pivot)) : place(M, [(a[0] + b[0]) / 2 + Math.cos(g) * size[0] * .52, (d(3) - .5) * size[1] * .8, (a[2] + b[2]) / 2 + Math.sin(g) * size[2] * .56]);
+      if (body) at = at.map((o, e) => o + z[e] / n * Math.max(size[1], size[2]) * .8 * k);
+      this.flake(out, at, (body ? .24 : .26 + .24 * d(4)) * s * k * open, (q - .5) * .5, 0, 1, 6);
+    }
   }
   // Fire that every fin leaves behind. where(age) is the fish's place that many seconds ago and bones(age) its pose then, so a
   // trail hangs in the water where the fin was and does not swing along with it. In the game each one is a Trail between two

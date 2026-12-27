@@ -26,5 +26,12 @@ return table.freeze({
 
 	-- What survives a rebirth.
 	KEEPS = table.freeze({ "tank fish", "index", "passes", "skins", "pearls", "spirits" }),
-	RESETS = table.freeze({ "coins", "rods", "rides", "bait", "bag fish" }),
+	RESETS = table.freeze({
+		"coins",
+		"rods",
+		"rides",
+		"bait",
+		"bag fish",
+		"tank coins not collected",
+	}),
 })

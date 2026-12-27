@@ -2,60 +2,15 @@
 --   lune run tools/studio-tests/economy_sim.luau [players of each kind] [kind]   (from the repo)
 -- It loads the game's own shared files, so a changed price or chance shows up here at once.
 -- Read the table as "about": the players follow simple rules (see `play`), real ones decide.
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
 local process = require("@lune/process")
-local roblox = require("@lune/roblox")
+local offline = require("./offline")
 
-local SHARED = "game/src/shared/"
 local DAYS = 60
 
--- A stand-in for Roblox's Random, seeded so every run gives the same table.
-local Random = {}
-Random.__index = Random
-function Random.new(seed: number?)
-	return setmetatable({ s = (seed or 1) % 2147483647 + 1 }, Random)
-end
-function Random:NextNumber(a: number?, b: number?): number
-	self.s = self.s * 48271 % 2147483647
-	local u = self.s / 2147483647
-	return if a then a + ((b :: number) - a) * u else u
-end
-function Random:NextInteger(a: number, b: number): number
-	return math.min(b, a + math.floor(self:NextNumber() * (b - a + 1)))
-end
-
--- Lets the game's files require each other by `script.Parent...`, as in Studio.
-local loaded: { [string]: any } = {}
-local function node(path: string): any
-	return setmetatable({}, {
-		__index = function(_, key)
-			if key == "path" then
-				return path
-			elseif key == "Parent" then
-				return node((path:gsub("/?[^/]+$", "")))
-			end
-			return node(if path == "" then key else `{path}/{key}`)
-		end,
-	})
-end
+local Random = offline.Random
+local fromGame = offline.load()
 local function load(path: string): any
-	if loaded[path] == nil then
-		local env = {
-			script = node(path),
-			require = function(n)
-				return load(n.path)
-			end,
-			Color3 = roblox.Color3,
-			NumberRange = roblox.NumberRange,
-			Random = Random,
-		}
-		loaded[path] = luau.load(
-			fs.readFile(`{SHARED}{path}.luau`),
-			{ debugName = path, environment = env }
-		)() or {}
-	end
-	return loaded[path]
+	return fromGame(`shared/{path}`)
 end
 
 local Config, Catch, Economy = load("Config"), load("Catch"), load("Economy")

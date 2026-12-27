@@ -264,6 +264,7 @@ local function onRebirth(player: Player)
 		-- Keeps: tank fish, index, passes, pearls, spirits, tank slots and limited gear from Draws
 		-- (equipped limited gear stays equipped). Resets the rest.
 		p.coins = 0
+		p.tankBank = 0 -- coins waiting in the tank are coins too; no saving them for after
 		p.ownedRods = keepLimited(p.ownedRods, Gear.rodById, Gear.STARTER_ROD)
 		p.ownedRides = keepLimited(p.ownedRides, Gear.rideById, Gear.STARTER_RIDE)
 		p.rodId = if p.ownedRods[p.rodId] then p.rodId else Gear.STARTER_ROD

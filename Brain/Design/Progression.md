@@ -36,7 +36,8 @@ One bite in how many, before luck. The border of each water is in `Data/Rarities
 | Legendary (5.5 km) | 4 | 17 | 111 | 3,330 |
 | Mythic (7.5 km) | 4 | 12 | 67 | 667 |
 
-- **Luck multiplies these.** +25% luck makes Epic, Legendary and Mythic 1.25 times as likely, and Rare half as much more.
+- **Luck multiplies these.** +25% luck makes Epic, Legendary and Mythic 1.25 times as likely, and Rare half as much more. Luck from every source adds up; what is over +100% counts half. Rebirth gives no luck.
+- **Everything stacked** (best rod, Golden Lure, Bubble Wisp, Lucky Charm, 2x Luck boost: +220%) makes a Mythic 1 in 348 instead of 1 in 664, and a Legendary 1 in 35 instead of 1 in 66.
 - Storm makes Epic 1.3 times as likely and Blood Moon Mythic twice, as their cards always said.
 - An average player also loses about 4 in 10 Legendary and Mythic rides ([[Ride and catch]]).
 - Divine and Secret rows are filled in and switch on with `Config.RELEASED_UPDATE`.
@@ -49,12 +50,19 @@ One bite in how many, before luck. The border of each water is in `Data/Rarities
 
 A fish earns its own price in the tank in about five hours. Over a month a fan's coins come about 45% from the tank, 42% from ramps and coins on the ride, 12% from selling.
 
+## Rebirth
+- **Resets:** coins (also those waiting in the tank), rods, rides, bait and the fish in the Bag.
+- **Keeps:** tank and its fish, Index, passes, Pearls, spirits, limited gear from Draws.
+- **Gives:** +25% coins for good, 3 Pearls, the next tank to buy at 1, 3 and 5, and a second spirit slot at 3.
+- The button asks for a second tap and says how many Bag fish are lost.
+- The page used to promise a "Title" that did not exist; that card now shows the spirit slot.
+
 ## What things cost
 - **Rebirth 1 to 5:** 500M, 1.5B, 4B, 10B, 25B coins and 30, 35, 40, 45, 50 species. After that each costs 2.5 times the last, with 55 species, and never stops.
 - **Tanks:** 50K, 2M, 100M (Rebirth 1), 1B (Rebirth 3), 12B (Rebirth 5).
 - **Rods:** Storm 2B and Leviathan 10B; the rest are as they were. Reach: Fiberglass 4.2 km, Carbon 5.7, Trident and Magma 7.7.
 - **Rides:** Hydrofoil 100M; the rest are as they were.
-- **Bait, one cast:** Bread 5K, Pellets 15K, Spinner 30K, Fly 100K, Crankbait 200K, Popper 400K, Chum 600K, Jig 1M, Golden Lure 3M. Each about pays for itself in the water a player is in when they can afford it, except the Golden Lure, which is for hunting Mythics.
+- **Bait, one cast:** Bread 5K, Pellets 15K, Spinner 30K, Fly 100K, Crankbait 200K, Popper 400K, Chum 600K, Jig 800K, Golden Lure 2M. Their luck: +5, 10, 15, 20, 25, 35, 15, 40 and 60%. Each about pays for itself in the water a player is in when they can afford it, except the Golden Lure, which is for hunting Mythics.
 - **Easy bounty:** any size but Small, about 1 in 20 casts in Common water (was about 1 in 60).
 
 ## Each monthly update
@@ -67,6 +75,8 @@ The road needs a next stretch, or grinders (done by day 14) and fans leave. For 
 Update 1 still needs its island, travel and longer rods ([[What the game needs]]).
 
 ## Check it
-`lune run tools/studio-tests/economy_sim.luau` plays 60 days with made-up players on the game's real files. Add `20 fan` for 20 players of one kind. It also fails if the rolls do not match the table. It leaves out limited gear, spirits and boosts from the store, and it assumes players fish all the time they are in, so real players will be slower. Watch real players in the first week and tune.
+`lune run tools/studio-tests/economy_sim.luau` plays 60 days with made-up players on the game's real files. Add `20 fan` for 20 players of one kind. It also fails if the rolls do not match the table. `lune run tools/studio-tests/rebirth_test.luau` does ten rebirths on the real server code, with saving and joining again, and checks the stacked luck.
+
+The simulation leaves out limited gear, spirits and boosts from the store, and it assumes players fish all the time they are in, so real players will be slower. Watch real players in the first week and tune.
 
 Related: [[Design rules]], [[Draws]], [[Pearls]], [[Decisions]]

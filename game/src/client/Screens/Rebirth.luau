@@ -9,6 +9,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Rebirth = require(ReplicatedStorage.Shared.Data.Rebirth)
 local Tanks = require(ReplicatedStorage.Shared.Data.Tanks)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
+local Spirits = require(ReplicatedStorage.Shared.Data.Spirits)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -27,6 +28,7 @@ local INK = "2a211c"
 local BROWN = "3e2818"
 local PLUM = "2a1450"
 local TIMES = "\u{D7}"
+local ASK_TIME = 6 -- seconds the button waits for the second tap
 
 function Screen.build(ctx)
 	local s = Canvas.on(ctx.body)
@@ -69,7 +71,7 @@ function Screen.build(ctx)
 		{ "rb-coin-stack", "Coins" },
 		{ "rb-rod", "Rods" },
 		{ "rb-jetski", "Rides" },
-		{ "rb-shrimp", "Bait" },
+		{ "rb-shrimp", "Bait & Bag" },
 	})
 	band(641, "Rebirth Road")
 
@@ -93,7 +95,12 @@ function Screen.build(ctx)
 	-- everything that follows the player's data is redrawn here on top
 	local ds, dframe = Canvas.group(s, 0, 0, 1672, 941)
 
-	local function render(p: Profile)
+	local askUntil = 0 -- one tap can't undo hours of play: the button asks once more
+	local latest: Profile
+	local render: (Profile) -> ()
+
+	render = function(p: Profile)
+		latest = p
 		dframe:ClearAllChildren()
 		ds.z = 0
 		local nextRb = p.rebirths + 1
@@ -104,6 +111,7 @@ function Screen.build(ctx)
 		local species = Economy.speciesCaught(p)
 		local speciesOk = species >= needed
 		local ready = coinsOk and rodOk and speciesOk
+		local asking = ready and os.clock() < askUntil
 
 		Canvas.text(ds, `Rebirth {nextRb}`, lx, 208, 52, WHITE, PLUM, 360)
 		Canvas.text(ds, `You are Rebirth {p.rebirths} now.`, lx, 252, 26, WHITE, PLUM, 370)
@@ -157,7 +165,7 @@ function Screen.build(ctx)
 				"rb-shell",
 				40 * Canvas.aspect("rb-shell"),
 				40,
-				"Rebirth",
+				if asking then "Tap again" else "Rebirth",
 				38,
 				"1f5a12",
 				lx,
@@ -165,7 +173,19 @@ function Screen.build(ctx)
 				12
 			)
 			Canvas.button(ds, 213, 701, 380, 78, function()
-				Actions.send(Remotes.Rebirth)
+				if asking then
+					askUntil = 0
+					Actions.send(Remotes.Rebirth)
+					return
+				end
+				askUntil = os.clock() + ASK_TIME
+				render(latest)
+				task.delay(ASK_TIME, function()
+					if dframe.Parent and askUntil > 0 and os.clock() >= askUntil then
+						askUntil = 0
+						render(latest)
+					end
+				end)
 			end)
 		else
 			Canvas.capped(ds, "btn-pill-grey", 213, 701, 380, 78)
@@ -184,8 +204,11 @@ function Screen.build(ctx)
 		end
 		Canvas.text(
 			ds,
-			if ready
-				then "Ready! Tap Rebirth to go again."
+			if asking
+				then if #p.bag > 0
+					then `You lose your coins, gear and {#p.bag} Bag fish.`
+					else "You lose your coins, rods, rides and bait."
+				elseif ready then "Ready! Tap Rebirth to go again."
 				elseif not speciesOk then `Catch {needed - species} more species to unlock.`
 				elseif not rodOk then `Buy the {rod.name} to unlock.`
 				else `Save up {Format.short(cost)} coins to unlock.`,
@@ -230,7 +253,18 @@ function Screen.build(ctx)
 				"pearl",
 				"For spirits & draws",
 			},
-			{ "purple", "3a1a63", "Title", "rb-crown", `Rebirth {nextRb}` },
+			{
+				"purple",
+				"3a1a63",
+				"2nd spirit slot",
+				"spirit-bubble-wisp",
+				if nextRb == Spirits.SECOND_SLOT_REBIRTH
+					then "Unlocked"
+					elseif
+						nextRb < Spirits.SECOND_SLOT_REBIRTH
+					then `At Rebirth {Spirits.SECOND_SLOT_REBIRTH}`
+					else "Already unlocked",
+			},
 		}
 		local gs = Canvas.rowSize({ gains[1][3], gains[2][3], gains[3][3], gains[4][3] }, 22, 134)
 		for i, q in gains do

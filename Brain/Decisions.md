@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Luck stacks less, and a rebirth asks twice.** The Golden Lure gives +60% luck (was +100%), the other good baits a little less than before, and luck over +100% counts half. A rebirth also takes the coins waiting in the tank, and its button needs a second tap because the Bag's fish are lost. See [[Progression]].
+  **Why:** Kiel: "make sure the rebirth works well and the luck is not that op".
+
 - **2026-12-27: One update is paced to last about a month.** Rare fish follow a table of odds per water, tanks earn far less, and rebirths, the big tanks and the last two rods cost more; bait costs less. A player with an hour a day finishes around day 30. This replaces the tank prices of 2026-12-26. Claude's numbers, checked by simulation, not by players. See [[Progression]].
   **Why:** Kiel: "make the players play a month coz Im planning to make the updates monthly". Before this, a simulated player with an hour a day finished everything on day 1.
 

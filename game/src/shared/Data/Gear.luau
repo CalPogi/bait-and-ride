@@ -54,12 +54,18 @@ local baits: { Bait } = {
 	{ id = "bait-bread", name = "Bread Dough", luck = 0.05, price = 5_000 },
 	{ id = "bait-pellets", name = "Fish Pellets", luck = 0.1, price = 15_000 },
 	{ id = "bait-spinner", name = "Spinner", luck = 0.15, price = 30_000 },
-	{ id = "bait-fly", name = "Feather Fly", luck = 0.25, price = 100_000, perk = "surface" },
-	{ id = "bait-crankbait", name = "Crankbait", luck = 0.3, price = 200_000, perk = "deep" },
-	{ id = "bait-popper", name = "Popper", luck = 0.4, price = 400_000 },
-	{ id = "bait-chum", name = "Chum Bucket", luck = 0.2, price = 600_000, perk = "weight" },
-	{ id = "bait-jig", name = "Glow Jig", luck = 0.5, price = 1_000_000, perk = "night-x2" },
-	{ id = "bait-golden-lure", name = "Golden Lure", luck = 1, price = 3_000_000, perk = "shiny" },
+	{ id = "bait-fly", name = "Feather Fly", luck = 0.2, price = 100_000, perk = "surface" },
+	{ id = "bait-crankbait", name = "Crankbait", luck = 0.25, price = 200_000, perk = "deep" },
+	{ id = "bait-popper", name = "Popper", luck = 0.35, price = 400_000 },
+	{ id = "bait-chum", name = "Chum Bucket", luck = 0.15, price = 600_000, perk = "weight" },
+	{ id = "bait-jig", name = "Glow Jig", luck = 0.4, price = 800_000, perk = "night-x2" },
+	{
+		id = "bait-golden-lure",
+		name = "Golden Lure",
+		luck = 0.6,
+		price = 2_000_000,
+		perk = "shiny",
+	},
 }
 
 local rides: { Ride } = {

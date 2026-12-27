@@ -80,11 +80,12 @@ function Catch.odds(
 		end
 	end
 	local weather = if weatherId then Weather.byId[weatherId] else nil
+	local felt = Odds.felt(luck)
 	local out, total = {}, 0
 	for _, r in Rarities.list do
 		local chance = Odds.waters[water][r.id] or 0
 		if chance > 0 and released(r.id, maxUpdate) then
-			chance *= 1 + luck * (Odds.luckShare[r.id] or 0)
+			chance *= 1 + felt * (Odds.luckShare[r.id] or 0)
 			if weather and weather.odds then
 				chance *= weather.odds[r.id] or 1
 			end

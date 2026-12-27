@@ -38,6 +38,15 @@ local waters: { [RarityId]: { [RarityId]: number } } = {
 	},
 }
 
+-- Luck from the rod, bait, spirit, pass and boost adds up. Up to this much counts in full, and what is over
+-- it counts half, so stacking everything still helps but never makes rare fish common.
+local FULL_LUCK = 1
+local OVER_SHARE = 0.5
+
+local function felt(luck: number): number
+	return math.min(luck, FULL_LUCK) + math.max(0, luck - FULL_LUCK) * OVER_SHARE
+end
+
 -- How much of the luck each rarity feels.
 local luckShare: { [RarityId]: number } = {
 	Rare = 0.5,
@@ -55,4 +64,5 @@ end
 return table.freeze({
 	waters = table.freeze(waters),
 	luckShare = table.freeze(luckShare),
+	felt = felt,
 })

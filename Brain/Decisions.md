@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: All 66 fish models and the eight waiting icons are on Roblox, and the fish swim in the tanks.** Ids are in `assets/art/fish-model-ids.json` and `icon-asset-ids.json`; the models sit in `ReplicatedStorage.FishModels` in the place (saved, not published). The Dragon Arowana and Leafy Seadragon joined `Fish.luau` as Legendaries. How it went: [[Fish models]].
+  **Why:** Kiel: "yes upload em all, including the fish models".
+
 - **2026-12-27: A fish's size follows its kg, and Legendaries and above weigh more.** Minimums: Legendary 2,000 kg, Mythic 10,000, Divine 50,000, Secret 100,000, updates included (`Fish.luau`). A heavier kind is larger, and a heavier catch of one kind is larger too; sizes are squeezed, so a seahorse still shows beside a whale. On the design board now; the game gets it with the models. See [[Fish models]]. ![[fish-sizes-by-kg-2026-12-27.jpg]]
   **Why:** Kiel: "in the game, it's based on kg" and "but legendaries above should have higher minimum kg". Before this a clownfish was as big as a whale, and the Phoenix Fish weighed 10 to 80 kg.
 

@@ -106,7 +106,6 @@ A model's size comes from its weight: `studs()` and `grown()` in `board/engine.j
 With the outline a fish has about 2,050 to 7,250 triangles and 16 to 61 bones. The plan was 1,500 for a normal fish and 3,000 for a Legendary or Mythic, so most are over. If full tanks lag in Roblox, drop the outline there first: that halves the count.
 
 ## Not proven yet
-- That the bones survive the Roblox import.
 - The frame rate in Roblox with full tanks.
 - That the outline looks right under Roblox lighting.
 
@@ -129,3 +128,9 @@ See also [[Painted 3D models]], [[Asset pipeline]] and [[Art style]].
 - The server writes each tank as a short text in the player attribute `TankFish` (`Shared/TankCode.luau`). **Why:** everyone has to see everyone's fish, and only kind, weight and mutation can be seen.
 - At most 480 bones move a frame, over all tanks. **Why:** a full tank has about 900, and bones are what costs.
 - An attachment inside a bone stays at the bone's rest (Roblox docs), so the phoenix's trails hang on attachments that the code carries to the fin tips.
+
+## What the first upload taught us (2026-12-27)
+
+- The clownfish's bones, texture and size survive a GLB upload through Open Cloud.
+- Roblox leaves out a bone whose strongest weight is too small: 0.008 was dropped, 0.031 stayed. `roblox.py` now gives weak jaw and eyelid bones more weight and a shorter slide, so the corners move the same. The clownfish keeps its first version (`AS_UPLOADED`); its two lost jaw bones moved the mouth 0.02 studs at most.
+- An uploaded fish comes in facing the other way round (180 degrees). `FishPose` and `stock.luau` find that turn themselves, so nothing needs turning by hand.

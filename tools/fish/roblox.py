@@ -15,11 +15,45 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RIGS = os.path.join(HERE, "..", "..", "game", "src", "shared", "Data", "FishRigs")
 CORNER = np.dtype([("p", "<i2", 4), ("n", "i1", 4), ("t", "<u2", 2), ("b", "u1", 4), ("w", "u1", 4)])
 MAX_TRIANGLES, MAX_BYTES = 20000, 20e6
+# Roblox leaves out a bone that pulls too weakly: at 0.008 of the weight at most it was gone, at 0.03 it stayed.
+FIRM = 26  # of 255: what every sliding bone (jaw, eyelid) gets at its strongest corner
+AS_UPLOADED = {"clownfish"}  # went up before this was known. Its rig has to keep matching its mesh
 
 
 def roblox(v):
     v = np.asarray(v, float)
     return np.stack([-v[..., 1], v[..., 2], -v[..., 0]], -1)
+
+
+def firmer(name, m):
+    """Gives weak sliding bones more weight and a shorter way, so the corners still move the same distance."""
+    c = np.frombuffer(base64.b64decode(m["d"]), CORNER).copy()
+    bones = [dict(b) for b in m["bones"]]
+    index = {b["name"]: i for i, b in enumerate(bones)}
+    for i, b in enumerate(bones):
+        far = [k for k in ("fold", "shut") if not empty(b.get(k))]
+        mine = np.where(c["b"] == i, c["w"], 0).astype(int)
+        peak = mine.max()
+        if not far or b.get("swing") or b.get("slide") or not 0 < peak < FIRM:
+            continue
+        # the weight comes from its parent: a corner can only give what the parent holds there
+        parent = np.where(c["b"] == index[b["parent"]], c["w"], 0).astype(int)
+        pull, room = mine.sum(1), parent.sum(1)
+        times = min(int(np.ceil(FIRM / peak)), int(((pull + room)[pull > 0] // pull[pull > 0]).min()))
+        if peak * times < 8:
+            print(f"  {name}: {b['name']} stays weak ({peak * times} of 255), Roblox may leave it out")
+        if times < 2:
+            continue
+        extra = pull * (times - 1)
+        w = c["w"].astype(int) + mine * (times - 1)
+        at = parent.argmax(1)
+        rows = np.arange(len(c))
+        w[rows, at] -= extra
+        assert (w >= 0).all() and (w.sum(1) == 255).all(), f"{name}: {b['name']}"
+        c["w"] = w
+        for k in far:
+            b[k] = [q / times for q in b[k]]
+    return {**m, "d": base64.b64encode(c.tobytes()).decode(), "bones": bones}
 
 
 def glb(name, m, sheet):
@@ -148,6 +182,8 @@ def main():
         if info["file"] not in groups:
             groups[info["file"]] = json.load(open(os.path.join(a.board, info["file"])))
         m = groups[info["file"]][name]
+        if name not in AS_UPLOADED:
+            m = firmer(name, m)
         data, tris = glb(name, m, os.path.join(a.board, info["sheet"]))
         open(os.path.join(a.out, name + ".glb"), "wb").write(data)
         text = rig(name, m, i * 7.3 + 1)  # the seed the board uses

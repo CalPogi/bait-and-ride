@@ -28,6 +28,9 @@ local function idOf(part: Instance): string?
 	return nil
 end
 
+-- Bones that Roblox left out of a mesh, known and too weak to be missed. FishPose skips them.
+local LOST: { [string]: { [string]: true } } = { clownfish = { JawYF = true, JawYB = true } }
+
 local lines = {}
 local bad = 0
 local unknown = {}
@@ -66,18 +69,33 @@ for _, part in import:GetDescendants() do
 			count += 1
 		end
 	end
-	local missing = {}
-	local off, turned = 0, 0
-	for _, bone in rig.bones do
-		local found = bones[bone.name]
-		if not found then
-			table.insert(missing, bone.name)
-			continue
+	-- An upload comes in facing the other way round. FishPose finds that turn by itself, so both are fine.
+	local missing, lost = {}, 0
+	local off, turned, facing = math.huge, 0, 0
+	for _, half in { 0, 180 } do
+		local seat = CFrame.Angles(0, math.rad(half), 0)
+		local far, twist = 0, 0
+		for _, bone in rig.bones do
+			local found = bones[bone.name]
+			if found then
+				local at = part.CFrame:ToObjectSpace(found.WorldCFrame)
+				far = math.max(far, (at.Position - seat * (place(bone.pivot) - middle)).Magnitude)
+				local _, angle = (seat:Inverse() * at.Rotation):ToAxisAngle()
+				twist = math.max(twist, math.abs(math.deg(angle)))
+			end
 		end
-		local at = part.CFrame:ToObjectSpace(found.WorldCFrame)
-		off = math.max(off, (at.Position - (place(bone.pivot) - middle)).Magnitude)
-		local _, angle = at.Rotation:ToAxisAngle()
-		turned = math.max(turned, math.abs(math.deg(angle)))
+		if far < off then
+			off, turned, facing = far, twist, half
+		end
+	end
+	for _, bone in rig.bones do
+		if bones[bone.name] then
+			continue
+		elseif LOST[id] and LOST[id][bone.name] then
+			lost += 1
+		else
+			table.insert(missing, bone.name)
+		end
 	end
 
 	local textured = part.TextureID ~= "" or part:FindFirstChildWhichIsA("SurfaceAppearance") ~= nil
@@ -94,7 +112,7 @@ for _, part in import:GetDescendants() do
 	table.insert(
 		lines,
 		string.format(
-			"%s %s: bones %d of %d (+Root)%s, size %.2f %.2f %.2f, box %.2f %.2f %.2f, bones off %.3f, turned %.1f%s",
+			"%s %s: bones %d of %d (+Root)%s, size %.2f %.2f %.2f, box %.2f %.2f %.2f, bones off %.3f, twisted %.1f, facing %d%s%s",
 			if ok then "ok " else "BAD",
 			id,
 			count,
@@ -108,6 +126,8 @@ for _, part in import:GetDescendants() do
 			size.Z,
 			off,
 			turned,
+			facing,
+			if lost > 0 then `, {lost} known lost` else "",
 			if textured then "" else ", NO TEXTURE"
 		)
 	)

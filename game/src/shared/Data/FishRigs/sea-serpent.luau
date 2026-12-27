@@ -29,7 +29,7 @@ return table.freeze({
 		{ name = "Spine18", parent = "Spine17", pivot = { -3.792, 0, -0.07508 }, swing = { { { 0, 0, 1 }, 16.87, 1, 0, -2.593, 0 }, { { 0, 1, 0 }, 7.989, 1, 0, -1.293, 0 } }, bend = 0.4242 },
 		{ name = "Spine19", parent = "Spine18", pivot = { -4.215, 0, -0.05066 }, swing = { { { 0, 0, 1 }, 17.22, 1, 0, -2.116, 0 }, { { 0, 1, 0 }, 8.156, 1, 0, -0.8164, 0 } }, bend = 0.4242 },
 		{ name = "Spine20", parent = "Spine19", pivot = { -4.639, 0, -0.02512 }, swing = { { { 0, 0, 1 }, 19.32, 1, 0, -1.616, 0 }, { { 0, 1, 0 }, 9.154, 1, 0, -0.3156, 0 } }, bend = 0.4242 },
-		{ name = "JawXF", parent = "Body", pivot = { 4.514, 0, -0.4249 }, shut = { 2.154, 0, 0 } },
+		{ name = "JawXF", parent = "Body", pivot = { 4.514, 0, -0.4249 }, shut = { 1.077, 0, 0 } },
 		{ name = "JawXB", parent = "Body", pivot = { 4.514, 0, -0.4249 }, shut = { -2.154, 0, 0 } },
 		{ name = "JawYF", parent = "Body", pivot = { 4.514, 0, -0.4249 }, shut = { 0, 2.154, 0 } },
 		{ name = "JawYB", parent = "Body", pivot = { 4.514, 0, -0.4249 }, shut = { 0, -2.154, 0 } },

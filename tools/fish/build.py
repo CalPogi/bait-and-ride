@@ -40,18 +40,9 @@ lionfish frogfish grouper moray-eel octopus cuttlefish lanternfish flying-fish s
 barracuda salmon bluefin-tuna sailfish swordfish sunfish manta-ray sea-turtle dolphin anglerfish hammerhead
 oarfish giant-squid coelacanth megalodon sawfish great-white thresher-shark tiger-shark whale-shark narwhal
 orca beluga kraken sea-serpent golden-turtle blue-whale phoenix-fish sakura-bream crystal-marlin
-storm-swordfish
+storm-swordfish dragon-arowana leafy-seadragon
 """.split()
 place = {n: i for i, n in enumerate([*PLACES, *(n for n in ROSTER if n not in PLACES)])}
-# fish that are not in the game yet, because their icons are not on Roblox: shown after the last fish of their rarity.
-# Move them into Fish.luau once the icons are uploaded
-COMING = {"dragon-arowana": {"name": "Dragon Arowana", "rarity": "Legendary", "kg": [2000, 9000]}, "leafy-seadragon": {"name": "Leafy Seadragon", "rarity": "Legendary", "kg": [2000, 8000]}}
-for n, fish in COMING.items():
-    if n not in ROSTER:
-        place[n] = len(place)
-        last = max(i for i, q in enumerate(ROSTER.values()) if q["rarity"] == fish["rarity"])
-        ROSTER = dict([*list(ROSTER.items())[:last + 1], (n, fish), *list(ROSTER.items())[last + 1:]])
-
 ap = argparse.ArgumentParser()
 ap.add_argument("out")
 ap.add_argument("--fish", default=",".join(n for n in ROSTER if n in FISH))
@@ -214,8 +205,9 @@ if o.board:
         me.vertices.foreach_get("co", co)
         no = np.empty(len(me.loops) * 3)
         me.corner_normals.foreach_get("vector", no)
-        tx = np.empty(len(me.loops) * 2)
-        me.uv_layers[0].data.foreach_get("uv", tx)
+        tx = np.zeros(len(me.loops) * 2)
+        if me.uv_layers:  # the outlines of the tank have none
+            me.uv_layers[0].data.foreach_get("uv", tx)
         co, no, tx = co.reshape(-1, 3)[vi[tri]], no.reshape(-1, 3)[tri], tx.reshape(-1, 2)[tri]
         if basis is not None:
             co = co @ basis[:3, :3].T + basis[:3, 3]
@@ -223,7 +215,7 @@ if o.board:
             no /= np.linalg.norm(no, axis=1, keepdims=True)
         k = float(np.abs(co).max())
         lo = float(np.floor(tx.min()))
-        span = float(np.ceil(tx.max())) - lo
+        span = max(1.0, float(np.ceil(tx.max())) - lo)
         out = np.zeros(len(co), [("p", "<i2", 4), ("n", "i1", 4), ("t", "<u2", 2), ("b", "u1", 4), ("w", "u1", 4)])
         out["p"][:, :3] = np.round(co / k * 32767)
         out["n"][:, :3] = np.round(no * 127)
@@ -250,9 +242,9 @@ if o.board:
     for i, group in groups.items():
         write(f"fish-{i + 1}.json", group)
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(REPO, "assets/art/models/painted/tank-2026-12-26.glb"))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(REPO, "assets/art/models/painted/island-2026-12-27.glb"))
     bpy.context.view_layer.update()
-    tank = {ob.name: pack(ob, np.array(ob.matrix_world)) for ob in set(bpy.data.objects) - before if ob.type == "MESH"}
+    tank = {ob.name: pack(ob, np.array(ob.matrix_world)) for ob in set(bpy.data.objects) - before if ob.name.startswith("TankReef_")}
     buf = io.BytesIO()
-    Image.open(os.path.join(REPO, "assets/art/textures/trim-wood.png")).convert("RGB").save(buf, "JPEG", quality=85)
+    Image.open(os.path.join(REPO, "assets/art/textures/fish-style/trim-wood.png")).convert("RGB").save(buf, "JPEG", quality=85)
     write("fish-core.json", {"tank": tank, "wood": b64(buf.getvalue()), "fish": {n: {**ROSTER[n], "file": f"fish-{place[n] // BUNDLE + 1}.json", "sheet": f"fish-sheet-{key[n]}.webp"} for n in ROSTER}})

@@ -100,7 +100,7 @@ The phoenix's fire is drawn by `mythicFire` (flames and wings, before the fish) 
 - In Roblox this is the plan: a Trail on each fin's last bone and Beams for the wings, with a scrolling fire texture, one spark emitter and one PointLight. Not tried there yet.
 
 ## Size in the world
-A model's size comes from its weight: `studs()` and `grown()` in `board/engine.js`. Usual weight = min + 0.4 x (max - min), the middle of a Normal catch. Size in studs = 2.4 x usual^0.105 x (kg / usual)^0.22, then evened out so long thin fish run longer than round ones. The first part sets the kind, the second the catch, so a Colossal shows. The game must use the same formula. `board/sizes.js` draws the charts.
+A model's size comes from its weight alone: `studs()` and `grown()` in `board/engine.js`, `Shared/FishSize.luau` in the game. Size in studs = 1.45 x kg^0.18, then evened out so long thin fish run longer than round ones. A seahorse is about 0.8 studs, a great white 5.5, a Starcrown Whale 11.7. Both `lanes()` and `TankLanes.luau` let a fish be 11 long and 7 wide at most in the 24.8 x 13.2 x 25 tank, less where it would touch the glass. The two must stay the same. `board/sizes.js` draws the charts.
 
 ## Triangles
 With the outline a fish has about 2,050 to 7,250 triangles and 16 to 61 bones. The plan was 1,500 for a normal fish and 3,000 for a Legendary or Mythic, so most are over. If full tanks lag in Roblox, drop the outline there first: that halves the count.
@@ -139,7 +139,8 @@ See also [[Painted 3D models]], [[Asset pipeline]] and [[Art style]].
 - All 66 pass `stock.luau`. Ids are in `assets/art/fish-model-ids.json`. The outline looks right under the game's light.
 - **Lag:** `Script_Client` is 0.4 to 0.7 ms a frame with an empty tank, 1.2 to 1.9 with 6 fish and 2.7 to 3.8 with 24; `updateBones` adds 0.1 to 0.4. One tank, on the laptop. Samples of 12 to 60 frames, so rough.
 - 24 fish in the present tank (24.8 x 12.4 x 13.2 studs) are drawn at about half the size their kg gives. Six fit at full size.
-- **Weak spot:** the phoenix's trail looks like pale, blocky strips against the sky, not like fire.
+- **Phoenix trail:** the first one was pale and blocky against the sky. Now it is solid colour (`LightEmission` 0.1), 1.3 seconds long, and narrow at both ends; a trail that starts at full width has a square end at the fin. ![[phoenix-trail-in-studio-2026-12-27.jpg]]
+- "No asset content representation found" for a texture is Studio's output soon after an upload. The fish still show, and it fades: about 40 minutes later only 4 of 24 fish still gave it.
 - An upload can end in "Unknown Error" (tiger shark). List `/cloud/v2/users/<id>/inventory-items?filter=inventoryItemAssetTypes=MODEL`: if no asset was made at that time, uploading again is safe.
 - The first Play after inserting the models had only 1 of 66 in it. Stop and start Play again, and count `FishModels` before testing.
 - To test a tank without touching a save, set the player attributes `Plot` and `TankFish` on the server in Play. A profile change writes `TankFish` again.

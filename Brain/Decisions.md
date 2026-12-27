@@ -2,14 +2,17 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Only its kg decides how large a fish is.** A heavier fish is always larger, whatever its kind, and the steps are bigger than before: about an eighth more for twice the weight. In a tank all fish shrink together when it gets full, so the heavier one stays the larger; only a fish too large for the glass is made to fit on its own. On the design board; Studio gets it once Kiel likes it. Formula: [[Fish models]].
+  **Why:** Kiel, asked if the fish in the tall tank should all be bigger: "it really should depends on their kg honestly".
+
 - **2026-12-27: All 66 fish models and the eight waiting icons are on Roblox, and the fish swim in the tanks.** Ids are in `assets/art/fish-model-ids.json` and `icon-asset-ids.json`; the models sit in `ReplicatedStorage.FishModels` in the place (saved, not published). The Dragon Arowana and Leafy Seadragon joined `Fish.luau` as Legendaries. How it went: [[Fish models]].
   **Why:** Kiel: "yes upload em all, including the fish models".
 
+- **2026-12-27: A fish's size follows its kg, and Legendaries and above weigh more.** Minimums: Legendary 2,000 kg, Mythic 10,000, Divine 50,000, Secret 100,000, updates included (`Fish.luau`). Sizes are squeezed, so a seahorse still shows beside a whale. See [[Fish models]]. ![[fish-sizes-by-kg-2026-12-27.jpg]]
+  **Why:** Kiel: "in the game, it's based on kg" and "but legendaries above should have higher minimum kg". Before this a clownfish was as big as a whale, and the Phoenix Fish weighed 10 to 80 kg.
+
 - **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. Kiel approved it with the dark outlines, and it is in the Studio place (version 132, not published). See [[World textures]].
   **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models", then "Yes, with dark outlines" on the card.
-
-- **2026-12-27: A fish's size follows its kg, and Legendaries and above weigh more.** Minimums: Legendary 2,000 kg, Mythic 10,000, Divine 50,000, Secret 100,000, updates included (`Fish.luau`). A heavier kind is larger, and a heavier catch of one kind is larger too; sizes are squeezed, so a seahorse still shows beside a whale. On the design board now; the game gets it with the models. See [[Fish models]]. ![[fish-sizes-by-kg-2026-12-27.jpg]]
-  **Why:** Kiel: "in the game, it's based on kg" and "but legendaries above should have higher minimum kg". Before this a clownfish was as big as a whale, and the Phoenix Fish weighed 10 to 80 kg.
 
 - **2026-12-27: The Phoenix Fish is sculpted again, and its fire flies behind it.** It now has a longer scaled body, a rounder face with a smile, cream flame plumes behind the cheeks, and separate flame feathers that run from red to yellow in crisp steps. The fire leaves the fin tips, is drawn behind the fish and gets shorter when the fish slows, so the fins and face always show. See [[Fish models]]. ![[phoenix-2026-12-27.jpg]]
   **Why:** Kiel: "can u make the phoenix better?". It was one of the oldest sculpts, and the fire hid its fins.

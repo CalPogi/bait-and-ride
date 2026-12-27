@@ -107,7 +107,7 @@ local function settle(tank: Tank, now: number)
 			local k = FishSize.scale(species, rig.box, item.weightKg)
 			table.insert(kinds, item)
 			table.insert(guests, {
-				reach = math.max(b[1], -a[1]) * k,
+				ahead = (a[1] + b[1]) / 2 * k,
 				long = (b[1] - a[1]) * k,
 				wide = (b[2] - a[2]) * k,
 				high = (b[3] - a[3]) * k,
@@ -119,6 +119,7 @@ local function settle(tank: Tank, now: number)
 		end
 	end
 	local fish: { Swimmer } = {}
+	tank.loop = TankLanes.loop(tank.size, #guests)
 	for i, lane in TankLanes.plan(tank.size, tank.loop, guests) do
 		local item = kinds[i]
 		local s: Swimmer = {
@@ -178,7 +179,7 @@ local function census(eye: Vector3, now: number)
 				water = water,
 				size = water.Size,
 				code = "",
-				loop = TankLanes.loop(water.Size),
+				loop = TankLanes.loop(water.Size, 0),
 				fish = {},
 				near = false,
 				seen = true,
@@ -235,13 +236,12 @@ local function swim(
 	local bend = math.min(0.3, a * b / math.sqrt((a * sw) ^ 2 + (b * cw) ^ 2) ^ 3 * lane.scale)
 	local sway = t * 0.7 + lane.from * 2 * math.pi
 	local at = tank.water.CFrame
-		* (
-			CFrame.fromOrientation(
-				-0.1 * math.sin(sway + 2),
-				math.atan2(b * cw, -a * sw) - math.pi / 2,
-				bend * 0.9
-			) + Vector3.new(a * cw, lane.height + 0.3 * math.sin(sway), -b * sw)
-		)
+		* (CFrame.fromOrientation(
+			-0.1 * math.sin(sway + 2),
+			math.atan2(b * cw, -a * sw) - math.pi / 2,
+			bend * 0.9
+		) + Vector3.new(a * cw, lane.height + 0.3 * math.sin(sway), -b * sw))
+		* CFrame.new(0, 0, lane.ahead)
 	local from = s.from
 	if from then
 		local k = (now - s.since) / GLIDE

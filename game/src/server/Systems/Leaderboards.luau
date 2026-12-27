@@ -8,6 +8,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserService = game:GetService("UserService")
 
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -111,6 +112,9 @@ local function refresh()
 end
 
 function Leaderboards.init()
+	if RunService:IsStudio() and workspace:GetAttribute("TestSave") then
+		return -- a playtest must not end up on the boards (see PlayerData)
+	end
 	for _, board in BOARDS do
 		local ok, store = pcall(DataStoreService.GetOrderedDataStore, DataStoreService, board.store)
 		if ok then

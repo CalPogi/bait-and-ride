@@ -16,4 +16,4 @@ How the approved [[Ride and catch]] film is built in `game/`. Written 2026-12-27
 `Controllers/Tutorial.luau`, for players who have never caught anything: claim the island, walk to the golden light, cast, hook, ride, put the fish in the tank. During the first ride time stops while a card explains reeling, the gold, the red, a dash, an obstacle and a ramp, and runs on once the player does it. "Skip tutorial" ends it for good.
 
 ## Testing in Studio
-Player attributes, read only in Studio: `TestRarity` (set on the server, for example "Legendary") picks what bites; `TestPilot` (true) rides by itself.
+Player attributes, read only in Studio: `TestRarity` (set on the server, for example "Legendary") picks what bites; `TestPilot` (true) rides by itself. Set the workspace attribute `TestSave` in Edit mode before Play to test as a new player without touching the real save (Studio playtests otherwise run on Kiel's own save); remove it before saving the place.

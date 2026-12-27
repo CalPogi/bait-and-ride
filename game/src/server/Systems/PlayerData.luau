@@ -29,7 +29,9 @@ local LOCK_EXPIRY = 30 * 60 -- a lock older than this is treated as abandoned
 local LOAD_ATTEMPTS = 5
 
 local store: DataStore? = nil
-do
+-- Playtests in Studio with the workspace attribute "TestSave" play as a new player and save nothing, so
+-- nobody's real save is touched.
+if not (RunService:IsStudio() and workspace:GetAttribute("TestSave")) then
 	local ok, result = pcall(function()
 		return DataStoreService:GetDataStore(STORE_NAME)
 	end)

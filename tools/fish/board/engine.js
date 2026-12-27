@@ -158,9 +158,10 @@ void main(){
     float o=t-L;
     float a=n(vec2(o*3.2+s,v*1.1+s+L*.7)),b=n(vec2(o*6.5+s,v*2.8-s+L*1.6)),c=n(vec2(o*13.+s,v*6.5+s+L*2.6));
     float w=1.-abs(v+(a-.5)*1.5*smoothstep(.1,.8,u));
-    float e=w*1.35-u*.95+(a*.6+b*.5+c*.22-.72);
-    float k=smoothstep(0.,.42,e)*smoothstep(0.,.20,u)*(1.-smoothstep(.75,1.,u))*smoothstep(0.,.45,1.-abs(v))*m.z;
-    gl_FragColor=vec4(ramp(e*.72)*k,k*.72);
+    float e=w*1.35-u*.95+(a*.6+b*.5+c*.16-.70)-(1.-min(1.,m.z))*.7;
+    float k=smoothstep(0.,.50,e)*smoothstep(0.,.16,u)*(1.-smoothstep(.62,1.,u))*smoothstep(0.,.45,1.-abs(v));
+    // it only turns yellow where it is thick, and a weak flame is thinner and redder, not more see-through: thin yellow over blue water looks green
+    gl_FragColor=vec4(ramp(e*.90*mix(.30,1.,k)*max(1.,m.z))*k,k*.94);
   }else if(m.w<1.5){float d=max(0.,1.-length(vec2(q.x*2.-1.,v)));float k=d*d*m.z;gl_FragColor=vec4(vec3(1.,.42,.08)*k,k*.55);}
   else if(m.w<2.5){float d=length(vec2(q.x*2.-1.,v)),k=(smoothstep(.45,.1,d)+pow(max(0.,1.-d),2.)*.5)*m.z;gl_FragColor=vec4(mix(vec3(1.,.4,.05),vec3(1.,.93,.65),smoothstep(.45,.0,d))*k,k*.6);}
   else{float d=length(vec2(q.x*2.-1.,v)*vec2(1.,.9));gl_FragColor=vec4(mix(vec3(.07,.30,.44),vec3(.016,.075,.15),smoothstep(.0,.95,d)),1.);}
@@ -363,7 +364,7 @@ class FishView {
   effects(f, bones, where, t) {
     const kind = effect(f), out = [];
     if (this.bare) return;
-    if (kind === 'fire') this.mythicFire(f, bones, where, t); else if (kind) this[kind](out, f, bones, where, t);
+    if (kind) this[kind === 'fire' ? 'embers' : kind](out, f, bones, where, t);
     if (f.glow) { const now = bones(0), M = where(0), k = Math.hypot(M[0], M[1], M[2]); for (const [bone, at, big, colour, power] of f.glow) this.card(out, place(M, place(now[f.index[bone]], at)), big * k, power * (.85 + .15 * Math.sin(t * 2.3)), 9, colour); }
     if (out.length) this.burn(out, t);
   }
@@ -495,43 +496,54 @@ class FishView {
   // Fire that every fin leaves behind. where(age) is the fish's place that many seconds ago and bones(age) its pose then, so a
   // trail hangs in the water where the fin was and does not swing along with it. In the game each one is a Trail between two
   // attachments on the fin's last bone, with a scrolling fire picture; the sparks are one particle emitter.
+  // The fire is drawn before the fish, so its fins and face always stand clear in front of it; `embers` come after.
   mythicFire(f, bones, where, t) {
+    if (this.bare) return;
     const M = where(0), k = Math.hypot(M[0], M[1], M[2]), out = [], more = surge(t), STEP = .1, past = [];
     for (let j = 0; j <= 18; j++) past.push([bones(j * STEP), where(j * STEP)]);
-    // the path of a place on the fish through the water, as it was then; older fire drifts, rises and smooths out
-    const trail = (i, at, time, seed) => {
-      const n = Math.round(time / STEP), line = [];
+    // The path of a place on the fish through the water, as it was then; older fire drifts, rises and smooths out. A flame is as long as the
+    // way it was drawn, up to `far`, so it never piles up when the fish slows down. Gives the line, its age at the end and how full it is
+    const trail = (i, at, time, far, seed) => {
+      const n = Math.round(time / STEP), line = [], way = [0];
       for (let j = 0; j <= n; j++) {
         const a = j * STEP, p = place(past[j][1], place(past[j][0][i], at)), o = t - a, drift = .20 * a * k;
         line.push([p[0], p[1] + Math.sin(o * 2.6 + seed * 40) * drift, p[2] + (.10 * a + .16 * a * a) * k + Math.sin(o * 2.1 + seed * 70) * drift]);
       }
       for (let e = 0; e < 6; e++) for (let j = 1; j < n; j++) line[j] = line[j].map((q, c) => q * .5 + (line[j - 1][c] + line[j + 1][c]) * .25);
-      return curve(line, 34);
+      for (let j = 1; j <= n; j++) way.push(way[j - 1] + Math.hypot(...line[j].map((q, c) => q - line[j - 1][c])));
+      let end = n;
+      if (way[n] > far * k) { const j = way.findIndex((w) => w > far * k); end = j - 1 + (far * k - way[j - 1]) / (way[j] - way[j - 1]); }
+      const some = Array.from({ length: 13 }, (_, j) => { const x = j / 12 * end, a = Math.min(n - 1, Math.floor(x)); return line[a].map((q, c) => q + (line[a + 1][c] - q) * (x - a)); });
+      return [curve(some, 34), end * STEP, Math.min(1, way[n] / (far * k))];
     };
     // it leaves the tip as a thin flame, swells behind it and thins out to a wisp
-    const flame = (w) => (u) => w * k * (.16 + 1.5 * u ** .55 * (1 - u) ** .75);
-    this.ribbon(out, trail(f.index.Spine4, f.bones[f.index.Spine4].pivot, 1.7, .3), flame(1.15), .3, 1.7, .40 + .15 * more);
-    f.flames.forEach(([bone, at, far], n) => {
-      const seed = dice(n * 1.7 + 3), big = /^(Tail|Plume)/.test(bone), time = Math.round((big ? 1.0 + .7 * seed : .7 + .5 * seed) / STEP) * STEP;
-      this.ribbon(out, trail(f.index[bone], at, time, seed), flame((big ? .56 : .40) * (.7 + .6 * dice(n + 20)) * (1 + .25 * more)), seed, time, (big ? .62 : .60) * (1 + .15 * more));
+    const flame = (w) => (u) => w * k * (.13 + 1.5 * u ** .55 * (1 - u) ** .75);
+    const lit = (i, at, time, far, wide, seed, power) => { const [line, life, full] = trail(i, at, time, far, seed); this.ribbon(out, line, flame(wide * (.45 + .55 * full)), seed, life, power * (.6 + .4 * full)); };
+    lit(f.index.Spine4, f.bones[f.index.Spine4].pivot, 1.7, 5.5 + 1.5 * more, 1.05, .3, .85 + .15 * more);
+    f.flames.forEach(([bone, at], n) => {
+      const seed = dice(n * 1.7 + 3), big = /^(Tail|Plume)/.test(bone);
+      lit(f.index[bone], at, big ? 1.7 : 1.2, ((big ? 3.4 : 2.2) + 1.8 * seed) * (1 + .35 * more), (big ? .56 : .40) * (.7 + .6 * dice(n + 20)) * (1 + .25 * more), seed, 1 + .14 * more);
     });
     // two great wings of light that open from its shoulders when the fire swells
     const open = more;
     if (open > .01) for (const s of [1, -1]) for (let j = 0; j < 7; j++) {
-      const q = j / 6, g = 1.95 - 1.35 * q - .4 * (1 - open), L = (5.0 - 2.0 * q ** 1.3) * (.35 + .65 * open);
+      const q = j / 6, g = 1.72 - 1.15 * q - .4 * (1 - open), L = (4.5 - 1.5 * q ** 1.3) * (.35 + .65 * open);
       const line = [0, .2, .45, .7, 1].map((u) => {
         const late = t - .45 * u, lean = .42 + .12 * Math.sin(late * 2.4) + .2 * surge(late), a = g - .6 * u * u, up = Math.sin(a) * u * L, back = -Math.cos(a) * u * L - .5 * u * u;
         return place(M, [-.1 - .35 * q + back, s * (.25 + up * Math.sin(lean)), .45 + up * Math.cos(lean)]);
       });
-      this.ribbon(out, curve(line, 18), (u) => .5 * k * (.3 + Math.sin(Math.PI * Math.min(1, u * 1.1 + .1))), j * .37 + s, 1.3, .95 * more);
+      this.ribbon(out, curve(line, 18), (u) => .74 * k * (.2 + Math.sin(Math.PI * Math.min(1, u * .92 + .05)) ** .8), j * .37 + s, .55, Math.min(1.1, 1.4 * more));
     }
+    this.burn(out, t);
+  }
+  embers(out, f, bones, where, t) {
+    const M = where(0), k = Math.hypot(M[0], M[1], M[2]);
     for (let i = 0; i < 46; i++) {
       const life = 1.3 + dice(i) * 1.6, c = t / life + dice(i + 50), n = Math.floor(c), q = c - n, r = (j) => dice(n * 13.7 + i * 3.1 + j), age = q * life;
       const p = place(where(age), [.2 - 4.6 * r(1), (r(2) - .5) * 1.5, (r(3) - .35) * 2.4]);
       const at = [p[0] + .25 * k * Math.sin(age * 3 + i), p[1] + .25 * k * Math.cos(age * 2.3 + i * 2), p[2] + (.7 * age + .3 * age * age) * k];
       this.card(out, at, (.07 + .11 * r(4) ** 2) * k * (1 - .5 * q), Math.min(1, q * 8) * (1 - q) * (.7 + .3 * Math.sin(t * 13 + i * 2)) * 1.3, 2);
     }
-    this.burn(out, t);
   }
 }
 // fish in the island tank: three heights, two fish at each on opposite sides of a loop. Name, size, height, studs a second, place on the loop
@@ -582,11 +594,14 @@ function drawTank(v, t, yaw, pitch, group = FIRST) {
   };
   for (const lane of group) v.behind(v.fish[lane[0]], spot(lane, t).M, t);
   v.halo(group.map((lane) => { const { M, bend, going } = spot(lane, t); return [lane[0], M, t, going, bend]; }), t, v.c.height * .30);
-  for (const lane of group) {
+  // a fish on fire comes last: its fire lies over the fish behind it, but never over itself
+  const burning = ([name]) => effect(v.fish[name]) === 'fire', held = (lane) => (age) => { const { bend, going } = spot(lane, t - age); return pose(v.fish[lane[0]], t - age, going, bend); }, where = (lane) => (age) => spot(lane, t - age).M;
+  for (const lane of [...group].sort((a, b) => burning(a) - burning(b))) {
     const { M, bend, going } = spot(lane, t);
+    if (burning(lane)) v.mythicFire(v.fish[lane[0]], held(lane), where(lane), t);
     v.drawFish(lane[0], M, t, going, bend, within(lane[0], t));
   }
-  for (const lane of group) { const f = v.fish[lane[0]]; v.effects(f, (age) => { const { bend, going } = spot(lane, t - age); return pose(f, t - age, going, bend); }, (age) => spot(lane, t - age).M, t); }
+  for (const lane of group) v.effects(v.fish[lane[0]], held(lane), where(lane), t);
   v.pane([-X, -Y, b], [X, -Y, b], [X, Y, b], [-X, Y, b], [.8, .96, 1, .4]);
   v.pane([s * X, -Y, a], [s * X, Y, a], [s * X, Y, b], [s * X, -Y, b], [...blue, .12]);
   v.pane([-X, -Y, a], [X, -Y, a], [X, -Y, b], [-X, -Y, b], [...blue, .12]);
@@ -609,6 +624,8 @@ function drawClose(v, name, t, yaw, pitch, lean = 0) {
   // deep water, so a Mythic's light shows; plain is for pictures on a light card
   if (!v.plain && f.rarity === 'Mythic') { const o = []; v.card(o, [x, y, z].map((q, i) => q - (v.eye[i] - v.at[i])), near * 1.5, 1, 3); v.burn(o, t); v.behind(f, M, t); }
   v.halo([[name, M, t, going]], t, (f.box[1][0] - f.box[0][0]) / d / Math.tan(fov / 2 * RAD) / 2 * v.c.height);
+  const held = (age) => pose(f, t - age, swim(t - age, glide));
+  if (effect(f) === 'fire') v.mythicFire(f, held, where, t);
   v.drawFish(name, M, t, going, 0, within(name, t));
-  v.effects(f, (age) => pose(f, t - age, swim(t - age, glide)), where, t);
+  v.effects(f, held, where, t);
 }

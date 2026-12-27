@@ -13,6 +13,7 @@ return table.freeze({
 	-- Cream cards over the world are see-through (Kiel, 2026-12-26). Full screens stay solid.
 	GLASS = 0.5, -- the card
 	GLASS2 = 0.35, -- key caps, chips and choices on or beside a card
+	PRESSED = 0.1, -- a pressed key: orange over blue water turns olive when more shows through
 	NAME = Color3.fromRGB(196, 84, 0), -- orange name line on a see-through card
 	PEARL = Color3.fromRGB(236, 120, 170), -- pearl prices and counts
 	GOLD = Color3.fromRGB(255, 210, 58),

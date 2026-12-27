@@ -60,6 +60,15 @@ function Stage.part(props: { [string]: any }): Part
 	return p
 end
 
+-- The colour to give a Neon part so that it looks like `c`: Neon pushes every colour towards its extremes
+-- (gold turns lemon, purple turns pink). Measured from screenshots in Studio.
+function Stage.neon(c: Color3): Color3
+	local function f(v: number): number
+		return 0.13 + 0.51 * v ^ 1.6
+	end
+	return Color3.new(f(c.R), f(c.G), f(c.B))
+end
+
 -- A smooth oval of any width, height and length.
 function Stage.oval(size: Vector3, color: Color3, props: { [string]: any }?): Part
 	local p = Stage.part({ Size = size, Color = color })

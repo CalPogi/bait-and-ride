@@ -39,6 +39,7 @@ end
 
 function CastTip.start()
 	local player = Players.LocalPlayer :: Player
+	local screen = player:WaitForChild("PlayerGui")
 	local float = Floating.new("CastTip")
 	local card = Kit.card({ AutomaticSize = Enum.AutomaticSize.XY, Parent = float.Holder })
 	Kit.pad(16, 10).Parent = card
@@ -57,11 +58,28 @@ function CastTip.start()
 		if char and State.phase == "Idle" and not State.showing and not Router.isOpen() then
 			zone, spot = nearest(player, char:GetPivot().Position)
 		end
-		if not zone or CastZone.playerNear(player) then
+		-- an interact card or the tutorial is already saying something
+		local busy = screen:FindFirstChild("PromptBubble") or screen:FindFirstChild("Tutorial")
+		if not zone or busy or CastZone.playerNear(player) then
 			float.Holder.Visible = false
 			return
 		end
-		float.place(spot + zone.CFrame.LookVector * -5 + Vector3.new(0, 6, 0))
+		local at = spot + zone.CFrame.LookVector * -9 + Vector3.new(0, 6, 0)
+		local camera = workspace.CurrentCamera
+		local view = if camera then camera.ViewportSize else Vector2.zero
+		local p = if camera then camera:WorldToViewportPoint(at) else Vector3.zero
+		-- only where it belongs: held inside the screen edge it would lie over the buttons
+		if
+			p.Z <= 0
+			or p.X < view.X * 0.14
+			or p.X > view.X * 0.86
+			or p.Y < view.Y * 0.28
+			or p.Y > view.Y * 0.9
+		then
+			float.Holder.Visible = false
+			return
+		end
+		float.place(at)
 	end)
 end
 

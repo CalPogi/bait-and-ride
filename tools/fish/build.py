@@ -33,6 +33,14 @@ for line in open(os.path.join(REPO, "game/src/shared/Data/Fish.luau")):
         for n, label in re.findall(r'\{ "([a-z-]+)", "([^"]+)"', line):
             ROSTER[n] = {"name": label, "rarity": rarity}
 place = {n: i for i, n in enumerate(ROSTER)}
+# fish that are not in the game yet, because their icons are not on Roblox: shown after the last fish of their rarity.
+# Move them into Fish.luau once the icons are uploaded
+COMING = {"dragon-arowana": {"name": "Dragon Arowana", "rarity": "Legendary"}, "leafy-seadragon": {"name": "Leafy Seadragon", "rarity": "Legendary"}}
+for n, fish in COMING.items():
+    if n not in ROSTER:
+        place[n] = len(place)
+        last = max(i for i, q in enumerate(ROSTER.values()) if q["rarity"] == fish["rarity"])
+        ROSTER = dict([*list(ROSTER.items())[:last + 1], (n, fish), *list(ROSTER.items())[last + 1:]])
 
 ap = argparse.ArgumentParser()
 ap.add_argument("out")

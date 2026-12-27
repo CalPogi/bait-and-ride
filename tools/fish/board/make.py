@@ -100,7 +100,7 @@ H += 80
 sheet = f"""<div style="width: 1880px; height: {H}px; box-sizing: border-box; padding: 40px; background: #cfe6f4; color: #173a47; font-family: Fredoka, sans-serif">
 {rows}</div>"""
 
-open(f"{out}/FishModels.dc.html", "w").write(page("All 64 base game fish beside their icons", sheet, "class Component extends DCLogic {\nrenderVals() { return {}; }\n}", 1880, H))
+open(f"{out}/FishModels.dc.html", "w").write(page("All the base game fish beside their icons", sheet, "class Component extends DCLogic {\nrenderVals() { return {}; }\n}", 1880, H))
 open(f"{out}/FishTank.dc.html", "w").write(page("Swimming in the island tank", tank, live("true", "drawTank(this.v, this.t, this.yaw, this.pitch, this.lanes);", ".28", ".16", "Math.max(-1.1, Math.min(1.1, a - (e.clientX - x) * .005))", "-.05")))
 open(f"{out}/FishClose.dc.html", "w").write(page("Each fish up close", close, live("false", "drawClose(this.v, this.shown[0], this.t, this.yaw, this.pitch);", ".6", ".18", "a - (e.clientX - x) * .008", "-.8")))
 print("6.1 is", H, "high")

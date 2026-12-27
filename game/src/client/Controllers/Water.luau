@@ -13,9 +13,9 @@ local RunService = game:GetService("RunService")
 local LEVEL = 0.05 -- just above the terrain's water, below the lowest dock plank
 local FAR, PLATE = 4096, 2048
 local COLOR = Color3.fromRGB(12, 168, 208)
-local PIXELS, CELLS, FRAMES, PERIOD = 256, 10, 40, 7.85
+local PIXELS, CELLS, FRAMES, PERIOD = 256, 14, 40, 7.85
 local TILE = CELLS / 0.27 -- studs one picture covers
-local PATCHES = { { 4, 0.35 }, { 8, 0.45 }, { 14, 0.6 } } -- how many pictures across, how see-through
+local PATCHES = { { 3, 0.35 }, { 6, 0.45 }, { 10, 0.6 } } -- how many pictures across, how see-through
 
 local Water = {}
 
@@ -44,11 +44,11 @@ local function step(a: number, b: number, x: number): number
 end
 
 -- Smooth noise that repeats after `n` cells.
-local function noise(x: number, y: number, n: number): number
+local function noise(x: number, y: number, n: number, k: number): number
 	local i, j = math.floor(x), math.floor(y)
 	local u, v = step(0, 1, x - i), step(0, 1, y - j)
-	local a, b = hash(i % n, j % n, 1), hash((i + 1) % n, j % n, 1)
-	local c, d = hash(i % n, (j + 1) % n, 1), hash((i + 1) % n, (j + 1) % n, 1)
+	local a, b = hash(i % n, j % n, k), hash((i + 1) % n, j % n, k)
+	local c, d = hash(i % n, (j + 1) % n, k), hash((i + 1) % n, (j + 1) % n, k)
 	return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v
 end
 
@@ -64,11 +64,12 @@ local function web(frame: number): buffer
 		end
 	end
 	for y = 0, PIXELS - 1 do
-		local v = y / PIXELS * CELLS
-		local j = math.floor(v)
 		for x = 0, PIXELS - 1 do
-			local u = x / PIXELS * CELLS
-			local i = math.floor(u)
+			-- bent a little, so the lines curve and swell instead of making straight-sided cells
+			local across, down = x / PIXELS * 7, y / PIXELS * 7
+			local u = x / PIXELS * CELLS + 1.5 * noise(across, down, 7, 11)
+			local v = y / PIXELS * CELLS + 1.5 * noise(across, down, 7, 12)
+			local i, j = math.floor(u), math.floor(v)
 			local a, b = 9, 9
 			for dj = -1, 1 do
 				local row = ((j + dj) % CELLS) * CELLS
@@ -84,7 +85,7 @@ local function web(frame: number): buffer
 				end
 			end
 			local e = math.sqrt(b) - math.sqrt(a)
-			local lit = step(0.30, 0.75, noise(u * 0.4, v * 0.4, 4))
+			local lit = 0.25 + 0.75 * step(0.30, 0.75, noise(across * 5 / 7, down * 5 / 7, 5, 3))
 			local light = 0.62 * (1 - step(0.01, 0.12, e)) * lit
 				+ 0.20 * (1 - step(0, 0.40, e)) * (0.35 + 0.65 * lit)
 			buffer.writeu32(

@@ -330,7 +330,7 @@ for _, e in DATA.list do
 		local c, k = vec(info.spots.water) * s, vec(info.spots.waterCorner) * s
 		local size = Vector3.new(math.abs(k.X - c.X), math.abs(k.Y - c.Y), math.abs(k.Z - c.Z)) * 2
 		local w = part(parent, "Water", frame * CFrame.new(c), size)
-		w.Material, w.Color, w.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(110, 210, 250), 0.86 -- clear: at 0.72 it paled the fish and greyed their outlines
+		w.Material, w.Color, w.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(110, 210, 250), 0.8 -- clear: at 0.72 it paled the fish and greyed their outlines, at 0.86 the tank read as empty
 		w.CanCollide, w.CanQuery = true, true
 		local top = part(
 			w,

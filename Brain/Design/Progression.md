@@ -13,7 +13,7 @@ A player who gives the game about an hour a day finishes the main road (5 rebirt
 | Regular | 35 | day 4 | day 14 | day 35 | day 41 | day 46 | 2,200 bites, 30 Legendary, 2 Mythic |
 | Fan | 65 | day 3 | day 8 | day 23 | day 26 | day 29 | 4,050 bites, 61 Legendary, 4 Mythic |
 | Grinder | 180 | day 1 | day 4 | day 10 | day 12 | day 14 | 11,100 bites, 203 Legendary, 19 Mythic |
-| Fan with the coin, VIP and luck passes | 65 | day 2 | day 5 | day 12 | day 15 | day 16 | 3,970 bites, 74 Legendary, 6 Mythic |
+| Fan with the coin, VIP and luck passes | 65 | day 2 | day 5 | day 12 | day 14 | day 15 | 3,970 bites, 74 Legendary, 6 Mythic |
 
 Half of the made-up players are there by that day. Before this change every kind of player had all of it by day 1 to 3.
 

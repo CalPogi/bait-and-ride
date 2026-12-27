@@ -173,6 +173,7 @@ local caughtItem: Types.FishItem? = nil
 local whyLost = "away"
 local fish: FishModel.FishModel? = nil
 local fishRest, fishSmall = 1, false
+local fishTop = 0 -- how far it reaches above its middle
 local cardShown, lostShown = false, false
 local nowIn: string? = nil
 local gone = 0 -- how far the caught fish has swum in the air
@@ -727,6 +728,12 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 	if fishSmall then
 		from = to + (from - to) * mix(0.72, 0.60, g) - V(0, 0.5 * g, 0)
 		to -= V(0, 0.9 * g, 0)
+	else -- a tall fish overhead: step back until its top is under the words, the board stays at the foot
+		local far = math.clamp((5.2 + fishRest + fishTop + 1.1) / 10.5, 1, 2.4)
+		local more = 1 + (far - 1) * z
+		from = to + (from - to) * more
+		local rise = V(0, 6.4 * (more - 1), 0)
+		from, to = from + rise * 0.5, to + rise
 	end
 	if a < FREEZE[2] then
 		shake(0.02 + 0.22 * ease(0.7, 1, stop))
@@ -1696,6 +1703,7 @@ function Show.caught(item: Types.FishItem)
 	if f then
 		local box = (FishModel.rig(item.speciesId) :: any).box
 		fishRest = -box[1][3] * f.scale
+		fishTop = box[2][3] * f.scale
 		fishSmall = max(box[2][1] - box[1][1], box[2][2] - box[1][2]) * f.scale < 4.2
 		f:glow(true)
 	end

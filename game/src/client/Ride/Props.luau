@@ -177,12 +177,15 @@ function Props.build()
 				LightInfluence = 0,
 				Color = ColorSequence.new(WHITE, Color3.fromRGB(196, 238, 250)),
 				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0.05),
-					NumberSequenceKeypoint.new(0.35, 0.4),
+					NumberSequenceKeypoint.new(0, if i == 3 then 0.05 else 0.25),
+					NumberSequenceKeypoint.new(0.3, if i == 3 then 0.4 else 0.62),
+					NumberSequenceKeypoint.new(0.7, if i == 3 then 0.75 else 0.9),
 					NumberSequenceKeypoint.new(1, 1),
 				}),
 				WidthScale = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 1),
+					-- water starts narrow under the board and the fish, and spreads
+					NumberSequenceKeypoint.new(0, if i == 3 then 1 else 0.35),
+					NumberSequenceKeypoint.new(0.1, 1),
 					NumberSequenceKeypoint.new(1, if i == 3 then 0 else q[3]),
 				}),
 				Enabled = false,

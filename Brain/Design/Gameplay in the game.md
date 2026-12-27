@@ -25,6 +25,7 @@ Player attributes, read only in Studio: `TestRarity` (set on the server, for exa
 - The caught fish stays under the sea while the "?" ball hangs, so a long fish does not stick out of it.
 - On a phone the line bar fills the room between the thumbstick and Reel; it never lies under Reel.
 - The cast power bar has the same pale track as the line bar.
+- The "Fishing spot" card shows only while its place is well inside the view, and steps aside for an interact card or the tutorial.
 - The test rider landed 4 of 7 Legendaries (2 snapped lines, 1 reached deep water). Difficulty was not changed.
 
 ![[gameplay-game-ball.jpg]]

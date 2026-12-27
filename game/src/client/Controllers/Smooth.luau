@@ -6,13 +6,15 @@
 -- Studio only: the workspace attribute TestSmooth holds a level (0 to 2), and -1 switches the savings
 -- off altogether, to compare with.
 
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local WINDOW = 4 -- seconds of frames looked at together
 local SLOW, FAST = 1 / 32, 1 / 50 -- a typical frame longer than this goes down a level, shorter may go up
 local PATIENCE = 24 -- seconds of fast frames before going back up; doubles each time that was too early
-local JOINING = 12 -- seconds after joining that do not count: everything is still loading
+local JOINING = 12 -- seconds after the loading screen that do not count: things are still coming in
+local LOADING = 30 -- seconds to wait at most for that screen to say it is gone (PlayerGui.LoadingDone)
 local MOST = 2
 
 local Smooth = {
@@ -37,7 +39,9 @@ function Smooth.start()
 		focused = true
 		again()
 	end)
-	local from = os.clock() + JOINING
+	local gui = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui")
+	local began = os.clock()
+	local from: number? = nil
 
 	RunService.Heartbeat:Connect(function(dt)
 		if RunService:IsStudio() then
@@ -50,7 +54,11 @@ function Smooth.start()
 			end
 			Smooth.off = false
 		end
-		if not focused or os.clock() < from then
+		local now = os.clock()
+		if not from and (gui:GetAttribute("LoadingDone") or now - began > LOADING) then
+			from = now + JOINING
+		end
+		if not focused or not from or now < from then
 			return
 		end
 		table.insert(times, dt)

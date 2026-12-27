@@ -9,11 +9,11 @@ A player who gives the game about an hour a day finishes the main road (5 rebirt
 
 | Player | Minutes a day | Rebirth 1 | Rebirth 3 | Rebirth 5 | All gear | Ocean dome | After 30 days |
 |---|---|---|---|---|---|---|---|
-| Typical | 17 | day 8 | day 25 | day 60 | after 60 | after 60 | 1,080 bites, 12 Legendary, 0 Mythic |
-| Regular | 35 | day 4 | day 14 | day 39 | day 45 | about day 50 | 2,190 bites, 23 Legendary, 1 Mythic |
-| Fan | 65 | day 3 | day 9 | day 25 | day 29 | day 32 | 4,040 bites, 42 Legendary, 3 Mythic |
-| Grinder | 180 | day 2 | day 4 | day 11 | day 12 | day 14 | 11,000 bites, 170 Legendary, 15 Mythic |
-| Fan with the coin, VIP and luck passes | 65 | day 2 | day 5 | day 13 | day 16 | day 17 | 4,000 bites, 48 Legendary, 4 Mythic |
+| Typical | 17 | day 7 | day 21 | day 54 | after 60 | after 60 | 1,080 bites, 15 Legendary, 1 Mythic |
+| Regular | 35 | day 4 | day 14 | day 35 | day 41 | day 46 | 2,200 bites, 30 Legendary, 2 Mythic |
+| Fan | 65 | day 3 | day 8 | day 23 | day 26 | day 29 | 4,050 bites, 61 Legendary, 4 Mythic |
+| Grinder | 180 | day 1 | day 4 | day 10 | day 12 | day 14 | 11,100 bites, 203 Legendary, 19 Mythic |
+| Fan with the coin, VIP and luck passes | 65 | day 2 | day 5 | day 12 | day 15 | day 16 | 3,970 bites, 74 Legendary, 6 Mythic |
 
 Half of the made-up players are there by that day. Before this change every kind of player had all of it by day 1 to 3.
 
@@ -39,7 +39,7 @@ One bite in how many, before luck. The border of each water is in `Data/Rarities
 - **Luck multiplies these.** +25% luck makes Epic, Legendary and Mythic 1.25 times as likely, and Rare half as much more. Luck from every source adds up; what is over +100% counts half. Rebirth gives no luck.
 - **Everything stacked** (best rod, Golden Lure, Bubble Wisp, Lucky Charm, 2x Luck boost: +220%) makes a Mythic 1 in 348 instead of 1 in 664, and a Legendary 1 in 35 instead of 1 in 66.
 - Storm makes Epic 1.3 times as likely and Blood Moon Mythic twice, as their cards always said.
-- An average player also loses about 4 in 10 Legendary and Mythic rides ([[Ride and catch]]).
+- An average player loses about 1 in 10 Legendary and Mythic rides ([[Ride and catch]]). It was 4 in 10 until the hardest rides got easier on 2026-12-28; that made the month about two days shorter, so odds and prices stayed as they were.
 - The waters of the first two updates are filled in and switch on with `Config.RELEASED_UPDATE`. They hold only their own fish, from Uncommon up: [[Update plan]].
 
 ## What a fish makes
@@ -48,7 +48,7 @@ One bite in how many, before luck. The border of each water is in `Data/Rarities
 | Sells for (unchanged) | 40K | 200K | 900K | 4M | 20M | 100M |
 | In the tank, a second | 2 | 11 | 50 | 220 | 1,100 | 5,500 |
 
-A fish earns its own price in the tank in about five hours. Over a month a fan's coins come about 45% from the tank, 42% from ramps and coins on the ride, 12% from selling.
+A fish earns its own price in the tank in about five hours. Over a month a fan's coins come about half from the tank, 39% from ramps and coins on the ride, 10% from selling.
 
 ## Rebirth
 - **Resets:** coins (also those waiting in the tank), rods, rides, bait and the fish in the Bag.

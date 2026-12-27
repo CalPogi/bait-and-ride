@@ -15,7 +15,7 @@ At about 1.25 Robux per pearl, one gear draw is about 62 R$, and pity is reached
 
 ## Limited gear
 Limited gear is never sold in the shops, and Rebirth keeps it (an equipped item stays equipped). Its stats sit beside the shop tiers, so a draw gives you a head start and style, and the shop still reaches the same ceiling.
-- **Rods:** Sakura 6 km, +15% luck · Magma 7.5 km, +20% · Galaxy 9 km, +30%, shiny perk (Leviathan is 9 km, +25%).
+- **Rods:** Sakura 6 km, +15% luck · Magma 7.7 km, +20% · Galaxy 9 km, +30%, shiny perk (Leviathan is 9 km, +25%).
 - **Boards:** Shark ×2 · Rainbow ×2.5 · Galaxy ×3.25 (Hydrofoil is ×3).
 
 ## Rules

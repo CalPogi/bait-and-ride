@@ -97,11 +97,12 @@ function Screen.build(ctx)
 		dframe:ClearAllChildren()
 		ds.z = 0
 		local nextRb = p.rebirths + 1
-		local coinsOk = p.coins >= Rebirth.COST_COINS
+		local cost, needed = Rebirth.cost(p.rebirths), Rebirth.species(p.rebirths)
+		local coinsOk = p.coins >= cost
 		local rod = Gear.rodById[Rebirth.REQUIRED_ROD]
 		local rodOk = p.ownedRods[Rebirth.REQUIRED_ROD] == true
 		local species = Economy.speciesCaught(p)
-		local speciesOk = species >= Rebirth.REQUIRED_SPECIES
+		local speciesOk = species >= needed
 		local ready = coinsOk and rodOk and speciesOk
 
 		Canvas.text(ds, `Rebirth {nextRb}`, lx, 208, 52, WHITE, PLUM, 360)
@@ -111,18 +112,18 @@ function Screen.build(ctx)
 		local reqs = {
 			{
 				"rb-coin",
-				`{Format.short(Rebirth.COST_COINS)} coins`,
-				p.coins / Rebirth.COST_COINS,
+				`{Format.short(cost)} coins`,
+				p.coins / cost,
 				coinsOk,
 				Format.short(p.coins),
 			},
 			{ "rb-trident", "Own the " .. rod.name, if rodOk then 1 else 0, rodOk, "No" },
 			{
 				"rb-fish-blue",
-				`Index {Rebirth.REQUIRED_SPECIES} species`,
-				species / Rebirth.REQUIRED_SPECIES,
+				`Index {needed} species`,
+				species / needed,
 				speciesOk,
-				`{species}/{Rebirth.REQUIRED_SPECIES}`,
+				`{species}/{needed}`,
 			},
 		}
 		local qs = Canvas.rowSize({ reqs[1][2], reqs[2][2], reqs[3][2] }, 23, 196)
@@ -185,11 +186,9 @@ function Screen.build(ctx)
 			ds,
 			if ready
 				then "Ready! Tap Rebirth to go again."
-				elseif
-					not speciesOk
-				then `Catch {Rebirth.REQUIRED_SPECIES - species} more species to unlock.`
+				elseif not speciesOk then `Catch {needed - species} more species to unlock.`
 				elseif not rodOk then `Buy the {rod.name} to unlock.`
-				else `Save up {Format.short(Rebirth.COST_COINS)} coins to unlock.`,
+				else `Save up {Format.short(cost)} coins to unlock.`,
 			lx,
 			805,
 			21,

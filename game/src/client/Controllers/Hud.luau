@@ -1028,9 +1028,9 @@ local function renderAlerts()
 		dots.Rewards.Visible = Config.GROUP_ID ~= 0 and not p.social.group
 	end
 	if dots.Rebirth then
-		dots.Rebirth.Visible = p.coins >= Rebirth.COST_COINS
+		dots.Rebirth.Visible = p.coins >= Rebirth.cost(p.rebirths)
 			and p.ownedRods[Rebirth.REQUIRED_ROD] == true
-			and Economy.speciesCaught(p) >= Rebirth.REQUIRED_SPECIES
+			and Economy.speciesCaught(p) >= Rebirth.species(p.rebirths)
 	end
 end
 

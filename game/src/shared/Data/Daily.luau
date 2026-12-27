@@ -67,7 +67,8 @@ function Daily.bountiesFor(day: number): { Bounty }
 	local rng = Random.new(day * 7919)
 	local commons = Fish.byRarity.Common
 	local species = commons[rng:NextInteger(1, #commons)]
-	local minKg = math.floor((species.minKg + (species.maxKg - species.minKg) * 0.6) * 10) / 10
+	-- any but a Small one, so it bites about once in 20 casts
+	local minKg = math.floor((species.minKg + (species.maxKg - species.minKg) * 0.2) * 10) / 10
 	local rare = rng:NextInteger(2, 4)
 	local ramps = rng:NextInteger(4, 8)
 	return {

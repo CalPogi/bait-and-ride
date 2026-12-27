@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: One update is paced to last about a month.** Rare fish follow a table of odds per water, tanks earn far less, and rebirths, the big tanks and the last two rods cost more; bait costs less. A player with an hour a day finishes around day 30. This replaces the tank prices of 2026-12-26. Claude's numbers, checked by simulation, not by players. See [[Progression]].
+  **Why:** Kiel: "make the players play a month coz Im planning to make the updates monthly". Before this, a simulated player with an hour a day finished everything on day 1.
+
 - **2026-12-27: No wood behind the hotbar and the Bag button.** Each slot and the Bag is its own see-through cream card with a dark outline, like the Run button; what is in use (rod, bait) is solid cream with an orange edge. Read as the bar on the play screen, not the Bag page. The four wood pictures are out of `Layers.luau`, so they no longer download. See [[HUD]]. ![[hotbar-no-wood-2026-12-27.jpg]]
   **Why:** Kiel: "also maybe just remove the wooden part of the inventory and bag".
 

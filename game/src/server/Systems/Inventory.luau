@@ -222,14 +222,15 @@ local function onEquip(player: Player, rawKind: unknown, rawId: unknown)
 end
 
 function Inventory.canRebirth(profile: Profile): (boolean, string?)
-	if profile.coins < Rebirth.COST_COINS then
+	if profile.coins < Rebirth.cost(profile.rebirths) then
 		return false, "Not enough coins"
 	end
 	if not profile.ownedRods[Rebirth.REQUIRED_ROD] then
 		return false, "You need the Trident Rod"
 	end
-	if Economy.speciesCaught(profile) < Rebirth.REQUIRED_SPECIES then
-		return false, `Catch {Rebirth.REQUIRED_SPECIES} different species first`
+	local species = Rebirth.species(profile.rebirths)
+	if Economy.speciesCaught(profile) < species then
+		return false, `Catch {species} different species first`
 	end
 	return true, nil
 end

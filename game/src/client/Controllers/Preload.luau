@@ -28,12 +28,16 @@ local asked: { [string]: boolean } = {}
 local failed: { string } = {}
 
 -- Asks for the pictures not asked for before, all at once. Yields until they are here or have failed.
+-- They go in as ImageLabels: given text ids, PreloadAsync returns at once and calls every one a failure
+-- while it is still on its way.
 local function fetch(ids: { string })
 	local list = {}
 	for _, id in ids do
 		if id ~= "" and not asked[id] then
 			asked[id] = true
-			table.insert(list, id)
+			local label = Instance.new("ImageLabel")
+			label.Image = id
+			table.insert(list, label)
 		end
 	end
 	if #list > 0 then

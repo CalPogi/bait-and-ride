@@ -62,6 +62,10 @@ Kiel must recognise every fish from its icon at a glance. Put the model beside i
 ## Shells, gold and long fins
 - `legends.py` has `Shell` (raised plates on a turtle's back), `Gilt` (gold lines that lie on the skin and move with its bones) and `horn`. Use them for any armour or crown, so that nothing floats off the body.
 - Draw a long fin on the straight, swimming body, never on the coiled picture pose. The Sea Serpent's fins were first drawn on the coil and bunched up small as soon as it swam. `Sculpt.fin(place=...)` gives such a fin a long foot that bends with the body.
+- Compare each part with a large crop of the icon (crown, face, fins), not the whole fish at a glance. The whale's crown was wrong for two rounds because it was judged small.
+- A crown is one solid piece (`cast`, `whale_crown`), not a row of spikes.
+- Paint and gold on the front of a fish carry on round its back.
+- `looks.json` takes a fifth number: how wide the mouth is on the picture (1 is fully open).
 - Judge the swimming view as well as the picture. A fish can match its icon and still look wrong in the tank.
 - Several fish at once: one git worktree and one copy of the scratch files for each helper. Merge function by function, not by patch.
 

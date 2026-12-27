@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: The Dragon Arowana and Leafy Seadragon are the two new Legendaries, and the Blue Whale is rebuilt from its icon.** Both new fish are sculpted from icon option B and are on the design board. They are listed in `COMING` in `tools/fish/build.py`, not in `Fish.luau`, until their icons are on Roblox; otherwise players would catch a fish with no picture. The whale's crown is now one gold piece with a tall blue crystal, a jewelled peak and two flame tongues. See [[Fish models]]. ![[whale-arowana-seadragon-2026-12-27.jpg]]
+  **Why:** Kiel picked "Arowana B and Seadragon B", and on the whale: "still aint identical, specially the crown".
+
 - **2026-12-27: The Pearl Nautilus and Treasure Crab are kept for Mythic; two plainer Legendaries are drawn instead.** The nautilus and crab designs join the Galaxy Manta as ideas for later Mythics (icons in `assets/art/sheets/mythic-options`). The new Legendary ideas are the Dragon Arowana and the Leafy Seadragon, two icon options each in `assets/art/sheets/legendary-options`; Kiel picks before any model is made. A Legendary gets one or two gold accents, not crowns, gems and treasure. ![[new-legendary-icon-options-2-2026-12-27.jpg]]
   **Why:** Kiel: "both of the suggestions u make they look myhtic grade".
 

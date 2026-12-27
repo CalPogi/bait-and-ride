@@ -285,8 +285,8 @@ class Sculpt:
         pulls = mouth.pulls(P, self.whole, rim) if mouth else [{}] * len(P)
         return [{**{b: q * (1 - sum(pull.values())) for b, q in skin(p).items()}, **pull} for p, pull in zip(P, pulls)]
 
-    def bake(self, V, T, U, paint, N):
-        x0, y0, w, h = BODY
+    def bake(self, V, T, U, paint, N, box=BODY):
+        x0, y0, w, h = box
         S = 1 if DRAFT else 2  # paint at 2x, then shrink
         W = w * S
         pos, nor, on = np.zeros((W, W, 3)), np.zeros((W, W, 3)), np.zeros((W, W), bool)

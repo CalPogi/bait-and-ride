@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
 const [data, icons, out] = process.argv.slice(2);
 const page = `<body style="margin:0"><canvas id=c style="display:block;width:1600px;height:900px"></canvas><script>${fs.readFileSync(path.join(__dirname, 'engine.js'), 'utf8')}
 const LOOKS = ${fs.readFileSync(path.join(__dirname, 'looks.json'), 'utf8')};
-window.start = async () => { window.v = new FishView(document.getElementById('c')); await v.load((n) => '/data/' + n); lids = () => 0; gulp = () => 1; return v.list; };  // nobody blinks in a photo
+window.start = async () => { window.v = new FishView(document.getElementById('c')); await v.load((n) => '/data/' + n); lids = () => 0; gulp = () => window.wide ?? 1; return v.list; };  // nobody blinks in a photo
 window.poster = async (names, js) => { await v.need(...names); eval(js); return v.c.toDataURL('image/webp', .9); };
 // the fish cut out of a big picture and fitted in w x h: its place is measured without effects, then a Mythic gets room for its own
 function cut(y, X, Y, w, h, draw, mythic) {
@@ -23,7 +23,7 @@ window.rows = async (names) => {
   for (const [i, n] of names.entries()) {
     await v.need(n); const X = i % 6 * 600, Y = Math.floor(i / 6) * 400, m = v.list[n].rarity === 'Mythic', im = new Image(); im.src = '/icons/' + n + '.png'; await im.decode();
     const k = Math.min(210 / im.width, 230 / im.height); y.drawImage(im, X + 30 + (210 - im.width * k) / 2, Y + 60 + (230 - im.height * k) / 2, im.width * k, im.height * k);
-    v.plain = true; const [yaw, pitch, lean, still = 2.7] = LOOKS[n] || LOOKS['']; v.still = still;
+    v.plain = true; const [yaw, pitch, lean, still = 2.7, wide = 1] = LOOKS[n] || LOOKS['']; v.still = still; window.wide = wide;
     cut(y, X + 250, Y + 40, 330, 270, () => drawClose(v, n, 1.3, yaw, pitch, lean), m);
   }
   return o.toDataURL('image/webp', .88);

@@ -14,6 +14,7 @@ local State = require(script.Parent.Parent.State)
 
 local STREAK = 1.2 -- coins closer together than this climb in pitch
 local GULLS = { 14, 40 } -- seconds between two cries
+local DREW = 1.5 -- seconds after a draw in which won coins stay quiet: the reveal has its own sounds
 local FETCH_AFTER = 8 -- seconds after the profile: the pictures on screen go first
 
 local Soundscape = {}
@@ -22,6 +23,7 @@ local heard = 0 -- events of this ride already played
 local ride: Fight.Fight? = nil
 local streak, coinAt = 0, 0
 local rarity: string? = nil
+local drewAt = -DREW
 
 local function win()
 	local order = if rarity then Rarities.byId[rarity :: any].order else 1
@@ -120,7 +122,7 @@ local function profileSounds()
 				if #p.tank > tank then
 					Audio.play("tank")
 				end
-				if p.coins > before then
+				if p.coins > before and os.clock() - drewAt > DREW then
 					Audio.play("coins")
 				elseif p.coins < before then
 					Audio.play("buy")
@@ -153,8 +155,8 @@ function Soundscape.start()
 		local species = Fish.byId[item.speciesId]
 		rarity = species and species.rarity
 	end)
-	State.Landed:Connect(function()
-		Audio.play("card")
+	State.DrawResult:Connect(function()
+		drewAt = os.clock()
 	end)
 	State.Notice:Connect(function()
 		Audio.play("notice")

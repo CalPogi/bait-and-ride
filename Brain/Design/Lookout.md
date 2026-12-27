@@ -1,0 +1,29 @@
+# Lookout
+
+The hangout deck on the main island's hilltop, west of the lighthouse. Status on 2026-12-27: **proposal**, waiting for Kiel's yes. Nothing is in Studio or uploaded to Roblox.
+
+![[lookout-before-after-2026-12-27.jpg]]
+![[lookout-views-2026-12-27.jpg]]
+
+## The idea
+- The overgrown hilltop is cut down to one deck, flush with the lighthouse deck, so players walk straight across from the stairs they already use.
+- **Two views:** a nose over the waterfall's stream looks down on the plaza, pier and sea; the back rail faces the open sea and the islands.
+- **18 seats:** three curved benches round a campfire (9), two benches on the nose (6), a hanging swing (2), a hammock (1). Plus a telescope and string lights.
+- Palms that stood in the view are gone; four new ones frame the deck from the sides.
+
+## Where it is in the code
+- `tools/forge/lib-look.js`: the deck. `lib-chill.js`: the furniture. `layout.js`: `inLook`, `LOOKH` and the "hill round the lookout" block.
+- The old mountain loop still draws its random numbers under the lookout, so nothing else on the map moves. Keep it that way.
+- `pieces.js` has a new option `seats`; `build.luau` turns each into a `Seat`, and a `fire` spot into sparks.
+- `tools/world/scene.py --hubcam name:x,y,z:x,y,z:lens` films any spot on the hub.
+
+## Checked
+A script using the collision boxes finds a clear way from the lighthouse to every seat and to the telescope. Not walked in a playtest yet.
+
+## Left to do after a yes
+1. One Roblox upload: 8 models and their outlines (permanent, needs a typed yes).
+2. Write the new `map-data.json` and `outline-data.json`, on top of the new player islands ([[Home island]]).
+3. Rebuild the map in Studio, sit on every seat, walk plaza to deck, and measure lag.
+4. The telescope is only a model. A look-through zoom would need client code.
+
+See also [[World map]], [[Building the map]] and [[World textures]].

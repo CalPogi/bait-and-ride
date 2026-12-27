@@ -221,7 +221,7 @@ class FishView {
     const d = await (await fetch(url('fish-core.json'))).json();
     this.url = url; this.list = d.fish; this.fish = {}; this.files = {};
     this.wood = await this.texture(new Blob([this.bytes(d.wood)], { type: 'image/jpeg' }));
-    this.tank = Object.entries(d.tank).map(([n, m]) => ({ ...this.mesh(m), glow: n.endsWith('_L') }));
+    this.tank = Object.entries(d.tank).map(([n, m]) => ({ ...this.mesh(m), glow: n.endsWith('_L'), ink: n.endsWith('i') }));
   }
   once(file, job) { return this.files[file] ||= fetch(this.url(file)).then((r) => { if (!r.ok) throw new Error(file); return job(r); }).catch((e) => { delete this.files[file]; throw e; }); }
   // makes sure these fish are ready to draw
@@ -262,11 +262,11 @@ class FishView {
   }
   pane(a, b, c, d, color) {
     const g = this.g, v = [a, b, c, a, c, d], i = new Int16Array(72);
-    v.forEach((q, j) => { for (let e = 0; e < 3; e++) i[j * 12 + e] = q[e] / 20 * 32767; });
+    v.forEach((q, j) => { for (let e = 0; e < 3; e++) i[j * 12 + e] = q[e] / 30 * 32767; });
     g.bindBuffer(g.ARRAY_BUFFER, this.quad);
     g.bufferData(g.ARRAY_BUFFER, i, g.STREAM_DRAW);
     g.enable(g.BLEND); g.depthMask(color[3] === 1);
-    this.draw({ b: this.quad, k: 20, uv: [0, 1], n: 6 }, move(0, 0, 0), this.wood, color, 1);
+    this.draw({ b: this.quad, k: 30, uv: [0, 1], n: 6 }, move(0, 0, 0), this.wood, color, 1);
     g.disable(g.BLEND); g.depthMask(true);
   }
   drawFish(name, M, t, going, bend = 0, color) {
@@ -564,7 +564,7 @@ function groups(list) {
 // Places for a group, once its fish are loaded: name, size, height, studs a second, place on the loop. Two fish swim at each height, on
 // opposite sides; the tallest pair takes the middle, and every pair gets the room it needs.
 function lanes(v, names) {
-  const FLOOR = 3.9, TOP = 15.3, GAP = .7;
+  const FLOOR = 3.35, TOP = 27.25, GAP = .7;
   let fit = names.map((n) => { const f = v.fish[n], [a, b] = f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = Math.min(grown(f), 8 / l, 5 / w); return { n, f, k, h: h * k }; }).sort((a, b) => b.h - a.h);
   const pairs = [fit.slice(2, 4), fit.slice(0, 2), fit.slice(4, 6)].filter((q) => q.length), high = (q) => Math.max(...q.map((o) => o.h)), sum = pairs.reduce((s, q) => s + high(q), 0), fits = Math.min(1, (TOP - FLOOR - GAP * pairs.length) / sum), spare = (TOP - FLOOR - sum * fits) / pairs.length;
   let z = FLOOR;
@@ -589,10 +589,12 @@ const LOOP = (() => {
 })();
 function drawTank(v, t, yaw, pitch, group = lanes(v, FIRST)) {
   for (const [n] of group) v.fish[n].posed = false;
-  const at = [0, 0, 9.3], r = 40;
+  const at = [0, 0, 14], r = 75;
   v.begin([at[0] + r * Math.sin(yaw) * Math.cos(pitch), -r * Math.cos(yaw) * Math.cos(pitch), at[2] + r * Math.sin(pitch)], at, 32);
-  for (const m of v.tank) v.draw(m, move(0, 0, 0), v.wood, m.glow ? [1, .82, .45, 1] : [1, 1, 1, 1], m.glow ? 1 : 0);
-  const X = 12.4, Y = 6.6, a = 3.75, b = 15.6, s = Math.sin(yaw) > 0 ? 1 : -1;
+  v.g.enable(v.g.CULL_FACE);
+  for (const m of v.tank) v.draw(m, move(0, 0, 0), v.wood, m.ink ? [.24, .13, .10, 1] : m.glow ? [1, .82, .45, 1] : [1, 1, 1, 1], m.glow ? 1 : 0);
+  v.g.disable(v.g.CULL_FACE);
+  const X = 12.4, Y = 6.6, a = 3.05, b = 27.9, s = Math.sin(yaw) > 0 ? 1 : -1;
   v.pane([-X, -Y, a], [X, -Y, a], [X, Y, a], [-X, Y, a], [.94, .87, .70, 1]);
   const blue = [.30, .74, .93];
   v.pane([-X, Y, a], [X, Y, a], [X, Y, b], [-X, Y, b], [...blue, .5]);

@@ -1,8 +1,8 @@
 # Gameplay film
 
-A 51 second, silent animated mockup of one catch, which can also be played at three levels: cast, bite, hook, board jump, ride, build-up, leap, catch card, tank. Kiel asked for the first version on 2026-12-27 ("give me like a animation mockup of the idea we had in mind and Ill see if I like it") and for a harder ride and a tenser catch the same day; the design is in [[Ride and catch]]. **Nothing in it is built in the game yet.**
+A 56 second, silent animated mockup of one catch, which can also be played at three levels: cast, bite, hook, board jump, ride, build-up, leap, catch card, tank. Kiel asked for the first version on 2026-12-27 ("give me like a animation mockup of the idea we had in mind and Ill see if I like it") and for a harder ride and a tenser catch the same day; the design is in [[Ride and catch]]. **Nothing in it is built in the game yet.**
 
-![[gameplay-film-3.jpg]]
+![[gameplay-film-4.jpg]]
 
 ## What it shows
 - The real map, seen from plot 2's lane, with the fish-style textures from [[World textures]] and the Golden Turtle from [[Fish models]].

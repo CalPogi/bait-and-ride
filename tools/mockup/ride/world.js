@@ -179,10 +179,9 @@ void main(){vec2 p=w.xz*.75,i=floor(p),f=fract(p);float a=9.;for(int y=-1;y<=1;y
 float side=1.-abs(q.y*2.-1.),k=smoothstep(.0,.5,side)*q.z;float s=smoothstep(.0,.10,k-(.92-a*1.25));gl_FragColor=vec4(mix(vec3(.72,.93,1.),vec3(1.),smoothstep(.1,.4,k)),s*min(1.,q.z*2.2)*.95);}` });
 
 // ---------- puffs of spray ----------
-const inkSpray = { value: 0 };
 const PUFFS = 900, puffs = new T3.InstancedMesh(new T3.IcosahedronGeometry(1, 2), new T3.ShaderMaterial({
   vertexShader: 'varying vec3 n;void main(){n=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
-  fragmentShader: 'varying vec3 n;uniform float ink;void main(){float l=.5+.5*dot(normalize(n),normalize(vec3(.45,.8,.42)));gl_FragColor=vec4(mix(vec3(.62,.86,.97),vec3(1.),smoothstep(.25,.6,l))*(1.-ink)+ink*mix(vec3(.02,.20,.42),vec3(.05,.36,.62),smoothstep(.3,.9,l)),1.);}', uniforms: { ink: inkSpray } }), PUFFS);
+  fragmentShader: 'varying vec3 n;void main(){float l=.5+.5*dot(normalize(n),normalize(vec3(.45,.8,.42)));gl_FragColor=vec4(mix(vec3(.62,.86,.97),vec3(1.),smoothstep(.25,.6,l)),1.);}' }), PUFFS);
 puffs.frustumCulled = false; scene.add(puffs);
 let puffN = 0; const pm = new T3.Matrix4();
 // long: drops stretch along the way they fly
@@ -308,5 +307,39 @@ const pale = paint(64, 256, (g) => { const u = g.createLinearGradient(0, 256, 0,
 const shafts = new T3.Group(); scene.add(shafts); shafts.visible = false;
 for (let i = 0; i < 7; i++) { const m = new T3.Mesh(new T3.PlaneGeometry(1, 1).translate(0, .5, 0), new T3.MeshBasicMaterial({ map: pale, transparent: true, depthWrite: false, side: T3.DoubleSide, fog: false, blending: T3.AdditiveBlending })); m.renderOrder = 4; shafts.add(m); }
 const dome = new T3.Mesh(new T3.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new T3.MeshLambertMaterial({ transparent: true, opacity: .85, emissive: '#1583a5', emissiveIntensity: .35 })); dome.visible = false; scene.add(dome);
-const veil = card(paint(256, 256, (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 150); r.addColorStop(0, '#fffbe0'); r.addColorStop(.35, '#ffd84a'); r.addColorStop(1, '#f08a12'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }), 10); veil.material.depthTest = false; veil.scale.setScalar(14);
+// time stands still: a ball of water on a twisting spout, ribbons of water round it, drops hanging in the air
+const still = new T3.Group(); scene.add(still); still.visible = false;
+const orbU = { t: { value: 0 }, u: { value: 0 }, glow: { value: new T3.Color() } };
+const WOBBLE = 'uniform float t,u;varying vec3 n,e,q;vec3 wob(vec3 p){float k=1.+.7*smoothstep(.72,1.,u);return p+normalize(p*vec3(1.,.25,1.))*(.10*sin(p.y*2.3+t*7.+p.x*1.7)+.05*sin(p.x*3.1-t*6.+p.z*2.2)+.03*sin(p.z*4.3+t*9.))*k;}';
+const orbMat = new T3.ShaderMaterial({ uniforms: orbU, vertexShader: WOBBLE + 'void main(){q=position;vec3 p=wob(position);vec4 w=modelMatrix*vec4(p,1.);n=normalize(mat3(modelMatrix)*normal);e=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader: `uniform float t,u;uniform vec3 glow;varying vec3 n,e,q;
+vec3 h3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453);}
+float cracks(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 g=vec3(x,y,z);float d=length(g+h3(i+g)-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
+void main(){vec3 N=normalize(n),E=normalize(e),S=normalize(vec3(-.45,.75,-.5));float l=dot(N,S),v=max(0.,dot(N,E)),r=1.-v;
+ vec3 c=mix(vec3(.03,.36,.72),vec3(.10,.60,.93),smoothstep(-.28,-.22,l));c=mix(c,vec3(.36,.82,.99),smoothstep(.40,.46,l));
+ float an=atan(q.z,q.x),band=sin(an*2.+q.y*2.6-t*5.+.9*sin(q.y*3.1+an*3.+t*2.));c=mix(c,vec3(.80,.97,1.),smoothstep(.86,.93,band)*.85);c=mix(c,vec3(.02,.28,.60),smoothstep(-.88,-.95,band)*.55);
+ c=mix(c,glow,pow(v,1.6)*smoothstep(.05,.7,u)*.85);
+ c=mix(c,vec3(.93,.995,1.),smoothstep(.66,.72,r)*(.55+.45*smoothstep(-.3,.4,l)));
+ c=mix(c,vec3(1.),smoothstep(.955,.965,dot(N,normalize(S+E*.9))));
+ float k=smoothstep(.62,1.,u);if(k>0.){float d=cracks(q*.62+3.7);c=mix(c,vec3(1.,.90,.42),smoothstep(.30*k,.14*k,d));}
+ gl_FragColor=vec4(mix(c,vec3(1.,.97,.75),smoothstep(.93,1.,u)*.8),1.);}` });
+const orbInk = new T3.ShaderMaterial({ uniforms: orbU, side: T3.BackSide, vertexShader: WOBBLE + 'void main(){vec3 p=wob(position)+normal*.13;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(.03,.13,.33,1.);}' });
+const orbBall = new T3.SphereGeometry(3.3, 72, 48), spoutGeo = new T3.LatheGeometry(Array.from({ length: 40 }, (_, i) => { const k = i / 39; return new T3.Vector2(mix(4.2, .95, Math.pow(k, .5)) + 1.0 * Math.pow(k, 9), mix(-15, -2.2, k)); }), 56);
+for (const g of [orbBall, spoutGeo]) { still.add(new T3.Mesh(g, orbInk), new T3.Mesh(g, orbMat)); }
+still.children.forEach((m) => { m.frustumCulled = false; });
+const twirlMat = plainStrip('#ffffff', { fragmentShader: 'varying vec3 q;uniform vec3 c;void main(){float s=abs(q.y*2.-1.);if(q.z<.02)discard;gl_FragColor=vec4(s>.80?vec3(.03,.13,.33):q.y>.55?vec3(.93,.995,1.):vec3(.36,.82,.99),1.);}', depthWrite: true, transparent: false }), twirls = [0, 1, 2].map(() => new Strip(40, twirlMat, 0));
+const night = new T3.Mesh(new T3.PlaneGeometry(1, 1), new T3.ShaderMaterial({ depthWrite: false, uniforms: orbU, vertexShader: 'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'varying vec2 p;uniform float t,u;uniform vec3 glow;void main(){float d=length(p)*2.6,a=atan(p.y,p.x);vec3 c=mix(vec3(.10,.42,.80),vec3(.02,.08,.27),smoothstep(.1,1.1,d));float r=smoothstep(.25,.75,sin(a*9.+t*1.6)*.5+.5)*smoothstep(1.5,.1,d);c+=glow*r*(.12+.6*u*u);c=mix(c,glow,exp(-d*d*5.)*(.25+.6*u));gl_FragColor=vec4(min(c,1.),1.);}' })); night.renderOrder = -20; night.visible = false; scene.add(night);
+const RARITY = ['#8fe3ff', '#4c8dff', '#c05cff', '#ffae00'].map((c) => { const k = new T3.Color().setStyle(c, T3.LinearSRGBColorSpace); return k; });
+function show_orb(on, at, u, t) {
+  still.visible = night.visible = on; for (const o of [sky, clouds, sea, seaShade, world]) o.visible = !on; if (!on) { twirls.forEach((s) => { s.mesh.visible = false; }); return; }
+  for (const o of [me, board, bobber, line.mesh, dome, shafts, ...rod, reel, reelCap, ...rings]) o.visible = false;
+  // the light inside climbs through the rarities, one beat each
+  const k = clamp(u * 1.25) * 3, i = Math.min(2, Math.floor(k)); orbU.t.value = u * 1.6; orbU.u.value = u; orbU.glow.value.copy(RARITY[i]).lerp(RARITY[i + 1], ease(.55, 1, k - i));
+  const beat = Math.pow(Math.abs(Math.sin(u * Math.PI * 3)), 6), size = (.55 + .45 * pop(u, .12)) * (1 + .05 * beat - .10 * ease(.62, .82, u) + .30 * ease(.86, 1, u)); still.position.copy(at); still.scale.setScalar(size);
+  const sight = at.clone().sub(from).normalize(); night.position.copy(at).addScaledVector(sight, 60); night.scale.setScalar(260); night.lookAt(from);
+  twirls.forEach((s, n) => { const pts = []; for (let j = 0; j < 40; j++) { const v = j / 39, w = n * 2.1 + v * 4.6 + u * 2.4, d = (4.2 + .5 * n + 1.2 * v) * size; pts.push({ p: V(at.x + Math.cos(w) * d, at.y + (mix(-4.2, 2.6, v) + .7 * n - .4) * size, at.z + Math.sin(w) * d), w: .42 * Math.sin(Math.PI * Math.pow(v, .8)) + .02, a: 1 }); } s.set(pts, from); });
+  // drops hang where they were thrown, drifting outward very slowly
+  puffN = 0; for (let j = 0; j < 120; j++) { const y = 1 - 2 * rand(j * 3 + 1), w = rand(j * 7) * 6.28, c = Math.sqrt(1 - y * y), d = 4.6 + 9 * Math.pow(rand(j * 11), 1.5) + 1.2 * u; puff(at.x + Math.cos(w) * c * d, at.y + y * d * .9, at.z + Math.sin(w) * c * d, .07 + .36 * Math.pow(rand(j * 5), 3), 1 + .35 * rand(j)); }
+}
 const under = new T3.PointLight('#ffffff', 0, 60, 1.6); scene.add(under); // the glow falls on the player too

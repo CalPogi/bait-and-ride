@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: A hooked fish races in from where the bobber landed.** Proposed in the gameplay mockup, waiting for Kiel's look. The fish swims at the dock, turns, and drags the player off, so a far cast leads naturally to a close fight. See [[Ride and catch]].
+  **Why:** Kiel: "casting far away and sudenly it was near doesnt make sense".
+
 - **2026-12-27: No generated sound effects.** The gameplay mockup is silent. The game's sounds should be real recordings from Roblox's own audio library, picked in Studio. See [[Ride and catch]].
   **Why:** Kiel: "I dont want ai slop sound effects".
 

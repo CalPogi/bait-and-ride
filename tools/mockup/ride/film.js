@@ -1,9 +1,33 @@
 // The film: what happens when, where the camera is and what the screen shows. draw(t) shows the moment t, in seconds.
 const $ = (id) => document.getElementById(id);
-const DOCK = 247, DOCK_Y = 4, LAND = 900;
-const CHARGE = .9, LETGO = 2.35, FLY = 2.55, PLOP = 5.0, BITE = 7.9, HOOK = 8.75, LEAVE = 9.75, ON = 12.10; // the fight starts at ON
-// getting on the board: crouch, jump, a flip in slow motion while the board leaps up to meet the feet, slam, and off
-const JUMP = LEAVE + .42, SLAM = LEAVE + 1.68, MEET = LEAVE + 1.36, BURST = LEAVE + .30;
+const DOCK = 247, DOCK_Y = 4;
+// The clock. A player takes as long as they like to cast and to hook, so these can move back; see later().
+let CHARGE, LETGO, FLY, PLOP, BITE, HOOK, RUSH, TURN, LEAVE, JUMP, SLAM, MEET, BURST, ON, POWER, LAND;
+const GOLD = [.88, .96], REACH = 701; // the same gold zone as the game: a perfect cast goes half as far again
+const perfect = () => POWER >= GOLD[0] && POWER <= GOLD[1];
+function aim(power) { POWER = power; LAND = DOCK + 8 + REACH * Math.max(.15, power) * (perfect() ? 1 : 1 / 1.5); }
+function set_clock() {
+  CHARGE = .9; LETGO = 2.5; FLY = LETGO + .38; PLOP = FLY + 2.45; BITE = PLOP + 2.9; HOOK = BITE + .85;
+  RUSH = HOOK + 1.35; TURN = RUSH + 2.1; LEAVE = TURN + .6; // hooked, the fish runs straight at the dock, turns under it and drags the player off
+  JUMP = LEAVE + .42; BURST = LEAVE + .30; MEET = LEAVE + 1.36; SLAM = LEAVE + 1.68; ON = LEAVE + 2.35; // onto the board; the fight starts at ON
+  aim(.92);
+}
+function later(dt, step) {
+  if (step === 'charge') CHARGE += dt;
+  if (step !== 'hook') { LETGO += dt; FLY += dt; PLOP += dt; BITE += dt; }
+  HOOK += dt; RUSH += dt; TURN += dt; LEAVE += dt; JUMP += dt; BURST += dt; MEET += dt; SLAM += dt; ON += dt;
+}
+set_clock();
+// the player's own cast: hold to swing the power up and down, let go to throw, press when it bites
+let mine = null;
+const swing = (t) => { const u = (t - CHARGE) / 1.35 % 2; return clamp(u > 1 ? 2 - u : u, .04, 1); };
+function cast_by_hand(t, dt, down) {
+  if (!mine) return;
+  if (!mine.thrown) {
+    if (!mine.held) { if (down) { mine.held = true; later(t - CHARGE, 'charge'); } else if (t > CHARGE - .05) later(dt, 'charge'); }
+    else if (down) { if (t > LETGO - .1) later(dt, 'throw'); } else { mine.thrown = true; aim(swing(t)); later(t - LETGO, 'throw'); }
+  } else if (!mine.hooked && t > BITE) { if (mine.press > BITE) { mine.hooked = true; later(t - HOOK, 'hook'); } else if (t > HOOK - .05 && t < BITE + 3) later(dt, 'hook'); }
+}
 const STEP = 1 / 120, NEVER = 1e6;
 // set by a run: when the fish is worn out, the three heaves, the leap, the card and the tank
 let LEAP, CARD, TANK, END, DONE, FAIL, HEAVES = [], hop = [], run = null, live = false;
@@ -29,7 +53,8 @@ function lay_blocks(t, r) {
   }
 }
 // Starts a catch. With a bot the whole of it is worked out at once; without one, advance() plays it as buttons are pressed.
-function start_run(level, seed, play) {
+function start_run(level, seed, play, cast) {
+  set_clock(); mine = cast ? { held: false, thrown: false, hooked: false, press: -1 } : null;
   run = new Fight(level, seed); run.play = play; live = !play; LEAP = CARD = TANK = END = DONE = FAIL = NEVER; HEAVES = [];
   if (play) { while (END === NEVER && FAIL === NEVER) advance(ON + (run.log.length + 1.5) * STEP, 0, false); advance(LEAP, 0, false); if (FAIL < NEVER) END = FAIL + 3; }
 }
@@ -64,20 +89,27 @@ function rider(t) {
   const hurt = e.bump !== null && e.bump < .8 ? Math.exp(-e.bump * 4) : 0;
   return { p: V(e.x, e.y + 1.1 * hurt * Math.abs(Math.sin(e.bump * 9)), -e.r), r: e.r, yaw: head * 1.1 + spin + .5 * hurt * Math.sin(e.bump * 16), head, pitch: rise * .8 - .25 * hurt, roll: .35 * hurt * Math.sin(e.bump * 13) - e.lean * (f ? .12 : .40), air: f ? Math.sin(Math.PI * f.u) : 0, f, on: 1, spin, e };
 }
+// hooked far out, it races all the way in, swings round in front of the dock and runs back out with the line
+function charge_in(t) {
+  const near = DOCK + 19, u = clamp((t - RUSH) / (TURN - RUSH)), a = clamp((t - TURN) / .5) * Math.PI, out = ease(TURN + .45, SLAM, t);
+  return V(t < TURN ? mix(26, -6, ease(0, 1, u)) + 12 * Math.sin(u * 9) * (1 - u) : mix(-6 * Math.cos(a), 0, out), -1, -mix(t < TURN ? near + (LAND - near) * Math.pow(1 - u, 1.9) : near - 6 * Math.sin(a), ran(t) + 28, out));
+}
 // the fish under water, ahead of the rider
 function pull(t) {
-  if (t < LEAVE) { // circling the bobber
-    const a = t * 1.5 + 1.2, close = ease(BITE - 1.6, BITE - .1, t), rad = mix(mix(15, 8.5, ease(PLOP, BITE - 1.6, t)), 1.2, close);
+  if (t < RUSH) { // circling the bobber
+    const a = (t - PLOP) * 1.5 + 2.4, close = ease(BITE - 1.6, BITE - .1, t), rad = mix(mix(15, 8.5, ease(PLOP, BITE - 1.6, t)), 1.2, close);
     return { p: V(Math.cos(a) * rad, -1, -LAND + Math.sin(a) * rad), yaw: -a + Math.PI, pace: 1 };
   }
-  const e = now(t); if (t < ON || !e) return { p: V(0, -1, -ran(t) - 28), yaw: 0, pace: 2.2 };
+  const e = now(t); if (t < ON || !e) { const p = charge_in(t), q = charge_in(t + .02); return { p, yaw: Math.atan2(p.x - q.x, p.z - q.z), pace: 3 }; }
   if (t > DONE) { // it sinks out of sight, then something far bigger than it looked slides in from behind, right under the board
     const a = t - DONE; if (a < .45) return { p: V(e.fx, -1, -e.r - e.ahead), yaw: 0, pace: 1 };
     const u = (a - .45) / 1.75; return u < 1 ? { p: V(e.x + 2.2 * Math.sin(u * 5), -1, -e.r + mix(27, -27, u)), yaw: -.35 * Math.cos(u * 5), pace: 1.4 } : { p: V(e.x + 1, -1, -e.r - 11), yaw: t * 1.3, pace: 1.2 };
   }
   return { p: V(e.fx, -1, -e.r - e.ahead), yaw: -Math.atan(e.fvx / 34), pace: e.dash?.run ? 3.4 : DONE < t ? .8 : 2.2 };
 }
-const flyAt = (t) => { const u = clamp((t - FLY) / (PLOP - FLY)), w = 1 - Math.pow(1 - u, 1.25); return V(0, mix(12, 0, u) + 4 * 62 * w * (1 - w), -mix(DOCK + 8, LAND, w)); };
+const SIDE = .26; // how long the side camera stays after the throw
+const power_at = (t) => mine && !mine.thrown ? (mine.held ? swing(t) : 0) : POWER * clamp((t - CHARGE) / (LETGO - CHARGE));
+const flyAt = (t) => { const u = clamp((t - FLY) / (PLOP - FLY)), w = 1 - Math.pow(1 - u, 1.25); return V(0, mix(12, 0, u) + 4 * mix(24, 62, clamp((LAND - DOCK) / 650)) * w * (1 - w), -mix(DOCK + 8, LAND, w)); };
 
 // ---------- the catch ----------
 // each heave is a hard pull that dies away; lift() counts how far the fish has come up
@@ -86,6 +118,9 @@ const curve = (P, x) => { let i = 0; while (i < P.length - 2 && x > P[i + 1][0])
 // the leap starts fast, freezes, then runs slow; everything that flies uses this clock
 const FREEZE = [.26, .84], HELD = 3.05, HOIST = 4.0;
 const warp = (a) => curve([[0, 0], [FREEZE[0], .32], [FREEZE[1], .36], [2.4, 1.0], [2.9, 1.5], [9, 7.6]], a);
+// the freeze lasts longer on screen than on the film's own clock
+const EXTRA = 1.15, spare = () => LEAP < NEVER ? EXTRA : 0;
+function stretch(t) { const a = t - LEAP, [p, q] = FREEZE; return a <= p ? t : a < q + EXTRA ? LEAP + p + (a - p) * (q - p) / (q - p + EXTRA) : t - EXTRA; }
 const third = () => HEAVES[2] ?? NEVER, gone = (t) => ease(third() + FAKE, third() + FAKE + .12, t), swell = (t) => LEAP < NEVER ? ease(third() + SWELL, LEAP, t) : 0;
 const GLOWS = ['#ffffff', '#2f7bff', '#b34dff', '#ffb80f']; // the water shows a better rarity with every heave
 
@@ -93,6 +128,13 @@ const GLOWS = ['#ffffff', '#2f7bff', '#b34dff', '#ffb80f']; // the water shows a
 const POSE = {
   wait: { hip: [0, 2.32, 0], lean: 0, side: 0, twist: -.12, look: 0, nod: 0, handR: [.75, 2.75, -1.35], handL: [0, 0, 0], free: 0, footL: [-.52, 0, -.1], footR: [.55, 0, .25], rodE: .75, rodS: -.05, toes: 0 },
   wind: { hip: [.1, 2.2, .15], lean: .22, side: -.05, twist: -.55, look: 0, nod: .12, handR: [1.25, 4.35, .35], handL: [0, 0, 0], free: 0, footL: [-.55, 0, -.7], footR: [.6, 0, .7], rodE: 2.35, rodS: .1, toes: 0 },
+  aim: { hip: [.15, 1.92, .5], lean: .30, side: -.08, twist: -.85, look: 0, nod: .08, handR: [1.35, 4.15, 1.0], handL: [-.75, 4.0, -1.75], free: 1, footL: [-.55, 0, -.95], footR: [.7, 0, 1.05], rodE: 2.2, rodS: .35, toes: 0 },
+  step: { hip: [.05, 2.05, -.2], lean: .28, side: -.05, twist: -.65, look: 0, nod: .05, handR: [1.2, 4.8, .55], handL: [-1.5, 3.2, -.9], free: 1, footL: [-.55, .35, -1.35], footR: [.6, 0, .95], rodE: 2.6, rodS: .1, toes: 0 },
+  whip: { hip: [0, 1.72, -.65], lean: -.55, side: 0, twist: .45, look: 0, nod: .3, handR: [.5, 3.3, -2.4], handL: [-1.7, 2.3, .9], free: 1, footL: [-.55, 0, -1.35], footR: [.6, .35, 1.05], rodE: .12, rodS: 0, toes: 0 },
+  slack: { hip: [0, 1.95, .75], lean: .42, side: 0, twist: 0, look: 0, nod: -.1, handR: [.6, 3.2, -1.0], handL: [-1.7, 3.0, -.2], free: 1, footL: [-.6, 0, .1], footR: [.6, 0, 1.2], rodE: 1.15, rodS: 0, toes: 0 },
+  peer: { hip: [0, 2.2, -.15], lean: -.12, side: 0, twist: -.1, look: 0, nod: .05, handR: [.75, 2.75, -1.35], handL: [-.45, 4.95, -1.15], free: 1, footL: [-.55, 0, -.45], footR: [.55, 0, .3], rodE: .8, rodS: .1, toes: 0 },
+  flinch: { hip: [0, 1.5, .55], lean: .3, side: .05, twist: -.2, look: 0, nod: -.1, handR: [.9, 3.2, -.7], handL: [-1.0, 3.7, -1.1], free: 1, footL: [-.6, 0, -.3], footR: [.6, 0, .9], rodE: 1.2, rodS: .1, toes: 0 },
+  tug: { hip: [0, 1.75, -.45], lean: -.6, side: 0, twist: .1, look: 0, nod: .45, handR: [.45, 2.4, -2.5], handL: [0, 0, 0], free: 0, footL: [-.6, 0, -.7], footR: [.6, 0, .6], rodE: .05, rodS: 0, toes: 0 },
   cast: { hip: [0, 2.15, -.25], lean: -.32, side: 0, twist: .3, look: 0, nod: .1, handR: [.55, 3.15, -2.05], handL: [0, 0, 0], free: 0, footL: [-.55, 0, -.8], footR: [.6, 0, .75], rodE: .22, rodS: 0, toes: 0 },
   yank: { hip: [0, 1.75, .55], lean: .5, side: 0, twist: 0, look: 0, nod: -.05, handR: [.35, 2.6, -1.25], handL: [0, 0, 0], free: 0, footL: [-.6, 0, -.95], footR: [.6, 0, -.7], rodE: .95, rodS: 0, toes: 0 },
   hop: { hip: [0, 2.35, 0], lean: -.05, side: 0, twist: 0, look: 0, nod: .1, handR: [.7, 3.6, -1.5], handL: [-2.0, 4.0, .1], free: 1, footL: [-.45, .95, -.75], footR: [.5, .45, .7], rodE: .35, rodS: 0, toes: 0 },
@@ -117,7 +159,7 @@ const POSE = {
 };
 function poseAt(t) {
   const at = (list) => { let p = POSE[list[0][1]]; for (const [when, name, over] of list) p = mixPose(p, POSE[name], ease(when, when + over, t)); return p; };
-  const list = [[0, 'wait', .01], [CHARGE, 'wind', 1.0], [LETGO, 'cast', .2], [LETGO + .9, 'wait', .7], [HOOK, 'yank', .22], [LEAVE - .10, 'coil', .32], [JUMP - .02, 'hop', .14], [JUMP + .10, 'tuck', .16], [JUMP + .62, 'open', .3], [SLAM - .03, 'slam', .10], [SLAM + .28, 'ride', .30]];
+  const list = [[0, 'wait', .01], [CHARGE, 'wind', .45], [CHARGE + .3, 'aim', .7], [LETGO, 'step', .20], [FLY - .15, 'whip', .15], [FLY + .35, 'cast', .4], [PLOP, 'wait', .7], [HOOK, 'yank', .22], [RUSH - .42, 'slack', .16], [RUSH + .15, 'peer', .35], [TURN - .5, 'flinch', .25], [TURN + .34, 'tug', .14], [LEAVE - .10, 'coil', .32], [JUMP - .02, 'hop', .14], [JUMP + .10, 'tuck', .16], [JUMP + .62, 'open', .3], [SLAM - .03, 'slam', .10], [SLAM + .28, 'ride', .30]];
   run.jumps.forEach((j, n) => { list.push([ON + j.t + .08, n % 2 ? 'star' : 'grab', .35]); if (j.down) list.push([ON + j.down - .4, 'ride', .4]); });
   if (DONE < NEVER) list.push([DONE + .4, 'rest', .5], [DONE + TUG, 'lurch', .09], [DONE + TUG + .32, 'haul', .3]);
   if (LEAP < NEVER) list.push([third() + FAKE, 'rest', .35], [third() + SWELL, 'brace', .3], [LEAP, 'thrown', .15], [LEAP + 1.15, 'awe', .35], [LEAP + HELD - .7, 'reach', .35], [LEAP + HELD - .02, 'crush', .10], [LEAP + HOIST - .12, 'hoist', .16]);
@@ -134,10 +176,23 @@ const from = V(), to = V(); let fov = 60, tilt = 0;
 const shake = (t, big) => V(Math.sin(t * 61) * big, Math.sin(t * 73 + 1) * big, Math.sin(t * 53 + 2) * big * .5);
 function shoot(t, R, F) {
   tilt = 0;
-  if (t < FLY + .25) { const k = ease(0, 2.2, t); from.set(mix(4.6, 3.6, k), DOCK_Y + mix(8.2, 7.2, k), -DOCK + mix(15.5, 12.5, k)); to.set(0, DOCK_Y + 3.6, -DOCK - 14); fov = 62; return; }
-  if (t < PLOP + .45) { const b = flyAt(Math.min(t, PLOP)), u = ease(FLY + .25, PLOP, t); from.copy(b).add(V(mix(5, 9, u), mix(3, 10, u), mix(15, 19, u))); from.y = Math.max(from.y, 7); to.copy(b).add(V(0, -1 - 2 * u, -9 * (1 - u))); fov = 66; return; }
-  if (t < HOOK + .12) { const u = ease(PLOP, HOOK, t), a = .35 + u * .28, d = mix(24, 14.5, u); from.set(Math.sin(a) * d, mix(16, 10.5, u), -LAND + Math.cos(a) * d); to.set(0, 0, -LAND - 1); if (t > BITE) from.add(shake(t, .07)); fov = 52; return; }
-  if (t < JUMP - .02) { const u = ease(HOOK, JUMP, t), c = ease(LEAVE - .05, JUMP, t); from.set(mix(-10.5, -8.4, u), DOCK_Y + mix(3.8, 2.2, u), -DOCK - mix(7.5, 8.6, u)); to.copy(R.p).add(V(0, 2.7 - .7 * c, -.6)); fov = 50 - 7 * c; from.add(shake(t, .03 * c)); return; }
+  if (t < LETGO) { // over the shoulder, closing in as the power builds
+    const k = ease(0, 2.2, t), c = ease(CHARGE, CHARGE + 1.4, t); from.set(mix(4.6, 5.2, c), DOCK_Y + mix(8.2 - .6 * k, 6.6, c), -DOCK + mix(15.5 - 1.5 * k, 13.2, c)); to.set(-.4 * c, DOCK_Y + mix(3.6, 4.6, c), -DOCK - 14); fov = mix(62, 57, c); from.add(shake(t, .035 * ease(.6, 1, power_at(t)) * c)); return;
+  }
+  if (t < FLY + SIDE) { // from the side for the throw: step, whip, gone
+    const u = (t - LETGO) / (FLY + SIDE - LETGO), hit = t > FLY - .05 ? Math.exp((FLY - .05 - t) * 7) : 0; from.set(12.5 - 1.2 * u, DOCK_Y + 2.0, -DOCK - 7.5 - 1.5 * u); to.set(0, DOCK_Y + 4.3, -DOCK - 1.2 - 4 * ease(.55, 1, u)); fov = 54 + 6 * hit; tilt = -.05 + .07 * ease(.5, .8, u); from.add(shake(t, .22 * hit)); return;
+  }
+  if (t < PLOP - .24) { // racing after the bobber
+    const b = flyAt(t), u = ease(FLY + SIDE, PLOP - .24, t), g = Math.exp((FLY + SIDE - t) * 4); from.copy(b).add(V(mix(3, 7, u), mix(1.5, 7, u), mix(10, 17, u) + 6 * g)); from.y = Math.max(from.y, 5); to.copy(b).add(V(0, 1 - 4 * u, -16)); fov = 66 + 16 * g; tilt = .10 * Math.sin(u * Math.PI); return;
+  }
+  if (t < HOOK + .12) { // waiting low on the water as it drops in, then up to see what comes
+    const b = flyAt(Math.min(t, PLOP)), up = ease(PLOP + .55, PLOP + 1.6, t), u = ease(PLOP, HOOK, t), a = .35 + u * .28, d = mix(24, 14.5, u), hit = t > PLOP ? Math.exp((PLOP - t) * 6) : 0;
+    from.set(mix(5.5, Math.sin(a) * d, up), mix(2.2, mix(16, 10.5, u), up), -LAND + mix(13, Math.cos(a) * d, up)); to.set(0, mix(1.2 + 3.4 * (1 - ease(PLOP - .24, PLOP, t)), 0, up), -LAND - 1); if (t > BITE) from.add(shake(t, .07)); from.add(shake(t, .22 * hit)); fov = mix(56, 52, up); return;
+  }
+  if (t > RUSH && t < LEAVE) { // behind the player: a wake on the horizon that does not stop coming
+    const u = (t - RUSH) / (TURN - RUSH), n = ease(.55, 1, u), big = Math.exp(-Math.abs(t - TURN - .25) * 5); from.set(mix(4.4, 3.4, n), DOCK_Y + mix(7.6, 8.6, n), -DOCK + mix(9.5, 11, n)); to.set(-1.2, DOCK_Y + mix(3.4, 1.0, n), -DOCK - 14); fov = mix(50, 60, n); from.add(shake(t, .03 + .10 * n + .35 * big)); return;
+  }
+  if (t < JUMP - .02) { const u = t < RUSH ? .7 * ease(HOOK, RUSH, t) : ease(LEAVE - .3, JUMP, t), c = ease(LEAVE - .05, JUMP, t); from.set(mix(-10.5, -8.4, u), DOCK_Y + mix(3.8, 2.2, u), -DOCK - mix(7.5, 8.6, u)); to.copy(R.p).add(V(0, 2.7 - .7 * c, -.6)); fov = 50 - 7 * c; from.add(shake(t, .03 * c)); return; }
   if (t < SLAM + .22) { // low on the water, looking up at the jump
     const u = leapU(t), slowly = ease(JUMP + .3, JUMP + .6, t) * (1 - ease(SLAM - .25, SLAM, t)), hit = t > SLAM ? Math.exp((SLAM - t) * 7) : 0; from.set(mix(9.5, 8.2, u), mix(1.3, 2.3, u), -DOCK - mix(20, 23.5, u)); to.copy(R.p).add(V(0, mix(1.6, 2.1, u), -1)); fov = 51 - 10 * slowly; tilt = .05 * slowly; from.add(shake(t, .45 * hit)); return;
   }
@@ -176,24 +231,27 @@ function shoot(t, R, F) {
     if (a < FREEZE[0]) { from.set(x + 5.6, 2.1, k + 8.7); to.set(x + 1.2, mix(3.6, 7.2, ease(0, .2, a)), k - 8); fov = mix(60, 66, a / FREEZE[0]); tilt = .05; from.add(shake(t, .7 * Math.exp(-a * 5))); return; }
     // from the front for the whole reveal: the fish comes at you, then into the player's arms
     const f = ease(FREEZE[1], 2.6, a), g = ease(2.3, HELD + .1, a), z = ease(HOIST - .1, HOIST + .25, a), o = ease(HOIST, 5.7, a);
-    from.set(x + mix(mix(-5.2, -1.2, f), 1.2, g) + 2.4 * o, mix(mix(8.4, 7.4, f), 2.8, g), k - mix(mix(23.5, 21.5, f), 13.4 - 1.4 * z, g)); to.set(x + .4 * (1 - g), mix(mix(8.0, 6.9, f), 4.4 + .9 * z, g), k - mix(6, 0, g)); fov = mix(58, 54, g); tilt = mix(-.06, .03, f) * (1 - g);
-    from.add(shake(t, a < FREEZE[1] ? .03 : a > HELD ? .5 * Math.exp((HELD - a) * 6) + (a > HOIST ? .2 * Math.exp((HOIST - a) * 8) : 0) : .35 * Math.exp((FREEZE[1] - a) * 7))); return;
+    const stop = clamp((a - FREEZE[0]) / (FREEZE[1] - FREEZE[0])), turn = a < FREEZE[1] ? 1 - stop : 0; // the camera drifts round while time stands still
+    from.set(x + mix(mix(-5.2, -1.2, f), 1.2, g) + 2.4 * o - 9 * turn, mix(mix(8.4, 7.4, f), 2.8, g), k - mix(mix(23.5, 21.5, f), 13.4 - 1.4 * z, g)); to.set(x + .4 * (1 - g), mix(mix(8.0, 6.9, f), 4.4 + .9 * z, g), k - mix(6, 0, g)); fov = mix(58, 54, g); tilt = mix(-.06, .03, f) * (1 - g);
+    if (a < FREEZE[1]) { from.set(x + 1 - 9 * turn, 7.6 - 1.6 * turn, k - 11 - 13.5 + 2.5 * stop); to.set(x + 1, 9.3, k - 11); fov = 52; }
+    from.add(shake(t, a < FREEZE[1] ? .02 + .22 * ease(.7, 1, stop) : a > HELD ? .5 * Math.exp((HELD - a) * 6) + (a > HOIST ? .2 * Math.exp((HOIST - a) * 8) : 0) : .35 * Math.exp((FREEZE[1] - a) * 7))); return;
   }
   const u = ease(TANK, END, t), M = spots.TankReef.find((e) => e.g === 'Plot2').M; from.set(mix(9, 3, u), mix(11.5, 9.5, u), -mix(35, 26.5, u)).applyMatrix4(M); to.set(0, 6.6, 0).applyMatrix4(M); fov = 46;
 }
 const LEAPAT = { r: 0, x: 0 };
 
 // ---------- one moment ----------
+const zone_at = (r) => LINES.reduce((a, z) => r > z[0] ? z : a, [0, 'Common', '#e9f1f4']), cross_at = (r) => { const k = clamp((r - DOCK - 8) / (LAND - DOCK - 8)); return FLY + (PLOP - FLY) * (1 - Math.pow(1 - k, .8)); }; // when the bobber passes a buoy line
 const LINES = [[360, 'Uncommon', '#8fd77f'], [510, 'Rare', '#6cbcf2'], [660, 'Epic', '#be98f2'], [810, 'Legendary', '#f7cc5a']];
 const RED = new T3.Color('#ff3b2a'), lampC = new T3.Color();
 function draw(renderer, cam, t) {
   const ride = t >= LEAVE, R = rider(Math.min(t, LEAP + 3)), F = pull(Math.min(t, LEAP));
   LEAPAT.r = ran(Math.min(t, LEAP)); LEAPAT.x = t > ON ? now(Math.min(t, LEAP))?.x || 0 : 0;
-  const inTank = t >= TANK, onBob = t > FLY + .25 && t < HOOK + .12, seaU_t = seaU.t.value = t;
+  const inTank = t >= TANK, onBob = t > FLY + SIDE && t < HOOK + .12, seaU_t = seaU.t.value = t;
   shoot(t, R, F);
   if (window.__look) window.__look(from, to, me);
   const e = R.e, since = t - LEAP, hero = since > FREEZE[0] && t < TANK, W = warp(Math.max(0, since)), n = lift(t), pulse = beat(t), lampAt = V((t > ON ? now(t)?.x || 0 : 0) + 1, 0, -LEAPAT.r - 11);
-  lay_blocks(t, R.r); mood(t < DONE ? 'calm' : t < DONE + TUG ? 'uneasy' : t < third() + FAKE ? 'grit' : t < LEAP + HELD - .5 ? 'awe' : t < LEAP + HOIST ? 'grit' : 'calm');
+  lay_blocks(t, R.r); mood(t < HOOK ? 'calm' : t < RUSH - .4 ? 'grit' : t < TURN - .5 ? 'uneasy' : t < LEAVE ? 'awe' : t < DONE ? 'calm' : t < DONE + TUG ? 'uneasy' : t < third() + FAKE ? 'grit' : t < LEAP + HELD - .5 ? 'awe' : t < LEAP + HOIST ? 'grit' : 'calm');
   cam.position.copy(from); cam.up.set(0, 1, 0); cam.lookAt(to); cam.rotateZ(tilt); cam.fov = fov; cam.updateProjectionMatrix();
   sky.position.set(from.x, 0, from.z); clouds.position.set(from.x * .8, 0, from.z * .8); clouds.rotation.y = .16 + t * .003; sea.position.set(from.x, 0, from.z);
   puffN = ringN = 0; rings.forEach((m) => { m.visible = false; });
@@ -220,21 +278,23 @@ function draw(renderer, cam, t) {
   // up out of the water, over, and down into the player's hands
   const over = curve([[0, 0], [FREEZE[0], .36], [FREEZE[1], .39], [2.35, .70], [HELD, 1], [9, 1]], since), push = ease(HOIST - .12, HOIST + .06, since), sit = since > HOIST ? Math.exp((HOIST - since) * 5) * Math.sin((since - HOIST) * 15) * .5 : 0;
   const leapP = V(mix(lampAt.x, R.p.x, over), mix(-2.6, 4.9 + 1.85 * push + Math.max(0, R.p.y - .15) * .6 + Math.min(0, R.p.y - .15), over) + 4 * 8.2 * over * (1 - over) + sit * .5, mix(lampAt.z, R.p.z - .3, Math.pow(over, 3)));
-  let hold = t < LEAVE ? V(0, .6, -LAND) : F.p.clone().setY(.1);
+  let hold = t < RUSH ? V(0, .6, -LAND) : F.p.clone().setY(.1);
   if (t > LEAP) hold = leapP; else if (t > DONE) hold = V(lampAt.x, .1, lampAt.z);
-  const charge = ease(CHARGE, LETGO, t), whip = t > LETGO && t < LETGO + .4 ? Math.sin((t - LETGO) / .4 * Math.PI) : 0, strain = t < HOOK ? .10 : t < JUMP ? .85 + .08 * Math.sin(t * 40) : t > FAIL ? .25 * Math.exp((FAIL - t) * 3) * Math.cos((t - FAIL) * 24) : t > LEAP ? .55 : t > DONE ? .08 + (1 - gone(t)) * (.60 * ease(DONE + TUG, DONE + TUG + .06, t) + .30 * (t > DONE + TUG ? Math.exp((DONE + TUG - t) * 4) : 0) + .24 * pulse + (t > DONE + TUG ? (.02 + .02 * n) * Math.sin(t * 38) : 0)) : e ? .30 + .62 * e.T + .03 * Math.sin(t * 9) + (e.T > .84 ? .03 * Math.sin(t * 47) : 0) : .7;
-  const tip = drawRod(grip, wayW, hold.clone().sub(grip).normalize(), whip ? -.35 * whip : strain);
+  // the rod lags behind the arm, then springs past it
+  const drawn = ease(CHARGE, CHARGE + .9, t) * (t < LETGO ? 1 : 0), lag = ease(LETGO, FLY - .13, t) * (1 - ease(FLY - .12, FLY - .02, t)), sprung = t > FLY - .06 && t < PLOP ? Math.exp((FLY - .06 - t) * 5) * Math.cos((t - FLY + .06) * 17) : 0, loose = ease(RUSH - .45, RUSH - .38, t) * (1 - ease(TURN + .3, TURN + .4, t));
+  const strain = t < HOOK ? .10 : t < JUMP ? mix(.85, .04, loose) + (1 - loose) * .08 * Math.sin(t * 40) : t > FAIL ? .25 * Math.exp((FAIL - t) * 3) * Math.cos((t - FAIL) * 24) : t > LEAP ? .55 : t > DONE ? .08 + (1 - gone(t)) * (.60 * ease(DONE + TUG, DONE + TUG + .06, t) + .30 * (t > DONE + TUG ? Math.exp((DONE + TUG - t) * 4) : 0) + .24 * pulse + (t > DONE + TUG ? (.02 + .02 * n) * Math.sin(t * 38) : 0)) : e ? .30 + .62 * e.T + .03 * Math.sin(t * 9) + (e.T > .84 ? .03 * Math.sin(t * 47) : 0) : .7;
+  const tip = t < PLOP ? drawRod(grip, wayW, sprung ? V(0, -.55, -1).multiplyScalar(Math.sign(sprung)).normalize() : V(0, -.75, .8).normalize(), sprung ? .65 * Math.abs(sprung) : .10 + .22 * drawn * (1 + .15 * Math.sin(t * 30) * power_at(t)) + .55 * lag) : drawRod(grip, wayW, hold.clone().sub(grip).normalize(), strain);
   bobber.visible = t < HOOK + .12; bobTrail.mesh.visible = false;
-  if (t < FLY) { const a = V(0, -1.1 - .2 * Math.sin(t * 3), 0); bobber.position.copy(tip).add(a.applyAxisAngle(V(1, 0, 0), -charge * .5 + whip)); bobber.scale.setScalar(.42); bobber.rotation.set(0, 0, 0); drawLine(tip, bobber.position, 0, from); }
-  else if (t < PLOP) { bobber.position.copy(flyAt(t)); bobber.scale.setScalar(.95); bobber.rotation.set(t * 9, 0, t * 4); drawLine(tip, bobber.position, 3, from, t < FLY + .25 ? 1 : 1.3); const q = []; for (let i = 0; i < 18; i++) { const a = i * .016; if (t - a > FLY) q.push({ p: flyAt(t - a), w: .55 * (1 - i / 18), a: .55 * (1 - i / 18) }); } bobTrail.set(q, from); }
+  if (t < FLY) { const a = V(0, -1.2, 0), sway = .16 * Math.sin(t * 3.2) - .5 * drawn + .18 * drawn * Math.sin(t * 5) - 1.3 * lag; bobber.position.copy(tip).add(a.applyAxisAngle(V(1, 0, 0), sway)); bobber.scale.setScalar(.42); bobber.rotation.set(0, 0, 0); drawLine(tip, bobber.position, 0, from); }
+  else if (t < PLOP) { bobber.position.copy(flyAt(t)); bobber.scale.setScalar(.95); bobber.rotation.set(t * 9, 0, t * 4); drawLine(tip, bobber.position, 3 * ease(FLY, FLY + .8, t), from, t < FLY + SIDE ? 1 : 1.3); const q = []; for (let i = 0; i < 18; i++) { const a = i * .016; if (t - a > FLY) q.push({ p: flyAt(t - a), w: .55 * (1 - i / 18), a: .55 * (1 - i / 18) }); } bobTrail.mesh.material.uniforms.c.value.set(t < FLY + SIDE ? '#ffffff' : zone_at(-bobber.position.z)[2]).lerp(new T3.Color('#ffffff'), .35); if (t > FLY + SIDE) bobTrail.set(q, from); for (const z of LINES) { const c = cross_at(z[0]); if (t > c && t < c + .9 && z[0] < LAND) for (const o of [0, .12]) ring(V(0, 0, -z[0]), 3 + (t - c - o) * 34, clamp(1 - (t - c) / .9) * (t > c + o ? .8 : 0)); } }
   else if (bobber.visible) {
-    const nib = [6.7, 7.2].reduce((s, a) => s + Math.exp(-Math.pow((t - a) * 9, 2)) * .55, 0), gone = ease(BITE - .05, BITE + .1, t) * (1.35 + .25 * Math.sin(t * 34));
+    const nib = [PLOP + 1.7, PLOP + 2.2].reduce((s, a) => s + Math.exp(-Math.pow((t - a) * 9, 2)) * .55, 0), gone = ease(BITE - .05, BITE + .1, t) * (1.35 + .25 * Math.sin(t * 34));
     bobber.position.set(Math.sin(t * 20) * .12 * (t > BITE ? 1 : 0), .28 + .12 * Math.sin(t * 2.6) - nib - gone, -LAND); bobber.scale.setScalar(1.15); bobber.rotation.set(.12 * Math.sin(t * 2), 0, .15 * Math.sin(t * 1.7) + nib * .5);
     drawLine(V(4.5, 24, -LAND + 48), bobber.position.clone().add(V(0, 1.55, 0)), t > BITE ? .2 : 2.6, from);
-    for (const s of [PLOP, PLOP + .5, 6.7, 7.2, BITE, BITE + .35, BITE + .7, PLOP + 1.2]) { const a = t - s; if (a > 0 && a < 1.6) ring(bobber.position, 1 + a * 5.5, .75 * (1 - a / 1.6)); }
-    splash(bobber.position, t - PLOP, 1.0, 3); splash(bobber.position, t - BITE, 1.1, 9); splash(bobber.position, t - BITE - .4, .8, 5);
+    for (const s of [PLOP, PLOP + .5, PLOP + 1.7, PLOP + 2.2, BITE, BITE + .35, BITE + .7, PLOP + .25]) { const a = t - s; if (a > 0 && a < 1.6) ring(bobber.position, 1 + a * 5.5, .75 * (1 - a / 1.6)); }
+    splash(bobber.position, t - PLOP, 1.5, 3, 80); splash(bobber.position, t - PLOP - .28, .7, 13, 20); splash(bobber.position, t - BITE, 1.1, 9); splash(bobber.position, t - BITE - .4, .8, 5);
   } else if (show && t < FAIL && !(since > FREEZE[0]) && !(!live && R.f?.n === 1 && R.f.u < .74)) { // the line turns red and shivers when it is about to break
-    const T = e?.T ?? .8, slack = t > LEAP ? .3 : t > DONE ? 2.2 * (1 - ease(DONE + TUG - .02, DONE + TUG + .05, t) * (1 - gone(t))) : 1.5 * (1 - T) * (1 - T), hot = ease(.8, 1, T);
+    const T = e?.T ?? .8, slack = t > LEAP ? .3 : t < RUSH - .42 ? .4 : t < TURN + .36 ? 5 * loose : t > DONE ? 2.2 * (1 - ease(DONE + TUG - .02, DONE + TUG + .05, t) * (1 - gone(t))) : 1.5 * (1 - T) * (1 - T), hot = ease(.8, 1, T);
     line.mesh.material.uniforms.c.value.set('#ffffff').lerp(RED, hot); drawLine(tip, hold.clone().add(V(Math.sin(t * 70) * .10 * hot, 0, 0)), slack, from, 1 + .5 * hot);
   } else line.mesh.visible = false;
   if (t < ON) line.mesh.material.uniforms.c.value.set('#ffffff');
@@ -243,8 +303,8 @@ function draw(renderer, cam, t) {
   // the unknown fish: a dark shape under the water, white water above it while it pulls
   const T = fishes['golden-turtle'], big = 1.4; let dark = 0;
   if (t > PLOP + .3 && t < LEAP + .1 && T) {
-    dark = ease(PLOP + .3, PLOP + 1.4, t) * .92 * (t > HOOK && t < ON ? 0 : 1); if (t > DONE) { const a = t - DONE; dark = a < .45 ? dark * (1 - ease(.05, .42, a)) : Math.max(.95 * ease(.45, .8, a) * (1 - ease(1.95, 2.3, a)), .25 * n * (1 - gone(t)) + .85 * ease(.1, 1, swell(t))); } if (t > FAIL) dark *= 1 - ease(FAIL + .4, FAIL + 1.8, t);
-    const large = t > DONE + .45 ? (t < DONE + 2.2 ? 3.7 : 1.4 + .5 * n + 1.4 * swell(t)) : ride ? 2.1 : big, wide = 6.4 * large;
+    dark = ease(PLOP + .3, PLOP + 1.4, t) * .92 * (t > HOOK && t < RUSH ? 0 : 1); if (t > DONE) { const a = t - DONE; dark = a < .45 ? dark * (1 - ease(.05, .42, a)) : Math.max(.95 * ease(.45, .8, a) * (1 - ease(1.95, 2.3, a)), .25 * n * (1 - gone(t)) + .85 * ease(.1, 1, swell(t))); } if (t > FAIL) dark *= 1 - ease(FAIL + .4, FAIL + 1.8, t);
+    const large = t > DONE + .45 ? (t < DONE + 2.2 ? 3.7 : 1.4 + .5 * n + 1.4 * swell(t)) : t > HOOK ? 2.1 : big, wide = 6.4 * large;
     T.put(F.p, F.yaw, 0, 0, large, t, [t * F.pace, F.pace], 0); T.mesh.updateMatrixWorld(true); seaU.fish.value.set(F.p.x, F.p.z, wide * .55, dark); seaU.way.value = F.yaw;
   } else seaU.fish.value.w = 0;
   const wet = ride && t < LEAP + FREEZE[0] && !inTank;
@@ -265,6 +325,12 @@ function draw(renderer, cam, t) {
     }
     if (t < LEAP) for (let i = 0; i < 70; i++) { const life = .55, n = Math.floor(t / life + i / 70), born = (n - i / 70) * life, a = t - born; if (born < LEAVE || born > Math.min(DONE, FAIL)) continue; const h = pull(born), wild = now(born)?.dash?.run ? 1.6 : 1, w = rand(i + n * 3) * 6.28, y = (5 + 7 * rand(i * 7 + n)) * Math.sqrt(wild) * a - 15 * a * a; if (y > 0) puff(h.p.x + Math.cos(w) * (.4 + 5 * a), y, h.p.z - 3 + Math.sin(w) * (.4 + 5 * a), (.12 + .30 * rand(i * 5 + n)) * (1 - a / life) * 1.4 * wild); }
   } else for (const s of [wakeA, wakeB, wakeF]) s.mesh.visible = false;
+  if (t > RUSH && t < ON) { // the wake of the fish as it comes in: white water and two long arms behind it
+    const G = [], S = [[], []], fade = 1 - ease(SLAM, ON - .1, t); for (let i = 0; i < 56; i++) { const b = t - i * .026, a = t - b; if (b < RUSH) break; const p = charge_in(b), q = charge_in(b + .01), d = q.clone().sub(p).normalize(), side = V(-d.z, 0, d.x), k = clamp(1 - a / 1.4) * fade; G.push({ p: p.clone().setY(.10), w: 1.0 + a * 5, a: k * 1.1 }); for (const j of [0, 1]) S[j].push({ p: p.clone().setY(.09).addScaledVector(side, (j ? 1 : -1) * (1 + a * 13)), w: .7 + a * 2.6, a: k * .95 }); }
+    wakeF.set(G); wakeA.set(S[0]); wakeB.set(S[1]);
+    for (let i = 0; i < 170; i++) { const life = .75, n = Math.floor(t / life + i / 170), born = (n - i / 170) * life, a = t - born; if (born < RUSH || a < 0) continue; const h = charge_in(born), far = Math.hypot(h.z - from.z), w = rand(i + n * 3) * 6.28, y = (7 + 12 * rand(i * 7 + n)) * a - 19 * a * a; if (y > 0) puff(h.x + Math.cos(w) * (.6 + 8 * a), y, h.z + Math.sin(w) * (.6 + 8 * a), (.16 + .42 * rand(i * 5 + n)) * (1 - a / life) * 1.4 * (1 + far / 85)); }
+    splash(V(0, 0, -DOCK - 14), t - TURN - .2, 3.6, 61, 110); for (const o of [0, .14, .3]) { const a = t - TURN - .2 - o; if (a > 0 && a < 1.1) ring(V(0, 0, -DOCK - 14), 2 + a * 15, .85 * (1 - a / 1.1)); }
+  }
   if (!inTank && !onBob && ride) {
     const down = V(0, 0, -ran(SLAM)); splash(V(2.2, 0, -DOCK - 13), t - BURST, 1.5, 17, 46); splash(down, t - SLAM, 3.4, 21, 110); splash(V(0, 0, -ran(ON) + 2), t - ON + .1, 1.6, 25, 50);
     for (const o of [0, .1, .24]) { const a = t - SLAM - o; if (a > 0 && a < 1.2) ring(down, 2 + a * 12, .85 * (1 - a / 1.2)); } const b = t - BURST; if (b > 0 && b < 1) ring(V(2.2, 0, -DOCK - 13), 1 + b * 7, .7 * (1 - b));
@@ -301,22 +367,25 @@ function draw(renderer, cam, t) {
 
   // the catch leaps out of the water
   const glow = t > LEAP && !inTank; halo.visible = rays.visible = glow; stars.forEach((s) => { s.visible = false; });
+  const pw = power_at(t); if (t > CHARGE && t < FLY && pw > .5) stars.slice(0, 14).forEach((s, i) => { const a = (t * 2.4 + rand(i)) % 1, w = rand(i * 3) * 6.28 + t * 2, d = 1.9 * (1 - a), hot = ease(.5, .9, pw); s.visible = true; s.position.copy(tip).add(V(Math.cos(w) * d, Math.sin(w) * d, 0)); s.scale.setScalar(.75 * hot * Math.sin(a * Math.PI)); }); // light gathers at the tip near full power
   for (const f of Object.values(fishes)) f.mesh.visible = false;
   if (glow && T) {
     const frozen = since > FREEZE[0] - .02 && since < FREEZE[1], sight = leapP.clone().sub(from).normalize(), back = sight.clone().multiplyScalar(5).add(leapP), g = ease(0, .3, since), arms = ease(2.2, HELD, since);
-    // the freeze: a dark burst of water in front of a wall of gold. Something big is inside, but not which fish
-    inkSpray.value = frozen ? 1 : 0; puffs.material.transparent = frozen; puffs.material.depthTest = !frozen; puffs.renderOrder = frozen ? 13 : 0;
-    if (frozen) { puffN = 0; $('what').at = leapP.clone().add(V(0, -.4, 0)).project(cam); for (let i = 0; i < 150; i++) { const w = i * 2.4, k = rand(i * 3), far = i < 60 ? 2.6 * Math.sqrt(k) : 2.5 + 2.6 * k * k + .5 * (since - FREEZE[0]), up = 1 + .25 * Math.sin(w * 3 + 1); puff(leapP.x + Math.cos(w) * far * up, leapP.y - .4 + Math.sin(w) * far * .95, leapP.z, i < 60 ? 1.15 + .5 * rand(i) : (.12 + .42 * rand(i * 7) * rand(i * 11)) * (1.3 - .7 * k)); } for (let i = 0; i < 40; i++) puff(leapP.x + (rand(i) - .5) * (1.2 + i * .07), leapP.y - 2 - i * .16, leapP.z, .35 + .5 * rand(i * 5)); }
-    veil.visible = frozen; veil.position.copy(from).addScaledVector(sight, 3);
-    T.mesh.visible = since >= FREEZE[1]; T.mat.uniforms.glow.value = .16; T.put(leapP, mix(.45 - .3 * ease(FREEZE[1], 2, since), 0, arms), mix(-.30, -.42, arms), Math.PI * 2 * ease(1.45, 2.25, since) + .16 * Math.sin((since - FREEZE[1]) * 4) * (1 - arms) + sit * .3, mix(1.75, 1.28, arms) * (since < 1.2 ? .35 + .65 * pop(since - FREEZE[1], .30) : 1), t, [t * (since > HELD ? 1.2 : 2.4), since > HELD ? 1 : 2.0], 0);
-    halo.position.copy(back); halo.scale.setScalar(mix(17, 14, arms) * g * (1 + .05 * Math.sin(t * 6))); halo.material.opacity = frozen ? 0 : .85 * g;
-    rays.position.copy(back); rays.renderOrder = frozen ? 11 : 2; rays.material.depthTest = !frozen; rays.scale.setScalar(frozen ? 40 + 20 * (since - FREEZE[0]) : 27 * g); rays.material.rotation = t * (frozen ? 1.2 : .25); rays.material.opacity = frozen ? 1 : .55 * g;
+    // time stops: the fish hangs in a ball of water, and light starts to break through it. No shape inside, only a "?"
+    if (frozen) { cam.updateMatrixWorld(); $('what').at = leapP.clone().project(cam); }
+    const out = since - FREEZE[1], lunge = out > 0 ? Math.sin(clamp(out / .85) * Math.PI) * 5.5 : 0; const shown = leapP.clone().addScaledVector(sight, -lunge);
+    if (out > 0 && out < 1.3) for (let i = 0; i < 230; i++) { const y = 1 - 2 * rand(i * 3 + 5), c = Math.sqrt(1 - y * y), w = rand(i * 7 + 2) * 6.28, d = 2.4 + (7 + 17 * rand(i * 11)) * (1 - Math.exp(-3.4 * out)), py = leapP.y + y * d - 7 * out * out; if (py > 0) puff(leapP.x + Math.cos(w) * c * d, py, leapP.z + Math.sin(w) * c * d, (.12 + .55 * Math.pow(rand(i * 5), 2.4)) * (1 - ease(.5, 1.3, out)), 1 + .5 * Math.exp(-out * 5)); }
+    halo.visible = rays.visible = !frozen;
+    show_orb(frozen, leapP, clamp((since - FREEZE[0]) / (FREEZE[1] - FREEZE[0])), t);
+    T.mesh.visible = since >= FREEZE[1]; T.mat.uniforms.glow.value = .16; T.put(shown, mix(.45 - .3 * ease(FREEZE[1], 2, since), 0, arms), mix(-.30, -.42, arms), Math.PI * 2 * ease(1.45, 2.25, since) + .16 * Math.sin((since - FREEZE[1]) * 4) * (1 - arms) + sit * .3, mix(1.75, 1.28, arms) * (since < 1.4 ? .25 + .75 * pop(out, .34) : 1), t, [t * (since > HELD ? 1.2 : 2.4), since > HELD ? 1 : 2.0], 0);
+    halo.position.copy(back); halo.scale.setScalar(mix(17, 14, arms) * g * (1 + .05 * Math.sin(t * 6))); halo.material.opacity = frozen ? 0 : .85 * g; if (!frozen) {
+    rays.position.copy(back); rays.scale.setScalar(27 * g); rays.material.rotation = t * .25; rays.material.opacity = .55 * g; }
     stars.forEach((s, i) => { const life = 1.1, a = ((t + rand(i) * life) % life) / life, w = rand(i * 3) * 6.28 + i, d = 2.6 + 4 * a * rand(i * 5 + 1) + 1; s.visible = !frozen; s.position.copy(leapP).add(V(Math.cos(w) * d, Math.sin(w) * d - a * 1.2, .6)); s.scale.setScalar((.35 + .75 * rand(i * 7)) * Math.sin(a * Math.PI) * g); });
-    splash(lampAt, W + .02, 4.4, 51, 130); splash(lampAt, W * .8, 2.2, 91, 60);
-    for (let i = 0; i < 70; i++) { const b = .02 + i * .013, a = (W - b) * .9; if (a < 0 || a > 1.1) continue; const y = 9.5 * ease(0, .32, b) - 9 * a * a - rand(i * 3) * 1.4; if (y > 0) puff(lampAt.x + (rand(i) - .5) * 4 + a * 2 * (rand(i * 11) - .5), y, lampAt.z + (rand(i * 7) - .5) * 4, (.10 + .2 * rand(i * 5)) * (1 - a / 1.1)); }
-    for (const o of [0, .10, .22]) { const a = W - o; if (a > 0 && a < 1.6) ring(lampAt, 2 + a * 14, .9 * (1 - a / 1.6)); }
+    if (!frozen) splash(lampAt, W + .02, 4.4, 51, 130); if (!frozen) splash(lampAt, W * .8, 2.2, 91, 60);
+    if (!frozen) for (let i = 0; i < 70; i++) { const b = .02 + i * .013, a = (W - b) * .9; if (a < 0 || a > 1.1) continue; const y = 9.5 * ease(0, .32, b) - 9 * a * a - rand(i * 3) * 1.4; if (y > 0) puff(lampAt.x + (rand(i) - .5) * 4 + a * 2 * (rand(i * 11) - .5), y, lampAt.z + (rand(i * 7) - .5) * 4, (.10 + .2 * rand(i * 5)) * (1 - a / 1.1)); }
+    if (!frozen) for (const o of [0, .10, .22]) { const a = W - o; if (a > 0 && a < 1.6) ring(lampAt, 2 + a * 14, .9 * (1 - a / 1.6)); }
     if (since > HELD) { splash(V(R.p.x, 0, R.p.z), since - HELD, 2.4, 63, 80); for (const o of [0, .15]) { const a = clamp((since - HELD - o) / 1.1); ring(R.p, 2.4 + 8 * a, .8 * (1 - a)); } }
-  } else { veil.visible = false; inkSpray.value = 0; puffs.material.transparent = false; puffs.material.depthTest = true; puffs.renderOrder = 0; }
+  } else show_orb(false);
 
   // home: the catch swims in the tank
   water.visible = inTank; if (inTank && T) T.mat.uniforms.glow.value = .06;
@@ -344,12 +413,13 @@ function screen(t, R, got, cam) {
   const extra = t >= LEAVE ? got.sea * SEA_COIN + J.reduce((s, x, n) => s + (t > x + .3 ? pay(n) : 0), 0) : 0, inc = t > TANK + .8 ? Math.floor((t - TANK - .8) * 2) / 2 * INCOME : 0;
   text('coins', K(START + extra + inc)); put('wallet', t < CARD ? 1 - ease(DONE, DONE + .4, t) : 1);
   // cast
-  put('hint', t < CHARGE ? 1 : t < LETGO ? 1 : 0); text('hint', t < CHARGE ? 'Hold left click, then let go to cast' : 'Let go to cast');
-  const pw = clamp((t - CHARGE) / (LETGO - CHARGE)) * .92; put('power', ease(CHARGE - .05, CHARGE + .1, t) * (1 - ease(LETGO + .5, LETGO + .7, t))); $('fill').style.width = `${pw * 100}%`; $('mark').style.left = `${pw * 100}%`;
-  put('perfect', t > LETGO && t < LETGO + 1.1 ? 1 : 0, `translate(-50%,0) rotate(-4deg) scale(${pop(t - LETGO)})`);
+  put('hint', t < LETGO ? 1 : 0); text('hint', t < CHARGE ? (live ? 'Hold Space or click to cast' : 'Hold left click, then let go to cast') : live ? 'Let go in the gold!' : 'Let go to cast');
+  const pw = power_at(t); put('power', ease(CHARGE - .05, CHARGE + .1, t) * (1 - ease(LETGO + .5, LETGO + .7, t))); $('fill').style.width = `${pw * 100}%`; $('mark').style.left = `${pw * 100}%`;
+  text('perfect', perfect() ? 'Perfect cast!' : POWER > .55 ? 'Nice cast!' : 'Short cast'); $('power').style.translate = pw > .85 && t < LETGO ? `${Math.sin(t * 71) * 3}px ${Math.sin(t * 83) * 3}px` : '0 0'; put('perfect', t > LETGO && t < LETGO + 1.1 ? 1 : 0, `translate(-50%,0) rotate(-4deg) scale(${pop(t - LETGO)})`);
   // distance, and which water it landed in
-  const far = t < PLOP ? clamp((-flyAt(t).z - DOCK - 8) / (LAND - DOCK - 8)) * 6400 : 6400; put('far', ease(FLY + .3, FLY + .5, t) * (1 - ease(BITE - .5, BITE - .2, t))); text('km', far < 1000 ? `${Math.round(far)} m` : `${(far / 1000).toFixed(1)} km`);
-  put('band', t > PLOP ? 1 : 0, `scale(${pop(t - PLOP)})`); $('far').style.transform = `translate(-50%,0) scale(${1 + .12 * Math.exp(-Math.max(0, t - PLOP) * 7) * (t > PLOP ? 1 : 0)})`;
+  const coming = t > RUSH && t < TURN, out = coming ? -charge_in(t).z : -flyAt(Math.min(t, PLOP)).z, far = Math.max(0, (out - DOCK - 8) * 10), z = zone_at(out), since_z = t - cross_at(z[0]);
+  put('far', coming ? ease(RUSH + .1, RUSH + .25, t) : ease(FLY + SIDE, FLY + SIDE + .2, t) * (1 - ease(BITE - .5, BITE - .2, t))); text('km', far < 1000 ? `${Math.round(far)} m` : `${(far / 1000).toFixed(1)} km`);
+  text('band', coming ? 'and closing!' : `${z[1]} water`); $('band').style.background = coming ? '#ff7a5c' : z[2]; put('band', coming || t > FLY + SIDE ? 1 : 0, `scale(${coming ? 1 + .06 * Math.sin(t * 20) : t > PLOP ? pop(t - PLOP) : pop(since_z, .2)})`); $('far').style.transform = `translate(-50%,0) scale(${1 + .12 * Math.exp(-Math.max(0, t - PLOP) * 7) * (t > PLOP ? 1 : 0)})`;
   put('waiting', ease(PLOP + .6, PLOP + .8, t) * (t < BITE ? 1 : 0));
   // bite
   const bit = t > BITE && t < HOOK + .12; put('bang', bit ? 1 : 0, `translate(-50%,-50%) rotate(${Math.sin(t * 30) * 5}deg) scale(${pop(t - BITE)})`); put('click', bit ? 1 : 0, `translate(-50%,0) scale(${1 + .06 * Math.sin(t * 16)})`);
@@ -373,13 +443,14 @@ function screen(t, R, got, cam) {
   // the quiet water and the three pulls
   const film = t > DONE && t < CARD ? ease(DONE, DONE + .6, t) * (1 - ease(LEAP + HOIST - .1, LEAP + HOIST + .2, t)) : 0; for (const [id, k] of [['barT', -1], ['barB', 1]]) put(id, film ? 1 : 0, `translateY(${k * 100 * (1 - film)}%)`); put('vignette', film * (t < LEAP ? .35 + .12 * lift(t) + .30 * gone(t) * (1 - swell(t)) : 0));
   const n = HEAVES.filter((h) => h <= t).length, ask = t - ((n ? HEAVES[n - 1] : DONE) + (OPEN[n] ?? 99)), asking = t > DONE && n < 3 && ask > 0, wait = t - DONE;
-  put('hushNote', wait > .5 && wait < TUG ? ease(.5, .8, wait) : 0);
+  const odd = t > RUSH - .25 && t < TURN + .1; text('hushNote', odd ? (t < RUSH + .45 ? 'Huh? The line went slack…' : 'It is coming right at you!') : 'It stopped fighting…');
+  put('hushNote', odd ? ease(RUSH - .25, RUSH - .1, t) * (1 - ease(TURN - .1, TURN + .1, t)) : wait > .5 && wait < TUG ? ease(.5, .8, wait) : 0);
   const e2 = t > ON && t < DONE ? now(t) : null; put('ouch', e2 && e2.bump !== null && e2.bump < .9 ? 1 - ease(.6, .9, e2.bump) : 0, `translate(-50%,0) rotate(-5deg) scale(${pop(e2?.bump || 0)})`);
   put('pullAsk', asking ? 1 : 0, `translate(-50%,-50%) scale(${pop(ask, .16)})`); if (asking) $('pullRing').style.transform = `scale(${1 + 1.1 * Math.max(0, 1 - ask / .42)})`;
   const hit = n ? t - HEAVES[n - 1] : 9; $('pullHit').style.borderColor = GLOWS[n]; put('pullHit', hit < .45 && t < LEAP ? 1 - hit / .45 : 0, `translate(-50%,-50%) scale(${1 + hit * 3})`);
   if (since > 0 && since < FREEZE[1]) { const p = $('what').at || V(); $('what').style.left = `${50 + 50 * p.x}%`; $('what').style.top = `${50 - 50 * p.y}%`; }
-  put('what', since > FREEZE[0] && since < FREEZE[1] ? 1 : 0, `translate(-50%,-50%) rotate(${6 * Math.sin(t * 26)}deg) scale(${pop(since - FREEZE[0], .22) * (1 + .25 * (since - FREEZE[0]))})`);
-  put('white', since > 0 && t < CARD ? Math.max(1 - ease(0, .16, since), since > FREEZE[1] ? .9 * (1 - ease(FREEZE[1], FREEZE[1] + .28, since)) : 0) : 0);
+  const stop = clamp((since - FREEZE[0]) / (FREEZE[1] - FREEZE[0])), beats = Math.pow(Math.abs(Math.sin(stop * Math.PI * 3)), 6); put('what', since > FREEZE[0] && since < FREEZE[1] ? ease(.10, .16, stop) : 0, `translate(-50%,-50%) rotate(${7 * Math.sin(stop * 60) * ease(.6, 1, stop)}deg) scale(${.72 * pop(stop - .10, .14) * (1 + .16 * beats + .35 * ease(.72, 1, stop))})`);
+  put('white', since > 0 && t < CARD ? Math.max(1 - ease(0, .16, since), since > FREEZE[1] ? .9 * (1 - ease(FREEZE[1], FREEZE[1] + .16, since)) : 0) : 0);
   put('lost', t > FAIL + .15 ? 1 : 0, `translate(-50%,0) rotate(-3deg) scale(${pop(t - FAIL - .15)})`); text('lostT', run.over === 'snap' ? 'The line snapped!' : 'It got away!'); text('lostS', run.over === 'snap' ? 'Let go of the reel before the bar fills up' : 'It reached deep water before it was tired');
   // a sign each time a buoy line is crossed
   let sign = null, when = 0; for (const [r, name, c] of LINES) if (R.r > r && t < DONE && t > ON) { sign = [name, c]; when = (R.r - r) / 46; }
@@ -394,4 +465,4 @@ function screen(t, R, got, cam) {
   const home = t > TANK ? ease(TANK + .3, TANK + .6, t) : 0; put('income', home, `translate(-50%,0) scale(${pop(t - TANK - .3)})`);
   const cut = Math.max(1 - ease(0, .35, t), ease(END - .4, END, t) * (live ? 0 : 1), ease(TANK - .22, TANK, t) * (t < TANK ? 1 : 0), t >= TANK ? 1 - ease(TANK, TANK + .25, t) : 0); put('fade', cut);
 }
-const STEPS = () => [['Cast', 0], ['Bite', PLOP], ['Hook', HOOK - .35], ['Board', LEAVE - .1], ['Ride', ON], ['Jump', ON + (run.jumps[0]?.t || 0) - .6], ['Build-up', DONE - .6], ['Catch', LEAP - .3], ['Card', CARD], ['Tank', TANK]].filter((s) => s[1] < NEVER / 2);
+const STEPS = () => [['Cast', 0], ['Bite', PLOP], ['Hook', HOOK - .35], ['Board', LEAVE - .1], ['Ride', ON], ['Jump', ON + (run.jumps[0]?.t || 0) - .6], ['Build-up', DONE - .6], ['Catch', LEAP - .3], ['Card', CARD + EXTRA], ['Tank', TANK + EXTRA]].filter((s) => s[1] < NEVER / 2);

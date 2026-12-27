@@ -293,7 +293,8 @@ local function oddsSheet(body: Frame, banner: Banner)
 	local paper, sheet = DrawArt.box(s, 136, 24, 1400, 890, Color3.fromHex("fff6e0"), 1, 26, 5)
 	sheet.Active = true
 	local brown, soft = "422a1a", "80624a"
-	Canvas.text(paper, `{banner.name}: all odds`, 190, 82, 56, brown, nil, 1290, "left")
+	-- centred: Roblox's own buttons lie over the sheet's top-left corner
+	Canvas.text(paper, `{banner.name}: all odds`, 836, 82, 56, brown, nil, 900)
 
 	local x = { 190, 760, 1200, 1482 }
 	local function right(t: string, edge: number, cy: number, size: number, color: string)
@@ -368,7 +369,7 @@ function Screen.build(ctx)
 	local far = Canvas.group(s, -720, -160, 3112, 1400)
 	local sceneHost, sceneFrame = Canvas.group(s, SX, SY, SW, SH, { ClipsDescendants = true })
 	DrawArt.ropeFrame(s, 38, 144, 1596, 644)
-	Canvas.titleSign(s, "bw-ico-draws", "Draws", 290)
+	Canvas.titleSign(s, "bw-ico-draws", "Draws", 290, 56)
 
 	-- ---------- top row ----------
 	local tabs: { [string]: { frame: TextButton, stroke: UIStroke, cover: Frame } } = {}

@@ -28,14 +28,16 @@ Limited gear is never sold in the shops, and Rebirth keeps it (an equipped item 
 ## Page layout (2026-12-27, approved)
 ![[draws-in-code-2026-12-27.jpg]]
 
-Playable mockup: https://claude.ai/artifact/SSSzHrdpUMcm51Ff4b6Str (source `tools/mockup/draws/`, how to rebuild: [[Draws mockup]]). In the game's code since 2026-12-28, not in Studio yet. Drawn on the 1672×941 canvas: `Screens/Draws.luau` (page), `Ui/DrawReveal.luau` (pull and results), `Ui/DrawArt.luau` (colours, effects, scenes, frame). [[Preview UI without Studio]] shows it.
+Playable mockup: https://claude.ai/artifact/SSSzHrdpUMcm51Ff4b6Str (source `tools/mockup/draws/`, how to rebuild: [[Draws mockup]]). In Studio since 2026-12-28 (place version 193, not published), still with plain stand-in shapes for the pictures that are not uploaded. Drawn on the 1672×941 canvas: `Screens/Draws.luau` (page), `Ui/DrawReveal.luau` (pull and results), `Ui/DrawArt.luau` (colours, effects, scenes, frame). [[Preview UI without Studio]] shows it.
 - **Top row:** title sign on the left, three picture tabs, pearls, close.
 - **Banner:** a rope frame (`panel-border`) round a scene shot from the game's own map. Spirits: crystal lagoon at dusk. Rods: the main island at night. Boards: a ramp at sunset. The best prizes stand large in it with name, stars and stats.
 - **Odds strip:** every prize with its % along the bottom of the banner. "All odds" adds the refunds, the rule for draw 60 and its odds (Legendary 83.3%, Mythic 16.7%). "All odds" is a nearly full-screen sheet with large text, because the strip is small on a phone.
 - **Left side:** how far the guarantee is, or how many of the 7 spirits you have.
 - **Pull:** a star falls through the night and takes the colour of the best prize, lands in the sea, and a clam rises and opens. For Legendary and Mythic it shows purple first and climbs while the clam shakes. A ×10 has nine small stars beside it. 3.4 to 4.6 seconds, with Skip.
 - **Reveal:** each prize as a dark shape that lights up, then name and stars. Then ten tall cards, best first.
-- **Still to do:** upload the new pictures in `assets/art/ui/draws/` (four scenes, the hollow rope frame and the white effects sheet `fx-draws`; Kiel approved uploading all six), run `make-layers.ps1`, then test in Studio. Until a picture is in `Ui/Layers` the page draws a plain stand-in. No sound yet.
+- **Still to do:** upload the new pictures in `assets/art/ui/draws/` (four scenes, the hollow rope frame and the white effects sheet `fx-draws`; Kiel approved uploading all six), run `make-layers.ps1`, then check the look again in Studio. Until a picture is in `Ui/Layers` the page draws a plain stand-in. No sound yet.
+- **Tested in Studio (2026-12-28, stand-ins):** prices (25/225, 50/450), pearls back, the guarantee at draw 60, too few pearls, the blocked note, a double click, Skip, OK and Again; at desktop size, iPhone 17 Pro and iPhone 7. ![[draws-studio-page-2026-12-28.jpg]] ![[draws-studio-pull-2026-12-28.jpg]] ![[draws-studio-cards-2026-12-28.jpg]] ![[draws-studio-phone-2026-12-28.jpg]]
+- **Open: the title on phones.** Roblox's own buttons take the first 208 × 58 px of the screen. This page's sign is on the left, so on a phone they cover the star and part of "Draws" (Studio's phone captures do not show those buttons). On desktop the words are nudged clear. Moving this page down by the height of the top bar would clear it everywhere; an equal strip is free at the bottom.
 
 ## Art (2026-12-08)
 Two icon styles, kept apart on purpose ([[Art style]]):

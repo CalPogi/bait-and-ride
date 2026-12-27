@@ -53,6 +53,7 @@ Kiel, on four Studio screenshots: "these are too low. fix this as well. fix the 
 - The lighthouse moved 1.3 studs forward, so there is the same room in front and behind. Swing, hammock and campfire stand at least 2 studs apart from everything else.
 - Rule: nothing may cross a rope or come through the planks, and lights hang above the player's camera.
 - No new models, only places in `layout.js`, so no upload.
+- In Studio: saved as version 149, not published. Two plant boxes that still crossed the ropes were made smaller and moved in; walks and one seat per bench, swing and hammock work. ![[lookout-spacing-studio-benches.jpg]] ![[lookout-spacing-studio-fire.jpg]] ![[lookout-spacing-studio-swing.jpg]] ![[lookout-spacing-studio-lighthouse.jpg]]
 
 ## Later
 - The telescope is only a model. A look-through zoom would need client code.

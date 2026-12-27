@@ -343,15 +343,16 @@ class FishView {
     if (f.glow) { const now = bones(0), M = where(0), k = Math.hypot(M[0], M[1], M[2]); for (const [bone, at, big, colour, power] of f.glow) this.card(out, place(M, place(now[f.index[bone]], at)), big * k, power * (.85 + .15 * Math.sin(t * 2.3)), 9, colour); }
     if (out.length) this.burn(out, t);
   }
-  // soft coloured trails from the fin tips that hang in the water. sizes: half width, seconds and strength for each kind of fin
-  silk(out, f, bones, where, t, sizes, colour) {
+  // soft coloured trails from the fin tips that hang in the water. sizes: half width, seconds and strength for each kind of fin.
+  // back: how far from the tip to the last joint they start, for forked fins with nothing in the middle
+  silk(out, f, bones, where, t, sizes, colour, back = 0) {
     const M = where(0), k = Math.hypot(M[0], M[1], M[2]), STEP = .1, past = [];
     for (let j = 0; j <= 16; j++) past.push([bones(j * STEP), where(j * STEP)]);
     for (const [name, tip] of f.tips) {
       const s = sizes[name.match(/^[A-Z][a-z]+/)[0]], i = f.index[name];
       if (!s || /b$/.test(name)) continue;
       const n = Math.round(s[1] / STEP), line = [];
-      for (let j = 0; j <= n; j++) { const p = place(past[j][1], place(past[j][0][i], tip)), a = j * STEP, o = t - a; line.push([p[0], p[1] + Math.sin(o * 2.2 + i) * .10 * a * k, p[2] + Math.sin(o * 1.7 + i * 2) * .10 * a * k]); }
+      for (let j = 0; j <= n; j++) { const p = place(past[j][1], place(past[j][0][i], tip.map((q, e) => q + (f.bones[i].pivot[e] - q) * back))), a = j * STEP, o = t - a; line.push([p[0], p[1] + Math.sin(o * 2.2 + i) * .10 * a * k, p[2] + Math.sin(o * 1.7 + i * 2) * .10 * a * k]); }
       for (let e = 0; e < 26; e++) for (let j = 1; j < n; j++) line[j] = line[j].map((q, c) => q * .5 + (line[j - 1][c] + line[j + 1][c]) * .25);
       this.ribbon(out, curve(line, 24), (u) => s[0] * k * (.45 + .75 * Math.sin(Math.PI * Math.min(1, u * 1.05 + .05)) ** .8), colour + dice(i) * .9, s[1], s[2] * (1 + .2 * surge(t)), 4);
     }
@@ -379,7 +380,7 @@ class FishView {
   }
   // Storm Swordfish: lightning jumps off its fins
   storm(out, f, bones, where, t) {
-    const k = this.silk(out, f, bones, where, t, { Tail: [.42, 1.3, .9], Fin: [.34, 1.0, .7], Wing: [.24, .8, .6] }, 1), M = where(0), more = surge(t), now = bones(0), N = 6 + Math.round(5 * more);
+    const k = this.silk(out, f, bones, where, t, { Tail: [.30, 1.2, .6], Fin: [.24, .9, .45], Wing: [.2, .7, .4] }, 1, .6), M = where(0), more = surge(t), now = bones(0), N = 6 + Math.round(5 * more);
     for (let i = 0; i < N; i++) {
       const gap = .8 + .5 * dice(i + 9), c = t / gap + dice(i) * 7, n = Math.floor(c), a = (c - n) * gap, r = (j) => dice(n * 7.3 + i * 5.1 + j);
       if (a > .30) continue;
@@ -523,7 +524,7 @@ function drawTank(v, t, yaw, pitch, group = FIRST) {
 // up close: where to look and from how far. The rest are framed by their own size, Mythics with room for what trails behind
 function framing(f, name, aspect) {
   const [a, b] = f.posed && f.pose || f.box, [l, w, h] = a.map((q, i) => b[i] - q), k = Math.tan(16 * RAD);
-  if (f.rarity === 'Mythic') return [(a[0] + b[0]) / 2 - 1.0, 0, (a[2] + b[2]) / 2, Math.max(h, (l + (name === 'sea-serpent' ? 2.4 : 0)) / aspect) / 2 / k * 1.3 + 2];
+  if (f.rarity === 'Mythic') return [(a[0] + b[0]) / 2 - 1.0, 0, (a[2] + b[2]) / 2, Math.max(h, (l + ({ 'sea-serpent': 2.4, 'storm-swordfish': 2.2 }[name] || 0)) / aspect) / 2 / k * 1.3 + 2];
   const reach = { octopus: 1.2, 'moray-eel': f.posed ? 1 : .85 }[name] || 1;  // its arms swing out lower than they rest
   return [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2 - Math.max(0, reach - 1) * h * .3, Math.max(h, Math.max(l, w) / aspect) / 2 / k * 1.4 * reach + Math.min(l, w) / 2];
 }
@@ -534,7 +535,7 @@ function drawClose(v, name, t, yaw, pitch, lean = 0) {
   if (v.plain && v.still) { const beat = v.fish[name].move, off = (q) => Math.abs(wrap(2 * Math.PI * beat.beat * swim(q, beat.glide)[0] - v.still + Math.PI, 2 * Math.PI) - Math.PI); for (t = 3; off(t) > .06 && t < 20;) t += .01; }  // the moment of the stroke that shows the tail best
   const M = lean ? turnY(-lean) : move(0, 0, 0), f = v.fish[name], { glide, cruise } = f.move, going = swim(t, glide);
   // the fish swims in place here, so the water carries what it leaves behind away instead, at the speed its fins beat for
-  const where = (age) => move(cruise * (swim(t - age, glide)[0] - going[0]), 0, 0);
+  const where = (age) => mul(move(cruise * (swim(t - age, glide)[0] - going[0]), 0, 0), M);
   // deep water, so a Mythic's light shows; plain is for pictures on a light card
   if (!v.plain && f.rarity === 'Mythic') { const o = []; v.card(o, [x, y, z].map((q, i) => q - (v.eye[i] - v.at[i])), near * 1.5, 1, 3); v.burn(o, t); v.behind(f, M, t); }
   v.halo([[name, M, t, going]], t, (f.box[1][0] - f.box[0][0]) / d / Math.tan(fov / 2 * RAD) / 2 * v.c.height);

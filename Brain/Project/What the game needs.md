@@ -6,7 +6,7 @@ Checked against the code on 2026-12-17. Done and working: the server fishing loo
 - **The map** ([[World map]]). The place is an empty baseplate.
 - **The cast in the world:** line, bobber, splash, camera follow.
 - **The bite:** a dark shadow circling the bobber. Today it is only text.
-- **The ride.** Today it is a timer and a stamina bar; the player never moves. Needs tow movement, steering, real ramps, coins, the ride camera and the trip home.
+- **The ride.** Today it is a timer and a stamina bar; the player never moves. Needs tow movement, steering, real ramps, coins, the ride camera and the trip home. Animated mockup: [[Gameplay film]].
 - **3D models:** rods in hand, rides, six tank sizes, and fish. Start with the 64 base fish.
 - **Animations:** cast, reel, ride stance, jump, holding up a catch.
 - **Sound and music.** There is none.

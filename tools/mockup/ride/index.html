@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bait &amp; Ride gameplay film</title>
+<meta name="claude:search" content="An animated 3D mockup of a Roblox fishing game loop: cast from a dock, a mystery fish bites, it tows the player on a surfboard over ramps, the catch leaps out and moves into the tank. Plays like a short film with step buttons, pause and a scrub bar.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#0b6f94;color:#fff;font:500 17px/1.45 Fredoka,"Trebuchet MS",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;overflow-x:hidden}
+#frame{position:relative;width:min(100%,calc((100vh - 150px)*16/9));min-width:min(100%,320px);aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#8fd6f2}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;pointer-events:none;font-weight:600}
+#hud>*,#card>*{position:absolute}
+.big{color:#fff;-webkit-text-stroke:9px #4a2d1a;paint-order:stroke fill;font-weight:700;white-space:nowrap}
+.glass{background:rgba(255,250,238,.72);border:3px solid #4a2d1a;border-radius:22px;color:#422a1a}
+#wallet{left:26px;top:22px;display:flex;align-items:center;gap:12px;font-size:58px;line-height:1}#wallet img{width:62px}
+#hint{left:0;right:0;bottom:36px;text-align:center;font-size:34px}
+#power{left:420px;width:760px;bottom:104px;padding:14px 18px 16px}#power b{font-size:30px;font-weight:600}
+#bar{position:relative;height:52px;margin-top:8px;background:#1d3347;border:3px solid #4a2d1a;border-radius:18px;overflow:hidden}
+#fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#5fd36b,#c8e84a 45%,#ffd23a 75%,#ff9a2e);background-size:716px 100%}
+#gold{position:absolute;left:88%;width:8%;top:0;bottom:0;background:#ffbe1e;border:solid #4a2d1a;border-width:0 3px;display:grid;place-items:center;font-size:19px;color:#422a1a}
+#mark{position:absolute;top:3px;bottom:3px;width:12px;margin-left:-6px;border-radius:6px;background:#fffaee;border:3px solid #4a2d1a}
+#perfect{left:50%;top:210px;font-size:96px;color:#ffd23a}
+#far{left:50%;top:60px;text-align:center}#km{font-size:112px;line-height:1.05;-webkit-text-stroke-width:14px}
+#band{display:inline-block;background:#f7cc5a;color:#422a1a;border:3px solid #4a2d1a;border-radius:24px;padding:4px 24px;font-size:30px}
+#waiting{left:0;right:0;bottom:44px;text-align:center;font-size:36px}
+#bang{left:50%;top:235px;font-size:230px;line-height:1;color:#ffd23a;-webkit-text-stroke-width:22px}
+#click{left:50%;bottom:44px;font-size:60px}
+#fight{left:50%;top:20px;width:700px;height:112px;display:flex;gap:14px;padding:9px}#fight i{flex:0 0 88px;border-radius:16px;background:#16202b;display:grid;place-items:center;font-style:normal;font-size:34px;color:#ffd23a}
+#fight div{flex:1}#fight h2{margin:0;font-size:30px;line-height:34px;font-weight:600}#fight p{margin:0 0 5px;font-size:20px;line-height:24px}
+#tub{height:22px;border-radius:11px;background:#e6dcc4;overflow:hidden}#tired{height:100%;border-radius:11px;background:linear-gradient(#ffb36b,#e2550f)}
+.steer{bottom:24px;width:150px;height:130px;border-radius:28px;border:4px solid #4a2d1a;background:linear-gradient(#6fdcea,#149bb5);display:grid;place-content:center;text-align:center;font-size:62px;line-height:62px}.steer small{font-size:23px;line-height:26px}.steer.on{background:linear-gradient(#ffe08a,#ff9d1f);transform:scale(1.07)}
+#steerL{left:24px}#steerR{right:24px}
+#rideCard{left:545px;width:510px;bottom:24px;padding:12px 20px;display:flex;align-items:center;gap:10px;font-size:24px}#rideCard span{margin-right:auto}#rideCard u{width:28px;height:28px;border-radius:8px;background:#eef2f4;border:2px solid #8b7a64}#rideCard u.on{background:#ffb52e;border-color:#4a2d1a}#combo{min-width:44px;font-size:32px;color:#c45400}
+#gain{right:130px;top:250px;text-align:center}#gainN{font-size:104px;line-height:1;color:#ffe15a;-webkit-text-stroke-width:14px}#gainT{font-size:42px}
+#zone{left:50%;top:150px;color:#422a1a;border:3px solid #4a2d1a;border-radius:26px;padding:5px 28px;font-size:32px;white-space:nowrap}
+#rare{left:50%;top:46px;font-size:112px;color:#ffd23a;-webkit-text-stroke-width:15px}
+#dim{inset:0;background:radial-gradient(rgba(20,90,140,.45),rgba(6,44,80,.86))}
+#card{left:50%;top:50%;width:1672px;height:941px;scale:.955}
+#shine{left:835px;top:470px;width:1900px;height:1900px;background:repeating-conic-gradient(rgba(255,214,90,.75) 0 11deg,transparent 11deg 22.5deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 62%);mask:radial-gradient(circle,#000 25%,transparent 62%)}
+.t{white-space:nowrap;transform:translate(-50%,-50%);line-height:1}.w{color:#fff;-webkit-text-stroke:8px #3e2818;paint-order:stroke fill}
+#hand{left:560px;top:745px;width:70px}
+#income{left:50%;bottom:40px;padding:14px 34px;font-size:40px;display:flex;align-items:center;gap:14px;white-space:nowrap}#income img{width:52px}#income b{color:#1f7a2c;font-weight:700}
+#fade{inset:0;background:#0b4f74}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#0b4f74;font-size:22px;text-align:center;padding:20px}
+#bar2{width:min(100%,calc((100vh - 150px)*16/9));min-width:min(100%,320px);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 17px Fredoka,"Trebuchet MS",sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#fff;color:#0b4f74;cursor:pointer}button[aria-pressed=true]{background:#ffd23a;color:#422a1a}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#play{background:#ff8a1f;color:#fff;min-width:92px}#seek{flex:1 1 100%;height:28px;accent-color:#ffd23a;margin:0}
+</style></head><body>
+<div id="frame"><canvas id="gl" role="img" aria-label="Film of the fishing loop: cast, bite, tow, ramps, catch and tank"></canvas>
+<div id="hud" aria-hidden="true">
+<div id="wallet" class="big"><img src="rb-coin.webp" alt=""><span id="coins"></span></div>
+<div id="hint" class="big"></div>
+<div id="power" class="glass"><b>Power</b><div id="bar"><div id="fill"></div><div id="gold">×1.5</div><div id="mark"></div></div></div>
+<div id="perfect" class="big">Perfect cast!</div>
+<div id="far"><div id="km" class="big"></div><div id="band">Legendary water</div></div>
+<div id="waiting" class="big">Waiting for a bite…</div>
+<div id="bang" class="big">!</div><div id="click" class="big">Click to hook it!</div>
+<div id="fight" class="glass"><i>???</i><div><h2>Something big!</h2><p id="fightNote"></p><div id="tub"><div id="tired"></div></div></div></div>
+<div id="steerL" class="steer">A<small>Steer</small></div><div id="steerR" class="steer">D<small>Steer</small></div>
+<div id="rideCard" class="glass"><span>Surfboard</span>Ramps<u id="pip1"></u><u id="pip2"></u><b id="combo"></b></div>
+<div id="gain"><div id="gainN" class="big"></div><div id="gainT" class="big"></div></div>
+<div id="zone"></div><div id="rare" class="big">LEGENDARY!</div><div id="dim"></div>
+<div id="card"><div id="shine"></div>
+<img src="rv-frame.webp" alt="" style="left:288px;top:178px;width:1093px;height:671px"><img src="rv-sign.webp" alt="" style="left:532px;top:0;width:616px;height:273px">
+<div class="t w" style="left:836px;top:191px;font-size:62px">New species!</div><img src="title-wave.webp" alt="" style="left:668px;top:222px;width:340px;height:36px"><img src="close-button.webp" alt="" style="left:1257px;top:132px;width:154px">
+<img src="rv-water.webp" alt="" style="left:380px;top:287px;width:370px;height:280px;rotate:-2.6deg"><img src="golden-turtle.webp" alt="" style="left:440px;top:318px;width:256px;height:232px;object-fit:contain;rotate:-2.6deg"><img src="rv-card.webp" alt="" style="left:356px;top:260px;width:427px;height:412px">
+<div id="huge" style="left:379px;top:263px;width:175px;height:102px"><img src="rv-huge.webp" alt="" style="width:100%"><span class="t w" style="position:absolute;left:87px;top:50px;font-size:42px;rotate:-10deg;transform:translate(-50%,-50%)">HUGE</span></div>
+<div id="new" style="left:601px;top:283px;width:142px;height:77px"><img src="rv-new.webp" alt="" style="width:100%"><span class="t w" style="position:absolute;left:71px;top:30px;font-size:38px;-webkit-text-stroke-color:#6b1410">NEW</span></div>
+<div class="t" style="left:571px;top:582px;font-size:41px;color:#1c1410;rotate:-2.6deg">Golden Turtle</div><div class="t" style="left:572px;top:632px;font-size:24px;color:#1c1410;rotate:-2.6deg">LEGENDARY · Reef</div>
+<img src="rv-plank.webp" alt="" style="left:797px;top:316px;width:262px;height:78px"><img src="rv-plaque.webp" alt="" style="left:1055px;top:316px;width:259px;height:78px"><img src="rv-ico-scale.webp" alt="" style="left:827px;top:328px;width:56px"><div class="t w" style="left:964px;top:357px;font-size:29px">WEIGH-IN</div><div id="kg" class="t" style="left:1184px;top:357px;font-size:44px;color:#1c1410"></div>
+<img src="rv-plank.webp" alt="" style="left:797px;top:416px;width:262px;height:78px"><img src="rv-plaque.webp" alt="" style="left:1055px;top:416px;width:259px;height:78px"><img src="rv-ico-stack.webp" alt="" style="left:823px;top:428px;width:62px"><div class="t w" style="left:968px;top:457px;font-size:29px">SELLS FOR</div><img src="rv-ico-coin.webp" alt="" style="left:1090px;top:428px;width:54px"><div id="worth" class="t" style="left:1212px;top:457px;font-size:42px;color:#3fbf2c;-webkit-text-stroke:6px #14451a;paint-order:stroke fill"></div>
+<img src="rv-plank.webp" alt="" style="left:797px;top:516px;width:262px;height:78px"><img src="rv-plaque.webp" alt="" style="left:1055px;top:516px;width:259px;height:78px"><img src="rv-ico-dna.webp" alt="" style="left:827px;top:527px;width:56px"><div class="t w" style="left:966px;top:557px;font-size:29px">MUTATION</div><div class="t" style="left:1184px;top:557px;font-size:46px;color:#1c1410">None</div>
+<div id="place" style="left:392px;top:685px;width:288px;height:95px"><img src="rv-btn-orange.webp" alt="" style="width:100%;height:100%"><span class="t w" style="position:absolute;left:144px;top:50px;font-size:50px;-webkit-text-stroke-color:#7a2f00">Place</span></div>
+<img src="rv-btn-green.webp" alt="" style="left:705px;top:685px;width:277px;height:95px"><div class="t w" style="left:843px;top:735px;font-size:50px;-webkit-text-stroke-color:#14451a">Sell</div><img src="rv-btn-cream.webp" alt="" style="left:1008px;top:685px;width:280px;height:95px"><div class="t w" style="left:1148px;top:735px;font-size:50px;-webkit-text-stroke-color:#4a2c14">Keep</div>
+<svg id="hand" viewBox="0 0 24 30"><path d="M2 1v22l6-5 4 9 4-2-4-9h8z" fill="#fff" stroke="#3e2818" stroke-width="2" stroke-linejoin="round"/></svg></div>
+<div id="income" class="glass"><img src="rb-coin.webp" alt=""><span>Golden Turtle earns <b>+375K a second</b></span></div>
+<div id="fade"></div></div>
+<div id="load">Loading the sea…</div></div>
+<div id="bar2"><button id="play" type="button">Pause</button><span id="steps" style="display:contents"></span><button id="slow" type="button" aria-pressed="false" style="margin-left:auto">Slow motion</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Place in the film"></div>
+<script src="three.min.js"></script>
+<script src="fish-motion.js"></script><script src="world.js"></script><script src="film.js"></script><script src="main.js"></script>
+</body></html>

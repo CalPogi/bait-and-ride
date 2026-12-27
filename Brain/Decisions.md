@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Proposed: a new home island, with the aquarium up on a hill.** The tank grows and stands on a rocky hill at the back left with steps and a viewing deck, one plank path joins bridge and dock, and most of the loose props are gone. On the design board only (section 8), waiting for Kiel's yes. See [[Home island]].
+  **Why:** Kiel: "all aquarium should be higher and need a better placement in the island, redesign the small island per player, make em better not cluttered".
+
 - **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. On the design board only (section 7), waiting for Kiel's look. See [[World textures]].
   **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models".
 

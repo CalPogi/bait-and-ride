@@ -41,11 +41,17 @@ ap.add_argument("--size", default="1600x900")
 ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--water", default="", help="sea colour as a hex code")
 ap.add_argument("--fish", nargs="*", default=[], help="GLB files from tools/fish/build.py: these swim in the first island's tank")
+ap.add_argument("--places", default="", help="JSON file, fish name -> {still: [x, y, z, turn, length in studs]} in the tank's own axes, in place of the standard spots")
+ap.add_argument("--map", nargs=2, default=[], metavar=("GLB", "DATA"), help="extra pieces and their map data (from pieces.py), to show a layout that is not in the game yet")
+ap.add_argument("--only", default="", help="draw only these areas, such as Plot1 (much faster)")
+ap.add_argument("--cam", action="append", default=[], help="name:x,y,z:x,y,z:lens in the first plot's own axes (dock towards -y)")
 A = ap.parse_args()
 pathlib.Path(A.out).mkdir(parents=True, exist_ok=True)
 D, C = bpy.data, bpy.context
 bpy.ops.wm.read_factory_settings(use_empty=True)
-data = json.loads((PAINTED / "map-data.json").read_text("utf-8"))
+data = json.loads(pathlib.Path(A.map[1] if A.map else PAINTED / "map-data.json").read_text("utf-8"))
+if A.only:
+    data["list"] = [e for e in data["list"] if e["g"] in A.only.split(",")]
 
 
 def lin(h):
@@ -106,9 +112,9 @@ tex = pathlib.Path(A.tex)
 MAT = {k: material(k, tex / f"trim-{v}.png") for k, v in (("W", "wood"), ("N", "nature"), ("S", "sea"))}
 INKS = {k: ink(k) for k in INK} if A.ink else {}
 kit = {}
-for f in FILES:
+for f in [PAINTED / f"{f}.glb" for f in FILES] + [pathlib.Path(p) for p in A.map[:1]]:
     before = set(D.objects)
-    bpy.ops.import_scene.gltf(filepath=str(PAINTED / f"{f}.glb"))
+    bpy.ops.import_scene.gltf(filepath=str(f))
     for o in set(D.objects) - before:
         if o.type == "MESH":
             me = o.data
@@ -263,12 +269,14 @@ sea = material("water", colour=lin(A.water or "#17a9c9"), rough=.25)
 C.object.data.materials.append(sea)
 for e in data["list"]:  # clear water in each island tank
     if e["p"] == "TankReef":
-        q = data["pieces"]["TankReef"]["meshes"]["W"]
-        x, r = e["a"], e["r"]
-        c = Matrix.Rotation(r, 4, "Z") @ Vector((q["center"][0], -q["center"][2], q["center"][1]))
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(x[0] + c[0], -x[2] + c[1], x[1] + c[2] - 1), rotation=(0, 0, r))
-        C.object.scale = (q["size"][0] * .84, q["size"][2] * .8, q["size"][1] * .56)
-        C.object.data.materials.append(D.materials.get("tankwater") or material("tankwater", colour=lin("#6ed2fa"), alpha=.13, rough=.1))
+        q = data["pieces"]["TankReef"]["spots"]
+        x, r, m, k = e["a"], e["r"], q["water"], q["waterCorner"]
+        half = [abs(k[i] - m[i]) for i in range(3)]
+        for z, h, name in ((m[1], half[1], ""), (m[1] - half[1] + .2, .2, "floor")):  # the water, and the flat pale floor
+            bpy.ops.mesh.primitive_cube_add(size=2, location=Vector((x[0], -x[2], x[1])) + Matrix.Rotation(r, 4, "Z") @ Vector((m[0], -m[2], z)), rotation=(0, 0, r))
+            C.object.scale = (half[0] - (.05 if name else 0), half[2] - (.05 if name else 0), h)
+            wet = {"colour": lin("#f0deb2")} if name else {"colour": lin("#6ed2fa"), "alpha": .13, "rough": .1}
+            C.object.data.materials.append(D.materials.get("tank" + name) or material("tank" + name, **wet))
 
 sun = D.objects.new("Sun", D.lights.new("Sun", "SUN"))
 C.scene.collection.objects.link(sun)
@@ -289,8 +297,13 @@ VIEWS["island"] = (P + inward * 66 + side * 18 + Vector((0, 0, 40)), P + Vector(
 VIEWS["tank"] = (T + inward * 40 + side * 6 + Vector((0, 0, 11)), T + Vector((0, 0, 6.5)), 34)
 VIEWS["sea"] = ((425, -1165, 52), (360, -985, 14), 28)
 
-q = data["pieces"]["TankReef"]["meshes"]["W"]
+turned = Matrix.Rotation(plot["r"], 4, "Z")
+for c in A.cam:
+    name, a, b, lens = c.split(":")
+    VIEWS[name] = tuple(P + turned @ Vector([float(v) for v in p.split(",")]) for p in (a, b)) + (float(lens),)
+
 SPOTS = [(-9, 1, 6.8), (-1, 3, 6.6), (9, -1, 6), (3.6, -2, 7), (-4, -3, 10.8), (8.6, 2, 11.4), (3, 4, 11.6), (0, 4, 13)]  # a clear place for each
+places = json.loads(pathlib.Path(A.places).read_text()) if A.places else {}
 i = 0
 for f in A.fish:
     before = set(D.objects)
@@ -299,7 +312,14 @@ for f in A.fish:
     for m in {m for o in new if o.type == "MESH" for m in o.data.materials}:
         cull(m)
     for o in sorted(new, key=lambda o: o.name):
-        if o.type == "ARMATURE":
+        if o.type == "ARMATURE" and places:
+            name = o.name.removesuffix("_rig")
+            if name in places:
+                x, y, z, turn, long = places[name]["still"]
+                o.matrix_world = Matrix.Translation(T) @ Matrix.Rotation(tank["r"], 4, "Z") @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Scale(long / max(next(c for c in o.children).dimensions), 4)
+            else:
+                o.location.z = -900
+        elif o.type == "ARMATURE":
             x, y, z = SPOTS[i % len(SPOTS)]
             seen = math.atan2(*reversed((VIEWS["tank"][0] - T)[:2]))
             turn = .15 if "octopus" in o.name else (.95, -1.0, .8)[i % 3]

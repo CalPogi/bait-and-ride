@@ -110,24 +110,23 @@ for(const [x,y,z] of [[-66,24,22],[-33,40,22],[34,42,22],[68,30,22],[14,78,48],[
 // fish under the clear water
 for(let i=0;i<12;i++) put('FishShadow',[jit(18),-6+jit(15),-2.4-R()*2],R()*6,.45+R()*.4); for(let i=0;i<16;i++){ const th=jit(.9); put('FishShadow',polar(th,125+R()*60,0,-1.6),R()*6,.6+R()*.8); }
 
-// ---- eight home islands
-const PALMS=[[[-25,2],[24,16],[-20,22]],[[24,14],[-26,-12],[4,27]],[[24,14],[-25,-14],[0,24]],[[23,15],[5,26],[-31,-6]],[[24,15],[-26,0],[2,29]],[[24,14],[-26,-12],[4,28]],[[24,15],[-26,-13],[3,27]],[[24,14],[-27,2],[5,27]]];
-// every plot is the same island (user rule 2026-12-21): one Isle piece, one dressing, the same random draws on each plot
+// ---- eight home islands (redesign 2026-12-27, Kiel: tanks higher, better placed, not cluttered)
+// The tank stands on a rocky hill at the back left, turned to the dock. The bridge, the dock and the hill steps share one plank path; the rest is open sand.
+// Every plot is the same island (user rule 2026-12-21).
+export const HILL={at:[-12,9],r:.3,z:3,top:5.7}; // place and turn of the hill on the plot, height of the sand, height of the hill's deck over it
 const NR0=NR;
-for(let i=1;i<=8;i++){ area='Plot'+i; const PR=rng(190), R=PR, pick=a=>a[Math.floor(PR()*a.length)], jit=k=>(PR()-.5)*2*k;
-  const th=i*SLOT, at=(x,y,z=0)=>polar(th,190-y,x,z), yaw=th; put('Isle',at(0,0),yaw); const TC=[0,4]; /* no hut (user rule 2026-12-21): one big aquarium in the middle of the island (lib-tank.js, 30 x 18 studs) */ put('TankReef',at(TC[0],TC[1],3),yaw,1,{glass:true}); put('Dock',at(0,-24),yaw); put('SignPlot',at(11,-20.7,3),yaw,1,{plot:i}); put('SignPlot',at(18.5,25,3),yaw+Math.PI,1,{plot:i});
-  PALMS[0].forEach(([x,y],k)=>put('Palm'+(1+k%3),at(x,y,2.4),yaw+R()*6,.9+R()*.2)); for(const [x,y,k] of [[24,-7,'Bush1'],[27,9,'Flower'],[-20,-16,'Bush2'],[-18,4,'Flower'],[13,-16,'Bush1']]) put(k,at(x,y,2.8),yaw+R()*6,.9);
-  // rocky rim with grass, as painted: around the back and sides, open at the front (dock) and at the bridge landing
-  for(let k=0;k<26;k++){ const ang=k/26*TAU; const deg=ang*180/Math.PI; if(deg<25||deg>155) continue; if(Math.abs(deg-64)<13) continue; const rr=43+jit(2.5), x=Math.cos(ang)*rr, y=Math.sin(ang)*rr, hgt=deg>20&&deg<160?6+R()*4:3.5+R()*3, c=pick(CK), s=CL[c], w=10+R()*3, shut=Math.abs(deg-64)<21 /* the bridges to islands 1 and 8 come in at a slant and would land on the block at 83 degrees; kept open on every plot so all plots match */, PP=(...a)=>{ if(!shut) put(...a); }; const rk=1+k%4, rs=.9+R()*.35; PP('RimRock'+rk,at(x,y,0),yaw+ang+Math.PI/2+jit(.3),rs); /* look-check 2026-12-21: was a stretched Cliff block with a flat Grass lid */ if(R()<.55){ const kk=pick(['Bush1','Bush2','Flower']), rot=yaw+R()*6; if(kk!=='Flower') PP(kk,at(x*.8,y*.8,2.4),rot,1.1); } }
-  for(const [x,y,off] of [[-28,-30],[22,-32],[-36,-20],[34,-22],[-42,-4],[37,-6],[-36,10],[37,12],[-23,-37],[27,-44,true]]) (off?()=>{}:put)('Boulder'+pick([1,2,3]),at(x+jit(2),y+jit(2),-2.5),yaw+R()*6,1.3+R()*.9);
-  for(const [x,y,k] of [[-14.5,-10,'Bush1'],[16,-14,'Flower'],[26,4,'Bush1'],[-26,10,'Bush2'],[-24,-6,'Flower']]) put(k,at(x,y,3),yaw+R()*6,1.1);
-  { const r1=R()*6, r3=R()*6; put('Boulder1',at(29,-12,-1),yaw+r1,1.4); put('Boulder3',at(-30,-8,-1.6),yaw+r3,1.2); } put('BarrelSet',at(17.5,-7.5,3),yaw,.9);
-  // look-check 2026-12-21: the sand round the tank was bare. Lamps by the dock path, a crate corner, plants hugging the tank, a few stones and a palm.
-  put('LampPost',at(-7.5,-22,2.6),yaw); put('LampPost',at(7.5,-22,2.6),yaw); put('CratesStack',at(-12,-19,2.7),yaw+.3,.9); put('NetCrate',at(-15,-15,2.8),yaw-.4);
-  for(const [x,y,k,sc] of [[-19.5,-3,'Bush2',.8],[19,-10,null,.8],[-19.5,14,'Bush1',.9],[19.5,15,null,.8],[-9,17,'Flower',1.1],[9,18,'Flower',1],[-9,-13,'Flower',1],[14,-9,'Flower',.9],[0,19,'Bush1',1.2]]) (k?put:()=>{})(k,at(x,y,3),yaw+R()*6,sc);
-  for(const [x,y,sc,off] of [[-28,18,1.1],[27,22,.9,true],[-20,-26,.8],[32,-4,1]]) (off?()=>{}:put)('Boulder'+pick([1,2,3]),at(x,y,1),yaw+R()*6,sc);
-  put('Palm2',at(-29,-14,2.2),yaw+R()*6,1);
-  spot('Home',at(3,-17,3),{plot:i,yaw}); spot('Tank',at(TC[0],TC[1]-17,3),{plot:i,yaw,screen:'Tank',label:'Your tank'}); spot('Line',at(0,-59,4),{plot:i,yaw,size:[16,3]}); spot('Fish',at(TC[0],TC[1],3),{plot:i,yaw,box:true});
+for(let i=1;i<=8;i++){ area='Plot'+i;
+  const th=i*SLOT, yaw=th, at=(x,y,z=0)=>polar(th,190-y,x,z), hc=Math.cos(HILL.r), hs=Math.sin(HILL.r), on=(x,y,z=0)=>at(HILL.at[0]+x*hc-y*hs,HILL.at[1]+x*hs+y*hc,z), hy=yaw+HILL.r;
+  put('Isle',at(0,0),yaw); put('Dock',at(0,-24),yaw); put('IslePath',at(0,0,HILL.z),yaw);
+  put('IsleHill',on(0,0,HILL.z),hy); put('TankReef',on(0,0,HILL.z+HILL.top),hy,1,{glass:true});
+  put('SignPlot',at(8.6,-21.5,3),yaw+.15,1,{plot:i}); put('SignPlot',at(19.6,23.5,2.9),yaw+Math.PI+.15,1,{plot:i});
+  for(const x of [-8.8,8.8]) put('LampPost',on(x,-23.6,2.8),hy);
+  put('TableSet',at(22,-13.5,2.8),yaw+.5); // the one place to sit, on the open sand
+  // three palms, each with one group of plants at its foot
+  for(const [k,x,y,r,s] of [['Palm3',28,8,.9,1],['Palm2',25.5,12.5,3.4,1],['Palm1',-33,-9,2.4,1]]) put(k,at(x,y,2.4),yaw+r,s);
+  for(const [k,x,y,r,s] of [['Bush1',29.5,4.5,1,1.05],['Flower',24.6,7.6,2,1.05],['Bush2',-29.5,-10.5,3,1.05],['Flower',-25.6,-13.4,.5,1.05],['Bush1',8.2,2.6,4,.85]]) put(k,at(x,y,2.7),yaw+r,s);
+  for(const [k,x,y,r,s] of [['Boulder3',35.5,1,1.2,1.15],['Boulder1',33.6,-5.2,2.6,1.1],['Boulder3',-31,-19,.4,1.1],['Boulder2',-25.8,-23.2,2,1.2]]) put(k,at(x,y,-1),yaw+r,s);
+  spot('Home',at(3,-17,3),{plot:i,yaw}); spot('Tank',on(0,-13.2,HILL.z+HILL.top),{plot:i,yaw:hy,screen:'Tank',label:'Your tank'}); spot('Line',at(0,-59,4),{plot:i,yaw,size:[16,3]}); spot('Fish',on(0,0,HILL.z+HILL.top),{plot:i,yaw:hy,box:true});
   // bridge from the hub to the back of the island
   bridge(ISLE(i),HUBEND[i]);
 }

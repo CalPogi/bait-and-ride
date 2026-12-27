@@ -13,7 +13,7 @@ Rules the user has set. Don't break these without asking.
 - Fish and rarities are never sold for Robux.
 
 ## Rarity
-- Common, Uncommon, Rare, Epic, Legendary, Mythic; Divine (Update 1), Secret (Update 2).
+- Common, Uncommon, Rare, Epic, Legendary, Mythic; Divine (Update 1), Secret (Update 2). Waters added after the first release have no Commons.
 - Every grid tile names its rarity (a band on top) and its zone. Never show rarity by colour alone.
 
 ## Casting

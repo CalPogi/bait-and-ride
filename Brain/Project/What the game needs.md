@@ -26,13 +26,13 @@ Checked against the code on 2026-12-17. Done and working: the server fishing loo
 
 ## 4. Should have soon after
 - Tank screen on the six growing sizes, settings screen, Pearls from daily and index rewards.
-- Economy sheet: coins per hour against prices.
+- Real players on the new prices and odds ([[Progression]] is simulated only).
 - Visiting a tank, likes, friend boost, server messages for rare catches.
 - Analytics and badges.
 - Mockups for Draws, casting and towing panels.
 
 ## 5. Later
-- Frozen Fjord, then Abyssal Trench: 48 fish exist as data and icons. Each needs its island, ferry travel, longer rods, and the fishing code to know which map the player is on (`zoneUpdate` is fixed at 0).
+- Frozen Fjord, then Abyssal Trench: 48 fish exist as data and icons. Each is new water farther out from the same islands, with no new island ([[Update plan]]). Each needs 3D fish, a longer rod and its look on the sea. The fishing code already picks fish by the water the cast lands in.
 - Tide Pass, mutation index, species mastery, shiny and golden fish, seasonal events, trading.
 
 Related: [[Bait & Ride]], [[Open questions]]

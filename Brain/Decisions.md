@@ -10,6 +10,17 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-28: Players can carry a fish from their Bag in their hands.** Tap a fish in the hotbar (or its number key), or "Carry" in the Bag; again puts it away. It stays in the Bag, everyone sees it, a small one lies across both hands and a large one goes over the head. It is put away when it is sold or placed. How it works: `server/Systems/Carry.luau`, `client/Controllers/Carry.luau`, `shared/CarryCode.luau`.
   **Why:** Kiel: "players could also carry the fish they caught while walking when they select in in their inventory".
+- **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
+  **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.
+
+- **2026-12-27: Updates add no new islands.** Frozen Fjord, Abyssal Trench and every later water lie farther out from the same eight islands, reached with a longer rod. This drops the ferry trip in [[World map]]. First release is planned for the first week of February 2027, then one update a month: [[Update plan]] (a proposal until Kiel has looked).
+  **Why:** Kiel: "I don't think we need another island for that, similar to throw a food bro".
+
+- **2026-12-27: Luck stacks less, and a rebirth asks twice.** The Golden Lure gives +60% luck (was +100%), the other good baits a little less than before, and luck over +100% counts half. A rebirth also takes the coins waiting in the tank, and its button needs a second tap because the Bag's fish are lost. See [[Progression]].
+  **Why:** Kiel: "make sure the rebirth works well and the luck is not that op".
+
+- **2026-12-27: One update is paced to last about a month.** Rare fish follow a table of odds per water, tanks earn far less, and rebirths, the big tanks and the last two rods cost more; bait costs less. A player with an hour a day finishes around day 30. This replaces the tank prices of 2026-12-26. Claude's numbers, checked by simulation, not by players. See [[Progression]].
+  **Why:** Kiel: "make the players play a month coz Im planning to make the updates monthly". Before this, a simulated player with an hour a day finished everything on day 1.
 
 - **2026-12-27: The Draws page becomes a full-screen banner, like Genshin's wish screen.** Approved on the playable mockup: Kiel wrote "I fckn love that" and chose "Yes, build it", then "Yes, upload both", which covers uploading its four backgrounds, the rope frame and the effects sheet. Our own art and scenes, the same prices and odds, and the odds stay on the page. No way to buy spirits directly. See [[Draws]] (Page layout).
   **Why:** Kiel: "I want a better one, similar to genshins pull windows or someething", and "also spriits should not be buyable". The page had kept the old frame because it never got a mock like the other menu pages.
@@ -347,6 +358,7 @@ Newest first. Each one has a date and a **Why**.
 - Island sand round the tank gets lamps, crates, plants, stones and a palm.
 - Far peaks are sized and turned differently so the two models don't read as copies. The sea is deeper further out, with sand banks under each island.
 - Uploaded as Model 139281363258194. Studio saved as v102.
+
 - **Why:** Kiel's look-check: rims looked like boxes with green lids, vines looked like a grid, plants grew out of the deck, islands were bare.
 - Pictures: ![[lookfix-plot.jpg]] ![[lookfix-hub.jpg]] ![[lookfix-vines.jpg]]
 

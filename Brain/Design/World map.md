@@ -17,7 +17,7 @@
 4. **Six waters you can see.** Each rarity band has its own landmark and a buoy line in its rarity colour.
 5. **Ramps in every lane.** Landmarks sit between lanes, so the cast path stays clear. The giant bones are the exception: you ride through them.
 6. **The tank stands outside** and is swapped for the bigger model at each of the six sizes. The house gets its own rise from the fourth tank size up.
-7. **Fog wall at 9 km** with ice and purple spires showing above it, so players see the updates coming. The ferry is the way there.
+7. **Fog wall at 9 km** with ice and purple spires showing above it, so players see the updates coming. New water opens behind it, farther out from the same islands (2026-12-27, [[Update plan]]): the fog moves out and a longer rod reaches it. No new island and no ferry trip; the ferry is scenery.
 
 ## Sizes
 Scale: **1 km on the HUD = 100 studs.** A 9 km cast lands 900 studs out, so an 11 second Mythic tow runs at about 80 studs a second. Check the feel in Studio before building the far sea.

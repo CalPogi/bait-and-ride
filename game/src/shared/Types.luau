@@ -79,6 +79,7 @@ export type Weather = {
 	durationSec: number,
 	mutation: MutationId?,
 	mutationChance: number, -- chance per catch while this weather is active
+	odds: { [RarityId]: number }?, -- multiplies the chance of a rarity (Data/Odds)
 	effect: string,
 }
 

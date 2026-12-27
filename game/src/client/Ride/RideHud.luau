@@ -97,6 +97,7 @@ end
 
 local function key(id: string, name: string, note: string, at: UDim2, anchor: Vector2, wide: number)
 	local b = Kit.make("Frame", {
+		BackgroundColor3 = Color3.new(1, 1, 1), -- the gradient colours it
 		Size = UDim2.fromOffset(wide, 116),
 		AnchorPoint = anchor,
 		Position = at,

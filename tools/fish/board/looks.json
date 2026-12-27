@@ -68,5 +68,7 @@
   "beluga swims": [0.7, 0.36],
   "blue-whale swims": [0.35, 0.24],
   "megalodon": [0.5, 0.02, 0.36],
-  "coelacanth": [0.22, 0.06, 0.16]
+  "dragon-arowana": [0.34, 0.08, 0.1],
+  "coelacanth": [0.22, 0.06, 0.16],
+  "leafy-seadragon": [0.22, 0.05, 0]
 }

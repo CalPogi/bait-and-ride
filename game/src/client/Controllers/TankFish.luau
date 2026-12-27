@@ -32,7 +32,7 @@ type Swimmer = {
 	lane: TankLanes.Lane,
 	seed: number,
 	model: FishModel.FishModel?,
-	tried: boolean,
+	retry: number, -- when to look for its model (again): on joining, models can still be on their way
 	due: number,
 	frame: number, -- the last frame it was posed in
 	at: CFrame?,
@@ -64,7 +64,7 @@ local function empty(tank: Tank)
 			s.model:destroy()
 			s.model = nil
 		end
-		s.tried = false
+		s.retry = 0
 	end
 end
 
@@ -103,7 +103,8 @@ local function settle(tank: Tank, now: number)
 		local rig = FishModel.rig(item.speciesId)
 		if rig then
 			local a, b = rig.box[1], rig.box[2]
-			local k = FishSize.scale(Fish.byId[item.speciesId], rig.box, item.weightKg)
+			local species = Fish.byId[item.speciesId]
+			local k = FishSize.scale(species, rig.box, item.weightKg)
 			table.insert(kinds, item)
 			table.insert(guests, {
 				reach = math.max(b[1], -a[1]) * k,
@@ -113,6 +114,7 @@ local function settle(tank: Tank, now: number)
 				middle = (a[3] + b[3]) / 2 * k,
 				scale = k,
 				cruise = rig.move.cruise * k,
+				studs = FishSize.studs(species, item.weightKg),
 			})
 		end
 	end
@@ -124,7 +126,7 @@ local function settle(tank: Tank, now: number)
 			lane = lane,
 			seed = i * 7.3 + 1,
 			model = nil,
-			tried = false,
+			retry = 0,
 			due = 0,
 			frame = 0,
 			at = nil,
@@ -257,8 +259,8 @@ end
 local function hatch()
 	for _, tank in shown do
 		for _, s in tank.fish do
-			if not s.model and not s.tried then
-				s.tried = true
+			if not s.model and os.clock() >= s.retry then
+				s.retry = os.clock() + 3
 				local item = s.shown
 				local model = FishModel.new(item.speciesId, item.weightKg, s.lane.scale, s.seed)
 				if model then

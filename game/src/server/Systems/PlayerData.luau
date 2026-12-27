@@ -14,6 +14,8 @@ local RunService = game:GetService("RunService")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
+local Fish = require(ReplicatedStorage.Shared.Data.Fish)
+local Sizes = require(ReplicatedStorage.Shared.Data.Sizes)
 local Tanks = require(ReplicatedStorage.Shared.Data.Tanks)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -89,6 +91,30 @@ function PlayerData.default(): Profile
 	}
 end
 
+-- Minimum weights went up on 2026-12-27. A fish caught before that gets the middle weight of its size
+-- class, and an Index record from then the best of what is left, but never less than the minimum.
+local function reweigh(data: { [string]: any })
+	local best: { [string]: number } = {}
+	for _, list in { data.bag, data.tank } do
+		for _, item in list do
+			local species = Fish.byId[item.speciesId]
+			if species and item.weightKg < species.minKg then
+				local slice = (Sizes.byId[item.sizeId] or Sizes.byId.Normal).weightScale
+				local kg = species.minKg
+					+ (species.maxKg - species.minKg) * (slice.Min + slice.Max) / 2
+				item.weightKg = math.round(kg * 100) / 100
+			end
+			best[item.speciesId] = math.max(best[item.speciesId] or 0, item.weightKg)
+		end
+	end
+	for id, entry in data.index do
+		local species = Fish.byId[id]
+		if species and entry.bestKg < species.minKg then
+			entry.bestKg = math.max(species.minKg, best[id] or 0)
+		end
+	end
+end
+
 -- Fill keys added after a profile was first saved. Bump PROFILE_VERSION for real migrations.
 local function reconcile(data: { [string]: any }): Profile
 	-- Gems were renamed to Pearls (2026-12-07): carry any balance over.
@@ -104,6 +130,7 @@ local function reconcile(data: { [string]: any }): Profile
 	end
 	-- Tanks grow in sizes since 2026-12-26: an old slot count rounds up to a size.
 	data.tankSlots = Tanks.sizes[Tanks.indexFor(data.tankSlots)].holds
+	reweigh(data)
 	data.version = Config.PROFILE_VERSION
 	return data :: any
 end

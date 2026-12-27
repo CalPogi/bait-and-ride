@@ -1,5 +1,5 @@
 --!strict
--- Every catchable species (base 64 + Update 1 Frozen Fjord 24 + Update 2 Abyssal Trench 24).
+-- Every catchable species (base 66 + Update 1 Frozen Fjord 24 + Update 2 Abyssal Trench 24).
 -- id matches the icon file in assets/art/icons. Weight ranges are first-pass and loosely
 -- realistic; a catch rolls inside them and the model scales with the weight. Minimums rise with rarity:
 -- Legendary from 2,000 kg, Mythic from 10,000, Divine from 50,000, Secret from 100,000.
@@ -110,6 +110,8 @@ add(0, "Deep sea", "Legendary", {
 	{ "golden-turtle", "Golden Turtle", 2000, 8000 },
 	{ "blue-whale", "Starcrown Whale", 50000, 150000 },
 	{ "crystal-marlin", "Crystal Marlin", 2500, 10000 },
+	{ "dragon-arowana", "Dragon Arowana", 2000, 9000 },
+	{ "leafy-seadragon", "Leafy Seadragon", 2000, 8000 },
 })
 add(0, "Deep sea", "Mythic", {
 	{ "sea-serpent", "Tidecaller Serpent", 15000, 75000 },

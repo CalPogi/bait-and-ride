@@ -17,6 +17,7 @@ local Gear = require(ReplicatedStorage.Shared.Data.Gear)
 local Tanks = require(ReplicatedStorage.Shared.Data.Tanks)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local TankCode = require(ReplicatedStorage.Shared.TankCode)
 local Net = require(script.Parent.Parent.Net)
 
 type Profile = Types.PlayerProfile
@@ -217,6 +218,8 @@ local function push(player: Player)
 		session.pushQueued = false
 		if sessions[player] == session then
 			Net.fire(player, Remotes.Profile, session.profile)
+			-- everyone sees everyone's tank; an unchanged text is not sent again
+			player:SetAttribute(TankCode.ATTRIBUTE, TankCode.write(session.profile.tank))
 		end
 	end)
 end

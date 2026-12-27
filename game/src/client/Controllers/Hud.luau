@@ -4,7 +4,7 @@
 -- stay consistent with each other. One UIScale maps the design canvas to the screen:
 --   desktop/tablet: 1600×1000 canvas
 --   wide phones:    1200×560 canvas, plus a compact arrangement that keeps the thumbstick
---                   (bottom-left) and jump button (bottom-right) clear: 2×2 menu, 7-slot hotbar,
+--                   (bottom-left) and jump button (bottom-right) clear: 3×2 menu, 7-slot hotbar,
 --                   stock + weather merged into one status card, Cast above the jump button.
 -- The GUI ignores Roblox's top inset so the travel bar sits in the top row beside Roblox's buttons.
 
@@ -471,8 +471,8 @@ local function build()
 	end
 	ui.travel = travel
 
-	-- Menu (left): a column on desktop, rows of two on phones. Built as rows so an odd last
-	-- button sits centred under the pair (UIGridLayout can't centre a partial row).
+	-- Menu (left): a column on desktop, two rows of three on phones, which end above the thumbstick
+	-- (a third row lay under it). Built as rows so a partial last row sits centred.
 	local menu = Kit.make("Frame", {
 		BackgroundTransparency = 1,
 		AutomaticSize = Enum.AutomaticSize.XY,
@@ -481,7 +481,7 @@ local function build()
 	}, {
 		Kit.list(Enum.FillDirection.Vertical, 2, Enum.HorizontalAlignment.Center),
 	})
-	local perRow = if phone then 2 else 1
+	local perRow = if phone then 3 else 1
 	local cell = UDim2.fromOffset(S.menu + 16, S.menu + T.label + 6)
 	local menuRow: Frame? = nil
 	ui.menuDots = {}
@@ -1299,7 +1299,17 @@ function Hud.start()
 	State.Notice:Connect(notice)
 	RunService.RenderStepped:Connect(onFrame)
 
-	local keys = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
+	local keys = {
+		Enum.KeyCode.One,
+		Enum.KeyCode.Two,
+		Enum.KeyCode.Three,
+		Enum.KeyCode.Four,
+		Enum.KeyCode.Five,
+		Enum.KeyCode.Six,
+		Enum.KeyCode.Seven,
+		Enum.KeyCode.Eight,
+		Enum.KeyCode.Nine,
+	}
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return

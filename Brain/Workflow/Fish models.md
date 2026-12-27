@@ -141,6 +141,8 @@ See also [[Painted 3D models]], [[Asset pipeline]] and [[Art style]].
 - At most 480 bones move a frame, over all tanks. **Why:** a full tank has about 900, and bones are what costs.
 - An attachment inside a bone stays at the bone's rest (Roblox docs), so the phoenix's trails hang on attachments that the code carries to the fin tips.
 
+- After adding or changing a fish model, run `python tools/fish/carry.py`. It writes `Shared/Data/FishCarry.luau`, where the hands hold each fish. See [[Gameplay in the game]].
+
 ## What the first upload taught us (2026-12-27)
 
 - The clownfish's bones, texture and size survive a GLB upload through Open Cloud.

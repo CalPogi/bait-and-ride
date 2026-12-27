@@ -26,12 +26,21 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - A UIGradient multiplies BackgroundColor3, so set the base to white.
 - FredokaOne and Gotham have no "✓" glyph. Use `Kit.check`.
 - UIGridLayout can't centre a partial last row. Build rows instead.
+- UIGridLayout rounds its cells, so a row that exactly fills its frame can wrap at some panel scales (Draws' three cards ran off the panel). Place such cards by Position and Size. (2026-12-28)
+- `UITextSizeConstraint.MinTextSize` counts real screen px, after UIScale: a floor of 12 cuts words off on a phone. Check every tab at phone size. (2026-12-28)
 - ClipsDescendants ignores UICorner, so round the inner bands themselves.
 
 ## Clicking and phone sizes
 - `user_mouse_input` counts y from below Roblox's top bar: subtract 58 from the y seen in a screenshot.
 - For a phone, set the device in Edit mode with `StudioDeviceSimulatorService:SetDeviceAsync`, then start Play. Call `StopSimulationAsync` afterwards.
 - When Windows shows the screen at 125%, also divide by 1.25: x = shot x / 1.25, y = shot y / 1.25 - 58. (2026-12-27)
+- In the device simulator the mouse tool adds the notch: on an iPhone 17 Pro click at AbsolutePosition + (62, 20), on an iPhone 7 at AbsolutePosition itself. Log `InputBegan` once to check. (2026-12-28)
+- Captures in the device simulator leave out Roblox's own buttons. Read `GuiService.TopbarInset` to see what they cover. (2026-12-28)
+- To turn the camera in a test, set `CameraType` to Scriptable within the same script: the default camera overrides a `CFrame` you set. The tool puts the type back when the script ends. (2026-12-28)
+- The first-time tutorial hides the Fishing spot card: with `TestSave` on, rename and disable `PlayerGui.Tutorial` before testing the card. (2026-12-28)
+- `make-layers.ps1 -Lua` drops `bw-wave` and `ui-ribbon` when their PNGs are not in `assets/art/icons`: check the diff of `Ui/Layers.luau` and put them back. (2026-12-28)
+- A full-screen ScreenGui is still cut at a phone's safe area: set `ClipToDeviceSafeArea = false` when its lights should run on under the notch. (2026-12-28)
+- Draws, quickly: `TestSave` on, Play, then on the server `TestProfile:Invoke("pearls", 5000)` and `TestProfile:Invoke("drawPity", { rods = 59 })`; the next ×1 is a sure Legendary or Mythic. Record with `video_capture` and cut frames with ffmpeg, as a pull is shorter than two captures. (2026-12-28)
 - A minimised Studio window draws no 3D, only the UI on black. Restore it without giving it focus. (2026-12-27)
 - `execute_luau` that is still running while the ride takes or returns the camera puts `CameraType` back to what it was. Only run quick scripts then. (2026-12-27)
 - A recording stops at about 30 seconds, so record a long catch in two parts. (2026-12-27)
@@ -43,6 +52,7 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - 2026-12-26: `Script_Client` went from 5.7 ms to 1.5 ms a frame after `Bobbing` stopped moving all 94 boats and buoys. The laptop had 0.8 GB of its 7.7 GB memory free during the test, which slows Studio on its own.
 - 2026-12-27, a Legendary ride on the laptop, in Studio: `Script_Client` 3.0 to 4.4 ms a frame (0.5 ms on the dock), `$namecall` 1.7 to 2.8 ms (0.5 ms). The whole frame was 39 to 51 ms (25 ms on the dock); about half is `Present`, waiting for the graphics card. Turn capture on again before each LibMP snapshot, or it can come back empty.
 - What a part of the picture costs: `tools/studio-tests/frame_cost.luau` takes the water web, the dark outlines and the spray away in turn, on the dock and in a ride, and compares. Nothing of it is in the game.
+- Frame times of two Plays cannot be compared: the same thing measured 3 to 10 ms apart. Build all variants in one Play, switch between them in random order, and compare with none. Fewer draw calls is not always faster: look at triangles too. (2026-12-28)
 - The console warning `203785492 … Asset type does not match` is a sound of the Rojo plugin in Studio, not ours. Players never get it.
 - `MoveTo` walks in a straight line and gives up after 8 seconds: add waypoints round corners, and log the height, or a fall into the water looks like a blocked path.
 - `Humanoid:Move` from `execute_luau` does nothing in play (the default controls override it every frame): push against walls with `MoveTo`.

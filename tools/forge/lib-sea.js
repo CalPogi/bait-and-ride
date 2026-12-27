@@ -82,36 +82,44 @@ function sweep(M,{path,r,sides=10,band='kraken',va=.02,vb=.45,dens=60,seed=1,sid
 // flat-ish closed rock cluster base: just use forge rock
 const rockAt=(N,size,at,seed,o={})=>rock(N,{size,at,seed,cuts:o.cuts??7,bevel:o.bevel??.35,rot:o.rot??0,band:o.band??'rock',taper:o.taper??.12,v0:o.v0??0,v1:o.v1??1});
 
-// ---------- 1. corals: every piece is round and closed (knobs, domes, thick ribs), no flat caps. Max height 4.4 above z=0 so that a placement at z=-10 with scale up to 2.1 stays under the water.
-const knob=(M,at,r,band,seed)=>blob(M,{at,r:[r,r,r*.9],band,seed,rings:1,sides:5,lump:.1,under:.8,reps:.5});
-function branchCoral(M,{band,seed,stems=5,len=1.7,r0=.7,levels=1,tilt=.55,base=[2.1,2,.9],kids=2}){
-  const q=rng(seed);
-  const grow=(p,d,l,r,lv)=>{ const e=add(p,mul(d,l)), m=add(add(p,mul(d,l*.5)),[(q()-.5)*.3*l,(q()-.5)*.3*l,0]);
-    tube(M,{path:[p,m,e],r:t=>r*(1-.22*t),sides:5,band,around:1,seed:Math.floor(q()*999),dens:40});
-    knob(M,e,r*.92,band,Math.floor(q()*999));
-    if(lv>0) for(let i=0;i<kids;i++){ const a=q()*TAU+i*TAU/kids, nd=norm(add(add(mul(d,1),[Math.cos(a)*tilt*1.3,Math.sin(a)*tilt*1.3,0]),[0,0,.25])); grow(e,nd,l*.78,r*.72,lv-1); } };
-  blob(M,{at:[0,0,0],r:base,band,seed:seed+1,rings:2,sides:7,lump:.14,under:.25});
-  for(let i=0;i<stems;i++){ const a=i/stems*TAU+q()*.5, d=norm([Math.cos(a)*tilt,Math.sin(a)*tilt,1]); grow([Math.cos(a)*.8,Math.sin(a)*.8,.2],d,len*(.85+q()*.3),r0,levels); } }
-piece('CoralPink',(W,N,L,S)=>branchCoral(S,{band:'coralpink',seed:5,stems:4,len:1.5,levels:1,r0:.5,tilt:.65,kids:2}));
-// brain coral: lumpy dome with wandering raised ridges, two small domes beside it
-piece('CoralOrange',(W,N,L,S)=>{ const q=rng(4), band='coralorange';
-  const dome=(cx,cy,rx,ry,rz,seed,ridges)=>{ blob(S,{at:[cx,cy,0],r:[rx,ry,rz],band,seed,rings:3,sides:10,lump:.06,under:.2,reps:1});
-    for(let k=0;k<ridges;k++){ const a0=k/ridges*TAU+q(), wob=q()*6, pts=[]; for(let i=0;i<=6;i++){ const t=i/6, a=a0+Math.sin(t*4+wob)*.2, ph=.08+t*1.2, c=Math.cos(ph), s=Math.sin(ph); pts.push([cx+Math.cos(a)*rx*c*1.02,cy+Math.sin(a)*ry*c*1.02,rz*s*1.02]); }
-      tube(S,{path:pts,r:t=>.2*(1-.4*Math.abs(t-.5)*2)+.06,sides:5,band,around:1,seed:k+3,dens:60}); } };
-  dome(0,0,3.2,2.9,2.6,2,8); });
-// fan coral: a stalk, a bowl-shaped fan of thick ribs with a ruffled web between them, and rounded knobs on every rib end
-function fan(M,{at,phi,len,r,band,seed,nr=9,spread=1.15,bow=.5,z0=.9}){
-  const q=rng(seed), u=[Math.cos(phi),Math.sin(phi),0], n=[-Math.sin(phi),Math.cos(phi),0], B=[at[0],at[1],at[2]+z0];
-  tube(M,{path:[[at[0],at[1],at[2]-.4],add(at,[0,0,.5*z0]),B],r:t=>r*(1.15-.35*t),sides:5,band,around:1,dens:60,seed:seed+1});
-  const rib=[]; for(let i=0;i<nr;i++){ const th=(i/(nr-1)*2-1)*spread, d=add(mul([0,0,1],Math.cos(th)),mul(u,Math.sin(th))), L=len*(.8+.2*Math.cos(th*1.2))*(.92+q()*.16), p=[];
-    for(let k=0;k<=4;k++){ const t=k/4; p.push(add(add(B,mul(d,L*t)),mul(n,bow*L*.35*t*t*Math.cos(th)))); }
-    rib.push(p); tube(M,{path:p,r:t=>r*(.62-.25*t),sides:5,band,around:1,dens:60,seed:seed+i*3}); knob(M,p[4],r*.62,band,seed+i); }
-  const v=[],f=[],uv=[], R=4; for(const p of rib) for(let k=1;k<=R;k++) v.push(add(p[k],[0,0,0]));
-  for(let i=0;i+1<nr;i++) for(let k=0;k+1<R;k++){ const a=i*R+k, b=(i+1)*R+k; f.push([a,a+1,b+1,b]); uv.push([[.1+i*.06,V(band,.1+k*.2)],[.1+i*.06,V(band,.1+k*.2+.2)],[.1+(i+1)*.06,V(band,.1+k*.2+.2)],[.1+(i+1)*.06,V(band,.1+k*.2)]]); }
-  M.open(v,f,uv); }
-piece('CoralViolet',(W,N,L,S)=>{ const band='coralviolet';
-  blob(S,{at:[0,0,0],r:[2.4,2.1,.8],band,seed:2,rings:2,sides:8,lump:.1,under:.3,reps:.6});
-  fan(S,{at:[-.3,0,0],phi:.35,len:2.8,r:.5,band,seed:11,nr:7,z0:.8}); });
+// ---------- 1. corals: smooth fat forms in one clean light-to-dark run of the row, with a few raised pale dots set on them (the row's own eye spots looked like real eyes at this size).
+// Max height 4.4 above z=0 so that a placement at z=-10 with scale up to 2.1 stays under the water.
+// rings of equal point count from low to high, wound outward, open below; tip closes the top. uv(p,i,k) gives the texture point
+function skin(M,rings,uv,tip){ const n=rings[0].length, v=rings.flat(), f=[], u=[], m=rings.length, at=(i,k)=>uv(rings[i][k%n],i,k);
+  for(let i=0;i+1<m;i++) for(let k=0;k<n;k++){ const a=i*n+k, b=i*n+(k+1)%n; f.push([a,b,b+n,a+n]); u.push([at(i,k),at(i,k+1),at(i+1,k+1),at(i+1,k)]); }
+  if(tip){ const o=(m-1)*n; v.push(tip); for(let k=0;k<n;k++){ f.push([o+k,o+(k+1)%n,v.length-1]); u.push([at(m-1,k),at(m-1,k+1),uv(tip,m,k+.5)]); } }
+  return M.open(v,f,u); }
+// CLEAN: a column of each coral row with no spot in it, so a body gets the soft gradient alone. PALE: the middle of a pale dot in the row (px)
+const CLEAN={coralpink:333.5,coralorange:590,coralviolet:397}, PALE={coralpink:[386,40],coralorange:[377,36],coralviolet:[377,38]};
+// height 0..1 on the coral -> place in the row: dark foot, clean middle, light tips
+const coralT=x=>x<.35?.985-.2*x/.35:x<.6?.785-.5*(x-.35)/.25:Math.max(.02,.285-.265*(x-.6)/.4);
+const coralUV=(band,H)=>p=>[CLEAN[band]/1024,V(band,coralT(cl(p[2]/H,0,1)))];
+// a raised dot that bends with the body under it: ax = the way the body runs, rb = its radius across that
+function dab(M,{c,n,R,band,ax,rb}){ const g=norm(sub(ax,mul(n,dot(ax,n)))), e=cross(g,n), t=[PALE[band][0]/1024,V(band,(PALE[band][1]-2)/92)], v=[add(c,mul(n,R*.3))], f=[];
+  for(let i=0;i<8;i++){ const a=i/8*TAU, w=Math.cos(a)*R; v.push(add(add(c,mul(n,.01-w*w/(2*rb))),add(mul(e,w),mul(g,Math.sin(a)*R)))); f.push([0,1+i,1+(i+1)%8]); }
+  if(dot(cross(sub(v[1],v[0]),sub(v[2],v[0])),n)<0) f.forEach(q=>q.reverse()); return M.open(v,f,f.map(()=>[t,t,t])); }
+const foot=(M,{rx,ry,h,band,H,sides=13,seed=1})=>{ const q=rng(seed), w=[...Array(sides)].map(()=>1+(q()-.5)*.05); skin(M,[[1.04,-.3],[.74,.56],[.38,.9]].map(([s,z])=>w.map((j,k)=>{ const a=k/sides*TAU; return [Math.cos(a)*rx*s*j,Math.sin(a)*ry*s*j,z*h]; })),coralUV(band,H),[0,0,h]); };
+// tube coral: open cups of uneven height with a fat pale lip and a dark hollow (closed round fingers looked like a hand)
+function cupCoral(M,{at,top,r,band,H,sides=11}){ const d=norm(sub(top,at)), e=norm(cross(d,Math.abs(d[0])>.9?[0,1,0]:[1,0,0])), g=cross(d,e), l=Math.hypot(...sub(top,at));
+  // [way up, radius, place in the row or null = by height]
+  const R=[[0,.78,null],[.55,.66,null],[.9,.98,null],[1,.92,.03],[.95,.62,.3]], ring=([t,q])=>[...Array(sides).keys()].map(k=>{ const a=-k/sides*TAU; return add(add(at,mul(d,t*l)),add(mul(e,Math.cos(a)*r*q),mul(g,-Math.sin(a)*r*q))); });
+  const own=coralUV(band,H); skin(M,R.map(ring),(p,i)=>{ const v=i<5?R[i][2]:.985; return v===null?own(p):[CLEAN[band]/1024,V(band,v)]; },add(at,mul(d,l*.5))); }
+piece('CoralPink',(W,N,L,S)=>{ const band='coralpink', H=2.95; foot(S,{rx:2.35,ry:1.95,h:.75,band,H,seed:5});
+  // [turn, foot, reach, height, thickness]
+  for(const [a,f,o,h,r] of [[1.5,.15,.25,2.95,.88],[.35,1,1.75,2.15,.74],[2.65,1,1.7,1.75,.7],[4.3,.95,1.5,1.45,.68],[5.45,1.15,1.7,1.05,.54]]){ const c=Math.cos(a), s=Math.sin(a); cupCoral(S,{at:[c*f,s*f*.85,.1],top:[c*o,s*o*.85,h],r,band,H}); } });
+// brain coral: one round dome with soft wandering ridges, the grooves between them in the row's dark foot
+piece('CoralOrange',(W,N,L,S)=>{ const band='coralorange', R=[3.05,2.95,3.05], LB=9, n=LB*6, ph=[-.08,.26,.6,.94,1.24], wav=k=>.5+.5*Math.cos(k/n*TAU*LB), fade=[1,1,1,.9,.6];
+  const P=(a,h,q)=>[Math.cos(a)*R[0]*Math.cos(h)*q,Math.sin(a)*R[1]*Math.cos(h)*q,R[2]*Math.sin(h)*q], turn=h=>.3*Math.sin(h*2.6);
+  skin(S,ph.map((h,i)=>[...Array(n).keys()].map(k=>P(k/n*TAU+turn(h),h,.915+.09*Math.sqrt(wav(k))*fade[i]))),(p,i,k)=>[CLEAN[band]/1024,V(band,i>4?.05:lerp(.985,coralT(cl(Math.sin(ph[i]),0,1)),Math.min(1,wav(k)*1.6+(1-fade[i])*.6)))],[0,0,R[2]*.985]);
+  for(let l=0;l<LB;l++){ const h=[ph[1],ph[3],ph[2]][l%3], a=l/LB*TAU+turn(h), c=P(a,h,1); dab(S,{c,n:norm([c[0]/R[0]**2,c[1]/R[1]**2,c[2]/R[2]**2]),R:[.22,.15,.18][l%3],band,ax:[0,0,1],rb:.55}); } });
+// fan coral: two ruffled fans like open shells, pale ribs with dark grooves between them and a scalloped rim
+function fan(M,{at,phi,len,spread,lobes,band}){ const u=[Math.cos(phi),Math.sin(phi),0], nn=[-u[1],u[0],0], C=lobes*3, T=[.1,.5,.86,1], v=[],f=[],uv=[];
+  for(const s of [1,-1]) for(let i=0;i<=C;i++) for(let j=0;j<4;j++){ const th=(i/C*2-1)*spread, rib=Math.pow(Math.abs(Math.sin(i/3*Math.PI)),.7), t=T[j], L=len*(.8+.2*Math.cos(th))*(j===3?.9+.13*rib:1)*t, thick=j===3||i===0||i===C?0:(.1+.2*rib)*Math.min(1,.5+t);
+    v.push(add(add(at,add(mul(u,Math.sin(th)*L),[0,0,Math.cos(th)*L])),mul(nn,.5*t*t*Math.cos(th)+s*thick))); uv.push([CLEAN[band]/1024,V(band,lerp(.97,[.8,.5,.2,.03][j],j===3?1:.35+.65*rib))]); }
+  for(let s=0;s<2;s++) for(let i=0;i<C;i++) for(let j=0;j<3;j++){ const o=s*(C+1)*4+i*4+j, q=[o,o+1,o+5,o+4]; f.push(s?q.reverse():q); }
+  return M.open(v,f,f.map(q=>q.map(i=>uv[i]))); }
+piece('CoralViolet',(W,N,L,S)=>{ const band='coralviolet', H=4.1; foot(S,{rx:2.35,ry:1.9,h:1.05,band,H,seed:2});
+  fan(S,{at:[-.25,.3,.35],phi:.35,len:3.75,spread:1,lobes:7,band}); fan(S,{at:[.55,-.75,.35],phi:-.3,len:2.3,spread:1.05,lobes:5,band}); });
 
 // ---------- fish shadow, sea rock, buoy
 piece('FishShadow',(W,N,L)=>{ const half=[[.8,-4.55],[1.38,-3.2],[1.55,-1.5],[1.25,.6],[.52,2.9],[.9,4.1],[1.7,5.05]], n=half.length;
@@ -140,15 +148,22 @@ piece('Buoy',(W,N,L)=>{
   for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]) box(W,{size:[.13,.13,1],at:[i*.44,j*.44,3.14],tile:'iron'});
   box(W,{size:[1.24,1.24,.42],at:[0,0,4.1],tile:'iron',taper:.32}); box(W,{size:[.22,.22,.2],at:[0,0,4.5],tile:'iron'}); });
 
-// ---------- 2. mangroves: arching prop roots down into the water, bark trunks, rounded leafy clumps with drooping leaf combs
-function clump(N,{at,r:[rx,ry,rz],seed,blades=10,len=3.6}){
-  const q=rng(seed);
-  blob(N,{at,r:[rx,ry,rz],band:'grass',seed,rings:4,sides:12,lump:.07,under:.55,reps:2});
-  for(let i=0;i<7;i++){ const a=i/7*TAU+q(), e=.15+q()*.9, c=Math.cos(e);
-    blob(N,{at:[at[0]+Math.cos(a)*rx*.72*c,at[1]+Math.sin(a)*ry*.72*c,at[2]+rz*.45*Math.sin(e)],r:[rx*.5,ry*.5,rz*.55],band:pick(q,['grass','leaf','grass']),seed:seed+i,rings:3,sides:8,lump:.1,under:.6,reps:1}); }
-  for(let i=0;i<blades;i++){ const a=i/blades*TAU+q()*.4;
-    blade(N,{from:[at[0]+Math.cos(a)*rx*.8,at[1]+Math.sin(a)*ry*.8,at[2]-rz*.05],dir:[Math.cos(a),Math.sin(a)],len:len*(.8+q()*.4),w:2.4,curl:1.3+q()*.4,band:pick(q,['palm','leaf','palm']),n:5,lobes:6,seed:seed*31+i,lift:.05+q()*.2}); } }
-function mangrove(W,N,{seed,trunks,canopies,links,roots=7,dmin=6,dmax=12,blades=10,len=3.6,hz=11}){
+// ---------- 2. mangroves: arching prop roots down into the water, bark trunks, round puffy crowns with big overlapping leaves
+// clean green light-to-dark run inside one painted leaf, the dark gap between leaves, and the outline of one whole leaf in the grass row (px, tip first, then clockwise)
+const gUV=(x,y)=>[x/1024,V('grass',(y-386)/188)], GREEN=[235,494,538], GAP=gUV(297,394), LEAF=[[346.7,476],[329,489],[318.5,517],[352.5,551],[382.5,519],[365.5,492]].map(p=>gUV(...p));
+// crown: a big puff with smaller ones round it. Leaves are single scales of one size lying on the puffs, tips down and outward, only where a puff can be seen
+function clump(N,{at,r:[rx,ry,rz],seed,leaf=3.6}){
+  const q=rng(seed), a0=q()*TAU, m=5, P=[{c:add(at,[0,0,rz*.12]),r:[rx*.86,ry*.86,rz*.9]}];
+  for(let i=0;i<m;i++){ const a=a0+i/m*TAU+(q()-.5)*.3, s=.52+q()*.1; P.push({c:[at[0]+Math.cos(a)*rx*.62,at[1]+Math.sin(a)*ry*.62,at[2]-rz*(.12+q()*.14)],r:[rx*s,ry*s,rz*.66]}); }
+  const lo=at[2]-rz*.55, hi=at[2]+rz, tint=(z,k=0)=>gUV(GREEN[0],lerp(GREEN[2],GREEN[1],cl((z-lo)/(hi-lo),0,1)));
+  P.forEach(({c,r},j)=>{ const n=j?11:12, ring=[-.5,.02,.55,1.05].map(h=>[...Array(n).keys()].map(k=>{ const a=k/n*TAU+j; return [c[0]+Math.cos(a)*r[0]*Math.cos(h),c[1]+Math.sin(a)*r[1]*Math.cos(h),c[2]+r[2]*Math.sin(h)]; }));
+    skin(N,ring,p=>tint(p[2]),[c[0],c[1],c[2]+r[2]]); N.open(ring[0],[[...Array(n).keys()].reverse()],[Array(n).fill(GAP)]);
+    // leaves in staggered rows
+    [.12,.62,1.08].forEach((h,ri)=>{ const cnt=Math.round(TAU*r[0]*Math.cos(h)/(leaf*1.12)); for(let k=0;k<cnt;k++){ const a=(k+(ri%2)*.5)/cnt*TAU+j*1.3+(q()-.5)*.15, o=[Math.cos(a)*Math.cos(h),Math.sin(a)*Math.cos(h),Math.sin(h)], p=[0,1,2].map(i=>c[i]+o[i]*r[i]);
+      if(P.some((w,i)=>i!==j&&[0,1,2].reduce((x,y)=>x+((p[y]-w.c[y])/w.r[y])**2,0)<1.12)) continue;
+      const nn=norm([o[0]/r[0],o[1]/r[1],o[2]/r[2]]), sd=[-Math.sin(a),Math.cos(a),0], dn=norm(cross(nn,sd)), D=dn[2]>0?mul(dn,-1):dn, S=(x,y,z)=>add(p,add(add(mul(sd,x*leaf),mul(D,y*leaf)),mul(nn,z)));
+      N.open([S(0,.62,.5),S(-.3,.42,.42),S(-.5,-.02,.12),S(0,-.55,-.5),S(.5,-.02,.12),S(.3,.42,.42),S(0,.1,.62)],[0,1,2,3,4,5].map(i=>[6,(i+1)%6,i]),[0,1,2,3,4,5].map(i=>[gUV(348,512),LEAF[(i+1)%6],LEAF[i]])); } }); }); }
+function mangrove(W,N,{seed,trunks,canopies,links,roots=7,dmin=6,dmax=12,leaf=3.6,hz=11}){
   const q=rng(seed);
   trunks.forEach(([x,y],i)=>{ const out=Math.atan2(y,x+.01), lx=x*.06, ly=y*.06;
     tube(W,{path:[[x,y,-1.5],[x+lx*.3,y+ly*.3,3],[x+lx,y+ly,6.5],[x+lx*1.5,y+ly*1.5,hz*.8],[x+lx*2,y+ly*2,hz]],r:t=>1.5-.65*t,sides:9,band:'bark',around:3,pong:true,jitter:.1,seed:seed+i,dens:70});
@@ -159,12 +174,12 @@ function mangrove(W,N,{seed,trunks,canopies,links,roots=7,dmin=6,dmax=12,blades=
   // thin roots dropping from the canopy
   for(let i=0;i<trunks.length*2;i++){ const [x,y]=trunks[i%trunks.length], a=q()*TAU, D=2.5+q()*4, z0=8+q()*3; tube(W,{path:bez([x,y,z0],[x+Math.cos(a)*D*.3,y+Math.sin(a)*D*.3,z0-1],[x+Math.cos(a)*D*.8,y+Math.sin(a)*D*.8,z0*.4],[x+Math.cos(a)*D,y+Math.sin(a)*D,-2.4],3),r:t=>.34-.12*t,sides:5,band:'bark',around:1,seed:i+3}); }
   links.forEach(([ti,ci],k)=>{ const [x,y]=trunks[ti], c=canopies[ci], lx=x*.12, ly=y*.12; tube(W,{path:bez([x+lx,y+ly,hz-.5],[x+lx*1.4,y+ly*1.4,hz+3],[c[0]-(c[0]-x)*.3,c[1]-(c[1]-y)*.3,c[2]-c[4]*.9-2],[c[0],c[1],c[2]-c[4]*.4],4),r:t=>.8-.4*t,sides:7,band:'bark',around:2,pong:true,seed:k+9}); });
-  canopies.forEach(([x,y,z,rx,rz],i)=>clump(N,{at:[x,y,z],r:[rx,rx*.92,rz],blades,len,seed:seed*13+i})); }
-piece('Mangrove1',(W,N)=>mangrove(W,N,{seed:3,trunks:[[-7,1.5],[-1.5,-2.5],[4.5,.5],[9.5,-1.5]],canopies:[[-11,0,14.5,7,5.6],[-3.7,-1,20,7.9,6],[4.6,1,18,7.7,5.8],[12,-1.5,14,6.6,5.2],[0,-3.5,12.8,6.4,4.8]],links:[[0,0],[0,1],[1,1],[1,4],[2,2],[2,1],[3,3],[3,2]],roots:5,dmin:5.5,dmax:8.6,blades:8,len:3.6}));
-piece('Mangrove2',(W,N)=>mangrove(W,N,{seed:8,trunks:[[-5,-1],[1.5,2],[6.5,-1.5]],canopies:[[-8,-1,12.8,6.8,4.8],[0,1.5,16,7.4,5.2],[8,-1.5,12.2,6.4,4.6],[0,-4,11,5.6,4]],links:[[0,0],[1,1],[1,0],[2,2],[0,3]],roots:6,dmin:4.5,dmax:7.6,blades:8,len:3.4,hz:9.6}));
+  canopies.forEach(([x,y,z,rx,rz],i)=>clump(N,{at:[x,y,z],r:[rx,rx*.92,rz],leaf,seed:seed*13+i})); }
+piece('Mangrove1',(W,N)=>mangrove(W,N,{seed:3,leaf:3.95,trunks:[[-7,1.5],[-1.5,-2.5],[4.5,.5],[9.5,-1.5]],canopies:[[-11,0,14.5,7,5.6],[-3.7,-1,20,7.9,6],[4.6,1,18,7.7,5.8],[12,-1.5,14,6.6,5.2],[0,-3.5,12.8,6.4,4.8]],links:[[0,0],[0,1],[1,1],[1,4],[2,2],[2,1],[3,3],[3,2]],roots:5,dmin:5.5,dmax:8.6}));
+piece('Mangrove2',(W,N)=>mangrove(W,N,{seed:8,leaf:3.75,trunks:[[-5,-1],[1.5,2],[6.5,-1.5]],canopies:[[-8,-1,12.8,6.8,4.8],[0,1.5,16,7.4,5.2],[8,-1.5,12.2,6.4,4.6],[0,-4,11,5.6,4]],links:[[0,0],[1,1],[1,0],[2,2],[0,3]],roots:6,dmin:4.5,dmax:7.6,hz:9.6}));
 // variants: a tall twin tree on a bank of roots, and a low wide thicket
-piece('Mangrove3',(W,N)=>mangrove(W,N,{seed:15,trunks:[[-4.5,0],[5,1.5]],canopies:[[-7.5,-.5,20.5,5.6,5.2],[7,2,24,6.2,5.8],[0,1,17,5,4]],links:[[0,0],[1,1],[0,2],[1,2]],roots:8,dmin:5,dmax:9.5,blades:9,len:3.4,hz:14.5}));
-piece('Mangrove4',(W,N)=>mangrove(W,N,{seed:21,trunks:[[-12,-1],[-4,2.5],[4,-2],[12,1.5],[19,-2.5]],canopies:[[-12,-1,10.5,5.6,3.6],[-3,2.5,12,6,4],[5,-2,10,5.8,3.6],[13,1.5,11,5.6,3.8],[20,-2.5,9.5,4.8,3.2]],links:[[0,0],[1,1],[2,2],[3,3],[4,4]],roots:4,dmin:4,dmax:6.8,blades:6,len:3,hz:7.8}));
+piece('Mangrove3',(W,N)=>mangrove(W,N,{seed:15,trunks:[[-4.5,0],[5,1.5]],canopies:[[-7.5,-.5,20.5,5.6,5.2],[7,2,24,6.2,5.8],[0,1,17,5,4]],links:[[0,0],[1,1],[0,2],[1,2]],roots:8,dmin:5,dmax:9.5,hz:14.5}));
+piece('Mangrove4',(W,N)=>mangrove(W,N,{seed:21,leaf:4,trunks:[[-12,-1],[-4,2.5],[4,-2],[12,1.5],[19,-2.5]],canopies:[[-12,-1,10.5,5.6,3.6],[-3,2.5,12,6,4],[5,-2,10,5.8,3.6],[13,1.5,11,5.6,3.8],[20,-2.5,9.5,4.8,3.2]],links:[[0,0],[1,1],[2,2],[3,3],[4,4]],roots:4,dmin:4,dmax:6.8,hz:7.8}));
 
 // ---------- loft: closed solid through rings of equal point count, rings ordered along x
 const tri=x=>{ x=((x%1)+1)%1; return x<.5?x*2:2-x*2; };
@@ -273,34 +288,25 @@ piece('Whirlpool',(W,N,L,S)=>{ const q=rng(9), RR=60, zAt=r=>.4-1.9*Math.pow(Mat
       ribbon(S,{pts,w:t=>mw*Math.pow(Math.sin(Math.PI*(.04+.92*t)),.6),band:'falls',u0:q()*.8,uw:.07,v0:.04,v1:.96});
       s=s1+.02+q()*.09; } } });
 
-// ---------- 8. far snowy peaks: rock row below, snow row above
-function peak(N,S,{at,h,R,seed,sides=8,line=.52,snow=true}){
-  const q=rng(seed), a0=q()*TAU, pr=k=>1+(q()-.5)*.42, apx=[at[0]+(q()-.5)*R*.35,at[1]+(q()-.5)*R*.35,at[2]+h];
-  const ring=(z,s,jag=0)=>[...Array(sides).keys()].map(k=>{ const a=a0+k/sides*TAU+(q()-.5)*.25, r=R*1.15*s*pr(k); return [at[0]+Math.cos(a)*r,at[1]+Math.sin(a)*r,at[2]+z+(k%2?jag:-jag)*h]; });
-  const r0=ring(-h*.04,1), r1=ring(h*.2,.9), r1b=ring(h*.42,.76), r2=ring(h*line,.62,.07);
-  // snow: a point on every corner of the rock rim and one between, a little proud of the rock, with tongues running down the gullies
-  const SN=sides*2, cx=(p,k)=>[at[0]+(p[0]-at[0])*k,at[1]+(p[1]-at[1])*k,p[2]];
-  // each skirt point is taken on the rock face below the snow line and lifted only a little off it; the ring above it lies on the rock rim
-  const onRim=(m,r)=>{ const x=m/2, i=Math.floor(x), fr=x-i; return [0,1,2].map(k=>r[i%sides][k]+(r[(i+1)%sides][k]-r[i%sides][k])*fr); };
-  const sn=[...Array(SN).keys()].map(m=>{ const p=onRim(m,r2), lo=onRim(m,r1b); const dr=m%2?.13+q()*.06:.04, t=Math.min(1,h*dr/Math.max(1,p[2]-lo[2])); return cx([0,1,2].map(k=>p[k]+(lo[k]-p[k])*t),1.045); });
-  const ringN=(z,s,n)=>[...Array(n).keys()].map(k=>{ const a=a0+k/n*TAU+(q()-.5)*.2, r=R*1.15*s*(1+(q()-.5)*.3); return [at[0]+Math.cos(a)*r,at[1]+Math.sin(a)*r,at[2]+z+(k%2?.03:-.03)*h]; });
-  const sm=sn.map((_,m)=>{ const p=onRim(m,r2); return cx([p[0],p[1],p[2]+h*.015],1.06); }), r3=ringN(h*(line+.17),.3,SN);
-  // planar UVs per facet: each face gets its own projection, sheet row runs down the face, width kept in proportion, so nothing streaks
-  const solid=(M,rows,band,t,ap,bot=true)=>{ const n=rows[0].length, v=rows.flat(), f=[], uv=[]; v.push(ap); const top=v.length-1, BH=(BAND_H[band]||384)/1024;
-    // each facet is projected flat on its own plane: the row runs down the facet, width kept in proportion, so nothing streaks; ring edges read as ledges
-    const F=q2=>{ const P=q2.map(i=>v[i]), nn=norm(cross(sub(P[1],P[0]),sub(P[2],P[0]))), e=norm(cross([0,0,1],nn)), g=cross(nn,e), d=P.map(p=>dot(p,g)), w=P.map(p=>dot(p,e)), d0=Math.min(...d), d1=Math.max(...d), span=Math.max(1,d1-d0), w0=Math.min(...w), u0=q();
-      f.push(q2); uv.push(P.map((p,k)=>[u0+(w[k]-w0)/span*BH*(t[1]-t[0]),V(band,t[0]+(t[1]-t[0])*(d1-d[k])/span)])); };
-    for(let i=0;i+1<rows.length;i++) for(let k=0;k<n;k++) F([i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k]);
-    const lr=rows.length-1; for(let k=0;k<n;k++) F([lr*n+k,lr*n+(k+1)%n,top]);
-    if(Array.isArray(bot)){ v.push(bot); const b=v.length-1; for(let k=0;k<n;k++){ f.push([(k+1)%n,k,b]); uv.push([[k*.01,V(band,t[1])],[k*.01,V(band,t[1])],[k*.01,V(band,t[1])]]); } }
-    else if(bot){ const ks=[...Array(n).keys()]; f.push(ks.slice().reverse()); uv.push(ks.map(k=>[k*.01,V(band,t[1])])); } return M.solid(v,f,uv); };
-  // without snow the rock itself comes to a point
-  solid(N,[r0,r1,r1b,r2],'rock',[.08,.92],snow?[at[0],at[1],at[2]+h*line-.02*h]:[apx[0],apx[1],at[2]+h*.86]);
-  if(snow) solid(S,[sn,sm,r3],'snow',[.06,.94],apx,[at[0],at[1],at[2]+h*(line-.3)]); }
-const BAND_H={rock:384,snow:64};
-const peaks=(N,S,list,seed)=>list.forEach(([x,y,h,R],i)=>peak(N,S,{at:[x,y,0],h,R,seed:seed+i*5,sides:i%3?8:7,line:.64-(h>100?0:.02),snow:i<5}));
+// ---------- 8. far snowy peaks: smooth cones wrapped once in two courses of giant boulders, a round snow cap with soft drips, a dark blue line under its edge
+function peak(N,S,{at,h,R,seed,line=.52,snow=true}){
+  const q=rng(seed), a0=q()*TAU, p1=q()*6, p2=q()*6, u0=q(), ax=(q()-.5)*R*.3, ay=(q()-.5)*R*.3;
+  const lobe=a=>1+.08*Math.sin(a*2+p1)+.03*Math.sin(a*3+p2), prof=t=>t<.25?lerp(1.14,.92,(t+.04)/.29):lerp(.92,.34,(t-.25)/.6);
+  const P=(a,t,k=1)=>[at[0]+ax*Math.max(0,t)+Math.cos(a)*R*prof(t)*lobe(a)*k,at[1]+ay*Math.max(0,t)+Math.sin(a)*R*prof(t)*lobe(a)*k,at[2]+t*h];
+  // rock: the row runs once from the foot to the top, whole boulders round the mountain so the wrap has no seam
+  const n=snow?16:11, top=snow?line+.09:.7, reps=Math.max(1,Math.round(TAU*R*.8*384/(h*top)/1024)), T=t=>.03+.94*(1-cl(t/top,0,1));
+  skin(N,(snow?[-.04,.25,top]:[-.04,top]).map(t=>[...Array(n).keys()].map(k=>P(a0+k/n*TAU,t))),(p,i,k)=>[u0+k/n*reps,V('rock',T((p[2]-at[2])/h))],snow?null:[at[0]+ax,at[1]+ay,at[2]+h*.86]);
+  if(!snow) return;
+  // cap in two drifts: each runs through the whole snow row, so the blue foot of the upper one draws a soft wave across the white
+  const m=16, ks=[...Array(m).keys()], A=k=>a0+k/m*TAU, wave=[.06,-.015,-.045,-.02], jt=ks.map(()=>(q()-.5)*.025), edge=k=>line+wave[k%4]+jt[k], tip=[at[0]+ax,at[1]+ay,at[2]+h], rl=prof(line+.12);
+  const U=k=>u0+tri(k/m)*.3, in_=(z,w,dz=0)=>ks.map(k=>{ const a=A(k), t=line+(1-line)*z+wave[(k+2)%4]*dz; return [at[0]+ax*t+Math.cos(a)*R*rl*w*lobe(a),at[1]+ay*t+Math.sin(a)*R*rl*w*lobe(a),at[2]+h*t]; });
+  const cap=[ks.map(k=>P(A(k),edge(k),1.09)),ks.map(k=>P(A(k),edge(k)+.05,1.13)),in_(.6,.62,.8)];
+  skin(S,cap,(p,i,k)=>[U(k),V('snow',[.98,.8,.3][i])]);
+  skin(S,[in_(.5,.79,.8),in_(.84,.4)],(p,i,k)=>[U(k),V('snow',[.98,.35,.05][i])],tip);
+  skin(N,[ks.map(k=>P(A(k),edge(k)-.03,1.035)),cap[0]],()=>[60/1024,V('rock',.985)]); }
+const peaks=(N,S,list,seed)=>list.forEach(([x,y,h,R],i)=>peak(N,S,{at:[x,y,0],h,R,seed:seed+i*5,line:.6-(h>100?0:.02),snow:i<5}));
 piece('IcePeak1',(W,N,L,S)=>peaks(N,S,[[0,0,150,66],[-46,6,108,56],[47,4,122,58],[-80,-2,76,46],[78,-3,86,48],[-23,22,96,44],[26,20,100,46],[-64,16,62,34],[66,14,66,36],[6,-18,80,40]],40));
-piece('IcePeak2',(W,N,L,S)=>peaks(N,S,[[0,0,110,56],[-36,4,78,44],[38,5,92,46],[-62,-2,54,34],[60,-3,62,36],[-18,16,70,36],[20,14,74,38],[4,-15,58,32]],70));
+piece('IcePeak2',(W,N,L,S)=>peaks(N,S,[[0,0,110,56],[-36,4,78,44],[38,5,92,46],[-62,-2,54,34],[60,-3,62,36],[-18,30,70,36],[20,28,74,38],[4,-33,58,32]],70));
 
 // ---------- 3. wrecks: old wooden sailing ship, lofted from strakes, tilted and half sunk.
 // Built in ship space (x beam, y length, bow +y, z up, deck at z=0), then X() tilts/turns it so the bow faces -y.
@@ -372,9 +378,19 @@ function ship(W,{len=60,B=15,D=9,roll=-16,pitch=8,dz=2.5,s0=0,N=34,J=11,seed=1,h
   if(sprit) tube(W,{path:[X([0,Y(1)-3,gz(1)-.6]),X([0,Y(1)+sprit*.5,gz(1)+2.6]),X([0,Y(1)+sprit,gz(1)+5.6])],r:t=>.75-.4*t,sides:7,band:'bark',around:3,pong:true,seed:9});
   // --- masts, yards, torn sails, rigging
   const rope=(a,b,drop=.6,r=.11)=>{ const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2-drop]; tube(W,{path:[X(a),X([a[0]*.66+b[0]*.34,a[1]*.66+b[1]*.34,a[2]*.66+b[2]*.34-drop*.8]),X(m),X([a[0]*.34+b[0]*.66,a[1]*.34+b[1]*.66,a[2]*.34+b[2]*.66-drop*.8]),X(b)],r,sides:4,band:'rope',around:1,dens:100,seed:Math.floor(a[2]*3+b[0])}); };
-  const sail=(mx,my,z,half,drop,band,tear)=>{ const nc=6,nr=3, vv=[],ff=[],uu=[], u0=q(); for(let j=0;j<=nr;j++) for(let i=0;i<=nc;i++){ const t=i/nc, bil=1.6*Math.sin(Math.PI*t)*(1-.3*j/nr), rg=j===nr?-(q()*drop*.35):0;
-      vv.push(X([mx-half*.9+half*1.8*t+(q()-.5)*.3,my+1.3+bil,z-.5-drop*j/nr-rg])); }
-    for(let j=0;j<nr;j++) for(let i=0;i<nc;i++){ if(j>=1&&q()<tear*j/nr) continue; ff.push([j*(nc+1)+i,j*(nc+1)+i+1,(j+1)*(nc+1)+i+1,(j+1)*(nc+1)+i]); uu.push([[u0+i*.3,V(band,.3+.35*j/nr)],[u0+(i+1)*.3,V(band,.3+.35*j/nr)],[u0+(i+1)*.3,V(band,.3+.35*(j+1)/nr)],[u0+i*.3,V(band,.3+.35*(j+1)/nr)]]); }
+  // old cloth: cream sails are sewn from cross panels (each one whole 'white' row, so its brown edge lines make the seams), the others are striped; torn foot, brown hem, one patch
+  const sail=(mx,my,z,half,drop,band,tear)=>{ for(let i=0;i<48;i++) q(); // keeps the rest of the ship as it was
+    const r=rng(Math.round(seed*100+z*7)), nc=12, nr=3, cream=band==='white', hem=[.03,V('white',.012)], cut=[...Array(nc+1)].map((_,i)=>.04+r()*.05+.05*Math.sin(i/nc*Math.PI));
+    for(const c of [2+Math.floor(r()*3),7+Math.floor(r()*3)]){ cut[c]=(.3+r()*.35)*(.5+tear); cut[c+1]+=.1*r(); }
+    const at=(t,s,o=0)=>X([mx-half*.9+half*1.8*t+.25*Math.sin(s*3+t*5),my+1.3+1.7*Math.sin(Math.PI*t)*Math.sin(Math.PI*(.18+.62*s))+o,z-.35-drop*s]), vv=[],ff=[],uu=[];
+    const Q=(p,u)=>{ const o=vv.length; vv.push(...p); ff.push(p.map((_,i)=>o+i)); uu.push(u); };
+    for(let i=0;i<nc;i++) for(let j=0;j<nr;j++){ const a=1-cut[i], b=1-cut[i+1], s0=j/nr, s1=(j+1)/nr; if(a<=s0&&b<=s0) continue; const w=[[i,s0],[i,Math.max(s0,Math.min(s1,a))],[i+1,Math.max(s0,Math.min(s1,b))],[i+1,s0]];
+      Q(w.map(([k,s])=>at(k/nc,s)),w.map(([k,s])=>cream?[.05+k*.03,V(band,cl((s-s0)*nr,0,1))]:[k/nc*9/16,V(band,.02+.86*s)])); }
+    // hem: sits outside the cloth, so the two never share a plane
+    for(let i=0;i<nc;i++) Q([[i,0],[i,.4],[i+1,.4],[i+1,0]].map(([k,d])=>at(k/nc,1-cut[k]+d/drop)),Array(4).fill(hem));
+    for(const [t,d] of [[0,-.4],[1,.4]]) for(let j=0;j<nr;j++){ const e=(1-cut[t*nc]+.4/drop); Q([[0,j],[d,j],[d,j+1],[0,j+1]].map(([x,k])=>at(t+x/(half*1.8),e*k/nr)),Array(4).fill(hem)); }
+    // patch, a little off the cloth on both sides
+    const pt=.3+r()*.3, ps=.2+r()*.1, pw=2.3/(half*1.8), ph=2.1/drop, pb='red'; if(cream) for(const o of [-.16,.16]) Q([[0,0],[.08,1],[1.08,.95],[1,-.05]].map(([x,y])=>at(pt+x*pw,ps+y*ph,o)),[[.1,V(pb,0)],[.1,V(pb,1)],[.14,V(pb,1)],[.14,V(pb,0)]]);
     W.open(vv,ff,uu); };
   const yard=(mx,my,z,half,tilt=0,r=.38)=>{ const c=Math.cos(tilt), s=Math.sin(tilt); tube(W,{path:[X([mx-half*c,my+.9,z-half*s]),X([mx,my+.9,z]),X([mx+half*c,my+.9,z+half*s])],r:t=>r*(1.15-.5*Math.abs(t-.5)*2*.0)*(1-.3*Math.abs(t-.5)*2),sides:6,band:'bark',around:2,pong:true,seed:Math.floor(z*3+mx)}); };
   for(const m of masts){ const [my,top,r0,snap]=[m.y,m.top,m.r??1.3,m.snap];
@@ -390,10 +406,10 @@ function ship(W,{len=60,B=15,D=9,roll=-16,pitch=8,dz=2.5,s0=0,N=34,J=11,seed=1,h
       for(const y of [-1.5,0,1.5]) slat(W,X([-Math.sqrt(R*R-y*y)+.2,my+y,z+.05]),X([Math.sqrt(R*R-y*y)-.2,my+y,z+.05]),1.6,{th:.35,band:'tan',seed:Math.floor(y*9)+7,up:XD([0,0,1])}); } }
   return {X,XD,hb,gz,Y,rope}; }
 piece('Wreck1',(W,N)=>ship(W,{len:60,B:15,D:9,roll:-16,pitch:8,dz:4.2,seed:5,N:30,J:11,hole:{side:1,s:.46,j:4.4,ri:3.4,rj:3.5},gap:[-6,3.5,-2.2],cabin:true,sprit:12,ribsAt:[-16,10],
-  masts:[{y:3,top:50,r:1.4,nest:31,yards:[[24,12.5,0,11,'white',.5,3],[39,8.5,.05,8,'grey',.6,3]],shrouds:[[22],[33]]},{y:17,top:42,r:1.2,yards:[[20,10.5,-.04,10,'grey',.55,2],[32,7,.1,0,'white',0,4]],shrouds:[[18]]},{y:-12,top:23,r:1.15,snap:true,yards:[[16,8.5,.55,0,'white',0,4]],shrouds:[[14]]}]}),
+  masts:[{y:3,top:50,r:1.4,nest:31,yards:[[24,12.5,0,11,'white',.5,3],[39,8.5,.05,8,'cloth',.6,3]],shrouds:[[22],[33]]},{y:17,top:42,r:1.2,yards:[[20,10.5,-.04,10,'cloth',.55,2],[32,7,.1,0,'white',0,4]],shrouds:[[18]]},{y:-12,top:23,r:1.15,snap:true,yards:[[16,8.5,.55,0,'white',0,4]],shrouds:[[14]]}]}),
   {solids:[{at:[0,-16,-6],size:[11,26,8],rot:0},{at:[0,20,-6],size:[9,22,9]}]});
 piece('Wreck2',(W,N)=>ship(W,{len:72,B:18,D:11,roll:-10,pitch:24,dz:6,s0:.45,seed:9,N:38,J:12,ragged:true,cabin:false,sprit:10,ribsAt:[-4,10],
-  masts:[{y:19,top:26,r:1.3,yards:[[13,11,.06,8,'grey',.6,3],[21,7.5,-.08,5,'white',.7,2]],shrouds:[[12]]},{y:6,top:11,r:1.4,snap:true}]}),
+  masts:[{y:19,top:26,r:1.3,yards:[[13,11,.06,8,'cloth',.6,3],[21,7.5,-.08,5,'white',.7,2]],shrouds:[[12]]},{y:6,top:11,r:1.4,snap:true}]}),
   {solids:[{at:[0,-4,-6],size:[13,24,8]}]});
 // third wreck: a ribcage wreck, stern half planked, bow half torn down to bare curved ribs, tipped stern-up, one snapped mast and no sails
 piece('Wreck3',(W,N)=>ship(W,{len:58,B:15,D:8.5,roll:14,pitch:-7,dz:7.6,seed:14,N:28,J:10,cabin:false,sprit:0,ribsAt:[-20,-6],gap:[-3,16,-3.2],skel:[.52,.97,5],
@@ -465,8 +481,11 @@ piece('Rowboat',(W,N,L,S)=>{ const NS=13, J=4, len=12, B=2.5, T=.22;
   tube(W,{path:[[0,Y(0)-.1,-.9],[0,Y(0)+.05,.6],[0,Y(0)-.1,gz(0)+.3]],r:t=>.3-.06*t,sides:6,band:'dark',around:1,seed:3});
   // frames and knees inside
   for(let i=2;i<NS-1;i+=2){ const s=i/(NS-1), p=[]; for(let j=0;j<=J;j++) p.push([-xs(s,j)*.9+.12,Y(s),zs(s,j)+T+.1]); for(let j=J-1;j>=0;j--) p.push([xs(s,j)*.9-.12,Y(s),zs(s,j)+T+.1]); tube(W,{path:p,r:.14,sides:4,band:'dark',around:1,seed:i}); }
-  // floor boards over the keel
-  for(let k=0;k<5;k++){ const y=-3.2+k*1.5, s=(y+len/2)/len, w=Math.min(b(s)*2-1.1,3.4); board(W,[-w/2,y,-.5],[w/2,y,-.5],1.4,{th:.2,band:k%2?'brown':'tan',seed:k+30,up:[0,0,1]}); }
+  // floor: five boards along the boat, top at .3 so it stays above the sea inside the hull; outer edges follow the hull's inner skin
+  { const zf=.3, inX=s=>{ const j=Math.pow((gz(s)-zf)/(gz(s)+dp(s)),1/.95); return Math.max(.02,b(s)*Math.sqrt(1-Math.pow(j,2.4))-.1); }, fv=[],ff=[],fu=[], bw=.92, st=[.05,.08,.12,.17,.24,.33,.45,.6,.75,.88,.985];
+    for(let k=0;k<5;k++){ const xa=(k-2.5)*bw, xb=xa+bw, band=k%2?'brown':'tan', o=k*.37+.1; for(let i=0;i+1<st.length;i++){ const s0=st[i],s1=st[i+1], C=(x,s)=>cl(x,-inX(s),inX(s)), p=[[C(xa,s0),s0],[C(xb,s0),s0],[C(xb,s1),s1],[C(xa,s1),s1]];
+      if(p[1][0]-p[0][0]<.01&&p[2][0]-p[3][0]<.01) continue; const m=fv.length; fv.push(...p.map(([x,s])=>[x,Y(s),zf])); ff.push([m,m+1,m+2,m+3]); fu.push(p.map(([x,s])=>[o+Y(s)*92/1024,V(band,(xb-x)/bw)])); } }
+    W.open(fv,ff,fu); }
   // two thwarts (closed boards) with knees under the ends
   for(const y of [-.2,3.6]){ const s=(y+len/2)/len, w=b(s)-.2; board(W,[-w,y,.5],[w,y,.5],1.15,{th:.3,band:'tan',seed:Math.round(y*3)+40,up:[0,0,1]});
     for(const sg of [-1,1]) tube(W,{path:[[sg*(w-.35),y,-.1],[sg*(w-.35),y,.4]],r:.16,sides:5,band:'dark',around:1,seed:3,caps:'log0'}); }

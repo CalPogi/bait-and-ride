@@ -14,6 +14,20 @@ How the approved [[Ride and catch]] film is built in `game/`. Written 2026-12-27
 ## Water
 `Controllers/Water.luau` lays the mockup's flat blue and drifting web of light over the terrain water. The web is drawn with curves (Path2D) on one square that follows the camera, so it needs no upload and no permission. Do not go back to EditableImage: this experience has no permission for it, and it then draws a pink and blue checkerboard over the sea.
 
+The web costs by its points, not by its number of strokes or draw calls. One Play, switching between variants every 0.7 s on the dock (2026-12-28, laptop, in Studio; 36.1 ms a frame without any web):
+
+| Web | Strokes | Points | Extra a frame |
+|---|---|---|---|
+| Before | 2188 | 28448 | 8.5 ms |
+| Points that hardly bend a line left out | 2188 | 10587 | 3.4 ms |
+| The same, and blocks off the screen hidden (in the game) | up to 2188 | up to 10587 | 2.8 ms |
+| Lines joined into long strokes | 456 | 17357 | 6.5 ms |
+
+Joined strokes with round handles (Path2D tangents) were far worse, about 25 ms: Roblox cuts them into very many triangles. On a `Top` face the sheet's x runs towards -Z and its y towards X.
+
+## Carrying a fish
+`Controllers/Carry.luau`. From 4.2 studs on a fish goes over the head, smaller ones across the hands. `shared/Data/FishCarry.luau` says where the hands touch the belly, because the lowest fin of a whale hangs far below it: run `python tools/fish/carry.py` again when a fish model is added or changed. Not tried with two players yet.
+
 ## Tutorial
 `Controllers/Tutorial.luau`, for players who have never caught anything: claim the island, walk to the golden light, cast, hook, ride, put the fish in the tank. During the first ride time stops while a card explains reeling, the gold, the red, a dash, an obstacle and a ramp, and runs on once the player does it. "Skip tutorial" ends it for good.
 
@@ -26,8 +40,14 @@ Player attributes, read only in Studio: `TestRarity` (set on the server, for exa
 - On a phone the line bar fills the room between the thumbstick and Reel; it never lies under Reel.
 - The cast power bar has the same pale track as the line bar.
 - The "Fishing spot" card shows only while its place is well inside the view, and steps aside for an interact card or the tutorial.
+- After a reset during a cast the ride points the camera at the new character itself; Roblox does not while the ride has the camera.
 - The test rider landed 4 of 7 Legendaries (2 snapped lines, 1 reached deep water). Difficulty was not changed.
 
 ![[gameplay-game-ball.jpg]]
 ![[gameplay-game-burst.jpg]]
 ![[gameplay-game-phone.jpg]]
+![[gameplay-game-overhead.jpg]]
+![[gameplay-game-trail.jpg]]
+![[gameplay-game-carry-small.jpg]]
+![[gameplay-game-carry-large.jpg]]
+![[tank-kg-sizes-studio.jpg]]

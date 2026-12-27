@@ -301,7 +301,7 @@ for _, e in DATA.list do
 		q.CanCollide = true
 	end
 	if e.p == "Rowboat" then
-		-- a plank floor just above the water: the painted hull's own floor lies under the sea, so the boat looked empty.
+		-- something to stand on: invisible, the model has the planks (lib-sea.js).
 		-- inside() is the hull's half width at the underside of the planks (same curve as Rowboat in lib-sea.js; t 0 bow, 1 stern)
 		local function inside(t: number): number
 			local b = 2.5 * (if t < 0.5 then math.sin(t * math.pi) ^ 0.7 else 1 - 0.4 * ((t - 0.5) / 0.5) ^ 2)
@@ -320,8 +320,6 @@ for _, e in DATA.list do
 				frame * CFrame.new(0, 0.2, 6 - (t + step / 2) * 12),
 				Vector3.new(w * 2, 0.2, step * 12 - 0.05)
 			)
-			q.Transparency, q.Material = 0, Enum.Material.Wood
-			q.Color = if i % 2 == 0 then Color3.fromHex("#c98f5a") else Color3.fromHex("#b87d4b")
 			q.CanCollide, q.CanQuery = true, true
 		end
 	end
@@ -457,12 +455,8 @@ for _, q in DATA.spots do
 		CollectionService:AddTag(p, "CastZone")
 		-- Controllers/CastTip floats the "Fishing spot" card over the water in front of the line
 	elseif q.name == "Fish" and q.box then
-		-- the island's glass box tank (lib-tank.js): water from 2.9 to 27.9 studs up, 24.8 long
-		local mid = cf * CFrame.new(0, 15.4, 0)
-		local at = { Vector3.new(-6, 6.5, 1.5), Vector3.new(1, -6.5, 2.5), Vector3.new(6, 1, 1.5) }
-		for i, id in FISH[(q.plot - 1) % 4 + 1] do
-			floating(group("Plot" .. q.plot), id, mid * CFrame.new(at[i]), 4.2, 160)
-		end
+		-- the glass box tank stays empty until someone owns it: TankFish swims the real fish (flat pictures hung here before)
+		continue
 	elseif q.name == "Fish" then -- the old round bowl
 		local TANK = q.scale or 1.5 -- the island tank's scale (layout.js)
 		local mid = cf * CFrame.new(Vector3.new(0, 7.6, 0) * TANK)
@@ -558,9 +552,28 @@ Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness = 14.2, 28,
 Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(112, 110, 112), Color3.fromRGB(136, 142, 150)
 Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.2
 Lighting.ColorShift_Top = Color3.fromRGB(40, 28, 10)
-local clouds = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-clouds.Cover, clouds.Density, clouds.Color = 0.52, 0.5, Color3.new(1, 1, 1)
-clouds.Parent = terrain
+local clouds = terrain:FindFirstChildOfClass("Clouds") -- photo-like: the painted sky has its own
+if clouds then
+	clouds:Destroy()
+end
+for _, old in Lighting:GetChildren() do
+	if old:IsA("Sky") then
+		old:Destroy()
+	end
+end
+-- two sides used twice (tools/world/sheet_sky.py): the sea hides the bottom
+local a, b, up = "rbxassetid://" .. DATA.sheets["sky-a"], "rbxassetid://" .. DATA.sheets["sky-b"], "rbxassetid://" .. DATA.sheets["sky-up"]
+make("Sky", {
+	Name = "PaintedSky",
+	SkyboxFt = a,
+	SkyboxBk = a,
+	SkyboxLf = b,
+	SkyboxRt = b,
+	SkyboxUp = up,
+	SkyboxDn = up,
+	CelestialBodiesShown = false,
+	Parent = Lighting,
+})
 local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
 if atmo then
 	-- no haze: haze draws a slate strip where the sea meets the sky

@@ -9,6 +9,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Draws = require(ReplicatedStorage.Shared.Data.Draws)
@@ -19,6 +20,7 @@ local Canvas = require(script.Parent.Parent.Ui.Canvas)
 local DrawArt = require(script.Parent.Parent.Ui.DrawArt)
 local DrawReveal = require(script.Parent.Parent.Ui.DrawReveal)
 local Kit = require(script.Parent.Parent.Ui.Kit)
+local Layers = require(script.Parent.Parent.Ui.Layers)
 local Actions = require(script.Parent.Parent.Actions)
 local State = require(script.Parent.Parent.State)
 
@@ -109,6 +111,64 @@ local function calm(): boolean
 	return (GuiService :: any).ReducedMotionEnabled
 end
 
+-- How far this page hangs below the canvas top, board px. On a phone (same test as Controllers/Hud)
+-- Roblox's own buttons would cover the sign's icon and word, so they start under them. The strip the
+-- Router leaves free at the bottom is always a little higher than this.
+local WORD_TOP = 52 -- the top of the sign's icon
+local function hang(body: Frame): number
+	local gui = body:FindFirstAncestorWhichIsA("ScreenGui")
+	local view = if gui then gui.AbsoluteSize else Vector2.zero
+	local phone = (UserInputService.TouchEnabled and view.X / view.Y >= 1.6) or view.Y < 480
+	if not phone or view.Y <= 0 then
+		return 0
+	end
+	local top = GuiService.TopbarInset.Height
+	local k = math.min(view.X / 1672, (view.Y - top) / 941) -- the Router's canvas scale
+	return math.max(0, math.ceil(top / k) + 5 - WORD_TOP)
+end
+
+-- More of the sign's two ropes, from where the picture ends (y 3) up past the edge of the screen: as far
+-- as the backdrop, since a phone with a notch shows a strip above the canvas too.
+local function ropes(s: Surface, cx: number, up: number)
+	local l = Layers["title-sign"]
+	if not l then
+		return
+	end
+	local kx, ky = 509 / l.w, 170 / l.h
+	for _, rope in { { 140, 58 }, { 858, 56 } } do -- x and width in the picture; y 2 to 27 is plain rope
+		for i = 1, math.ceil((up + 160) / (25 * ky)) do
+			local img = Canvas.img(
+				s,
+				"title-sign",
+				cx - 254.5 + rope[1] * kx,
+				4 - i * 25 * ky,
+				rope[2] * kx,
+				25 * ky + 1 -- 1 px over the next, so rounding leaves no gap
+			)
+			img.ImageRectOffset = Vector2.new(rope[1], 2)
+			img.ImageRectSize = Vector2.new(rope[2], 25)
+		end
+	end
+end
+
+-- The shared window cuts pages off at a phone's safe area, which left the ropes ending under the notch
+-- strip. This page runs past it while it is open.
+local opened = 0
+local function runToEdge(body: Frame, far: Frame)
+	local gui = body:FindFirstAncestorWhichIsA("ScreenGui")
+	if not gui then
+		return
+	end
+	opened += 1
+	local mine = opened
+	gui.ClipToDeviceSafeArea = false
+	far.Destroying:Once(function()
+		if mine == opened then -- not when the page was rebuilt in the meantime
+			gui.ClipToDeviceSafeArea = true
+		end
+	end)
+end
+
 local function pct(banner: Banner, prize: Prize): string
 	return string.format("%g%%", Draws.percent(banner, prize))
 end
@@ -197,23 +257,22 @@ local function oddsStrip(s: Surface, banner: Banner)
 	local strip = DrawArt.box(s, x, y, w, 100, DrawArt.NIGHT, 0.72, 20)
 	local list = sorted(banner)
 	local cell = (w - 6) / #list
+	-- Seven prizes leave narrow cells, so their names take two lines and stay readable on a phone.
 	local many = #list > 5
-	local icon, tx, size = if many then 66 else 78, if many then 78 else 94, if many then 17 else 21
+	local icon, size = if many then 72 else 84, if many then 23 else 27
+	local tx = icon + 14
 	for i, prize in list do
 		local cx = x + 6 + (i - 1) * cell
-		Canvas.fit(strip, prize.icon, cx + 8 + icon / 2, y + 50, icon, icon)
-		Canvas.text(strip, prize.name, cx + tx, y + 31, size, WHITE, nil, cell - tx - 4, "left")
-		Canvas.text(
-			strip,
-			pct(banner, prize),
-			cx + tx,
-			y + 65,
-			34,
-			DrawArt.HUE[prize.rarity],
-			nil,
-			0,
-			"left"
-		)
+		local wide = cell - tx - 4
+		Canvas.fit(strip, prize.icon, cx + 6 + icon / 2, y + 50, icon, icon)
+		local lines = if many then string.split(prize.name, " ") else { prize.name }
+		for n, line in lines do
+			local ly = if many then y + 20 + (n - 1) * 24 else y + 29
+			Canvas.text(strip, line, cx + tx, ly, size, WHITE, nil, wide, "left")
+		end
+		local color = DrawArt.HUE[prize.rarity]
+		local py = if many then y + 75 else y + 66
+		Canvas.text(strip, pct(banner, prize), cx + tx, py, 38, color, nil, 0, "left")
 	end
 end
 
@@ -291,40 +350,41 @@ local function oddsSheet(body: Frame, banner: Banner)
 	end
 	cover.Activated:Connect(shut)
 	local s = Canvas.on(cover, -1500, -1000)
-	local paper, sheet = DrawArt.box(s, 336, 80, 1000, 780, Color3.fromHex("fff6e0"), 1, 26, 5)
+	local paper, sheet = DrawArt.box(s, 136, 24, 1400, 890, Color3.fromHex("fff6e0"), 1, 26, 5)
 	sheet.Active = true
 	local brown, soft = "422a1a", "80624a"
-	Canvas.text(paper, `{banner.name}: all odds`, 380, 136, 46, brown, nil, 900, "left")
+	-- centred: Roblox's own buttons lie over the sheet's top-left corner
+	Canvas.text(paper, `{banner.name}: all odds`, 836, 82, 56, brown, nil, 900)
 
-	local x = { 380, 730, 1010, 1292 }
+	local x = { 190, 760, 1200, 1482 }
 	local function right(t: string, edge: number, cy: number, size: number, color: string)
 		Canvas.text(paper, t, edge - Canvas.textW(t, size), cy, size, color, nil, 0, "left")
 	end
-	Canvas.text(paper, "Prize", x[1], 200, 20, soft, nil, 0, "left")
-	Canvas.text(paper, "Rarity", x[2], 200, 20, soft, nil, 0, "left")
-	right("If you own it", x[3] + 80, 200, 20, soft)
-	right("Chance each draw", x[4], 200, 20, soft)
-	local y = 246
+	Canvas.text(paper, "Prize", x[1], 146, 28, soft, nil, 0, "left")
+	Canvas.text(paper, "Rarity", x[2], 146, 28, soft, nil, 0, "left")
+	right("If you own it", x[3], 146, 28, soft)
+	right("Chance each draw", x[4], 146, 28, soft)
+	local y = 206
 	for _, prize in sorted(banner) do
-		Canvas.group(paper, 380, y - 27, 912, 2, {
+		Canvas.group(paper, 190, y - 36, 1292, 2, {
 			BackgroundTransparency = 0,
 			BackgroundColor3 = Color3.fromHex("ead9b4"),
 		})
-		Canvas.fit(paper, prize.icon, x[1] + 22, y, 44, 44)
-		Canvas.text(paper, prize.name, x[1] + 58, y, 25, brown, nil, 280, "left")
-		DrawArt.box(paper, x[2], y - 9, 18, 18, DrawArt.HUE[prize.rarity], 1, 5, 2)
-		Canvas.text(paper, prize.rarity, x[2] + 28, y, 25, brown, nil, 0, "left")
+		Canvas.fit(paper, prize.icon, x[1] + 32, y, 62, 62)
+		Canvas.text(paper, prize.name, x[1] + 78, y, 36, brown, nil, 470, "left")
+		DrawArt.box(paper, x[2], y - 13, 26, 26, DrawArt.HUE[prize.rarity], 1, 5, 2)
+		Canvas.text(paper, prize.rarity, x[2] + 40, y, 36, brown, nil, 0, "left")
 		local back = Draws.refund(prize)
-		right(if back > 0 then `{back} pearls` else "Stacks up", x[3] + 80, y, 25, brown)
-		right(pct(banner, prize), x[4], y, 25, brown)
-		y += 52
+		right(if back > 0 then `{back} pearls` else "Stacks up", x[3], y, 36, brown)
+		right(pct(banner, prize), x[4], y, 36, brown)
+		y += 70
 	end
 
-	y += 10
+	y += 4
 	local function para(t: string, color: string)
-		for _, line in Canvas.wrap(t, 23, 900) do
-			Canvas.text(paper, line, 380, y, 23, color, nil, 0, "left")
-			y += 32
+		for _, line in Canvas.wrap(t, 30, 1280) do
+			Canvas.text(paper, line, 190, y, 30, color, nil, 0, "left")
+			y += 40
 		end
 		y += 12
 	end
@@ -354,7 +414,7 @@ local function oddsSheet(body: Frame, banner: Banner)
 		)
 	end
 	para("A ×10 is ten single draws with these same chances.", brown)
-	DrawArt.plank(paper, "Close", 741, 766, 190, 72, shut)
+	DrawArt.plank(paper, "Close", 721, 824, 230, 78, shut)
 end
 
 function Screen.build(ctx)
@@ -365,11 +425,18 @@ function Screen.build(ctx)
 	local waiting = 0 -- until when a draw is on its way, so a double tap doesn't pay twice
 	local update: ((Profile) -> ())? = nil
 
-	local s = Canvas.on(body)
-	local far = Canvas.group(s, -720, -160, 3112, 1400)
+	-- the backdrop fills the window; everything else hangs from the page, lower on phones
+	local far, farFrame = Canvas.group(Canvas.on(body), -720, -160, 3112, 1400)
+	runToEdge(body, farFrame)
+	local down = hang(body)
+	local _, page = Canvas.group(Canvas.on(body), 0, down, 1672, 941, { ZIndex = 2 })
+	local s = Canvas.on(page)
 	local sceneHost, sceneFrame = Canvas.group(s, SX, SY, SW, SH, { ClipsDescendants = true })
 	DrawArt.ropeFrame(s, 38, 144, 1596, 644)
-	Canvas.titleSign(s, "bw-ico-draws", "Draws", 290)
+	if down > 0 then
+		ropes(s, 290, down)
+	end
+	Canvas.titleSign(s, "bw-ico-draws", "Draws", 290, if down > 0 then 0 else 56)
 
 	-- ---------- top row ----------
 	local tabs: { [string]: { frame: TextButton, stroke: UIStroke, cover: Frame } } = {}

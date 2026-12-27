@@ -8,6 +8,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local CastZone = require(ReplicatedStorage.Shared.CastZone)
 local Floating = require(script.Parent.Parent.Ui.Floating)
@@ -64,16 +65,19 @@ function CastTip.start()
 			float.Holder.Visible = false
 			return
 		end
-		local at = spot + zone.CFrame.LookVector * -9 + Vector3.new(0, 6, 0)
+		local at = spot + zone.CFrame.LookVector * -4 + Vector3.new(0, 1, 0)
 		local camera = workspace.CurrentCamera
 		local view = if camera then camera.ViewportSize else Vector2.zero
 		local p = if camera then camera:WorldToViewportPoint(at) else Vector3.zero
-		-- only where it belongs: held inside the screen edge it would lie over the buttons
+		-- only where it belongs: held inside the screen edge it would lie over the buttons. On a phone (same
+		-- test as Controllers/Hud) the menu and Run reach further in, and the card is wider for its screen.
+		local phone = (UserInputService.TouchEnabled and view.X / view.Y >= 1.6) or view.Y < 480
+		local left, right = if phone then 0.38 else 0.14, if phone then 0.7 else 0.86
 		if
 			p.Z <= 0
-			or p.X < view.X * 0.14
-			or p.X > view.X * 0.86
-			or p.Y < view.Y * 0.28
+			or p.X < view.X * left
+			or p.X > view.X * right
+			or p.Y < view.Y * 0.24
 			or p.Y > view.Y * 0.9
 		then
 			float.Holder.Visible = false

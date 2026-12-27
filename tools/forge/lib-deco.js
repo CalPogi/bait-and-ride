@@ -1,5 +1,5 @@
 // Look fixes (2026-12-21 look-check): rounded rim rocks for the plots, hanging vines that are not a grid, deck planters.
-import {rock,tuft,blade,tube,rng,board} from './forge.js';
+import {rock,tuft,blade,tube,rng,board,lathe} from './forge.js';
 import {piece} from './pieces.js';
 import {grassMat} from './lib-land.js';
 import {bb} from './lib-hub.js';
@@ -36,4 +36,8 @@ piece('Planter',(W,N)=>{ const s=1.9, h=1.3, r=rng(7);
     board(W,[a[0]+o[0],a[1]+o[1],z],[b[0]+o[0],b[1]+o[1],z],.6,{up:[up[0],up[1],0],th:.22,band:['brown','tan','brown','dark'][(i+Math.round(a[0]+b[1]))&3],seed:11+i*4+Math.round(a[0]*3+a[1]),end:'saw'+i}); }
   for(const [x,y] of [[-s,-s],[s,-s],[s,s],[-s,s]]) bb(W,{at:[x,y,0],size:[.42,.42,h+.12],band:'dark',seed:20+x+y});
   bb(W,{at:[0,0,h-.35],size:[2*s-.3,2*s-.3,.25],band:'dark',seed:30});
-  grassMat(N,{rx:s-.3,ry:s-.3,h:.3,seed:33,at:[0,0,h-.15],drop:.4,tufts:2}); },{solids:[{at:[0,0,0],size:[3.9,3.9,1.3]}]});
+  // a full bush: a hidden core under three rings of broad leaves and a leaf in each corner. No leaf reaches past the box (r 1.95) or hangs over its side.
+  const z=h-.12; lathe(N,{profile:[[1.05,0],[1.1,.35],[.85,.75],[.45,1],[0,1.08]],at:[0,0,z],sides:8,band:'grass',reps:1,seed:33});
+  [[8,.1,.62,1.5,.55,.75],[6,.45,.45,1.25,.85,.95],[4,.85,.15,1.05,1.15,.95]].forEach(([n,z0,rr,len,lift,curl],i)=>{ for(let k=0;k<n;k++){ const a=k/n*PI*2+i*.4+(r()-.5)*.25, L=len*(.92+r()*.1);
+    blade(N,{from:[Math.cos(a)*rr,Math.sin(a)*rr,z+z0],dir:[Math.cos(a),Math.sin(a)],len:L,w:L*.85,curl:curl+r()*.15,band:(k+i)%3?'leaf':'palm',n:3,lift:lift+r()*.12,seed:330+i*9+k,fold:.2}); } });
+  for(let k=0;k<4;k++){ const a=PI/4+k*PI/2; blade(N,{from:[Math.cos(a)*.9,Math.sin(a)*.9,z+.02],dir:[Math.cos(a),Math.sin(a)],len:1.5,w:1.1,curl:.8,band:'palm',n:2,lift:.6,seed:370+k}); } },{solids:[{at:[0,0,0],size:[3.9,3.9,1.3]}]});

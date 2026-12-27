@@ -8,6 +8,7 @@
   const label = () => { $('play').textContent = playing ? 'Pause' : 'Play'; $('bar2').dataset.mode = document.body.dataset.mode = mode; };
   const jump = (s) => { t = s; dirty = true; };
   const menu = (title, note) => { mode = 'menu'; $('skip').hidden = true; now_in = null; lost = FAIL < NEVER && title !== 'Catch it yourself'; $('menu').hidden = false; $('menuT').textContent = title; $('menuS').textContent = note; keys.clear(); fingers.clear(); label(); };
+  const choose = () => menu('Catch it yourself', 'Pick what is on the line');
   const load_film = (level) => { const [seed, play] = FILMS[level]; start_run(level, seed, play()); cut_film(); marks(); };
   const film = (level = 'hard') => { $('menu').hidden = true; mode = 'film'; load_film(level); playing = true; jump(0); label(); };
   const ride = (level, quick) => { $('menu').hidden = true; mode = 'play'; playing = true; start_run(level, Math.floor(Math.random() * 1e9), null, !quick); jump(quick ? LEAVE - .3 : 0); label(); frame.focus({ preventScroll: true }); };
@@ -16,7 +17,7 @@
     if (playing && mode !== 'menu') {
       t += dt * rate(t) * (mode === 'film' ? speed : 1); dirty = true;
       if (mode === 'play') { cast_by_hand(t, dt, held(' ', 'reel')); const s = scene_at(t); if (now_in && s?.[0] !== now_in) seen.add(now_in); now_in = s?.[0]; $('skip').hidden = !(s && seen.has(s[0])); advance(t, (held('d', 'arrowright') ? 1 : 0) - (held('a', 'arrowleft') ? 1 : 0), held(' ', 'reel')); if (t > FAIL + 2.6) menu(run.over === 'snap' ? 'The line snapped!' : 'It got away!', `It had ${Math.max(1, Math.round(now_left() * 100))}% of its strength left. Try again?`); else if (t > END - .1) menu('You caught it!', 'Go again, or try a harder one?'); }
-      else if (t >= END) jump(0);
+      else if (t >= END) choose();
     }
     if (dirty) { dirty = false; show(); } requestAnimationFrame(tick);
   };
@@ -36,12 +37,12 @@
   }
   $('play').addEventListener('click', () => { if (mode === 'menu') return film(); playing = !playing; label(); });
   $('slow').addEventListener('click', (e) => { speed = speed === 1 ? .35 : 1; e.currentTarget.setAttribute('aria-pressed', speed !== 1); });
-  $('quit').addEventListener('click', () => menu('Catch it yourself', 'Pick what is on the line'));
+  $('quit').addEventListener('click', choose); $('back').addEventListener('pointerdown', (e) => e.stopPropagation()); $('back').addEventListener('click', choose);
   for (const b of document.querySelectorAll('[data-film]')) b.addEventListener('click', () => film(b.dataset.film)); $('skip').addEventListener('pointerdown', (e) => e.stopPropagation()); $('skip').addEventListener('click', () => { skip(); frame.focus({ preventScroll: true }); }); for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => ride(b.dataset.level, lost));
   $('seek').addEventListener('input', (e) => { if (mode !== 'film') return; playing = false; label(); jump(film_time(e.target.value / 1000 * REEL.length * FRAME)); });
   const press = () => { if (mine) mine.press = t; heave(t); };
   const KEYS = ['a', 'd', ' ', 'arrowleft', 'arrowright'];
-  addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (mode === 'play' && k === 'e') skip(); if (mode !== 'play' || !KEYS.includes(k)) return; e.preventDefault(); if (e.repeat) return; keys.add(k); if (k === ' ') press(); });
+  addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (k === 'escape' && mode !== 'menu') choose(); if (mode === 'play' && k === 'e') skip(); if (mode !== 'play' || !KEYS.includes(k)) return; e.preventDefault(); if (e.repeat) return; keys.add(k); if (k === ' ') press(); });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => { keys.clear(); fingers.clear(); });
   // touch and mouse: the two arrows steer, anywhere else reels
   frame.addEventListener('pointerdown', (e) => { if (mode !== 'play') return; e.preventDefault(); const r = frame.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1600, y = (e.clientY - r.top) / r.height * 900; const key = y > 700 && x < 182 ? 'a' : y > 700 && x < 360 ? 'd' : 'reel'; fingers.set(e.pointerId, key); if (key === 'reel') press(); });

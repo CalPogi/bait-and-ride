@@ -5,6 +5,9 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
   **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.
 
+- **2026-12-28: Fish are bigger, up to 45% for the light and mid ones.** A clownfish is 4.4 studs long (was 3.1), a bluefin tuna 7.5 (was 5.3), a Starcrown Whale 11.3 (was 10.4). The catch, the carried fish and the aquarium use the same size; only a crowded tank shrinks them. In the repo, not in Studio yet. A tank 1.35 times as large in every direction would fit a whale of 15: Kiel is asked. Numbers: [[Fish models]]. ![[fish-bigger-options-2026-12-28.jpg]]
+  **Why:** Kiel: "kg still isnt accurate and they still look small".
+
 - **2026-12-28: What nobody can see is not drawn, and slow devices draw less.** Far outlines under half a pixel, coral under the opaque sea and pieces of a few pixels are left out on each player's screen; a device whose frames take longer than 1/32 s steps down through two levels by itself. The look up close stays as approved. See [[Performance]].
   **Why:** Kiel: "okay do a great optimization for the game". The graphics card was the slow part, and outlines were 4 of every 10 triangles.
 

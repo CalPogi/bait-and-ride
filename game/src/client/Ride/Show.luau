@@ -13,6 +13,7 @@ local Catch = require(ReplicatedStorage.Shared.Catch)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Fight = require(ReplicatedStorage.Shared.Fight)
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
+local FishSize = require(ReplicatedStorage.Shared.FishSize)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
 local Rarities = require(ReplicatedStorage.Shared.Data.Rarities)
@@ -1708,7 +1709,8 @@ function Show.caught(item: Types.FishItem)
 		local box = (FishModel.rig(item.speciesId) :: any).box
 		fishRest = -box[1][3] * f.scale
 		fishTop = box[2][3] * f.scale
-		fishSmall = max(box[2][1] - box[1][1], box[2][2] - box[1][2]) * f.scale < 4.2
+		local side = max(box[2][1] - box[1][1], box[2][3] - box[1][3]) * f.scale
+		fishSmall = side < FishSize.OVERHEAD
 		f:glow(true)
 	end
 	RideHud.text("rare", `{string.upper(species.rarity)}!`)

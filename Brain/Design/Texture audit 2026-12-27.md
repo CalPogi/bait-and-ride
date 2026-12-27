@@ -37,7 +37,7 @@ The three sheets did not change: everything was fixed with texture mapping and s
 
 **To put it in Studio:** stock the GLB with `tools/map/stock.luau`, build, and run `ride-kit.luau` again on branches that have it. Check the sky's sides, the horizon against the new sea, and that `Flower_L` and `CaveSpring_L` are gone.
 
-**Weak spots:** the wreck hulls have always been inside out (drawn two-sided, so only their light is off); the baskets at the market still have smudged wood; the waterfall mist and the pink shell on the sand are untouched. Seen only in Blender so far.
+**Weak spots:** the wreck hulls have always been inside out (drawn two-sided, so only their light is off); the baskets at the market still have smudged wood; the waterfall mist and the pink shell on the sand are untouched. 
 
 **Lessons**
 - Take a clean column of a sheet row for a body's gradient and add markings as their own small shapes. Never stretch a row with spots.
@@ -50,3 +50,11 @@ The first redo of the pink and violet coral looked like hands. Pink is now open 
 ![[coral-redo-2026-12-27.jpg]]
 
 **Lesson:** the game draws pieces two-sided, so an inside-out face still shows but is lit from the wrong side. Render with back faces in a loud colour before an upload; this caught the violet fans and the mangrove leaves, both fixed.
+
+## In Studio (2026-12-27)
+Built and saved as place version 186, not published. Pictures: `assets/art/studio-shots/style-2026-12-27/`. Checked: 1,432 placements and none missing, sky, pictures, walks, console; triangles up about 1%. Not checked: a full ride, an owned tank, phones.
+
+Still open:
+- All 125 corals sat more than half in the sand, before this work too. Fixed at the end of `layout.js` (each stands on the sand under it); **not built in Studio yet**. It needs a map build only, no upload.
+- The clouds read light grey (their white tops out below full white in Roblox).
+- Under water, dark blue stripes show near the horizon. Cause unknown, perhaps older than this work.

@@ -14,8 +14,8 @@ Small sea-spirit companions that float beside you and give **one small perk** ea
 
 ## Rules
 - **Equip 1.** A 2nd slot unlocks at Rebirth 3. Same-spirit duplicates do nothing (you own a spirit or you don't).
-- **Never sold.** Drawn on the Spirits banner of [[Draws]] (odds shown, duplicates refund pearls) or won free. Kiel, 2026-12-27: "spriits should not be buyable".
-- **Free way in:** your first Common spirit (pick one) comes from Daily Day 7 the first week, and each bounty chest has a 1-in-10 chance to give a Pearl-free Common you don't own yet.
+- **Never sold.** Drawn on the Spirits banner of [[Draws]] (odds shown, duplicates refund pearls). Kiel, 2026-12-27: "spriits should not be buyable".
+- **Free way in (planned, not in the code as of 2026-12-27):** your first Common spirit (pick one) comes from Daily Day 7 the first week, and each bounty chest has a 1-in-10 chance to give a Pearl-free Common you don't own yet.
 - Perks are small and stack additively with gear, passes and boosts. They never touch rarity odds beyond the luck stat everything else uses.
 
 ## Where they show

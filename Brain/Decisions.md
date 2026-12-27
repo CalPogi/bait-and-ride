@@ -2,7 +2,7 @@
 
 Newest first. Each one has a date and a **Why**.
 
-- **2026-12-27: Spirits can't be bought.** They come from the Spirits banner in Draws, or free from Daily Day 7 and the bounty chest. The Spirits page, its pearl prices and the server's buy request are gone; the Bag shows and equips them. This replaces the direct pearl price of 2026-12-07 and 2026-12-08. Players in places where paid draws are blocked can now only get the free Common ones.
+- **2026-12-27: Spirits can't be bought.** They come only from the Spirits banner in Draws. The free ones planned for Daily Day 7 and the bounty chest are not built. The Spirits page, its pearl prices and the server's buy request are gone; the Bag shows and equips them. This replaces the direct pearl price of 2026-12-07 and 2026-12-08. Players in places where paid draws are blocked have no way to get one until those free rewards exist.
   **Why:** Kiel: "also spriits should not be buyable".
 
 - **2026-12-27: Every menu page wears the same title sign.** One helper, `Canvas.titleSign`, draws it at one size ([[Design rules]]). The Store's sign went from 85% to full size, so its tabs moved down and are 60 high. Draws, the last page on the old frame, sits on the same canvas.

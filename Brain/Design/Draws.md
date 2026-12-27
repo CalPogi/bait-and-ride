@@ -20,7 +20,7 @@ Limited gear is never sold in the shops, and Rebirth keeps it (an equipped item 
 
 ## Rules
 - **The odds are always on screen.** The odds panel lists every prize with its %. Roblox requires this for paid random items.
-- **Policy:** the server asks `PolicyService:GetPolicyInfoForPlayerAsync`. If `ArePaidRandomItemsRestricted` is true, or the check fails, drawing is blocked. The page then shows a note instead of the buttons. Those players can still get Common spirits from the free rewards ([[Spirits]]).
+- **Policy:** the server asks `PolicyService:GetPolicyInfoForPlayerAsync`. If `ArePaidRandomItemsRestricted` is true, or the check fails, drawing is blocked. The page then shows a note instead of the buttons. Those players have no way to get a spirit until the free rewards in [[Spirits]] are built.
 - **Duplicates turn into pearls:** Common 10, Uncommon 30, Epic 20, Legendary 60, Mythic 150. Coins, bait and boosts just stack.
 - **Pity** counts per banner in `profile.drawPity`. It resets on any Legendary or Mythic, and draw 60 rolls only among those.
 - Fish and rarities are still never sold ([[Design rules]]).

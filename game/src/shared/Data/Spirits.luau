@@ -1,6 +1,6 @@
 --!strict
 -- Spirits (board section 5, Brain/Design/Spirits.md): seven sea-spirit companions, one small perk
--- each. Won in Draws or as a free reward, never sold. Equip 1; a 2nd slot opens at Rebirth 3.
+-- each. Won in Draws, never sold. Equip 1; a 2nd slot opens at Rebirth 3.
 
 export type PerkKind =
 	"luck"

@@ -430,10 +430,9 @@ for _, q in DATA.spots do
 		p:SetAttribute("Index", q.plot)
 		CollectionService:AddTag(p, "Plot")
 	elseif q.name == "Line" then
-		CollectionService:AddTag(
-			part(parent, "ThrowingLine", cf * CFrame.new(0, 1, 0), Vector3.new(q.size[1], 2, q.size[2])),
-			"CastZone"
-		)
+		local p = part(parent, "ThrowingLine", cf * CFrame.new(0, 1, 0), Vector3.new(q.size[1], 2, q.size[2]))
+		p:SetAttribute("Index", q.plot) -- only the plot's owner casts here (shared/CastZone)
+		CollectionService:AddTag(p, "CastZone")
 		-- Controllers/CastTip floats the "Fishing spot" card over the water in front of the line
 	elseif q.name == "Fish" and q.box then
 		-- the island's glass box tank (lib-tank.js): water from 2.9 to 27.9 studs up, 24.8 long

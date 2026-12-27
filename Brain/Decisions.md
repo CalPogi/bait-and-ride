@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: You cast only from your own island's dock.** Each island's throwing line carries its plot number (`Index`), and `shared/CastZone.luau` lets only that plot's owner use it, on the server as well as on screen. The "Fishing spot" card shows at your own dock only. A line without a number, such as one on a shared pier later, is open to everyone.
+  **Why:** Kiel: "also I shoundt be able to cast in other islands".
+
 - **2026-12-27: The aquarium gets higher itself, not lifted on a hill.** Twice the water height, straight on the sand, standing sideways along the left so the way from the dock to the bridge is open. One plank path, open sand. Kiel approved it from the design board (section 8): "I like the new one, apply it to every island". It is in the Studio place (version 142, not published). See [[Home island]].
   **Why:** Kiel: "all aquarium should be higher and need a better placement in the island, redesign the small island per player, make em better not cluttered", and on the first version, a tank on a rocky hill with steps: "thats not what I meant, I mean higher or bigger aquarium via height, not a stone with a stair", then "and maybe standing sideways so the way isnt really blocked".
 

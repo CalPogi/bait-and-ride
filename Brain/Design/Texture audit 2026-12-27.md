@@ -37,7 +37,7 @@ The three sheets did not change: everything was fixed with texture mapping and s
 
 **To put it in Studio:** stock the GLB with `tools/map/stock.luau`, build, and run `ride-kit.luau` again on branches that have it. Check the sky's sides, the horizon against the new sea, and that `Flower_L` and `CaveSpring_L` are gone.
 
-**Weak spots:** the wreck hulls have always been inside out (drawn two-sided, so only their light is off); the baskets at the market still have smudged wood; the waterfall mist and the pink shell on the sand are untouched. Seen only in Blender so far.
+**Weak spots:** the wreck hulls have always been inside out (drawn two-sided, so only their light is off); the baskets at the market still have smudged wood; the waterfall mist and the pink shell on the sand are untouched. 
 
 **Lessons**
 - Take a clean column of a sheet row for a body's gradient and add markings as their own small shapes. Never stretch a row with spots.
@@ -50,3 +50,13 @@ The first redo of the pink and violet coral looked like hands. Pink is now open 
 ![[coral-redo-2026-12-27.jpg]]
 
 **Lesson:** the game draws pieces two-sided, so an inside-out face still shows but is lit from the wrong side. Render with back faces in a loud colour before an upload; this caught the violet fans and the mangrove leaves, both fixed.
+
+## In Studio (2026-12-27)
+Built and saved as place version 186, not published. Pictures: `assets/art/studio-shots/style-2026-12-27/`. Checked: 1,432 placements and none missing, sky, pictures, walks, console; triangles up about 1%. Not checked: a full ride, an owned tank, phones.
+
+Still open:
+- All 125 corals sat more than half in the sand, before this work too. A first fix trusted the fill sizes in `build.luau` and failed. The end of `layout.js` now uses the sand measured in Studio and moves coral off the shallow island banks. Built and saved as place version 203, not published: all 125 stand on the sand, at most half a stud into it (pictures 9 and 10).
+- The clouds read light grey (their white tops out below full white in Roblox).
+- Under water, dark blue stripes showed near the horizon: the sea plates of `Water.luau` lay 0 to 0.05 studs above the terrain's water and flickered through it. Fixed 2026-12-28 by making the plates 0.01 thick (`THICK`), so their underside stays clear of it. `LEVEL` stays 0.05: at 0.2 the sea hid the ride's pools, fish shadow and rings, which lie from 0.10 up, and at 0.15 it hid most of them.
+
+**Lesson:** Roblox terrain snaps to 4-stud steps. Measure the ground with a raycast in Studio; don't work it out from the fills. Sand (2026-12-27): -6 on the shelf within 305 studs of the middle, -2 on the bank within 52 of a home island, mostly -14 from 310 to 345.

@@ -9,7 +9,7 @@ What a player has to download, and in which order. Code: `Controllers/Preload.lu
 - `Kit.retryImage` blanked and restarted a picture that was still on its way after 2 seconds.
 
 ## Order now
-1. The interface that is up, before and after the profile arrives.
+1. The island picker (it opens on every visit, since a plot is kept only until you leave) and the HUD.
 2. The map's texture sheets (few, shared by nearly every model).
 3. Fish in the player's own tank. Any tank fish shows only once its mesh and picture are here, or after 10 seconds.
 4. Page art, then item icons, 12 at a time. A short queue means a page opened meanwhile gets its own pictures next.
@@ -29,6 +29,6 @@ In Studio, `[Preload] ... ready after N s` lines in the output give the time of 
 
 Timed in Studio with a warm cache (2026-12-27, two runs each way):
 - Opening a page for the first time took 0.5 to 1.6 s before and 0.6 to 1.3 s after: no clear gain. A fully preloaded page that had not been shown yet still took about 1 s; a page shown before took about 0.05 s.
-- The first page after joining was complete 4.0 and 5.7 s after the probe started before, 7.5 and 7.0 s after. Not explained yet.
+- The first page after joining was complete 4.0 and 5.7 s after the probe started before, 7.5 and 7.0 s after (c7e471b). Likely reason, not proven: the old code asked for the picker's art with everything else at the start, the new code only once the picker was open. Its art is now asked for first; not timed again yet.
 - Not measured: a new player with an empty cache or a slow connection.
 - `GetAssetFetchStatus` can say Failure for a picture that is on the screen, so time pages with `IsLoaded` on the visible pictures. `load_probe.luau` counts the HUD as 0 while a page is open, because the HUD is switched off then.

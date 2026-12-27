@@ -2,7 +2,7 @@
 -- Downloads the game's pictures in the order a player meets them. Roblox fetches whatever is on screen by
 -- itself, but from the same queue: asking for everything at once on joining made the HUD, the map and the
 -- tanks wait behind hundreds of pictures of pages nobody had opened. So:
---   1. the interface that is up right now (HUD, and the island picker for a new player)
+--   1. the island picker, which opens on every visit, and the HUD
 --   2. the map's texture sheets, which nearly every model shares
 --   3. the fish in the player's own tank
 --   4. art of the pages, then the item icons, a few at a time so the queue stays short: a page opened
@@ -80,6 +80,26 @@ local function mapSheets(): { string }
 	return ids
 end
 
+-- The island picker's own art ("cl-") and the shared pieces Screens/Claim draws.
+local function picker(): { string }
+	local ids = {}
+	for name, layer in Layers do
+		if string.find(name, "^cl%-") then
+			table.insert(ids, layer.id)
+		end
+	end
+	for _, name in { "fx-glow", "fx-rays", "fx-glint", "close-button", "title-wave" } do
+		table.insert(ids, Layers[name].id)
+	end
+	return ids
+end
+
+-- Before any controller starts: the picker opens as soon as the profile is here, so its art gets a head
+-- start on everything else.
+function Preload.init()
+	task.spawn(fetch, picker())
+end
+
 function Preload.start()
 	local began = os.clock()
 	local function mark(what: string)
@@ -89,7 +109,7 @@ function Preload.start()
 	end
 
 	task.wait() -- the other controllers build the HUD in this frame
-	fetch(interface())
+	task.spawn(fetch, interface())
 	while not State.profile and os.clock() - began < PROFILE_WAIT do
 		task.wait(0.1)
 	end

@@ -31,6 +31,18 @@ Limited gear is never sold in the shops, and Rebirth keeps it (an equipped item 
 - Side card: the "Odds" band, a row per prize with a rarity swatch and %, the pity meter, and the Draw ×1 / ×10 plank buttons with pearl prices.
 - **Results: full screen, no board** (2026-12-08, see [[Gacha reveal references]]). A night sky with a shooting star in the colour of the best rarity, a flash, then one prize at a time (tap or Skip). A ten-pull ends on a row of tall cards, best first, with OK and Again.
 
+## New look (2026-12-27, mockup, waiting for Kiel's look)
+![[draws-mockup-2026-12-27.jpg]]
+
+Playable: https://claude.ai/artifact/SSSzHrdpUMcm51Ff4b6Str . Source: `tools/mockup/draws/`, how to rebuild: [[Draws mockup]]. It replaces "Page layout" above once approved. Drawn on the 1672×941 canvas, so the page can become a canvas screen like the others.
+- **Top row:** title sign on the left, three picture tabs, pearls, close.
+- **Banner:** a rope frame (`panel-border`) round a scene shot from the game's own map. Spirits: crystal lagoon at dusk. Rods: the main island at night. Boards: a ramp at sunset. The best prizes stand large in it with name, stars and stats.
+- **Odds strip:** every prize with its % along the bottom of the banner. "All odds" adds the refunds, the rule for draw 60 and its odds (Legendary 83.3%, Mythic 16.7%).
+- **Left side:** how far the guarantee is, or how many of the 7 spirits you have.
+- **Pull:** a star falls through the night and takes the colour of the best prize, lands in the sea, and a clam rises and opens. For Legendary and Mythic it shows purple first and climbs while the clam shakes. A ×10 has nine small stars beside it. 3.4 to 4.6 seconds, with Skip.
+- **Reveal:** each prize as a dark shape that lights up, then name and stars. Then ten tall cards, best first.
+- **Still to do in the game:** four new pictures to upload (`assets/art/ui/draws/`), the note for places where draws are blocked, sound.
+
 ## Art (2026-12-08)
 Two icon styles, kept apart on purpose ([[Art style]]):
 - **Items** (prizes, shop goods) are chibi stickers, like the coin pouch: a white sticker border, a dark brown outline, sparkles and gloss.

@@ -35,7 +35,7 @@ Playable mockup: https://claude.ai/artifact/SSSzHrdpUMcm51Ff4b6Str (source `tool
 - **Left side:** how far the guarantee is, or how many of the 7 spirits you have.
 - **Pull:** a star falls through the night and takes the colour of the best prize, lands in the sea, and a clam rises and opens. For Legendary and Mythic it shows purple first and climbs while the clam shakes. A ×10 has nine small stars beside it. 3.4 to 4.6 seconds, with Skip.
 - **Reveal:** each prize as a dark shape that lights up, then name and stars. Then ten tall cards, best first.
-- **Still to do:** upload the new pictures in `assets/art/ui/draws/` (four scenes, approved; the hollow rope frame and the white effects sheet `fx-draws`, asked), run `make-layers.ps1`, then test in Studio. Until a picture is in `Ui/Layers` the page draws a plain stand-in. No sound yet.
+- **Still to do:** upload the new pictures in `assets/art/ui/draws/` (four scenes, the hollow rope frame and the white effects sheet `fx-draws`; Kiel approved uploading all six), run `make-layers.ps1`, then test in Studio. Until a picture is in `Ui/Layers` the page draws a plain stand-in. No sound yet.
 
 ## Art (2026-12-08)
 Two icon styles, kept apart on purpose ([[Art style]]):

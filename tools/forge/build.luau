@@ -101,6 +101,9 @@ local NO_SHADOW: { [string]: boolean } = {
 	RailPost = true,
 	PierPostPlain = true,
 	Flower = true,
+	Grass1 = true,
+	Grass2 = true,
+	Grass3 = true,
 	Boulder1 = true,
 	Boulder2 = true,
 	Boulder3 = true,
@@ -184,6 +187,9 @@ for _, e in DATA.list do
 				q.Size = vec(ink.size) * s
 				q.CFrame = frame * CFrame.new(vec(ink.center) * s) * half
 				q.Color = Color3.fromHex(ink.color)
+				-- how thick the line is: Controllers/Detail leaves it out where it is thinner than a pixel
+				local grown = (vec(ink.size) - vec(mesh.size)) / 2
+				q:SetAttribute("Ink", math.max(grown.X, grown.Y, grown.Z) * math.max(s.X, s.Y, s.Z))
 				q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = false, false, false, false
 				q.Parent = parent
 			else

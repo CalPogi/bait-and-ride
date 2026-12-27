@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- One catch from the first press to the fish in the player's arms: what happens when, where the camera is
 -- and how everything moves. It is the film Kiel approved (tools/mockup/ride/film.js) with the server's
 -- answers let in: Controllers/Ride tells it what happened (letgo, landed, bite, hook, towing, caught, lost)

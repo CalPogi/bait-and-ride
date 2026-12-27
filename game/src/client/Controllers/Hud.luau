@@ -72,6 +72,7 @@ local scale = 1
 local insetTop = 0 -- Roblox top bar height, in design px
 local ui: { [string]: any } = {}
 local shownCoins = Instance.new("NumberValue")
+local lastCoins = -1 -- the amount the label shows
 local newestUid: string? = nil
 local toastToken = 0
 local slotActions: { [number]: () -> () } = {}
@@ -584,6 +585,7 @@ local function build()
 		LayoutOrder = 1,
 		Parent = cashRow,
 	})
+	lastCoins = -1 -- the new label still says 0
 	ui.cashText = Kit.title("0", T.hero, nil, { LayoutOrder = 2, Parent = cashRow })
 	-- Income, then pearls (premium) on the same line so the menu can start high (board 4.1).
 	local pearlRow = row(8, { LayoutOrder = 2, Parent = cash })
@@ -1163,7 +1165,10 @@ local function onFrame()
 		ui.marker.Position = UDim2.fromScale(power, 0.5)
 		ui.powerTitle.Text = `Power {math.floor(power * 100)}%`
 	end
-	ui.cashText.Text = Format.short(shownCoins.Value)
+	if shownCoins.Value ~= lastCoins then
+		lastCoins = shownCoins.Value
+		ui.cashText.Text = Format.short(lastCoins)
+	end
 	local t = os.clock()
 	if t - lastSlow > 0.25 then
 		lastSlow = t

@@ -13,7 +13,7 @@ local live: { [Player]: Entry } = {}
 local function slab(size: Vector3, color: string, y: number, parent: Instance): Part
 	local p = Instance.new("Part")
 	p.Anchored = true
-	p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 	p.Material = Enum.Material.SmoothPlastic
 	p.Size = size
 	p.Color = Color3.fromHex(color)

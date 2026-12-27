@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-28: What nobody can see is not drawn, and slow devices draw less.** Far outlines under half a pixel, coral under the opaque sea and pieces of a few pixels are left out on each player's screen; a device whose frames take longer than 1/32 s steps down through two levels by itself. The look up close stays as approved. See [[Performance]].
+  **Why:** Kiel: "okay do a great optimization for the game". The graphics card was the slow part, and outlines were 4 of every 10 triangles.
+
 - **2026-12-28: Music and sound effects come from Roblox's audio library, and Kiel judges them while playing.** 7 songs (steel drums and ukulele on the islands, surf rock in the ride) and 53 recordings, no uploads. A first pick by name and description, easy to swap in `Sounds.luau`. See [[Sound]].
   **Why:** Kiel: "how about the sfx and background music of the game?", then "put them in" after being offered to hear them in the game instead of on Roblox's site.
 

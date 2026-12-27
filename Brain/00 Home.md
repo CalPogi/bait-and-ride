@@ -39,6 +39,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Gacha reveal references]]: Genshin-style wish reveal, used for the Draws results
 
 ## How we work
+- [[Performance]]: what keeps the game smooth, and how to measure it
 - [[Testing in Studio]]: MCP-only testing, push scripts, screenshot checks
 - [[World textures]]: the world's texture sheets in the style of the fish
 - [[Gameplay film]]: the animated mockup of cast, ride, jump and catch, and how to rebuild it

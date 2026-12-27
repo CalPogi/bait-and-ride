@@ -145,17 +145,20 @@ local function burn(part: MeshPart, pose: FishPose.Pose, into: { Instance }): { 
 		trail.FaceCamera = true
 		trail.Color = FIRE
 		trail.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.15),
-			NumberSequenceKeypoint.new(0.4, 0.35),
+			NumberSequenceKeypoint.new(0, 0.35),
+			NumberSequenceKeypoint.new(0.15, 0.12),
+			NumberSequenceKeypoint.new(0.5, 0.35),
 			NumberSequenceKeypoint.new(1, 1),
 		})
+		-- narrow at the fin too, or each flame starts with a square end
 		trail.WidthScale = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.3, 0.8),
+			NumberSequenceKeypoint.new(0, 0.1),
+			NumberSequenceKeypoint.new(0.2, 0.95),
+			NumberSequenceKeypoint.new(0.55, 0.6),
 			NumberSequenceKeypoint.new(1, 0),
 		})
 		trail.LightEmission, trail.LightInfluence = 0.1, 0
-		trail.Lifetime = 0.8
+		trail.Lifetime = 1.3
 		trail.MinLength = 0.05
 		trail.Parent = part
 		table.insert(into, top)

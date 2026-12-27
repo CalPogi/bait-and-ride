@@ -139,7 +139,8 @@ See also [[Painted 3D models]], [[Asset pipeline]] and [[Art style]].
 - All 66 pass `stock.luau`. Ids are in `assets/art/fish-model-ids.json`. The outline looks right under the game's light.
 - **Lag:** `Script_Client` is 0.4 to 0.7 ms a frame with an empty tank, 1.2 to 1.9 with 6 fish and 2.7 to 3.8 with 24; `updateBones` adds 0.1 to 0.4. One tank, on the laptop. Samples of 12 to 60 frames, so rough.
 - 24 fish in the present tank (24.8 x 12.4 x 13.2 studs) are drawn at about half the size their kg gives. Six fit at full size.
-- **Weak spot:** the phoenix's trail looks like pale, blocky strips against the sky, not like fire.
+- **Phoenix trail:** the first one was pale and blocky against the sky. Now it is solid colour (`LightEmission` 0.1), 1.3 seconds long, and narrow at both ends; a trail that starts at full width has a square end at the fin. ![[phoenix-trail-in-studio-2026-12-27.jpg]]
+- "No asset content representation found" for a texture is Studio's output soon after an upload. The fish still show, and it fades: about 40 minutes later only 4 of 24 fish still gave it.
 - An upload can end in "Unknown Error" (tiger shark). List `/cloud/v2/users/<id>/inventory-items?filter=inventoryItemAssetTypes=MODEL`: if no asset was made at that time, uploading again is safe.
 - The first Play after inserting the models had only 1 of 66 in it. Stop and start Play again, and count `FishModels` before testing.
 - To test a tank without touching a save, set the player attributes `Plot` and `TankFish` on the server in Play. A profile change writes `TankFish` again.

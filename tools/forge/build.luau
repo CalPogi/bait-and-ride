@@ -212,6 +212,28 @@ for _, e in DATA.list do
 		local p = part(parent, "Picture", frame * CFrame.lookAlong(vec(q.at) * s, f), Vector3.new(q.h, q.h, 0.05) * s.X)
 		make("Decal", { Face = Enum.NormalId.Front, Texture = icon(q.icon), Parent = p })
 	end
+	for _, q in info.seats or {} do -- players sit down by walking into these
+		local seat = Instance.new("Seat")
+		seat.Name, seat.Size = "Sit", Vector3.new(1.8, 0.4, 1.6)
+		-- a yaw of 0 faces +Z here; a Seat faces its own -Z
+		seat.CFrame = frame * CFrame.new(vec(q.at) * s - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, q.yaw, 0) * half
+		seat.Anchored, seat.CanCollide, seat.Transparency, seat.CastShadow = true, false, 1, false
+		seat.TopSurface = Enum.SurfaceType.Smooth
+		seat.Parent = parent
+	end
+	if info.spots and info.spots.fire then
+		local p = part(parent, "Embers", frame * CFrame.new(vec(info.spots.fire) * s), Vector3.new(1.6, 0.2, 1.6))
+		make("ParticleEmitter", { -- small sparks rising out of the modelled flame
+			Color = ColorSequence.new(Color3.fromRGB(255, 214, 120), Color3.fromRGB(255, 120, 40)),
+			Size = NumberSequence.new(0.22, 0),
+			Lifetime = NumberRange.new(1, 2),
+			Speed = NumberRange.new(2, 4),
+			SpreadAngle = Vector2.new(20, 20),
+			Rate = 8,
+			LightEmission = 1,
+			Parent = p,
+		})
+	end
 	for _, q in info.lights or {} do
 		local c = q.color or { 1, 0.75, 0.4 }
 		local p = part(parent, "Light", frame * CFrame.new(vec(q.at) * s), Vector3.new(0.2, 0.2, 0.2))

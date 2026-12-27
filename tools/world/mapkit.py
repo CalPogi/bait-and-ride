@@ -7,11 +7,11 @@ import bpy
 D = bpy.data
 PAINTED = pathlib.Path(__file__).resolve().parents[2] / "assets/art/models/painted"
 # oldest first: a later file replaces the pieces it holds
-FILES = "map fix-2026-12-20 tank-2026-12-21 cavepier-2026-12-21 deco-2026-12-21 fix-2026-12-21 stalls-2026-12-21 stalls2-2026-12-21 fix-2026-12-26 tank-2026-12-26 fix-2026-12-26b island-2026-12-27".split()
+FILES = "map fix-2026-12-20 tank-2026-12-21 cavepier-2026-12-21 deco-2026-12-21 fix-2026-12-21 stalls-2026-12-21 stalls2-2026-12-21 fix-2026-12-26 tank-2026-12-26 fix-2026-12-26b island-2026-12-27 lookout-2026-12-27".split()
 # outline colours, linear: a deep shade of what the sheet mostly holds
 INK = {"W": (.040, .012, .006), "N": (.016, .024, .062), "S": (.026, .014, .050), "L": (.08, .03, .01)}
 # floors, plants, corals and far scenery go without
-NO_INK = ("Plaza", "MainPier", "PartyDeck", "FerryDock", "Terrace", "Summit", "Landing", "CavePath", "Isle", "Grass", "Bush", "Vines", "Flower", "Coral", "Buoy", "Far", "Whirlpool", "FishShadow", "Waterfall")
+NO_INK = ("Plaza", "MainPier", "PartyDeck", "FerryDock", "Terrace", "Summit", "Lookout", "Landing", "CavePath", "Isle", "Grass", "Bush", "Vines", "Flower", "Coral", "Buoy", "Far", "Whirlpool", "FishShadow", "Waterfall")
 LEAFY = ("Palm", "Mangrove", "Planter", "KioskCave", "SurfShack", "TikiBar")  # their nature mesh is leaves or thatch
 
 

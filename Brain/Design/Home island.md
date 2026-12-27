@@ -46,6 +46,7 @@ Island 1 in a playtest, from `Stats` (`SceneTriangleCount` / `SceneDrawcallCount
 - Walked on islands 1 and 8: hub, bridge, path, dock end and back, up to the glass, round the table. Nothing blocks. Feet are at most 0.04 studs under the highest plank.
 - The Tank prompt, the HUD's Tank button and the "hold to cast" hint at the dock end work. No full cast was made.
 - With 6 and with 24 fish, the largest kinds included, every body bone stayed at least 1 stud inside the water, and 24 fish use 22.6 of its 25 studs of height. `JawYB` on the megalodon goes 0.26 outside, but it is a helper bone with nothing to see. The skin itself was not measured.
+- The water at 0.8 transparency, with six fish: ![[home-island-clear-water-2026-12-27.jpg]]
 - Not tested: a phone, two players, script time.
 
 See also [[World map]], [[Building the map]] and [[World textures]].

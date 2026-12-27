@@ -38,3 +38,11 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - 2026-12-26: `Script_Client` went from 5.7 ms to 1.5 ms a frame after `Bobbing` stopped moving all 94 boats and buoys. The laptop had 0.8 GB of its 7.7 GB memory free during the test, which slows Studio on its own.
 - `MoveTo` walks in a straight line and gives up after 8 seconds: add waypoints round corners, and log the height, or a fall into the water looks like a blocked path.
 - `Humanoid:Move` from `execute_luau` does nothing in play (the default controls override it every frame): push against walls with `MoveTo`.
+- A playtest started right after a stop sometimes does not start, though the tool says "Game Started". Wait about 10 seconds and check the mode.
+- Never set a seated character's CFrame: it drags the anchored Seat along. Get up first (Space through `user_keyboard_input`; a scripted `Jump` is overridden).
+- Do not teleport a character into a solid, such as a bench: it is thrown out sideways, even over a rope, and looks like a hole in the rail.
+- The plaza deck runs round a pool. From the plaza (0, 48) to the lookout: (31, 48), (31, -22), (62, -22.5), (65, -30), (64.5, -65), (62, -69), (44, -69), (40, -64), (16, -62), (0, -68).
+
+## Testing with the real save
+- Studio loads and saves the real profile. Before a test catch, copy the `Profile` remote's table; afterwards set the changed fields back with `ServerStorage.TestProfile:Invoke(field, value)` on the server, then compare. (2026-12-27)
+- The "Fishing spot" card hides when its place is behind the camera: turn the camera out to sea before calling it missing. (2026-12-27)

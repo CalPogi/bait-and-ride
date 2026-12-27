@@ -191,42 +191,76 @@ def sakura_bream():
     ink = "7a0c36"
     mid = [(174, 322), (174, 292), (190, 250), (222, 208), (268, 172), (322, 147), (375, 128), (420, 118), (464, 110)]
     f = Arc("sakura-bream", ink, mid, 92, [(0, .50), (.25, .52), (.5, .58), (.75, .66), (1, .78)], .95, 4.2, keep=.28, long=1.0, ends=(.10, .24), spine=(.55, 14), glide=.35, blink=3.4, bob=.15)
+    # the layers on its back reach under each other and down into the body, so no gap opens between them when it moves
+    more = {"dorsal2": [(345, 72), (325, 50), (305, 44), (270, 36), (235, 45), (217, 47), (205, 35), (197, 55), (205, 74), (225, 86), (258, 98), (285, 100)],
+            "dorsal3": [(300, 88), (285, 70), (240, 70), (200, 69), (163, 75), (175, 88), (128, 95), (98, 118), (85, 138), (120, 136), (106, 150), (150, 162), (190, 162), (218, 160), (246, 134)],
+            "dorsal4": [(240, 130), (215, 124), (150, 132), (110, 136), (85, 154), (60, 149), (41, 122), (27, 145), (29, 166), (42, 187), (24, 177), (28, 201), (50, 217), (90, 224), (71, 229), (95, 237), (125, 228), (160, 220), (192, 204)],
+            "dorsal5": [(196, 196), (150, 204), (127, 217), (120, 245), (128, 263), (143, 280), (144, 262), (172, 244)]}
+    more["pectoral1"] = [(385, 166), (393, 176), (397, 190), *f.parts["pectoral1"]["polygon"][2:-1], (374, 178), (378, 169)]  # a rounded root on the breast
+    for k, P in more.items():
+        f.parts[k] = {**f.parts[k], "polygon": P}
 
     def colour(q, v, p):
-        c = fade(v, [(0, "fbe2cc"), (.16, "fbd6c6"), (.34, "f8a8bc"), (.55, "f0608e"), (.8, "e63a74"), (1, "d82a66")])
-        L, deep, _ = scales(q, 25, 38)
-        on = step(372, 350, q[..., 0] + (q[..., 1] - 130) * .1)
-        c = mix(c, hexc("ffe9e2"), step(.25, .75, deep) * on * .42 * step(.98, .7, v))
-        c = mix(c, hexc("c81f5c"), L * on * step(.05, .3, v) * .45)
+        c = fade(v, [(0, "ffeee6"), (.16, "ffe4dc"), (.34, "ffbccb"), (.55, "f8769e"), (.8, "ea3f7a"), (1, "da2a68")])
+        # soft round scales: each is pale near its free end and sinks into rose under the next one
+        n = np.stack([p[..., 0] * 100, (.5 - v) * 150], -1)
+        L, deep, who = scales(n, 38, 0)
+        on = step(366, 340, q[..., 0] + (q[..., 1] - 130) * .1) * step(.0, .10, v) * step(1.0, .88, v)
+        c = mix(c, fade(v, [(0, "ffd0cc"), (.35, "f580a2"), (.7, "cc1f5c"), (1, "b81850")]), step(.24, .0, deep) * on * .80)
+        c = mix(c, fade(v, [(0, "fffaf2"), (.5, "ffdfe2"), (.75, "ff9dbb"), (1, "f56f9b")]), step(.14, .34, deep) * step(.85, .42, deep) * on * (.55 + .4 * who))
         face = region(q, [(362, 118), (372, 84), (400, 62), (432, 62), (500, 90), (500, 150), (440, 180), (396, 172), (370, 150)], 7)
-        c = mix(c, fade(v, [(0, "ffeeda"), (.35, "ffe6d8"), (.6, "fbb4c4"), (.82, "ee6694"), (1, "e24a80")]), face)
-        c = gill(c, q, [(367, 108), (360, 126), (366, 148), (384, 163), (410, 166)], "ffc6d4", "a3134a", 2.6)
+        c = mix(c, fade(v, [(0, "fff2ea"), (.35, "ffe9e2"), (.6, "ffbccb"), (.82, "f26d99"), (1, "e24a80")]), face)
+        plate = [(366, 106), (360, 124), (364, 145), (380, 160), (398, 166), (412, 165)]
+        c = mix(c, hexc("e0507f"), stroke(q, [(x - 5, y + 2) for x, y in plate], [1, 4, 5, 5, 3, 1], 5) * .5)
+        c = mix(c, hexc("96103f"), stroke(q, plate, [.4, 1.6, 2.0, 2.0, 1.3, .4]))
+        c = mix(c, hexc("f58fae"), step(34, 6, np.hypot(q[..., 0] - 385, (q[..., 1] - 180) * 1.1)) * .75)  # a blush where the breast fin starts
         return blossom(c, q, 311, 160, 47, 0)
-    m = f.jaw([(424, 117, 1), (438, 110), (450, 100), (530, 84, 1), (530, 140, 1), (458, 135), (444, 133), (432, 126)], .42, small=.80, lick=(.50, .55))
+    m = f.jaw([(426, 117, 1), (438, 111), (450, 102), (530, 88, 1), (530, 136, 1), (458, 131), (444, 130), (433, 125)], .40, small=.74, lick=(.50, .55))
     m.steep, m.half_way = .85, (.5, .8)
-    f.body(colour, m, shine=[(392, 60, 8), (376, 62, 5), (412, 62, 4)], lips="ffe9dc", lipw=.065, tongue="ff7a72", inside="7a0c2c", tris=2500)
+    f.body(colour, m, shine=[(392, 60, 8), (376, 62, 5), (412, 62, 4)], lips="fff0ea", lipw=.065, tongue="ff7a72", inside="7a0c2c", tris=3000)
 
-    def petal(centre, n, flowers=(), lilac=.35):
-        def over(c, q, d, a):
-            c = mix(c, hexc("e9a4e4"), step(.45, .85, a) * step(.03, .16, d) * (.5 + .5 * np.sin(q[..., 0] * .035 + q[..., 1] * .05)) * lilac)
+    def petal(flow, folds=(), flowers=(), lilac=.3, k=1.0, root=None):
+        """A long petal: deep rose at the body, luminous cream at its tips. flow: curved streaks from the body out, in icon pixels.
+        folds: where one petal lies over the next; the lower one is shaded along that line, on its right as the line runs."""
+        def fn(q, d, a):
+            c = fade(a, [(0, "d8265f"), (.16, "ea4781"), (.40, "fb7aa6"), (.64, "ffaec8"), (.84, "ffd9e0"), (1, "fff0ea")])
+            c = mix(c, hexc("e6a0e2"), step(.45, .8, a) * step(.05, .16, d) * (.5 + .5 * np.sin(q[..., 0] * .05 + q[..., 1] * .06)) * lilac)
+            for t in folds:
+                t = np.array(t, float)
+                w = np.gradient(t, axis=0)[:, ::-1] * (-1, 1)
+                w /= np.linalg.norm(w, axis=1, keepdims=True)
+                c = mix(c, hexc("d63a78"), stroke(q, t + w * 6 * k, 3.5 * k, 8 * k) * .55)
+                c = mix(c, hexc("fffaf6"), stroke(q, t - w * 3.2 * k, [.6, *[1.8 * k] * (len(t) - 2), .6], 2.4) * .65)
+                c = mix(c, hexc("c01f5c"), stroke(q, t, [.4, *[1.1 * k] * (len(t) - 2), .5]) * .9)
+            for t in flow:
+                t = np.array(t, float)
+                w = np.gradient(t, axis=0)[:, ::-1] * (-1, 1)
+                w /= np.linalg.norm(w, axis=1, keepdims=True)
+                n = np.linspace(0, 1, len(t))
+                c = mix(c, hexc("fff4f2"), stroke(q, t + w * 6 * k, (1 + 3 * np.sin(n * PI)) * k, 4 * k) * step(.12, .4, a) * .55)
+                c = mix(c, hexc("e8437c"), stroke(q, t, (.5 + 2.0 * np.sin(np.clip(n + .15, 0, 1) * PI)) * k, 2.0 * k) * step(1.05, .6, a) * .95)
+            if root:  # it starts in the colour of the skin around it
+                c = mix(c, hexc(root), step(.20, .02, a) * .9)
             for x, y, r, g in flowers:
                 c = blossom(c, q, x, y, r, g)
-            return c
-        return f.rays([(0, "d3225f"), (.22, "ea4a84"), (.5, "f98db4"), (.78, "ffcfd8"), (1, "fff0e6")], centre, n, over=over, streak="e2487f", k=.55, w=.07, light="fff2ee", run=(.05, .9))
+            return mix(c, hexc(ink), 1 - step(.040, .055, d + .2 * step(.15, .06, a)))  # no dark edge where it grows out of the body
+        return fn
     flow = lambda wide, high, lag, n: (lambda e: (lambda i: [ripple(n, wide, .8, lag, .7)(i), ripple(n, high, .8, lag + 1.1, .9, Y)(i), ripple(n, e * high * .7, .5, lag, .6, X)(i)]))
-    f.fin("tail2", "Tail", petal((178, 270), 13, [(123, 378, 30, 0)]), "tail", points=64, count=4, sharp=105, swing=flow(34, 10, 2.2, 4), tip=None)
-    f.fin("tail1", "Plume", petal((190, 300), 13), "tail", points=44, count=4, sharp=105, pair=(.05, 16), swing=flow(36, 14, 2.4, 4))
-    f.fin("tail3", "PlumeB", petal((172, 270), 13), "tail", points=52, count=4, sharp=105, pair=(.05, -16), swing=flow(36, 14, 2.0, 4))
-    crest = dict(whole=True, sharp=105)
-    f.fin("dorsal4", "Fin", petal((250, 150), 15), points=52, count=4, pair=(.10, 10), swing=flow(20, 14, 1.4, 4), **crest)
-    f.fin("dorsal3", "Crown", petal((300, 80), 15, [(150, 137, 22, 0)]), points=44, count=3, swing=flow(14, 12, 1.2, 3), small=True, **crest)
-    f.fin("dorsal2", "CrownB", petal((345, 70), 15, [(277, 67, 22, 0)]), points=36, count=3, pair=(.10, 10), swing=flow(12, 10, 1.0, 3), small=True, **crest)
-    f.fin("dorsal1", "CrownC", petal((400, 60), 15), points=32, count=2, small=True, deg=6, **crest)
-    f.fin("dorsal5", "FinB", petal((185, 200), 10), points=24, count=2, small=True, deg=8, **crest)
-    f.fin("belly2", "FinC", petal((270, 225), 12), "down", points=32, count=2, small=True, sharp=105)
-    f.fin("belly1", "Belly", petal((310, 220), 12), "pelvic", points=36, small=True, sharp=105, tilt=.55)
-    f.fin("pectoral2", "Wing", petal((385, 165), 12, lilac=.7), "side", points=36, count=2, small=True, sharp=105, side=(.98, -.10, 0), tilt=-.62)
-    f.fin("pectoral1", "Side", petal((388, 165), 13), "side", points=44, count=3, small=True, sharp=105, side=(.98, .14, 0), tilt=-.45)
+    f.fin("tail2", "Tail", petal([[(160, 314), (112, 334), (72, 362), (36, 392)], [(160, 318), (120, 348), (84, 382), (54, 424)], [(166, 335), (146, 400), (116, 442), (110, 478)], [(168, 345), (155, 410), (138, 455), (142, 488)], [(170, 350), (164, 410), (156, 455), (165, 484)]],
+                                  [[(78, 418), (118, 402), (146, 368), (164, 322)]], [(123, 378, 31, 0)]), "tail", points=84, count=4, sharp=105, grow=1.26, swing=flow(34, 10, 2.2, 4), tip=None)
+    f.fin("tail1", "Plume", petal([[(158, 294), (125, 278), (90, 266), (50, 270)], [(158, 299), (120, 289), (82, 283), (42, 293)], [(158, 304), (118, 304), (76, 304), (38, 318)]]), "tail", points=56, count=4, small=True, sharp=105, grow=1.24, pair=(.05, 16), swing=flow(36, 14, 2.4, 4))
+    f.fin("tail3", "PlumeB", petal([[(172, 318), (208, 344), (258, 368), (302, 404)], [(168, 322), (195, 358), (245, 392), (298, 424)], [(170, 380), (192, 424), (232, 442)]], [[(166, 340), (180, 388), (228, 414), (276, 428)]]), "tail", points=70, count=4, sharp=105, grow=1.28, pair=(.05, -16),
+          swing=flow(36, 14, 2.0, 4))
+    crest = dict(whole=True, sharp=105, grow=1.14)
+    f.fin("dorsal4", "Fin", petal([[(212, 146), (160, 152), (110, 156), (44, 158)], [(210, 156), (150, 168), (95, 178), (40, 194)], [(196, 186), (150, 204), (104, 226)]], [[(102, 222), (128, 192), (168, 172), (212, 164)]]), points=70, count=4, pair=(.10, 6), swing=flow(20, 14, 1.4, 4), **crest)
+    f.fin("dorsal3", "Crown", petal([[(284, 84), (230, 82), (180, 92), (104, 124)], [(278, 94), (225, 97), (172, 114), (108, 140)], [(262, 110), (225, 134), (190, 152)]], [[(180, 128), (215, 113), (262, 98)]], [(150, 137, 23, 0)]), points=58, count=3, small=True, pair=(.12, 12), swing=flow(14, 12, 1.2, 3), **crest)
+    f.fin("dorsal2", "CrownB", petal([[(322, 60), (280, 48), (240, 54), (204, 62)], [(316, 70), (270, 64), (228, 72)]], (), [(277, 67, 23, 0)], k=.8), points=44, count=3, small=True, pair=(.15, 14), swing=flow(12, 10, 1.0, 3), **crest)
+    f.fin("dorsal1", "CrownC", petal([[(374, 48), (342, 34), (310, 27), (286, 28)], [(368, 54), (332, 44), (294, 42)]], k=.8), points=38, count=2, small=True, deg=6, **crest)
+    f.fin("dorsal5", "FinB", petal([[(180, 210), (150, 224), (136, 245), (140, 270)]], k=.8), points=30, count=2, small=True, deg=8, **crest)
+    f.fin("belly2", "FinC", petal([[(272, 246), (246, 262), (236, 284), (246, 314)], [(262, 247), (232, 262), (224, 284)]], k=.8), "down", points=38, count=2, small=True, sharp=105, grow=1.08)
+    f.fin("belly1", "Belly", petal([[(311, 240), (284, 262), (288, 300), (314, 332)], [(304, 242), (270, 266), (268, 296), (296, 322)]], k=.8), "pelvic", points=44, small=True, sharp=105, tilt=.55, grow=1.12)
+    f.fin("pectoral2", "Wing", petal([[(372, 186), (342, 215), (338, 250), (358, 285), (380, 324)], [(364, 190), (328, 222), (326, 246)]], lilac=.6), "side", root=[(366, 200), (380, 198)], points=46, count=2, small=True, sharp=105, grow=1.08, side=(.98, -.10, 0), tilt=-.62)
+    f.fin("pectoral1", "Side", petal([[(388, 186), (408, 216), (440, 244), (464, 272)], [(384, 188), (396, 224), (426, 262), (450, 300)], [(380, 190), (380, 228), (404, 266), (434, 294)], [(376, 192), (362, 224), (376, 260), (398, 284)]], root="f9a3b8"), "side", root=[(376, 196), (392, 194)], points=60, count=3, sharp=105, grow=1.16, side=(.98, .14, 0), tilt=-.45)
     f.eyes()
     return f.done()
 

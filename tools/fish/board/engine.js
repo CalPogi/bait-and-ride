@@ -79,6 +79,8 @@ const place = (M, p) => [0, 1, 2].map((e) => M[e] * p[0] + M[4 + e] * p[1] + M[8
 const surge = (t) => { const a = (((t - 1.5) % 7) + 7) % 7; return smooth(0, .7, a) * (1 - smooth(1.7, 3, a)); };
 const wrap = (a, b) => ((a % b) + b) % b;
 const heat = (t) => { const f = surge(t); return [1.05 + .15 * f, 1 + .08 * f, .95, 1]; };
+// how bright a Mythic is, from inside: the phoenix breathes, the bream's petals glow a little so their cream tips never look grey
+const within = (name, t) => (name === 'phoenix-fish' ? heat(t) : name === 'sakura-bream' ? [1.13, 1.10, 1.11, 1] : undefined);
 // a smooth line through a few points
 const curve = (P, n) => Array.from({ length: n + 1 }, (_, k) => {
   const x = k / n * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)), q = x - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
@@ -511,7 +513,7 @@ function drawTank(v, t, yaw, pitch, group = FIRST) {
   v.halo(group.map((lane) => { const { M, bend, going } = spot(lane, t); return [lane[0], M, t, going, bend]; }), t, v.c.height * .30);
   for (const lane of group) {
     const { M, bend, going } = spot(lane, t);
-    v.drawFish(lane[0], M, t, going, bend, lane[0] === 'phoenix-fish' ? heat(t) : undefined);
+    v.drawFish(lane[0], M, t, going, bend, within(lane[0], t));
   }
   for (const lane of group) { const f = v.fish[lane[0]]; v.effects(f, (age) => { const { bend, going } = spot(lane, t - age); return pose(f, t - age, going, bend); }, (age) => spot(lane, t - age).M, t); }
   v.pane([-X, -Y, b], [X, -Y, b], [X, Y, b], [-X, Y, b], [.8, .96, 1, .4]);
@@ -536,6 +538,6 @@ function drawClose(v, name, t, yaw, pitch, lean = 0) {
   // deep water, so a Mythic's light shows; plain is for pictures on a light card
   if (!v.plain && f.rarity === 'Mythic') { const o = []; v.card(o, [x, y, z].map((q, i) => q - (v.eye[i] - v.at[i])), near * 1.5, 1, 3); v.burn(o, t); v.behind(f, M, t); }
   v.halo([[name, M, t, going]], t, (f.box[1][0] - f.box[0][0]) / d / Math.tan(fov / 2 * RAD) / 2 * v.c.height);
-  v.drawFish(name, M, t, going, 0, name === 'phoenix-fish' ? heat(t) : undefined);
+  v.drawFish(name, M, t, going, 0, within(name, t));
   v.effects(f, (age) => pose(f, t - age, swim(t - age, glide)), where, t);
 }

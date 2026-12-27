@@ -41,7 +41,7 @@
   "crystal-marlin": [0.25, 0.08, -0.5],
   "storm-swordfish": [0.25, 0.08, -0.5],
   "phoenix-fish": [0.12, 0.03, 0.4],
-  "sakura-bream": [0.3, 0.08, 0.34],
+  "sakura-bream": [0.3, 0.08, 0.34, 2.7, 0.6],
   "tiger-shark": [0.25, 0.04, 0.2],
   "thresher-shark": [0.25, 0.04, 0.07],
   "great-white": [0.2, 0.02, 0.23],

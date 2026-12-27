@@ -1,6 +1,6 @@
 --!strict
 -- Icon id (same names as assets/art/icons/*.png, plus ui-panel) -> uploaded Roblox image.
--- Generated from the upload of assets/art/icons (202 icons). Any id missing here
+-- Generated from the upload of assets/art/icons (204 icons). Any id missing here
 -- falls back to a coloured placeholder with the item's initials (see Kit.icon).
 
 local Icons: { [string]: string } = {
@@ -38,17 +38,18 @@ local Icons: { [string]: string } = {
 	["capelin"] = "rbxassetid://136937152966445",
 	["clownfish"] = "rbxassetid://90033665952146",
 	["cod"] = "rbxassetid://116706991531490",
-	["coelacanth"] = "rbxassetid://111177440821118",
+	["coelacanth"] = "rbxassetid://126737193188604",
 	["coins"] = "rbxassetid://80674192926292",
 	["coins-chest"] = "rbxassetid://100834167100803",
 	["coins-pouch"] = "rbxassetid://80509480459676",
-	["cowfish"] = "rbxassetid://136172359398750",
-	["crystal-marlin"] = "rbxassetid://139089714457296",
+	["cowfish"] = "rbxassetid://71453954926131",
+	["crystal-marlin"] = "rbxassetid://83362938095478",
 	["crystal-swordfish"] = "rbxassetid://120072158747857",
 	["cusk-eel"] = "rbxassetid://93122404119093",
 	["cuttlefish"] = "rbxassetid://83532782911875",
 	["damselfish"] = "rbxassetid://88149773813958",
 	["dolphin"] = "rbxassetid://126636424872737",
+	["dragon-arowana"] = "rbxassetid://72679398333375",
 	["fangtooth"] = "rbxassetid://103169726281095",
 	["flounder"] = "rbxassetid://80259991025411",
 	["flying-fish"] = "rbxassetid://136359848584027",
@@ -78,6 +79,7 @@ local Icons: { [string]: string } = {
 	["kraken"] = "rbxassetid://83010069267061",
 	["lanternfish"] = "rbxassetid://111789810676831",
 	["lanternshark"] = "rbxassetid://138134905381670",
+	["leafy-seadragon"] = "rbxassetid://117075337484250",
 	["lingcod"] = "rbxassetid://84532944057461",
 	["lionfish"] = "rbxassetid://106317060006183",
 	["loosejaw"] = "rbxassetid://130395733658079",
@@ -86,7 +88,7 @@ local Icons: { [string]: string } = {
 	["mahi-mahi"] = "rbxassetid://93823753739732",
 	["mandarinfish"] = "rbxassetid://110309375875124",
 	["manta-ray"] = "rbxassetid://109144763891052",
-	["megalodon"] = "rbxassetid://105263288447165",
+	["megalodon"] = "rbxassetid://116801793971557",
 	["megamouth"] = "rbxassetid://101956291693370",
 	["moon-jelly"] = "rbxassetid://108823040441364",
 	["moorish-idol"] = "rbxassetid://116509434078906",
@@ -134,7 +136,7 @@ local Icons: { [string]: string } = {
 	["rod-trident"] = "rbxassetid://125766818208865",
 	["sabertooth-fish"] = "rbxassetid://126923379256229",
 	["sailfish"] = "rbxassetid://89513121755492",
-	["sakura-bream"] = "rbxassetid://94201670489039",
+	["sakura-bream"] = "rbxassetid://94154003482541",
 	["salmon"] = "rbxassetid://118945707673904",
 	["sardine"] = "rbxassetid://108524483508230",
 	["sawfish"] = "rbxassetid://123265808440709",
@@ -148,7 +150,7 @@ local Icons: { [string]: string } = {
 	["snow-sculpin"] = "rbxassetid://122218688547935",
 	["spookfish"] = "rbxassetid://89412586689871",
 	["stingray"] = "rbxassetid://91520052029911",
-	["storm-swordfish"] = "rbxassetid://124665826933551",
+	["storm-swordfish"] = "rbxassetid://109591589922404",
 	["sunfish"] = "rbxassetid://89990042349088",
 	["swordfish"] = "rbxassetid://96556398161678",
 	["thresher-shark"] = "rbxassetid://97309165920250",

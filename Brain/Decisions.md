@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
+  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
+
 - **2026-12-27: The length of a catch depends on the rarity.** Common and Uncommon are short, Rare and Epic medium, Legendary and up get the full show, and scenes already seen can be skipped. Never the ride. See [[Ride and catch]].
   **Why:** Kiel asked if the 56 second catch was too long for gameplay, and said "let's go with that" to this plan. Players catch hundreds of fish, so a long scene every time gets old.
 

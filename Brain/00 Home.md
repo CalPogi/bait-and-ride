@@ -37,6 +37,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[World textures]]: the world's texture sheets in the style of the fish
 - [[Gameplay film]]: the animated mockup of cast, ride, jump and catch, and how to rebuild it
 - [[Asset pipeline]]: generating, cutting and uploading art
+- [[Asset loading]]: what downloads when a player joins, and in which order
 - [[Fish models]]: how the 3D fish are modelled, animated and shown for approval
 - [[Working with the user]]: feedback on how to work
 

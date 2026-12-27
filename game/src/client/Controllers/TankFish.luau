@@ -255,11 +255,12 @@ local function swim(
 	return at, way / model.cruise, pace * lane.speed * burst / model.cruise, bend
 end
 
--- Cloning and scaling a model takes a moment, so one fish joins a frame.
+-- Cloning and scaling a model takes a moment, so one fish joins a frame, once its picture is here: all of
+-- them are asked for at once, and whichever arrives first swims first.
 local function hatch()
 	for _, tank in shown do
 		for _, s in tank.fish do
-			if not s.model and os.clock() >= s.retry then
+			if not s.model and os.clock() >= s.retry and FishModel.fetch(s.shown.speciesId) then
 				s.retry = os.clock() + 3
 				local item = s.shown
 				local model = FishModel.new(item.speciesId, item.weightKg, s.lane.scale, s.seed)

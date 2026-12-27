@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Audio = require(script.Parent.Parent.Audio)
 local Canvas = require(script.Parent.Canvas)
 local DrawArt = require(script.Parent.DrawArt)
 local Kit = require(script.Parent.Kit)
@@ -378,6 +379,7 @@ local function buildPull(sky: Night, flash: Frame, best: string, count: number):
 		end
 	end
 
+	local heard = 0 -- 1: the star falls, 2: it lands, then one for each colour, then the clam opens
 	return function(t: number)
 		local hit = t - FALL
 		local shake = if hit > 0 then 16 * math.exp(-hit * 6) else 0
@@ -393,6 +395,19 @@ local function buildPull(sky: Night, flash: Frame, best: string, count: number):
 		local at = math.min(#seq, math.floor(climb + 0.15) + 1)
 		local c = HUE.Common:Lerp(seq[at], smooth(TURN, TURN + 0.2, t))
 		fall.Visible, sea.Visible = hit < 0, hit >= 0
+		local said = if hit < 0 then 1 elseif t < stop - 0.3 then at + 1 else #seq + 2
+		if said > heard then
+			heard = said
+			if said == 1 then
+				Audio.play("draw-fall")
+			elseif said == 2 then
+				Audio.play("draw-land")
+			elseif said == #seq + 2 then
+				Audio.play("draw-open")
+			else
+				Audio.play("draw-climb", 1 + 0.12 * (said - 3))
+			end
+		end
 		if hit < 0 then
 			drawFall(t, c)
 		else
@@ -718,12 +733,19 @@ function DrawReveal.play(items: { Item }, cost: number, onAgain: () -> ())
 		end
 		for i, item in row do
 			card(ps, item, x0 + (i - 1) * CARD_STEP, (i - 1) * 0.055)
+			task.delay((i - 1) * 0.055, function()
+				Audio.play("draw-card")
+			end)
 		end
 		buttons(516, 850, 772)
 	end
 
 	local function showOne(i: number)
 		step, since = i, os.clock()
+		local rank = DrawArt.rank(items[i].rarity)
+		Audio.play(
+			if rank > EPIC then "win-big" elseif rank == EPIC then "win-medium" else "win-small"
+		)
 		onePage(newPage(), items[i], i, count)
 		if count == 1 then
 			skip.Visible = false

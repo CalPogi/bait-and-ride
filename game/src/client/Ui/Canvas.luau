@@ -17,6 +17,7 @@ local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
+local Audio = require(script.Parent.Parent.Audio)
 local Layers = require(script.Parent.Layers)
 
 local Canvas = {}
@@ -583,7 +584,10 @@ function Canvas.button(
 	b.Position = UDim2.fromOffset(x - s.ox, y - s.oy)
 	b.Size = UDim2.fromOffset(w, h)
 	b.ZIndex = nextZ(s) + 100
-	b.Activated:Connect(onClick)
+	b.Activated:Connect(function()
+		Audio.play("click")
+		onClick()
+	end)
 	b.Parent = s.root
 	return b
 end

@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: A lookout deck on the main island's hilltop.** The bushes beside the lighthouse make way for a deck with a campfire, 18 seats, a telescope and string lights, open to the sea on both sides. Kiel on the pictures: "thats better", then "yes upload it bro". See [[Lookout]].
+  **Why:** Kiel, on a screenshot of the hilltop: "i also need a better view here so players can hang out".
+
 - **2026-12-27: You cast only from your own island's dock.** Each island's throwing line carries its plot number (`Index`), and `shared/CastZone.luau` lets only that plot's owner use it, on the server as well as on screen. The "Fishing spot" card shows at your own dock only. A line without a number, such as one on a shared pier later, is open to everyone. In the Studio place (version 146, not published), tested in a playtest: no cast without an island or at two other docks, also with `CastStart` sent straight to the server; a full catch at the own dock.
   **Why:** Kiel: "also I shoundt be able to cast in other islands".
 

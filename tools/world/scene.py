@@ -42,6 +42,7 @@ ap.add_argument("--places", default="", help="JSON file, fish name -> {still: [x
 ap.add_argument("--map", nargs=2, default=[], metavar=("GLB", "DATA"), help="extra pieces and their map data (from pieces.py), to show a layout that is not in the game yet")
 ap.add_argument("--only", default="", help="draw only these areas, such as Plot1 (much faster)")
 ap.add_argument("--cam", action="append", default=[], help="name:x,y,z:x,y,z:lens in the first plot's own axes (dock towards -y)")
+ap.add_argument("--hubcam", action="append", default=[], help="the same in map axes: x right, y towards the back, z up")
 A = ap.parse_args()
 pathlib.Path(A.out).mkdir(parents=True, exist_ok=True)
 D, C = bpy.data, bpy.context
@@ -222,6 +223,12 @@ def waterfall():
     b.inputs["Emission Strength"].default_value = .25
     me.materials.append(m)
     C.scene.collection.objects.link(D.objects.new("falls", me))
+    top = D.meshes.new("stream")  # the stream that feeds it
+    top.from_pydata([(-18, 23, 43.2), (-3, 23, 43.2), (-3, 50, 43.2), (-18, 50, 43.2)], [], [(0, 1, 2, 3)])
+    for l, c in zip(top.uv_layers.new().uv, ((0, 0), (4, 0), (4, 1.9), (0, 1.9))):
+        l.vector = c
+    top.materials.append(m)
+    C.scene.collection.objects.link(D.objects.new("stream", top))
 
 
 waterfall()
@@ -270,6 +277,10 @@ turned = Matrix.Rotation(plot["r"], 4, "Z")
 for c in A.cam:
     name, a, b, lens = c.split(":")
     VIEWS[name] = tuple(P + turned @ Vector([float(v) for v in p.split(",")]) for p in (a, b)) + (float(lens),)
+
+for c in A.hubcam:
+    name, a, b, lens = c.split(":")
+    VIEWS[name] = tuple(tuple(float(v) for v in p.split(",")) for p in (a, b)) + (float(lens),)
 
 SPOTS = [(-9, 1, 6.8), (-1, 3, 6.6), (9, -1, 6), (3.6, -2, 7), (-4, -3, 10.8), (8.6, 2, 11.4), (3, 4, 11.6), (0, 4, 13)]  # a clear place for each
 places = json.loads(pathlib.Path(A.places).read_text()) if A.places else {}

@@ -9,14 +9,30 @@ const FIGHT = {
   start: 262, // where the ride starts
   jump: [70, 78], high: [11, 14], rampHit: .09, // a jump goes further at speed
   rush: .22, // how much faster the fish runs by the time it is worn out
+  smash: { line: .10, slow: .8, coins: 3 }, // breaking crates
   bump: { line: .20, slow: .5, heal: .04, safe: 1.1 }, // hitting something: a jolt on the line, lost speed, and the fish gets some strength back
 };
+// What can stand in the way. half: how wide it is to each side; clear: how far a careful player stays from its middle;
+// drift and pace: how far and how fast it moves from side to side.
+const KINDS = {
+  rock: { half: 4.3 }, // stands still
+  crates: { half: 2.9, soft: true }, // breaks: costs a little speed and a jolt on the line, and pays a few coins
+  barrel: { half: 2.7, drift: 5, pace: 1.5 },
+  rope: { half: 8, off: 7 }, // a string of floats across one side: go round the open end
+  boat: { half: 4.4, drift: 9, pace: .8 }, // an empty rowing boat drifting across
+  crystal: { half: 3.5 }, // grows in Epic water
+  shark: { half: 2.3, drift: 15, pace: 1.15 }, // a fin that patrols the whole lane
+  whirl: { half: 2.4, clear: 7.5, pull: 34, reach: 13 }, // drags the board in; only the middle hurts
+  ice: { half: 4.4, drift: 3, pace: .5 }, // floats in Legendary water
+  tentacle: { half: 2.6, wakes: 2.4 }, // bubbles first, then it bursts up
+};
+// One level for each kind of catch: easy is a Common, medium an Epic, hard a Legendary. In the game these come from the
+// fish's rarity; a better rod makes the gold wider and a better ride steers faster.
 // move: from Medium up the gold zone slides along the bar to a new place every few seconds.
-// In the game these come from the fish's rarity; a better rod makes the gold wider and a better ride steers faster.
 const LEVELS = {
-  easy: { speed: 43, end: 1170, tire: .096, pull: .46, quick: 1, every: [4.2, 5.4], move: null, blocks: { gap: [120, 80], pair: 0, drift: 0 } },
-  medium: { speed: 54, end: 1420, tire: .070, pull: .80, quick: 1.15, every: [3.2, 4.4], move: { wide: .23, to: [.46, .76], wait: [2.3, 3.4], pace: .18 }, blocks: { gap: [84, 50], pair: .3, drift: 5 } },
-  hard: { speed: 66, end: 1700, tire: .060, pull: 1.10, quick: 1.35, every: [2.4, 3.4], move: { wide: .19, to: [.40, .78], wait: [1.3, 2.2], pace: .30 }, blocks: { gap: [68, 36], pair: .55, drift: 9 } },
+  easy: { speed: 44, end: 860, tire: .23, pull: .42, quick: 1, every: [3.2, 4.4], move: null, blocks: { gap: [96, 70], pair: 0, drift: 0, kinds: ['rock', 'crates', 'barrel'] } },
+  medium: { speed: 55, end: 1300, tire: .110, pull: .85, quick: 1.15, every: [3.0, 4.2], move: { wide: .23, to: [.46, .76], wait: [2.3, 3.4], pace: .18 }, blocks: { gap: [78, 46], pair: .6, drift: 1, kinds: ['rock', 'crates', 'barrel', 'rope', 'boat', 'shark', 'whirl'] } },
+  hard: { speed: 66, end: 1700, tire: .058, pull: 1.18, quick: 1.35, every: [2.4, 3.4], move: { wide: .19, to: [.40, .78], wait: [1.3, 2.2], pace: .30 }, blocks: { gap: [66, 34], pair: .8, drift: 1.35, kinds: ['rock', 'barrel', 'rope', 'boat', 'shark', 'whirl', 'tentacle', 'crates'] } },
 };
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 function luck(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -26,28 +42,30 @@ const room = (r) => 20 - 9 * lim((r - 670) / 50, 0, 1) * lim((800 - r) / 30, 0, 
 
 // ramps on the way out: distance, side and size
 const RAMP_AT = [[435, 8, 1.15], [600, -8, 1.3], [860, 9, 1.3], [1000, -7, 1.3], [1180, 8, 1.3], [1360, -8, 1.3], [1540, 7, 1.3]];
-// What stands on the water. Rocks stay put, barrels drift from side to side, and both come closer together further out.
-function course(level) {
-  const L = LEVELS[level], any = luck(level.length * 1000 + 17), far = L.speed / 46, coins = [], blocks = [];
+// What stands on the water, closer together further out. Every kind comes by once before any comes again.
+function course(level, seed = 1) {
+  const L = LEVELS[level], any = luck(seed * 31 + 17), far = L.speed / 46, coins = [], blocks = [];
   const ramps = RAMP_AT.map(([r, x, s]) => ({ r, x, s, base: r - 10 * s, top: r + 10 * s, h: 6.9 * s, half: 6 * s }));
   const coin = (r, x, y, i) => coins.push({ r, x, y, i }); for (let i = 0; i < 7; i++) coin(292 + i * 7, Math.sin((292 + i * 7) * .013) * 6, 2.4, i);
   ramps.forEach((q, n) => { for (let i = 0; i < 6; i++) coin(q.base - 58 + i * 8, q.x * lim((i + 1) / 5, 0, 1), 2.4, i); for (let i = 1; i < 8; i++) { const u = i / 8, k = n % 2; coin(q.top + FIGHT.jump[k] * far * u, q.x, q.h * (1 - u) + 4 * FIGHT.high[k] * u * (1 - u) + 2.6, i); } });
-  const [wide, tight] = L.blocks.gap; let side = 1;
+  const [wide, tight] = L.blocks.gap; let side = any() < .5 ? 1 : -1, bag = [];
+  const next = () => { if (!bag.length) { bag = [...L.blocks.kinds]; for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(any() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag.pop(); };
+  const add = (kind, r, x) => { if (kind === 'rock') kind = r > 880 ? 'ice' : r > 520 ? 'crystal' : 'rock'; const K = KINDS[kind]; blocks.push({ kind, r, x, half: K.half, clear: K.clear || K.half, drift: (K.drift || 0) * L.blocks.drift, pace: K.pace || 0, ph: any() * 6 }); };
   for (let r = 345; r < L.end;) {
     // never where a ramp starts, where a jump comes down, or between the giant bones
     if (ramps.some((q) => (r > q.base - 34 && r < q.top + 8) || (r > q.top + 58 * far && r < q.top + 78 * far + 34)) || (r > 700 && r < 790)) { r += 4; continue; }
-    side = -side; const x = side * (1 + 9 * any());
-    if (any() < L.blocks.pair) blocks.push({ kind: 'rock', r, x: x - 11, half: 4.3 }, { kind: 'rock', r: r + 4, x: x + 11, half: 4.3 }); // a gap to aim for
-    else if (any() < .5) blocks.push({ kind: 'rock', r, x, half: 4.3 }); else blocks.push({ kind: 'barrel', r, x, half: 2.7, drift: L.blocks.drift, ph: any() * 6 });
+    side = -side; const x = side * (1 + 8 * any()), kind = next();
+    if (kind === 'rock' && any() < L.blocks.pair) { add('rock', r, x - 11); add('rock', r + 4, x + 11); } // a gap to aim for
+    else add(kind, r, kind === 'rope' ? side * KINDS.rope.off : kind === 'shark' ? 0 : x);
     r += (wide + (tight - wide) * (r - 345) / (L.end - 345)) * (.85 + .3 * any());
   }
   return { ramps, coins, blocks };
 }
-const blockX = (o, t) => o.x + (o.drift ? o.drift * Math.sin(t * 1.5 + o.ph) : 0);
+const blockX = (o, t) => o.x + (o.drift ? o.drift * Math.sin(t * o.pace + o.ph) : 0);
 
 class Fight {
   constructor(level, seed) {
-    this.L = LEVELS[level]; this.rnd = luck(seed); const c = course(level); this.ramps = c.ramps; this.coins = c.coins.map((k) => ({ ...k, hit: null })); this.blocks = c.blocks.map((k) => ({ ...k, hit: null }));
+    this.L = LEVELS[level]; this.rnd = luck(seed); const c = course(level, seed); this.ramps = c.ramps; this.coins = c.coins.map((k) => ({ ...k, hit: null })); this.blocks = c.blocks.map((k) => ({ ...k, hit: null, woke: null }));
     this.t = 0; this.over = null; this.events = []; this.jumps = []; this.log = []; this.combo = 0; this.safe = 0;
     Object.assign(this, { r: FIGHT.start, v: 24, x: 0, vx: 0, lean: 0, y: .15, fx: 0, fvx: 0, ahead: 28, T: .3, left: 1, hot: 0, f: null, up: null, dash: null, next: 1.6 + this.rnd(), chain: 0, mid: .74, goal: .74, slide: 0, shift: 1.6, wob: 1, ph: this.rnd() * 6 });
   }
@@ -78,9 +96,12 @@ class Fight {
       if (f.u >= 1) { this.f = null; this.jumps[f.n].down = t; this.jumps[f.n].at = { r: this.r, x: this.x }; this.say('land', 1); } else this.y = q.h * (1 - f.u) + 4 * f.high * f.u * (1 - f.u) + .15;
     } else this.y = .14 + .10 * Math.sin(t * 5.1) + .06 * Math.sin(t * 8.3);
     let jolt = 0;
+    for (const o of this.blocks) { if (o.kind === 'tentacle' && o.woke === null && o.r - this.r < this.v * KINDS.tentacle.wakes) o.woke = t; if (o.kind === 'whirl' && !air && this.up === null && Math.abs(o.r - this.r) < KINDS.whirl.reach) { const d = o.x - this.x; if (Math.abs(d) < KINDS.whirl.reach) { this.vx += Math.sign(d) * KINDS.whirl.pull * dt; this.v -= 10 * dt; } } }
     for (const o of this.blocks) if (o.hit === null && from < o.r && this.r >= o.r && this.y < 3.6 && t > this.safe && this.up === null) {
       const d = this.x - blockX(o, t); if (Math.abs(d) > o.half + .8) continue;
-      o.hit = t; o.at = blockX(o, t); jolt = F.bump.line; this.v *= F.bump.slow; this.vx = Math.sign(d || 1) * 16; this.left = Math.min(1, this.left + F.bump.heal); this.safe = t + F.bump.safe; this.combo = 0; this.say('bump', o.kind);
+      o.hit = t; o.at = blockX(o, t);
+      if (KINDS[o.kind].soft) { jolt = F.smash.line; this.v *= F.smash.slow; this.say('smash'); continue; }
+      jolt = F.bump.line; this.v *= F.bump.slow; this.vx = Math.sign(d || 1) * 16; this.left = Math.min(1, this.left + F.bump.heal); this.safe = t + F.bump.safe; this.combo = 0; this.say('bump', o.kind);
     }
     for (const c of this.coins) if (c.hit === null && from < c.r && this.r >= c.r && Math.abs(this.x - c.x) < 3.4 && Math.abs(this.y + 2.4 - c.y) < 4.5) { c.hit = t; this.say('coin'); }
     // the gold zone slides to a new place now and then
@@ -106,9 +127,9 @@ function bot({ late = .12, sure = .70, ramps = true, answer = true, dodge = 1, s
     if (seen.T > top || (answer && seen.dash?.run && !s.f && seen.T > .5)) on = false; else if (seen.T < top - .11) on = true;
     const q = ramps && s.ramps.find((k) => k.base > s.r && k.base - s.r < 105); let aim = q ? q.x : answer && seen.dash ? seen.fx + seen.dash.dir * 9 : seen.fx * .6;
     // go round what is in the way, on the nearer side
-    if (!s.f) for (const o of s.blocks) { if ((o.seen ??= any()) > dodge) continue; const dt = (o.r - s.r) / s.v; if (dt < .05 || dt > 1.25 - late) continue; const ox = blockX(o, s.t + dt), w = o.half + 1.9; if (Math.abs(aim - ox) < w || Math.abs(s.x - ox) < w) { let to = ox + (s.x + aim * .3 > ox ? w : -w); if (Math.abs(to) > 18) to = 2 * ox - to; const o2 = s.blocks.find((p) => p !== o && Math.abs(p.r - o.r) < 12); if (o2) to = (ox + blockX(o2, s.t + dt)) / 2; aim = to; break; } }
+    if (!s.f) for (const o of s.blocks) { if ((o.seen ??= any()) > dodge) continue; const dt = (o.r - s.r) / s.v; if (dt < .05 || dt > 1.25 - late) continue; const ox = blockX(o, s.t + dt), w = o.clear + 1.9; if (Math.abs(aim - ox) < w || Math.abs(s.x - ox) < w) { let to = ox + (s.x + aim * .3 > ox ? w : -w); if (Math.abs(to) > 18) to = 2 * ox - to; const o2 = s.blocks.find((p) => p !== o && Math.abs(p.r - o.r) < 12); if (o2) to = (ox + blockX(o2, s.t + dt)) / 2; aim = to; break; } }
     const d = aim - s.x - s.vx * .12;
     return [Math.abs(d) < .9 ? 0 : lim(d / 3, -1, 1), on];
   };
 }
-if (typeof module !== 'undefined') module.exports = { Fight, LEVELS, FIGHT, bot, course };
+if (typeof module !== 'undefined') module.exports = { KINDS, Fight, LEVELS, FIGHT, bot, course };

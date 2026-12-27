@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: The length of a catch depends on the rarity.** Common and Uncommon are short, Rare and Epic medium, Legendary and up get the full show, and scenes already seen can be skipped. Never the ride. See [[Ride and catch]].
+  **Why:** Kiel asked if the 56 second catch was too long for gameplay, and said "let's go with that" to this plan. Players catch hundreds of fish, so a long scene every time gets old.
+
 - **2026-12-27: A hooked fish races in from where the bobber landed.** Proposed in the gameplay mockup, waiting for Kiel's look. The fish swims at the dock, turns, and drags the player off, so a far cast leads naturally to a close fight. See [[Ride and catch]].
   **Why:** Kiel: "casting far away and sudenly it was near doesnt make sense".
 

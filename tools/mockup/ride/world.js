@@ -40,11 +40,11 @@ for (let k = 0; k < 3; k++) {
 scene.add(clouds);
 
 // ---------- sea ----------
-const seaU = { t: { value: 0 }, way: { value: 0 }, fish: { value: new T3.Vector4(0, 0, 20, 0) }, lamp: { value: new T3.Vector4(0, 0, 1, 0) }, lampC: { value: new T3.Vector3(1, 1, 1) }, swirl: { value: 0 }, fogC: { value: scene.fog.color } };
+const seaU = { t: { value: 0 }, way: { value: 0 }, fish: { value: new T3.Vector4(0, 0, 20, 0) }, lamp: { value: new T3.Vector4(0, 0, 1, 0) }, lampC: { value: new T3.Vector3(1, 1, 1) }, swirl: { value: 0 }, holes: { value: [0, 1, 2].map(() => new T3.Vector4(0, 0, 1, 0)) }, fogC: { value: scene.fog.color } };
 const sea = new T3.Mesh(new T3.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new T3.ShaderMaterial({
   uniforms: seaU,
   vertexShader: 'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
-  fragmentShader: `varying vec3 w;uniform float t;uniform float way;uniform float swirl;uniform vec4 fish,lamp;uniform vec3 fogC,lampC;
+  fragmentShader: `varying vec3 w;uniform float t;uniform float way;uniform float swirl;uniform vec4 fish,lamp,holes[3];uniform vec3 fogC,lampC;
 vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i).x,h2(i+vec2(1,0)).x,f.x),mix(h2(i+vec2(0,1)).x,h2(i+vec2(1,1)).x,f.x),f.y);}
 float web(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=h2(i+g);o=.5+.42*sin(t*.8+6.28*o);float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
@@ -60,6 +60,7 @@ void main(){vec3 v=cameraPosition-w;float d=length(v),up=v.y/d;
  // the fish: a long dark smudge with ragged edges, so it gives away the size and the way it swims but never the kind
  if(fish.w>0.){vec2 q=w.xz-fish.xy;float cs=cos(way),sn=sin(way);q=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs)/fish.z;q.x+=.10*sin(q.y*4.+t*7.)*smoothstep(-.4,1.,q.y);q+=(vec2(n1(w.xz*.55+t*1.1),n1(w.xz*.55-t*.9+5.))-.5)*2.3/fish.z;
   float bw=mix(.40,.13,smoothstep(-.3,1.1,q.y)),dd=length(vec2(q.x/bw,q.y/.98));c=mix(c,vec3(.0,.21,.37),(1.-smoothstep(.45,1.12,dd))*fish.w*.9);}
+ for(int i=0;i<3;i++){vec4 H=holes[i];if(H.w<=0.)continue;vec2 lp=w.xz-H.xy;float d2=length(lp)/H.z;if(d2<1.25){float an=atan(lp.y,lp.x),arm=sin(an*3.+log(d2+.08)*6.5+t*7.);c=mix(c,vec3(.0,.20,.38),smoothstep(1.1,.05,d2)*.85*H.w);c=mix(c,vec3(.93,.99,1.),smoothstep(.45,.85,arm)*smoothstep(1.2,.75,d2)*smoothstep(.10,.30,d2)*.95*H.w);c=mix(c,vec3(.0,.07,.18),smoothstep(.22,.10,d2)*H.w);}}
  if(swirl>0.){vec2 lp=w.xz-lamp.xy;float d2=length(lp),an=atan(lp.y,lp.x),arm=sin(an*4.+log(d2+.6)*7.+t*(4.+5.*swirl))+.5*n1(lp*.9+t)-.25;float edge=smoothstep(12.+6.*swirl,3.,d2);c=mix(c,vec3(.0,.24,.42),smoothstep(5.5,.5,d2)*swirl*.7);c=mix(c,vec3(.93,.99,1.),smoothstep(.62,.95,arm)*edge*smoothstep(1.,2.6,d2)*min(1.,swirl*1.5)*.85);}
  if(lamp.w>0.){vec2 lp=w.xz-lamp.xy;lp+=(vec2(n1(w.xz*.6+t*1.4),n1(w.xz*.6-t*1.2+4.))-.5)*1.6;float ld=length(lp)/lamp.z,lk=exp(-ld*ld*1.5)*lamp.w;c=mix(c,sqrt(lampC),clamp(lk*1.15,0.,.94));c+=lampC*lk*.55*(1.-smoothstep(.0,.16,e));}
  c=pow(min(c,vec3(1.)),vec3(2.2));c=mix(c,fogC,smoothstep(420.,2100.,d)*.92);gl_FragColor=vec4(c,1.);
@@ -290,6 +291,17 @@ function drawRod(from, way, pull, bend, len = 7.2) {
   reel.position.copy(from).addScaledVector(way, .55).add(V(0, -.38, 0)); reel.quaternion.copy(me.quaternion); reelCap.position.copy(reel.position); reelCap.quaternion.copy(reel.quaternion);
   return p;
 }
+// a shark's fin, a string of floats between two buoys, and the planks of a broken crate
+function fin() {
+  const s = new T3.Shape(); s.moveTo(-1.5, 0); s.bezierCurveTo(-1.0, 1.6, -.2, 2.9, 1.5, 3.5); s.bezierCurveTo(.95, 2.3, .95, 1.1, 1.45, 0); s.closePath();
+  const g = new T3.ExtrudeGeometry(s, { depth: .16, bevelSize: .14, bevelThickness: .16, bevelSegments: 4, curveSegments: 14 }).translate(0, 0, -.08).rotateY(-Math.PI / 2), G = new T3.Group(); solid(g, toon('#5d7391'), G, inkMat(.09, '#1b2440')); G.scale.setScalar(1.15); return G;
+}
+function floats() {
+  const G = new T3.Group(), ball = new T3.SphereGeometry(.78, 18, 12), red = toon('#f0392f'), white = toon('#fffaf0'); for (const x of [-8.6, 8.6]) { const b = piece('Buoy', .95); scene.remove(b); b.visible = true; b.position.set(x, 0, 0); G.add(b); }
+  for (let i = 0; i < 9; i++) { const m = solid(ball, i % 2 ? white : red, G); m.position.x = -6.6 + i * 1.65; m.userData.float = true; } const c = solid(new T3.CylinderGeometry(.13, .13, 16.6, 6).rotateZ(Math.PI / 2), toon('#e9c98a'), G); c.position.y = .15; return G;
+}
+const PLANKS = Array.from({ length: 16 }, (_, i) => { const m = solid(box(.42, 1.9, .16, .05), toon(i % 2 ? '#c98544' : '#a9652f'), scene); m.visible = false; return m; });
+function planks(at, a) { PLANKS.forEach((m, i) => { const w = rand(i) * 6.28, v = 6 + 9 * rand(i * 3), y = at.y + (9 + 9 * rand(i * 5)) * a - 17 * a * a; m.visible = a < 1.4 && y > -1; m.position.set(at.x + Math.cos(w) * v * a, y, at.z + Math.sin(w) * v * a - 14 * a); m.rotation.set(a * 9 * rand(i * 7), w, a * 11 * rand(i * 9)); }); }
 const line = new Strip(40, plainStrip('#ffffff'), 5);
 function drawLine(a, b, sag, eye, wide = 1) { const pts = []; for (let i = 0; i <= 32; i++) { const u = i / 32, p = a.clone().lerp(b, u); p.y = Math.max(p.y - sag * 4 * u * (1 - u), .1); pts.push({ p, w: Math.max(.035, p.distanceTo(eye) * .0011) * wide, a: .95 }); } line.set(pts, eye); }
 
@@ -321,8 +333,8 @@ void main(){vec3 N=normalize(n),E=normalize(e),S=normalize(vec3(-.45,.75,-.5));f
  c=mix(c,glow,pow(v,1.6)*smoothstep(.05,.7,u)*.85);
  c=mix(c,vec3(.93,.995,1.),smoothstep(.66,.72,r)*(.55+.45*smoothstep(-.3,.4,l)));
  c=mix(c,vec3(1.),smoothstep(.955,.965,dot(N,normalize(S+E*.9))));
- float k=smoothstep(.62,1.,u);if(k>0.){float d=cracks(q*.62+3.7);c=mix(c,vec3(1.,.90,.42),smoothstep(.30*k,.14*k,d));}
- gl_FragColor=vec4(mix(c,vec3(1.,.97,.75),smoothstep(.93,1.,u)*.8),1.);}` });
+ float k=smoothstep(.62,1.,u);if(k>0.){float d=cracks(q*.62+3.7);c=mix(c,mix(glow,vec3(1.),.35),smoothstep(.30*k,.14*k,d));}
+ gl_FragColor=vec4(mix(c,mix(glow,vec3(1.),.6),smoothstep(.93,1.,u)*.8),1.);}` });
 const orbInk = new T3.ShaderMaterial({ uniforms: orbU, side: T3.BackSide, vertexShader: WOBBLE + 'void main(){vec3 p=wob(position)+normal*.13;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(.03,.13,.33,1.);}' });
 const orbBall = new T3.SphereGeometry(3.3, 72, 48), spoutGeo = new T3.LatheGeometry(Array.from({ length: 40 }, (_, i) => { const k = i / 39; return new T3.Vector2(mix(4.2, .95, Math.pow(k, .5)) + 1.0 * Math.pow(k, 9), mix(-15, -2.2, k)); }), 56);
 for (const g of [orbBall, spoutGeo]) { still.add(new T3.Mesh(g, orbInk), new T3.Mesh(g, orbMat)); }
@@ -330,12 +342,13 @@ still.children.forEach((m) => { m.frustumCulled = false; });
 const twirlMat = plainStrip('#ffffff', { fragmentShader: 'varying vec3 q;uniform vec3 c;void main(){float s=abs(q.y*2.-1.);if(q.z<.02)discard;gl_FragColor=vec4(s>.80?vec3(.03,.13,.33):q.y>.55?vec3(.93,.995,1.):vec3(.36,.82,.99),1.);}', depthWrite: true, transparent: false }), twirls = [0, 1, 2].map(() => new Strip(40, twirlMat, 0));
 const night = new T3.Mesh(new T3.PlaneGeometry(1, 1), new T3.ShaderMaterial({ depthWrite: false, uniforms: orbU, vertexShader: 'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: 'varying vec2 p;uniform float t,u;uniform vec3 glow;void main(){float d=length(p)*2.6,a=atan(p.y,p.x);vec3 c=mix(vec3(.10,.42,.80),vec3(.02,.08,.27),smoothstep(.1,1.1,d));float r=smoothstep(.25,.75,sin(a*9.+t*1.6)*.5+.5)*smoothstep(1.5,.1,d);c+=glow*r*(.12+.6*u*u);c=mix(c,glow,exp(-d*d*5.)*(.25+.6*u));gl_FragColor=vec4(min(c,1.),1.);}' })); night.renderOrder = -20; night.visible = false; scene.add(night);
-const RARITY = ['#8fe3ff', '#4c8dff', '#c05cff', '#ffae00'].map((c) => { const k = new T3.Color().setStyle(c, T3.LinearSRGBColorSpace); return k; });
-function show_orb(on, at, u, t) {
+const ORB_LIGHT = { '#ffffff': '#8fe3ff', '#2f7bff': '#4c8dff', '#b34dff': '#c05cff', '#ffb80f': '#ffae00' };
+let lights = [];
+function show_orb(on, at, glows, u, t) {
   still.visible = night.visible = on; for (const o of [sky, clouds, sea, seaShade, world]) o.visible = !on; if (!on) { twirls.forEach((s) => { s.mesh.visible = false; }); return; }
   for (const o of [me, board, bobber, line.mesh, dome, shafts, ...rod, reel, reelCap, ...rings]) o.visible = false;
   // the light inside climbs through the rarities, one beat each
-  const k = clamp(u * 1.25) * 3, i = Math.min(2, Math.floor(k)); orbU.t.value = u * 1.6; orbU.u.value = u; orbU.glow.value.copy(RARITY[i]).lerp(RARITY[i + 1], ease(.55, 1, k - i));
+  lights = glows.map((c) => new T3.Color().setStyle(ORB_LIGHT[c] || c, T3.LinearSRGBColorSpace)); const top = lights.length - 1, k = clamp(u * 1.25) * top, i = Math.min(top - 1, Math.floor(k)); orbU.t.value = u * 1.6; orbU.u.value = u; orbU.glow.value.copy(lights[i]).lerp(lights[i + 1], ease(.55, 1, k - i));
   const beat = Math.pow(Math.abs(Math.sin(u * Math.PI * 3)), 6), size = (.55 + .45 * pop(u, .12)) * (1 + .05 * beat - .10 * ease(.62, .82, u) + .30 * ease(.86, 1, u)); still.position.copy(at); still.scale.setScalar(size);
   const sight = at.clone().sub(from).normalize(); night.position.copy(at).addScaledVector(sight, 60); night.scale.setScalar(260); night.lookAt(from);
   twirls.forEach((s, n) => { const pts = []; for (let j = 0; j < 40; j++) { const v = j / 39, w = n * 2.1 + v * 4.6 + u * 2.4, d = (4.2 + .5 * n + 1.2 * v) * size; pts.push({ p: V(at.x + Math.cos(w) * d, at.y + (mix(-4.2, 2.6, v) + .7 * n - .4) * size, at.z + Math.sin(w) * d), w: .42 * Math.sin(Math.PI * Math.pow(v, .8)) + .02, a: 1 }); } s.set(pts, from); });

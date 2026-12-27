@@ -55,14 +55,17 @@ function Catch.distance(power: number, reachKm: number): (number, boolean)
 	return math.floor(math.min(m, reachKm * 1000)), perfect
 end
 
--- Whether any fish of this rarity is in the game yet.
-local function released(id: Types.RarityId, maxUpdate: number): boolean
-	for _, s in Fish.byRarity[id] or {} do
-		if s.update <= maxUpdate then
-			return true
+-- The farthest open water a cast this far reaches, and the update whose fish live there.
+function Catch.water(distanceM: number, maxUpdate: number): (Types.RarityId, number)
+	local km = distanceM / 1000
+	local water, update = Rarities.list[1].id, 0
+	for _, r in Rarities.list do
+		local from = Odds.fishOf[r.id] or 0
+		if km > r.minKm and from <= maxUpdate then
+			water, update = r.id, from
 		end
 	end
-	return false
+	return water, update
 end
 
 -- The chance of each rarity (they add up to 1) for a cast this far. Order follows Rarities.list.
@@ -72,19 +75,13 @@ function Catch.odds(
 	weatherId: string?,
 	maxUpdate: number
 ): { { id: Types.RarityId, chance: number } }
-	local km = distanceM / 1000
-	local water = Rarities.list[1].id
-	for _, r in Rarities.list do
-		if km > r.minKm and released(r.id, maxUpdate) then
-			water = r.id
-		end
-	end
+	local water = Catch.water(distanceM, maxUpdate)
 	local weather = if weatherId then Weather.byId[weatherId] else nil
 	local felt = Odds.felt(luck)
 	local out, total = {}, 0
 	for _, r in Rarities.list do
 		local chance = Odds.waters[water][r.id] or 0
-		if chance > 0 and released(r.id, maxUpdate) then
+		if chance > 0 then
 			chance *= 1 + felt * (Odds.luckShare[r.id] or 0)
 			if weather and weather.odds then
 				chance *= weather.odds[r.id] or 1
@@ -118,16 +115,13 @@ function Catch.rollRarity(
 	return odds[1].id
 end
 
-function Catch.pickSpecies(rarity: Types.RarityId, zoneUpdate: number, rng: Random): Species
-	local pool = Fish.byRarity[rarity]
+-- One of the fish of this rarity that came with this update, each as likely as the others.
+function Catch.pickSpecies(rarity: Types.RarityId, update: number, rng: Random): Species
 	local candidates: { Species } = {}
-	for _, s in pool do
-		if s.update == zoneUpdate then
+	for _, s in Fish.byRarity[rarity] do
+		if s.update == update then
 			table.insert(candidates, s)
 		end
-	end
-	if #candidates == 0 then
-		candidates = pool
 	end
 	return candidates[rng:NextInteger(1, #candidates)]
 end
@@ -171,14 +165,14 @@ export type RollInput = {
 	luck: number,
 	weightBonus: number,
 	weatherId: string,
-	zoneUpdate: number, -- which map the player is fishing in
 	maxUpdate: number, -- highest released update
 }
 
 function Catch.roll(input: RollInput, rng: Random): CatchResult
 	local rarity =
 		Catch.rollRarity(input.distanceM, input.luck, input.weatherId, rng, input.maxUpdate)
-	local species = Catch.pickSpecies(rarity, input.zoneUpdate, rng)
+	local _, update = Catch.water(input.distanceM, input.maxUpdate)
+	local species = Catch.pickSpecies(rarity, update, rng)
 	local size = Catch.rollSize(rng, input.weightBonus)
 	local weightKg = Catch.rollWeight(species, size, rng)
 

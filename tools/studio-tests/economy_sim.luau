@@ -221,7 +221,6 @@ local function play(kind: any, seed: number): any
 				luck = luck,
 				weightBonus = if bait.perk == "weight" then 0.25 else 0,
 				weatherId = sky.id,
-				zoneUpdate = 0,
 				maxUpdate = Config.RELEASED_UPDATE,
 			}, rng)
 			log.casts += 1

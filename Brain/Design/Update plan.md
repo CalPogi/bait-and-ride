@@ -7,6 +7,7 @@ Kiel, 2026-12-27: "if this game is being released in first week of February, the
 ## The rule: farther, not elsewhere
 - New water lies **farther out from the same eight islands**. A longer rod reaches it. No new island, no ferry trip, no second map.
 - This is how Throw Food For Animals does it: you throw from one spot, and where the food lands decides the area, from 5 studs out to more than 6,000 ([source](https://axeetech.com/?p=120541)).
+- **Each new water has its own fish, from Uncommon to Mythic, and one top fish above them:** a Divine in the Fjord, a Secret in the Trench, one or the other in later waters. No new Commons, and no fish from other waters bite there.
 - The next water is always visible past the last buoy line, closed by fog, so players see what is coming.
 
 ## The rhythm
@@ -43,6 +44,18 @@ Decide each one about three months ahead, from what players did in year 1.
 | Sep, Oct, Nov | **Moon Tide**, 22 to 24 km (September) | Ghost Tide returns; trading, if it can be made safe from scams |
 | Dec, Jan, Feb 2029 | **Star Sea**, 24 to 26 km (January) | Winter Lights returns; second birthday |
 
+## Fish in the first two updates
+| | Uncommon | Rare | Epic | Legendary | Mythic | Top |
+|---|---|---|---|---|---|---|
+| Frozen Fjord (24) | 13 | 4 | 3 | 2 | 1 | 1 Divine |
+| One in how many bites, no luck | 1.7 | 3.6 | 11 | 37 | 400 | 3,333 |
+| Abyssal Trench (24) | 13 | 4 | 3 | 2 | 1 | 1 Secret |
+| One in how many bites, no luck | 1.8 | 3.3 | 9 | 29 | 250 | 10,000 |
+
+Seven fish in each were drawn as Commons. They are Uncommon now, so no art is lost. If 13 is too many, rate the best-looking ones up to Rare, as Kiel did for the base game:
+- **Fjord:** Polar Cod, Arctic Char, Capelin, Silver Herring, Ice Goby, Snow Sculpin, Lumpsucker.
+- **Trench:** Hatchetfish, Bristlemouth, Snailfish, Rattail, Cusk Eel, Spookfish, Lanternshark.
+
 ## What it takes to make
 - **Fjord and Trench:** 48 fish have icons and numbers but no 3D model. Two sets of 24 are the most work in the whole plan, so they must start in January and February.
 - **Later big updates:** 14 fish each, with icon, model and Kiel's approval. Small updates: up to 6.
@@ -50,7 +63,7 @@ Decide each one about three months ahead, from what players did in year 1.
 - **If a month slips,** swap in a small update. Do not ship a half-made water.
 
 ## Needed in the code before 6 March
-1. The water a cast lands in decides which fish can bite. Today `Fishing.luau` always asks for base fish (`zoneUpdate = 0`), so Fjord fish would never bite.
+1. Done 2026-12-27: the water a cast lands in decides which fish bite (`Catch.water`, `Data/Odds.luau`). Switched off until `Config.RELEASED_UPDATE` is 1. Check: `lune run tools/studio-tests/waters_test.luau`.
 2. The two new rods in `Data/Gear.luau`: past 9 km for the Fjord, past 10 km for the Trench.
 3. Buoy lines, look and landmarks past 9 km, and the fog moved out to the next closed water.
 4. Later waters (from Sunken City) come after the last rarity. Water and rarity are one list today (`Data/Rarities.luau`, `Data/Odds.luau`) and must be split by July.

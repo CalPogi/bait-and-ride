@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
+  **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.
+
 - **2026-12-27: Updates add no new islands.** Frozen Fjord, Abyssal Trench and every later water lie farther out from the same eight islands, reached with a longer rod. This drops the ferry trip in [[World map]]. First release is planned for the first week of February 2027, then one update a month: [[Update plan]] (a proposal until Kiel has looked).
   **Why:** Kiel: "I don't think we need another island for that, similar to throw a food bro".
 

@@ -40,7 +40,7 @@ One bite in how many, before luck. The border of each water is in `Data/Rarities
 - **Everything stacked** (best rod, Golden Lure, Bubble Wisp, Lucky Charm, 2x Luck boost: +220%) makes a Mythic 1 in 348 instead of 1 in 664, and a Legendary 1 in 35 instead of 1 in 66.
 - Storm makes Epic 1.3 times as likely and Blood Moon Mythic twice, as their cards always said.
 - An average player also loses about 4 in 10 Legendary and Mythic rides ([[Ride and catch]]).
-- Divine and Secret rows are filled in and switch on with `Config.RELEASED_UPDATE`.
+- The waters of the first two updates are filled in and switch on with `Config.RELEASED_UPDATE`. They hold only their own fish, from Uncommon up: [[Update plan]].
 
 ## What a fish makes
 | | Common | Uncommon | Rare | Epic | Legendary | Mythic |

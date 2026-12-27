@@ -2,8 +2,16 @@
 
 Newest first. Each one has a date and a **Why**.
 
+<<<<<<< HEAD
+- **2026-12-28: Music and sound effects come from Roblox's audio library, and Kiel judges them while playing.** 7 songs (steel drums and ukulele on the islands, surf rock in the ride) and 53 recordings, no uploads. A first pick by name and description, easy to swap in `Sounds.luau`. See [[Sound]].
+  **Why:** Kiel: "how about the sfx and background music of the game?", then "put them in" after being offered to hear them in the game instead of on Roblox's site.
+
 - **2026-12-27: The Draws page becomes a full-screen banner, like Genshin's wish screen.** Approved on the playable mockup: Kiel wrote "I fckn love that" and chose "Yes, build it", then "Yes, upload both", which covers uploading its four backgrounds, the rope frame and the effects sheet. Our own art and scenes, the same prices and odds, and the odds stay on the page. No way to buy spirits directly. See [[Draws]] (Page layout).
   **Why:** Kiel: "I want a better one, similar to genshins pull windows or someething", and "also spriits should not be buyable". The page had kept the old frame because it never got a mock like the other menu pages.
+=======
+- **2026-12-28: Players can carry a fish from their Bag in their hands.** Tap a fish in the hotbar (or its number key), or "Carry" in the Bag; again puts it away. It stays in the Bag, everyone sees it, a small one lies across both hands and a large one goes over the head. It is put away when it is sold or placed. How it works: `server/Systems/Carry.luau`, `client/Controllers/Carry.luau`, `shared/CarryCode.luau`.
+  **Why:** Kiel: "players could also carry the fish they caught while walking when they select in in their inventory".
+>>>>>>> origin/claude/project-thread-hr7nff
 
 - **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
   **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.

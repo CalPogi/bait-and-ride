@@ -89,18 +89,26 @@ const curve = (P, n) => Array.from({ length: n + 1 }, (_, k) => {
 // Fire is flat strips that face the viewer, with a noise that streams along them. kind: 0 fire strip, 1 soft glow, 2 ember,
 // 3 deep water, 4 silk strip, 5 petal, 6 gold star, 7 lightning strip, 8 glint, 9 coloured glow, 10 gold mote, 11 bubble. From 4 on the whole part of the seed
 // picks a colour: 0 pink, 1 violet, 2 ice, 3 gold, 4 cyan
-// The Legendary glow, made from the fish's own outline: `S` is its shape at half size. First two passes blur it (go is the step
-// in x or y), then the last one puts a thin bright gold rim round it and a soft halo behind, with a light running along both.
-// In the game the rim is one more inside-out copy of the fish in gold Neon, and Bloom makes the halo
+// The glow of a Legendary (gold) or a Mythic (its own colour), made from the fish's own outline: `S` is its shape at half size. First two passes blur it (go is the step
+// in x or y), then the last one puts a thin bright rim round it and a soft halo behind, with a light running along both.
+// In the game the rim is one more inside-out copy of the fish in Neon, and Bloom makes the halo
+const GLOWS = {  // the halo far out and close to the fish, the rim, the light that runs along it, and how strong
+  gold: [[1, .84, .42], [1, .94, .70], [1, .89, .52], [1, 1, .90], .74],
+  'phoenix-fish': [[1, .24, .04], [1, .58, .16], [1, .70, .22], [1, .95, .66], .85],
+  'sakura-bream': [[1, .36, .66], [1, .68, .85], [1, .74, .88], [1, .95, .98], .85],
+  'storm-swordfish': [[.36, .26, 1], [.34, .66, 1], [.48, .84, 1], [.90, 1, 1], .85],
+  'sea-serpent': [[.04, .62, .62], [.26, .95, .80], [.52, 1, .86], [.92, 1, .97], .85],
+};
+const glowOf = (f) => GLOWS[f.name] || (f.rarity === 'Legendary' ? GLOWS.gold : null);
 const GLOW_V = 'attribute vec3 p;uniform float z;varying vec2 q;void main(){q=p.xy*.5+.5;gl_Position=vec4(p.xy,z,1.);}';
 const BLUR_F = 'precision highp float;varying vec2 q;uniform sampler2D S;uniform vec2 go;void main(){float a=0.,b=0.;for(int i=-12;i<=12;i++){float x=float(i)/12.,w=exp(-x*x*3.5);a+=w*texture2D(S,q+go*x).a;b+=w;}gl_FragColor=vec4(a/b);}';
-const GLOW_F = `precision highp float;varying vec2 q;uniform sampler2D S,H;uniform vec2 px;uniform float t,rim;
+const GLOW_F = `precision highp float;varying vec2 q;uniform sampler2D S,H;uniform vec2 px;uniform float t,rim,power;uniform vec3 far,near,edge,shine;
 void main(){
   float a=0.;for(int i=0;i<20;i++){float g=float(i)*.31416;a=max(a,texture2D(S,q+vec2(cos(g),sin(g))*px*rim).a);}
   vec2 c=q/px;float run=fract((c.x*.8+c.y*.6)/(rim*230.)-t*.22),lit=exp(-pow((run-.5)*7.,2.));
   float h=texture2D(H,q).a,k=pow(smoothstep(.0,.55,h),.8)*(.84+.08*sin(t*1.7)+.16*lit);
-  vec3 soft=mix(vec3(1.,.70,.16),vec3(1.,.86,.42),smoothstep(.25,.7,h)),line=mix(vec3(1.,.78,.20),vec3(1.,.97,.78),lit);
-  k*=.92;vec4 o=vec4(soft*k,k);gl_FragColor=mix(o,vec4(line,1.),a);
+  vec3 soft=mix(far,near,smoothstep(.2,.7,h)),line=mix(edge,shine,lit);
+  k*=power;vec4 o=vec4(soft*k,k);gl_FragColor=mix(o,vec4(line,1.),a);
 }`;
 const FIRE_V = 'attribute vec3 p;attribute vec2 a;attribute vec4 b;uniform mat4 V;varying vec2 q;varying vec4 m;void main(){q=a;m=b;gl_Position=V*vec4(p,1.);}';
 const FIRE_F = `precision highp float;varying vec2 q;varying vec4 m;uniform float t;
@@ -179,7 +187,7 @@ class FishView {
     this.glow = [BLUR_F, GLOW_F].map((src) => {
       const w = g.createProgram(); g.attachShader(w, sh(g.VERTEX_SHADER, GLOW_V)); g.attachShader(w, sh(g.FRAGMENT_SHADER, src));
       g.bindAttribLocation(w, 0, 'p'); g.linkProgram(w);
-      return { w, u: Object.fromEntries(['z', 'S', 'H', 'go', 'px', 't', 'rim'].map((n) => [n, g.getUniformLocation(w, n)])) };
+      return { w, u: Object.fromEntries(['z', 'S', 'H', 'go', 'px', 't', 'rim', 'power', 'far', 'near', 'edge', 'shine'].map((n) => [n, g.getUniformLocation(w, n)])) };
     });
     this.fu = { V: g.getUniformLocation(q, 'V'), t: g.getUniformLocation(q, 't') };
   }
@@ -270,10 +278,14 @@ class FishView {
     g.viewport(0, 0, w, h); g.clear(g.COLOR_BUFFER_BIT);
     return o;
   }
-  // the gold glow of every Legendary in the picture, drawn before the fish. each: what drawFish needs; size: how long the fish is on the canvas, in pixels
+  // the glow of every Legendary and Mythic in the picture, drawn before the fish. each: what drawFish needs; size: how long the fish is on the canvas, in pixels
   halo(each, t, size) {
-    each = each.filter(([name]) => this.fish[name].rarity === 'Legendary');
-    if (!each.length || this.bare) return;
+    if (this.bare) return;
+    const groups = new Map();
+    for (const a of each) { const c = glowOf(this.fish[a[0]]); if (c) groups.set(c, [...(groups.get(c) || []), a]); }
+    for (const [colour, some] of groups) this.aura(some, t, size, colour);
+  }
+  aura(each, t, size, [far, near, edge, shine, power]) {
     const g = this.g, rim = Math.max(2.2, size * .0075), wide = size * .15, at = [0, 1, 2, 3].map((r) => this.V[r] * this.at[0] + this.V[4 + r] * this.at[1] + this.V[8 + r] * this.at[2] + this.V[12 + r]);
     const S = this.canvas(0, 2);
     g.disable(g.DEPTH_TEST);
@@ -289,7 +301,7 @@ class FishView {
     g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h);
     g.enable(g.DEPTH_TEST); g.enable(g.BLEND); g.depthMask(false);
     g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, B.x); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, S.x);
-    full(1, (u) => { g.uniform1i(u.H, 2); g.uniform2f(u.px, 1 / w, 1 / h); g.uniform1f(u.t, t); g.uniform1f(u.rim, rim); });
+    full(1, (u) => { g.uniform1i(u.H, 2); g.uniform2f(u.px, 1 / w, 1 / h); g.uniform1f(u.t, t); g.uniform1f(u.rim, rim); g.uniform1f(u.power, power); Object.entries({ far, near, edge, shine }).forEach(([n, q]) => g.uniform3fv(u[n], q)); });
     g.disable(g.BLEND); g.depthMask(true); g.useProgram(this.p);
   }
   // draws a batch of fire: seven numbers more than its place for every corner (across, along, seed, length, strength, kind)
@@ -419,7 +431,7 @@ class FishView {
       const body = i % 3 === 0, g = (i * 5 % 13 + d(1)) / 13 * 2 * Math.PI, bone = skin[Math.floor(d(2) * skin.length)];
       let at = body ? place(M, place(now[f.index[bone.name]], bone.pivot)) : place(M, [(a[0] + b[0]) / 2 + Math.cos(g) * size[0] * .52, (d(3) - .5) * size[1] * .8, (a[2] + b[2]) / 2 + Math.sin(g) * size[2] * .56]);
       if (body) at = at.map((o, e) => o + z[e] / n * Math.max(size[1], size[2]) * .8 * k);
-      this.flake(out, at, (body ? .24 : .26 + .24 * d(4)) * s * k * open, (q - .5) * .5, 0, 1, 6);
+      this.flake(out, at, (body ? .12 : .12 + .12 * d(4)) * s * k * open, (q - .5) * .5, 0, 1, 6);
     }
   }
   // Fire that every fin leaves behind. where(age) is the fish's place that many seconds ago and bones(age) its pose then, so a

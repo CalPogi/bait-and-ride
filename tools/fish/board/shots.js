@@ -15,7 +15,7 @@ function cut(y, X, Y, w, h, draw, mythic, name) {
   if (mythic) { const q = b - t; l -= .3 * (r - l); t -= .08 * q; b += .08 * q; }
   v.bare = false; draw(); x.clearRect(0, 0, c.width, c.height); x.drawImage(v.c, 0, 0);
   if (mythic) { x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(l, 0, l + .3 * (r - l), 0); g.addColorStop(0, 'transparent'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); }  // the trail fades out
-  const gold = v.list[name].rarity === 'Legendary' ? .13 * Math.max(r - l, b - t) : 0;  // and a Legendary for its glow, which may reach past its place
+  const gold = /Legendary|Mythic/.test(v.list[name].rarity) ? .13 * Math.max(r - l, b - t) : 0;  // and Legendaries and Mythics for their glow, which may reach past its place
   const k = Math.min(w / (r - l), h / (b - t)), W = (r - l) * k, H = (b - t) * k;
   y.drawImage(c, l - gold, t - gold, r - l + 2 * gold, b - t + 2 * gold, X + (w - W) / 2 - gold * k, Y + (h - H) / 2 - gold * k, W + 2 * gold * k, H + 2 * gold * k);
 }

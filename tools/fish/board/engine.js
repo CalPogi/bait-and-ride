@@ -46,7 +46,7 @@ const swim = (t, glide) => [t + glide / .8 * Math.sin(.8 * t), 1 + glide * Math.
 // every bone's matrix at time t. gone: how far it has swum, in seconds of cruising, and pace: its speed (1 = cruising); the fins and
 // tail follow these two, so they beat faster and wider when it speeds up and slow down when it coasts. bend: how sharply the path turns (radians a stud), so the body follows round corners
 function pose(f, t, [gone, pace], bend = 0) {
-  const m = f.move, seed = f.seed, beats = 2 * Math.PI * m.beat * gone, power = Math.min(1.2, .6 + .4 * pace);
+  const m = f.move, seed = f.seed, beats = 2 * Math.PI * m.beat * gone, easy = m.burst ? smooth(.65, 1.4, pace) : 0, power = m.burst ? m.burst[0] + (m.burst[1] - m.burst[0]) * easy : Math.min(1.2, .6 + .4 * pace);  // burst: how wide it beats when it glides and when it pushes
   const wave = ([axis, deg, kb, kt, lag, rest = 0]) => axis.map((q) => q * (rest + deg * (kb ? power : 1) * Math.sin(kb * beats + kt * gone - lag)));
   const shut = lids(t, m.blink, seed), [gx, gy] = gaze(t, seed), wide = gulp(t, m.mouth, seed, m.rest), at = {};
   return f.bones.map((b) => {
@@ -55,6 +55,7 @@ function pose(f, t, [gone, pace], bend = 0) {
     for (const s of b.swing) wave(s).forEach((q, i) => { v[i] += q * RAD * calm; });
     const held = f.posed ? b.still : b.live;  // degrees it is turned on its picture, or while it swims
     if (held) held.forEach((q, i) => { v[i] += q * RAD; });
+    if (b.trail && !f.posed) b.trail.forEach((q, i) => { v[i] += q * RAD * (1 - easy); });  // folds back in a glide
     for (const s of b.slide) wave([...s, 0]).forEach((q, i) => { p[i] += q; });
     if (b.bend) v[2] -= bend * b.bend;
     if (b.fold) b.fold.forEach((q, i) => { p[i] += q * shut; });

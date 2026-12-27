@@ -483,11 +483,29 @@ def phoenix():
     ink = "7a1410"
     LEVEL = 24
     T = Trace(262, 262, 92, LEVEL)
-    s = Sculpt(.8, 4.6, ink, glide=.3, mouth=(.76, .3, 1.6), bob=.16, blink=3.5)
+    s = Sculpt(.68, 4.6, ink, glide=.45, mouth=(.76, .3, 1.6), bob=.14, blink=3.5)
     rig = s.rig
-    rig.spine([.35, -.15, -.65, -1.1], [8, 12, 14, 16], .65, head=11, roll=9)
-    rig.bones[0]["swing"].append([[0, 1, 0], 5, 1, 0, 2.0, 0])
-    rig.bones[0]["slide"].append([[0, 0, 1], .12, 1, 0, .6])
+    rig.move["burst"] = [.35, 1.12]  # a few strong strokes, then it glides
+    xs = [.35, -.15, -.65, -1.1]
+    rig.spine(xs, [0] * 4, 0, head=0, roll=0)
+    # One wave runs from the head to the tips. turn[bone] is where that bone points against the way it swims: so many degrees, so
+    # late (radians) after the head. It is given as a whole here; every bone only gets what differs from the one before it.
+    wave = lambda deg, late: deg * np.exp(-1j * late)
+    turns = {"Body": wave(3.5, 0), "Spine1": wave(5, 1.0), "Spine2": wave(10, 1.5), "Spine3": wave(16, 2.0), "Spine4": wave(22, 2.45)}
+    move = lambda d, ax=Z, beats=1, speed=0.0: (list(map(float, ax)), float(abs(d)), beats, speed, float(-np.angle(d)), 0.0)
+    for up, b_ in zip([None, "Body", "Spine1", "Spine2", "Spine3"], rig.bones):
+        b_["swing"] = [move(turns[b_["name"]] - (turns[up] if up else 0))]
+    rig.bones[0]["swing"] += [([1.0, 0, 0], 4, 1, 0, .9, 0), ([0, 1.0, 0], 2.5, 0, .8, 0, 0), ([0, 1.0, 0], 2.0, 2, 0, 1.2, 0)]
+    rig.bones[0]["slide"].append([[0, 0, 1], .05, 2, 0, .4])
+
+    def trail(at, yaw, late, lag, lift=(), rise=1.0, drift=0):
+        """A long fin that is drawn along: bone i points yaw[i] degrees off, `lag` later than the one before, after the body part it
+        grows on; lift does the same up and down. drift: a slow stir of its own, so it still flows when the fish glides."""
+        w = rig.skin(np.array(at, float))
+        a = [turns[max(w, key=w.get)]] + [wave(d, late + lag * i) for i, d in enumerate(yaw)]
+        h = [0] + [wave(d, late + rise + lag * i) for i, d in enumerate(lift)]
+        return lambda q: (lambda i: [move(a[i + 1] - a[i])] + ([move(h[i + 1] - h[i], Y)] if lift else [])
+                          + ([(X, q * drift * (.5 + .3 * i), 0, 1.7, .9 * i, 0.0), (Y, drift * (.5 + .3 * i), 0, 1.3, 1 + .9 * i, 0.0)] if drift else []))
     side = lambda pts: sorted((q[0], q[1]) for q in T(pts))
     top = side([(226, 352), (232, 318), (256, 262), (286, 212), (318, 166), (346, 144), (380, 135), (420, 133), (455, 144), (476, 157)])
     low = side([(240, 366), (258, 360), (292, 344), (335, 319), (372, 294), (402, 281), (440, 263), (470, 241), (482, 229)])
@@ -529,34 +547,33 @@ def phoenix():
         return fn
     pt = lambda a, b: np.array((T.one(a, b)[0], 0, T.one(a, b)[1]))
     rel = lambda o, pts: flame([(q[0] - T.one(*o)[0], q[1] - T.one(*o)[1]) for q in T(pts)])
-    # silk in water: a wave from the root to the tips, sideways and up and down, and the two halves open and close a little
-    flow = lambda wide, high, lag, n, slow=.8: (lambda q: (lambda i: [ripple(n, wide, slow, lag, .7)(i), ripple(n, high, slow, lag + 1.1, .9, Y)(i), ripple(n, q * high * .8, .5, lag, .6, X, 0, 1.5)(i)]))
     tilt = lambda deg: dict(u=(1, 0, 0), v=(0, math.sin(math.radians(deg)), math.cos(math.radians(deg))), both=True)
     o = (246, 346)
     s.fin("Tail", FIN[0], rel(o, [(262, 352), (225, 322), (180, 322), (150, 296), (108, 268), (62, 266), (24, 290), (10, 326), (44, 306), (92, 318), (46, 338), (18, 380), (20, 424), (40, 450), (46, 420), (80, 402), (118, 404), (90, 426), (82, 468), (100, 500), (116, 470), (164, 456), (158, 474), (206, 466), (238, 438), (254, 396)]), fire(5, 0, 0),
-          pt(*o), **tilt(-13), root=(.05, 0), thick=.13, points=76, swing=flow(42, 20, 2.9, 5), count=5, tip=(-2.3, -.2))
+          pt(*o), **tilt(-13), root=(.05, 0), thick=.13, points=76, swing=trail(pt(*o), (25, 28, 31, 35, 40), 2.8, .46, (2, 4, 7, 10, 13), .8, 2.5), count=5, tip=(-2.3, -.2))
     o = (272, 214)
     s.fin("Plume", FIN[1], rel(o, [(300, 190), (268, 126), (214, 96), (146, 80), (110, 50), (104, 10), (78, 44), (82, 86), (106, 124), (74, 102), (66, 84), (54, 112), (78, 148), (108, 168), (62, 164), (40, 124), (18, 164), (38, 204), (80, 226), (134, 228), (104, 242), (52, 244), (86, 270), (142, 280), (178, 266), (152, 292), (212, 288), (266, 244)]), fire(5, 1.3),
-          pt(*o) + (0, .10, 0), **tilt(16), root=(0, 0), thick=.13, points=80, swing=flow(30, 22, 1.7, 5), count=5, tip=(-2.2, .3))
+          pt(*o) + (0, .10, 0), **tilt(16), root=(0, 0), thick=.13, points=80, swing=trail(pt(*o), (8, 14, 20, 26, 32), 1.6, .5, (3, 6, 9, 12, 15), 1.2, 2.5), count=5, tip=(-2.2, .3))
     o = (300, 166)
     s.fin("Fin", FIN[2], rel(o, [(330, 158), (306, 106), (270, 72), (228, 44), (236, 14), (206, 34), (204, 82), (178, 58), (172, 32), (148, 66), (166, 104), (222, 140), (288, 196)]), fire(6, 2.1, -.12),
-          pt(*o), root=(0, 0), thick=.14, points=56, swing=lambda q: (lambda i: [ripple(4, 20, .8, 1.2, .8, X)(i), ripple(4, 16, .8, 1.9, .9, Y)(i)]), count=4, tip=(-1.0, 1.2))
+          pt(*o), root=(0, 0), thick=.14, points=56, swing=lambda q: (lambda i: [ripple(4, 26, .75, 1.3, .9, X)(i), ripple(4, 9, .75, 2.2, .9, Y)(i), (Y, 1.5 + .8 * i, 0, 1.4, .8 * i)]), count=4, tip=(-1.0, 1.2))
     o = (372, 146)
-    s.fin("Crown", (768, 768, 128, 128), rel(o, [(330, 162), (352, 132), (342, 106), (332, 76), (366, 98), (400, 108), (424, 140), (384, 160)]), fire(5, .4, .25, .05), pt(*o), root=(0, 0), thick=.14, points=30, swing=swing(X, 8, 1, .6), tip=(-.2, .7))
+    s.fin("Crown", (768, 768, 128, 128), rel(o, [(330, 162), (352, 132), (342, 106), (332, 76), (366, 98), (400, 108), (424, 140), (384, 160)]), fire(5, .4, .25, .05), pt(*o), root=(0, 0), thick=.14, points=30, swing=swing(X, 5, 1, 1.0), tip=(-.2, .7))
     # the ruff behind the cheeks
     o = (350, 192)
-    s.fin("Ruff", (896, 768, 128, 128), rel(o, [(362, 156), (318, 158), (270, 146), (290, 174), (232, 192), (268, 208), (246, 230), (296, 232), (340, 222), (364, 214)]), fire(5, .4, .30, .05), pt(*o) + (0, .70, 0), u=(1, .28, 0), v=(0, -.22, 1), both=True, root=(0, 0), thick=.12, points=36, swing=lambda q: (lambda i: [((0, 0, q), 6, 1, 0, .8)]), count=1)
+    s.fin("Ruff", (896, 768, 128, 128), rel(o, [(362, 156), (318, 158), (270, 146), (290, 174), (232, 192), (268, 208), (246, 230), (296, 232), (340, 222), (364, 214)]), fire(5, .4, .30, .05), pt(*o) + (0, .70, 0), u=(1, .28, 0), v=(0, -.22, 1), both=True, root=(0, 0), thick=.12, points=36, swing=lambda q: (lambda i: [((0, 0, q), 5, 1, 0, .8)]), count=1)
     s.fin("Side", FIN[4], flame([(.12, .10), (-.35, .22), (-.95, .12), (-1.50, -.26), (-1.05, -.30), (-1.20, -.52), (-.55, -.46), (.02, -.20)]), fire(4, .9, .12, .05), pt(388, 262) + (0, .62, 0), u=(.86, -.46, .12), v=(.0, -.25, 1), both=True, root=(.05, 0), thick=.12, points=34,
-          swing=lambda q: (lambda i: [((0, 0, q), 15, 1, 0, .8 * i, 6 * (not i)), ((-q, 0, 0), 13, 1, 0, 1 + .9 * i)]), tip=(-1.45, -.25))
+          swing=lambda q: (lambda i: [((0, 0, q), 13 - 2 * i, 1, 0, .8 * i + (q < 0) * 1.6, 7 * (not i)), ((-q, 0, 0), 11, 1, 0, 1.5 + .8 * i + (q < 0) * 1.6), (Y, 5, 1, 0, .6 + .8 * i + (q < 0) * 1.6)]), count=3, tip=(-1.45, -.25))
     s.fin("Wing", FIN[5], flame([(.28, .10), (.36, -.45), (.10, -1.05), (-.42, -1.62), (-.36, -1.15), (-.80, -1.30), (-.62, -.78), (-.86, -.66), (-.40, -.20), (-.12, .12)]), fire(4, 2.2, .02, .05), pt(360, 292) + (0, .34, 0), u=(1, 0, 0), v=(.06, -.42, .9), both=True, root=(.05, 0), thick=.12, points=44,
-          swing=lambda q: (lambda i: [((q, 0, 0), 13, 1, 0, .8 * i), (Y, 11, 1, 0, 1.4 + .8 * i)]), tip=(-.4, -1.5))
+          swing=lambda q: (lambda i: [((q, 0, 0), 9, 1, 0, 1.8 + .7 * i), (Y, 7, 1, 0, 1.4 + .8 * i)]), count=3, tip=(-.4, -1.5))
     a, b = T.one(412, 181)
     s.eyes(a, b, .275, look=(.36, 1, .06), turn=.35)
-    for b_ in rig.bones:  # the water pushes the tall fins back when it swims; on its picture they stand as on the icon
-        if b_["name"] in ("PlumeL1", "PlumeR1", "Fin1"):
-            b_["live"] = [0, -16, 0]
-        elif b_["name"] in ("PlumeL2", "PlumeR2", "Fin2"):
-            b_["live"] = [0, -10, 0]
+    # the water pushes the tall and the hanging fins back when it swims; on its picture they stand as on the icon. trail: how much further
+    # they fold back while it glides
+    for name, live, more in (("Plume{}1", -17, -5), ("Plume{}2", -9, -4), ("Fin1", -17, -8), ("Fin2", -9, -6), ("Fin3", -4, -5), ("Wing{}1", 16, 16), ("Wing{}2", 8, 10), ("Side{}1", 0, -6)):
+        for b_ in rig.bones:
+            if b_["name"] in (name.format("L"), name.format("R")):
+                b_["live"], b_["trail"] = [0, live, 0], [0, more, 0]
     rig.extra = {"flames": s.flames}
     return s.done()
 

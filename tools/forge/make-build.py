@@ -8,6 +8,8 @@ assert used <= icons.keys(), f"pictures without an uploaded icon: {used - icons.
 data["icons"] = icons
 # uploaded sheets: trim-wood, trim-nature, trim-sea and falls (vertical streaks: a beam runs the image's V along its length)
 data["sheets"] = json.loads((root / "assets/art/textures/fish-style/ids.json").read_text("utf-8"))
+lost = {"trim-wood", "trim-nature", "trim-sea", "falls", "sky-a", "sky-b", "sky-up"} - data["sheets"].keys()
+assert not lost, f"pictures not uploaded yet: {lost}"
 data["ink"] = json.loads((root / "assets/art/models/painted/outline-data.json").read_text("utf-8"))
 text = json.dumps(data, separators=(",", ":"))
 assert "]==]" not in text

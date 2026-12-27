@@ -2,6 +2,15 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: The Draws page becomes a full-screen banner, like Genshin's wish screen.** Approved on the playable mockup: Kiel wrote "I fckn love that" and chose "Yes, build it", then "Yes, upload both", which covers uploading its four backgrounds, the rope frame and the effects sheet. Our own art and scenes, the same prices and odds, and the odds stay on the page. No way to buy spirits directly. See [[Draws]] (Page layout).
+  **Why:** Kiel: "I want a better one, similar to genshins pull windows or someething", and "also spriits should not be buyable". The page had kept the old frame because it never got a mock like the other menu pages.
+
+- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
+  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
+
+- **2026-12-27: The lines on the sea are drawn with curves, not with an image made by the game.** See [[Gameplay in the game]].
+  **Why:** the image way (EditableImage) needs a Roblox permission this experience does not have. Without it players would see a pink and blue checkerboard on the water.
+
 - **2026-12-27: Twelve kinds of map things redone to match the fish.** Painted sky with still clouds instead of Roblox's, clean coral, mangroves, snow peaks, grass, barrels, sails and more; tanks nobody owns stay empty. See [[Texture audit 2026-12-27]].
   **Why:** Kiel: "give another agent a task where he finds textures that still doesnt match our art style", then "yes" to the upload.
 
@@ -20,12 +29,6 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-28: Players can carry a fish from their Bag in their hands.** Tap a fish in the hotbar (or its number key), or "Carry" in the Bag; again puts it away. It stays in the Bag, everyone sees it, a small one lies across both hands and a large one goes over the head. It is put away when it is sold or placed. How it works: `server/Systems/Carry.luau`, `client/Controllers/Carry.luau`, `shared/CarryCode.luau`.
   **Why:** Kiel: "players could also carry the fish they caught while walking when they select in in their inventory".
 
-- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
-  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
-
-- **2026-12-27: The lines on the sea are drawn with curves, not with an image made by the game.** See [[Gameplay in the game]].
-  **Why:** the image way (EditableImage) needs a Roblox permission this experience does not have. Without it players would see a pink and blue checkerboard on the water.
-
 - **2026-12-27: The ride's keys, line bar and cards are see-through cream glass, like the Run button.** Dark outline, dark text, and a pressed key turns orange. Not painted wood, and no solid orange buttons. See [[Gameplay in the game]].
   **Why:** Kiel: "make these guys match the style of the dialogues", then "not woodd, but similar to the button run".
 
@@ -38,9 +41,6 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: No generated sound effects.** The gameplay mockup is silent. The game's sounds should be real recordings from Roblox's own audio library, picked in Studio. See [[Ride and catch]].
   **Why:** Kiel: "I dont want ai slop sound effects".
 
-- **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. On the design board only (section 7), waiting for Kiel's look. See [[World textures]].
-  **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models".
-
 - **2026-12-27: A lookout deck on the main island's hilltop.** The bushes beside the lighthouse make way for a deck with a campfire, 18 seats, a telescope and string lights, open to the sea on both sides. Kiel on the pictures: "thats better", then "yes upload it bro". See [[Lookout]].
   **Why:** Kiel, on a screenshot of the hilltop: "i also need a better view here so players can hang out".
 
@@ -52,8 +52,6 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. Kiel approved it with the dark outlines, and it is in the Studio place (version 132, not published). See [[World textures]].
   **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models", then "Yes, with dark outlines" on the card.
-
-- **2026-12-27: A fish's size follows its kg, and Legendaries and above weigh more.** Minimums: Legendary 2,000 kg, Mythic 10,000, Divine 50,000, Secret 100,000, updates included (`Fish.luau`). A heavier kind is larger, and a heavier catch of one kind is larger too; sizes are squeezed, so a seahorse still shows beside a whale. On the design board now; the game gets it with the models. See [[Fish models]]. ![[fish-sizes-by-kg-2026-12-27.jpg]]
 
 - **2026-12-27: A fish's length follows its kg, and the difference shows more.** Before, size was half length and half bulk: a 56 kg eel was 6.5 studs long and a 270 kg tuna 4.8. The glass also shrank big fish, a whale to 8. Now the longest side follows the weight, light fish differ more from each other, and big fish have room to swim at full size. 5 kg stays the minimum. Numbers: [[Fish models]]. ![[fish-size-matches-kg-2026-12-27.jpg]]
   **Why:** Kiel: "the kg doesnt really match the size when it goes to the aquarium".

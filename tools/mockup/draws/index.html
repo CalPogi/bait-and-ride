@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bait &amp; Ride draws mockup</title>
+<meta name="claude:search" content="Playable mockup of the Draws page of a Roblox fishing game, like a gacha wish screen. Pick the Spirits, Limited Rods or Limited Boards banner, draw one or ten with sample pearls, watch a star fall into the sea and a clam open, then see each prize and a row of result cards. Every chance is on screen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="draws.css"></head><body>
+<div id="frame"><div id="stage">
+  <div id="far"></div>
+  <header>
+    <div id="sign"><img src="art/title-sign.webp" alt=""><img class="ico" src="art/bw-ico-draws.webp" alt=""><h1 class="t">Draws</h1></div>
+    <nav id="tabs" aria-label="Banners"></nav>
+    <div id="wallet"><img src="art/pearl.webp" alt="Pearls"><b class="t" id="pearls"></b></div>
+    <button id="close" aria-label="Close"><img src="art/close-button.webp" alt=""></button>
+  </header>
+  <section id="banner"><div id="scene"><div id="bg"></div><canvas id="motes" width="776" height="315"></canvas><div id="shade"></div><div id="heroes"></div><div id="words"></div><div id="odds"></div></div><div id="rope"></div></section>
+  <footer><button class="plank" id="details">All odds</button><button class="plank" id="bag"><img src="art/bw-ico-bag.webp" alt="">Bag</button><p id="dupes"><img src="art/pearl.webp" alt=""><span>Got it already? <b>It turns into pearls.</b></span></p><button class="draw" id="one"></button><button class="draw" id="ten"></button></footer>
+  <div id="note" class="t" role="status"></div>
+  <div id="sheet" hidden></div>
+  <div id="pull" hidden><canvas id="sky" width="1672" height="941"></canvas><div id="show"></div><button id="skip" class="plank">Skip</button></div>
+</div></div>
+<div id="demo"><span>Preview a ×10 with a sure</span><button data-best="Uncommon">Uncommon</button><button data-best="Epic">Epic</button><button data-best="Legendary">Legendary</button><button data-best="Mythic">Mythic</button><span>The pearls are play money. These buttons are only in this mockup.</span></div>
+<script src="pull.js"></script><script src="draws.js"></script>
+</body></html>

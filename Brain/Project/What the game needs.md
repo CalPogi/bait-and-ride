@@ -18,7 +18,7 @@ Checked against the code on 2026-12-17. Done and working: the server fishing loo
 - **Robux receipts can pay out twice** (no PurchaseId record), and can be granted before the save is safe.
 - **One bad error can stop saving for a whole server:** `isPermanent` in `PlayerData.luau` matches "403" anywhere in the message, including inside a player id.
 - **Sold or shown but does nothing:** the Auto-Collect pass, VIP's golden name tag, the perks on Pearl Rod, Storm Rod, Feather Fly, Crankbait, Glow Jig and Golden Lure, and most weather effects.
-- **No controller support**, and the phone stick overlaps Rebirth and Store.
+- **No controller support**. (The phone stick over Rebirth and Store: fixed 2026-12-28, the phone menu is two rows of three, tested in Studio.)
 
 ## 3. Must set up (only the owner can)
 - Roblox group id; Robux passes and products (every id is 0).

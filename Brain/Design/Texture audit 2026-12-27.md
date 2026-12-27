@@ -33,7 +33,9 @@ The three sheets did not change: everything was fixed with texture mapping and s
 - The extra bush on each plant box is gone from `layout.js`; the box has its own.
 - The cave pool (`CaveSpring`) lost its neon and is painted water now.
 
-**To put it in Studio** (needs Kiel's typed yes; uploads are permanent): upload the three sky pictures and the GLB once each, add the sky ids to `fish-style/ids.json` (`make-build.py` stops without them), stock the GLB with `tools/map/stock.luau`, build, and run `ride-kit.luau` again on branches that have it. Check the sky's sides, the horizon against the new sea, and that `Flower_L` and `CaveSpring_L` are gone.
+**Uploaded 2026-12-27** (Kiel typed "yes"), approved by Roblox, never upload again: `sky-a` 93293880078682, `sky-b` 112101876692313, `sky-up` 96974858186623 (`fish-style/ids.json`), model 133200908935299 (`painted/style-ids.json`).
+
+**To put it in Studio:** stock the GLB with `tools/map/stock.luau`, build, and run `ride-kit.luau` again on branches that have it. Check the sky's sides, the horizon against the new sea, and that `Flower_L` and `CaveSpring_L` are gone.
 
 **Weak spots:** the wreck hulls have always been inside out (drawn two-sided, so only their light is off); the baskets at the market still have smudged wood; the waterfall mist and the pink shell on the sand are untouched. Seen only in Blender so far.
 

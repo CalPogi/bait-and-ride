@@ -10,13 +10,13 @@
 local INSIDE = {
 	loopX = 7.6 / 24.8, -- half the oval's length and depth, of the water's length and depth
 	loopZ = 2.9 / 13.2,
-	longest = 8 / 24.8, -- the largest a fish may be, of the water's length and depth
-	widest = 5 / 13.2,
+	longest = 11 / 24.8, -- the largest a fish may be, of the water's length and depth
+	widest = 7 / 13.2,
 	sand = 0.45, -- studs kept free over the bottom and under the surface
 	surface = 0.65,
 	gap = 0.7, -- between two rows: they bob 0.3 up and down
 	nose = 0.4, -- between two fish of a row
-	glass = 0.15,
+	glass = 0.45, -- also room for a tail to swing
 }
 local STEPS = 360
 local START = { 0.57, 0.3, 0, 0.42, 0.15, 0.72 } -- where each row's first fish begins, from the bottom row up
@@ -201,7 +201,7 @@ function TankLanes.plan(water: Vector3, loop: Loop, guests: { Guest }): { Lane }
 		local sum, tight, i = 0, 1, 1
 		for _, count in split(n, r) do
 			sum += high(order[i])
-			if count > 2 then
+			if count > 1 then
 				local row, sizes = {}, {}
 				for j = i, i + count - 1 do
 					table.insert(row, guests[order[j]])

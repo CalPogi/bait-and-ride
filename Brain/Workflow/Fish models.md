@@ -100,7 +100,7 @@ The phoenix's fire is drawn by `mythicFire` (flames and wings, before the fish) 
 - In Roblox this is the plan: a Trail on each fin's last bone and Beams for the wings, with a scrolling fire texture, one spark emitter and one PointLight. Not tried there yet.
 
 ## Size in the world
-A model's size comes from its weight: `studs()` and `grown()` in `board/engine.js`. Usual weight = min + 0.4 x (max - min), the middle of a Normal catch. Size in studs = 2.4 x usual^0.105 x (kg / usual)^0.22, then evened out so long thin fish run longer than round ones. The first part sets the kind, the second the catch, so a Colossal shows. The game must use the same formula. `board/sizes.js` draws the charts.
+A model's size comes from its weight alone: `studs()` and `grown()` in `board/engine.js`, `Shared/FishSize.luau` in the game. Size in studs = 1.45 x kg^0.18, then evened out so long thin fish run longer than round ones. A seahorse is about 0.8 studs, a great white 5.5, a Starcrown Whale 11.7. Both `lanes()` and `TankLanes.luau` let a fish be 11 long and 7 wide at most in the 24.8 x 13.2 x 25 tank, less where it would touch the glass. The two must stay the same. `board/sizes.js` draws the charts.
 
 ## Triangles
 With the outline a fish has about 2,050 to 7,250 triangles and 16 to 61 bones. The plan was 1,500 for a normal fish and 3,000 for a Legendary or Mythic, so most are over. If full tanks lag in Roblox, drop the outline there first: that halves the count.

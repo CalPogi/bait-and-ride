@@ -5,6 +5,18 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
   **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.
 
+- **2026-12-28: The hardest rides (Legendary and up) are easier.** The line holds 0.7 seconds at full tension instead of 0.4, a dash pulls less (1.05, was 1.18), and the gold zone is a little wider and slower. Speed, obstacles and lane stay. Made-up players, 300 rides each: beginner 44% to 77% caught, average 62% to 90%, good 79% to 97%, about the same as Rare and Epic but a longer and faster ride. In the repo, not in Studio yet. See [[Ride and catch]].
+  **Why:** Kiel, after playing: "also the hardest part of the game is too hard". Snapped lines were what lost most fish.
+
+- **2026-12-28: The lines on the sea keep their look but use a third of the points, and blocks of them off the screen are hidden.** See [[Gameplay in the game]] for the numbers.
+  **Why:** of the web, the dark outlines and the spray, the web cost the most each frame. Joining the lines into fewer strokes looked the same but was slower.
+
+- **2026-12-28: Players can carry a fish from their Bag in their hands.** Tap a fish in the hotbar (or its number key), or "Carry" in the Bag; again puts it away. It stays in the Bag, everyone sees it, a small one lies across both hands and a large one goes over the head. It is put away when it is sold or placed. How it works: `server/Systems/Carry.luau`, `client/Controllers/Carry.luau`, `shared/CarryCode.luau`.
+  **Why:** Kiel: "players could also carry the fish they caught while walking when they select in in their inventory".
+
+- **2026-12-27: A fish's length follows its kg, and the difference shows more.** Before, size was half length and half bulk: a 56 kg eel was 6.5 studs long and a 270 kg tuna 4.8. The glass also shrank big fish, a whale to 8. Now the longest side follows the weight, light fish differ more from each other, and big fish have room to swim at full size. 5 kg stays the minimum. Numbers: [[Fish models]]. ![[fish-size-matches-kg-2026-12-27.jpg]]
+  **Why:** Kiel: "the kg doesnt really match the size when it goes to the aquarium".
+
 - **2026-12-27: Updates add no new islands.** Frozen Fjord, Abyssal Trench and every later water lie farther out from the same eight islands, reached with a longer rod. This drops the ferry trip in [[World map]]. First release is planned for the first week of February 2027, then one update a month: [[Update plan]] (a proposal until Kiel has looked).
   **Why:** Kiel: "I don't think we need another island for that, similar to throw a food bro".
 

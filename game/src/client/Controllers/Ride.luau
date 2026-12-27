@@ -342,6 +342,15 @@ function Ride.start()
 			atDock()
 		end
 	end)
+	-- Roblox does not point the camera at a new character while the ride has the camera: a reset during a
+	-- cast left it at the dock.
+	player.CharacterAdded:Connect(function(character)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		local camera = workspace.CurrentCamera
+		if humanoid and camera and player.Character == character and not body then
+			camera.CameraSubject = humanoid :: Humanoid
+		end
+	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.Touch and body and not processed then

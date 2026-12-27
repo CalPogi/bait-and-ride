@@ -1,6 +1,6 @@
 # Lookout
 
-The hangout deck on the main island's hilltop, west of the lighthouse. Status on 2026-12-27: Kiel likes the look ("thats better"); the permanent upload still waits for a typed yes. Nothing is in Studio or uploaded to Roblox.
+The hangout deck on the main island's hilltop, west of the lighthouse. Status on 2026-12-27: Kiel likes the look ("thats better"); and typed "yes upload it bro" for the permanent upload. Nothing is in Studio or uploaded to Roblox.
 
 ![[lookout-before-after-2026-12-27.jpg]]
 ![[lookout-views-2026-12-27.jpg]]

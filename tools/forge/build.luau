@@ -114,6 +114,9 @@ local STALLS: { [string]: boolean } = {
 	KioskLight = true,
 	KioskCave = true,
 }
+-- the painted sheets by mesh letter (assets/art/textures/fish-style)
+local SHEET: { [string]: string } =
+	{ W = DATA.sheets["trim-wood"], N = DATA.sheets["trim-nature"], S = DATA.sheets["trim-sea"] }
 local missing, placed, half = {}, 0, CFrame.Angles(0, math.pi, 0)
 for _, e in DATA.list do
 	local info = DATA.pieces[e.p]
@@ -146,6 +149,9 @@ for _, e in DATA.list do
 		p.CanCollide = mesh.collide ~= "none"
 		p.CanQuery = p.CanCollide
 		p.CanTouch = false
+		if SHEET[k] then
+			p.TextureID = "rbxassetid://" .. SHEET[k]
+		end
 		if k == "N" then
 			p.Material = Enum.Material.Fabric -- matte: SmoothPlastic gave grass and leaves a wet sheen
 		end
@@ -168,6 +174,22 @@ for _, e in DATA.list do
 			p.CastShadow = false
 		end
 		p.Parent = parent
+		-- the dark outline: a slightly larger inside-out copy (tools/world/outline.py), drawn from one side only
+		local ink = DATA.ink[e.p .. "_" .. k]
+		if ink and e.g ~= "Lanes" then
+			local shell = kit:FindFirstChild(e.p .. "_" .. k .. "i")
+			if shell then
+				local q = shell:Clone() :: MeshPart
+				q.Name = "Outline"
+				q.Size = vec(ink.size) * s
+				q.CFrame = frame * CFrame.new(vec(ink.center) * s) * half
+				q.Color = Color3.fromHex(ink.color)
+				q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = false, false, false, false
+				q.Parent = parent
+			else
+				missing[e.p .. "_" .. k .. "i"] = true
+			end
+		end
 	end
 	for _, b in info.solids or {} do
 		local cf, size

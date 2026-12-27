@@ -14,10 +14,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from mapkit import INK, PAINTED, has_ink, load, shell, width
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-PAINTED = ROOT / "assets/art/models/painted"
-# oldest first: a later file replaces the pieces it holds
-FILES = "map fix-2026-12-20 tank-2026-12-21 cavepier-2026-12-21 deco-2026-12-21 fix-2026-12-21 stalls-2026-12-21 stalls2-2026-12-21 fix-2026-12-26 tank-2026-12-26 fix-2026-12-26b".split()
 # name: (camera, target, lens in mm), in map axes: x right, y towards the back, z up
 VIEWS = {
     "hub": ((3, -112, 62), (0, 22, 14), 27),
@@ -28,9 +27,7 @@ VIEWS = {
     "sea": ((0, 0, 0), (0, 0, 0), 30),
     "cave": ((9, -24, 12.5), (13, 34, 13), 24),
 }
-INK = {"W": (.040, .012, .006), "N": (.016, .024, .062), "S": (.026, .014, .050), "L": (.08, .03, .01)}
 FISH_SIZE = 1.5
-NO_INK = ("Plaza", "MainPier", "PartyDeck", "FerryDock", "Terrace", "Summit", "Landing", "CavePath", "Isle", "Grass", "Bush", "Vines", "Flower", "Coral", "Far", "Whirlpool", "FishShadow", "Waterfall")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("out")
@@ -105,34 +102,7 @@ def cull(m):
 tex = pathlib.Path(A.tex)
 MAT = {k: material(k, tex / f"trim-{v}.png") for k, v in (("W", "wood"), ("N", "nature"), ("S", "sea"))}
 INKS = {k: ink(k) for k in INK} if A.ink else {}
-kit = {}
-for f in FILES:
-    before = set(D.objects)
-    bpy.ops.import_scene.gltf(filepath=str(PAINTED / f"{f}.glb"))
-    for o in set(D.objects) - before:
-        if o.type == "MESH":
-            me = o.data
-            me.transform(o.matrix_world)
-            kit[o.name.split(".")[0]] = me
-        D.objects.remove(o)
-
-
-def shell(me, wide):
-    """Inside-out copy pushed out along the normals. Points are welded first, so corners stay closed."""
-    import bmesh
-    b = bmesh.new()
-    b.from_mesh(me)
-    bmesh.ops.remove_doubles(b, verts=b.verts, dist=.002)
-    b.normal_update()
-    move = {v: v.normal * wide * min(1.6, v.calc_shell_factor()) for v in b.verts}
-    for v, d in move.items():
-        v.co += d
-    bmesh.ops.reverse_faces(b, faces=b.faces)
-    m = D.meshes.new(me.name + "_ink")
-    b.to_mesh(m)
-    b.free()
-    return m
-
+kit = load()
 
 tris = inked = 0
 shells = {}
@@ -157,10 +127,9 @@ def place(e, only=None):
         o.matrix_world = M
         C.scene.collection.objects.link(o)
         tris += q["tris"]
-        if A.ink and not e["p"].startswith(NO_INK) and not (k == "N" and e["p"].startswith(("Palm", "Mangrove", "Planter", "KioskCave", "SurfShack"))):
+        if A.ink and has_ink(name):
             if name not in shells:
-                big = max(q["size"])
-                shells[name] = shell(me, .05 if big < 4 else .075 if big < 30 else .1)
+                shells[name] = shell(me, width(q["size"]))
                 shells[name].materials.clear()
                 shells[name].materials.append(INKS[k])
             o = D.objects.new(name + "_ink", shells[name])

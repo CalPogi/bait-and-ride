@@ -30,8 +30,8 @@ for line in open(os.path.join(REPO, "game/src/shared/Data/Fish.luau")):
     if m := re.match(r'add\((\d), "[^"]+", "(\w+)"', line):
         rarity = m[2] if m[1] == "0" else None
     if rarity:
-        for n, label in re.findall(r'\{ "([a-z-]+)", "([^"]+)"', line):
-            ROSTER[n] = {"name": label, "rarity": rarity}
+        for n, label, least, most in re.findall(r'\{ "([a-z-]+)", "([^"]+)", ([\d.]+), ([\d.]+)', line):
+            ROSTER[n] = {"name": label, "rarity": rarity, "kg": [float(least), float(most)]}
 # a fish's place fixes its file, sheet and cell on the design board, so it stays the same when a rarity changes
 PLACES = """
 clownfish blue-tang yellow-tang butterflyfish damselfish angelfish moorish-idol wrasse parrotfish triggerfish
@@ -45,7 +45,7 @@ storm-swordfish
 place = {n: i for i, n in enumerate([*PLACES, *(n for n in ROSTER if n not in PLACES)])}
 # fish that are not in the game yet, because their icons are not on Roblox: shown after the last fish of their rarity.
 # Move them into Fish.luau once the icons are uploaded
-COMING = {"dragon-arowana": {"name": "Dragon Arowana", "rarity": "Legendary"}, "leafy-seadragon": {"name": "Leafy Seadragon", "rarity": "Legendary"}}
+COMING = {"dragon-arowana": {"name": "Dragon Arowana", "rarity": "Legendary", "kg": [2000, 9000]}, "leafy-seadragon": {"name": "Leafy Seadragon", "rarity": "Legendary", "kg": [2000, 8000]}}
 for n, fish in COMING.items():
     if n not in ROSTER:
         place[n] = len(place)

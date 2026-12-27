@@ -10,7 +10,9 @@ local Num = require(script.Parent.Num)
 local ease, rand = Num.ease, Num.rand
 
 local AWAY = CFrame.new(0, -300, 0)
-local BALLS = { { 0.13, 130 }, { 0.24, 130 }, { 0.40, 80 }, { 0.68, 40 }, { 1.25, 24 } } -- radius, how many
+local BALLS =
+	{ { 0.07, 150 }, { 0.13, 190 }, { 0.24, 130 }, { 0.40, 80 }, { 0.68, 40 }, { 1.25, 24 } } -- radius, how many
+local NEAR = 0.011 -- the biggest a drop may look: its radius for each stud from the camera
 local RINGS = 14
 
 local Stage = {}
@@ -94,7 +96,8 @@ function Stage.open(frame: CFrame)
 				Name = "Spray",
 				Shape = Enum.PartType.Ball,
 				Size = Vector3.one * q[1] * 2,
-				Color = Color3.fromRGB(250, 254, 255),
+				Color = Color3.fromRGB(236, 248, 255),
+				Material = Enum.Material.Neon, -- flat white, no shine
 			})
 		end
 		table.insert(balls, set)
@@ -145,8 +148,8 @@ end
 function Stage.puff(x: number, y: number, z: number, s: number)
 	local eye = Stage.eye
 	local d = Vector3.new(x - eye.X, y - eye.Y, z - eye.Z).Magnitude
-	s *= ease(7, 15, d) -- no ball fills the screen
-	if s < 0.05 then
+	s = math.min(s, d * NEAR) * ease(2, 6, d) -- near ones stay drops, not balls
+	if s < 0.03 then
 		return
 	end
 	for i, set in balls do

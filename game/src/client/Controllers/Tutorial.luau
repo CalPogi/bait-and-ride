@@ -300,6 +300,7 @@ local function onDock()
 				"Your fish earns coins while you play. Sell the rest, buy better rods, and cast further for rarer fish.",
 				"Let's go"
 			)
+			ui.skip.Visible = false
 			onButton = stop
 		else
 			say(
@@ -413,6 +414,7 @@ local function build()
 		Parent = card,
 	}, { Kit.make("UIScale", {}) })
 	Kit.pressable(skip, stop)
+	ui.skip = skip
 	Kit.halo(card)
 end
 

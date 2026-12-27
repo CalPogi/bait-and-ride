@@ -8,7 +8,7 @@ import json
 
 import bpy
 
-from mapkit import INK, PAINTED, has_ink, load, shell, width
+from mapkit import PAINTED, has_ink, load, outline
 
 ap = argparse.ArgumentParser()
 ap.add_argument("glb")
@@ -19,29 +19,12 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 data = json.loads((PAINTED / "map-data.json").read_text("utf-8"))
 kit, out, skip = load(), {}, A.skip.split(",")
 used = {e["p"] for e in data["list"]}
-srgb = lambda x: round(255 * (x * 12.92 if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055))
 for p, info in data["pieces"].items():
     for k, q in info["meshes"].items():
         name = f"{p}_{k}"
         if p in skip or p not in used or not has_ink(name):
             continue
-        me = shell(kit[name], width(q["size"]))
-        me.materials.clear()
-        for a in list(me.uv_layers):
-            me.uv_layers.remove(a)
-        me.shade_smooth()
-        me.name = name + "i"
-        o = bpy.data.objects.new(name + "i", me)
-        bpy.context.scene.collection.objects.link(o)
-        v = [(c.co.x, c.co.z, -c.co.y) for c in me.vertices]
-        lo, hi = [min(x) for x in zip(*v)], [max(x) for x in zip(*v)]
-        tris = sum(len(f.vertices) - 2 for f in me.polygons)
-        assert tris < 19500, name
-        out[name] = {"size": [round(b - a, 4) for a, b in zip(lo, hi)], "center": [round((a + b) / 2, 4) for a, b in zip(lo, hi)],
-                     "tris": tris, "color": "#%02x%02x%02x" % tuple(srgb(x) for x in INK[k])}
-        grew = [a - b for a, b in zip(out[name]["size"], q["size"])]
-        if not -.02 < min(grew) <= max(grew) < .5:
-            print("look at", name, [round(g, 2) for g in grew])
+        out[name] = outline(name, kit[name], q["size"])
 bpy.ops.export_scene.gltf(filepath=A.glb, export_format="GLB", export_animations=False, export_materials="NONE", export_texcoords=False)
 json.dump(out, open(A.json, "w"), separators=(",", ":"))
 print(len(out), "outlines,", sum(q["tris"] for q in out.values()), "triangles; in the map",

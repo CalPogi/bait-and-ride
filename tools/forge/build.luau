@@ -303,29 +303,12 @@ for _, e in DATA.list do
 			q.CanCollide, q.CanQuery = true, true
 		end
 	end
-	if e.p == "TankReef" then
-		-- brass collars over the rope loops on the posts: the round loops stood off the square posts
-		for _, x in { -14.4, 14.4 } do
-			for _, z in { -8.6, 8.6 } do
-				for _, y in { 2.4, 16.2 } do
-					local q = part(
-						parent,
-						"Collar",
-						frame * CFrame.new(Vector3.new(x, y, z) * s),
-						Vector3.new(3.36, 0.5, 3.36) * s
-					)
-					q.Transparency, q.Material = 0, Enum.Material.SmoothPlastic
-					q.Color = Color3.fromHex("#e0a338")
-				end
-			end
-		end
-	end
 	if e.glass and info.spots.waterCorner then
 		-- a glass box tank: tinted water from the centre spot out to the corner spot, a lighter surface on top
 		local c, k = vec(info.spots.water) * s, vec(info.spots.waterCorner) * s
 		local size = Vector3.new(math.abs(k.X - c.X), math.abs(k.Y - c.Y), math.abs(k.Z - c.Z)) * 2
 		local w = part(parent, "Water", frame * CFrame.new(c), size)
-		w.Material, w.Color, w.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(110, 210, 250), 0.72 -- clear, with just enough blue to read as water
+		w.Material, w.Color, w.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(110, 210, 250), 0.86 -- clear: at 0.72 it paled the fish and greyed their outlines
 		w.CanCollide, w.CanQuery = true, true
 		local top = part(
 			w,
@@ -447,15 +430,14 @@ for _, q in DATA.spots do
 		p:SetAttribute("Index", q.plot)
 		CollectionService:AddTag(p, "Plot")
 	elseif q.name == "Line" then
-		CollectionService:AddTag(
-			part(parent, "ThrowingLine", cf * CFrame.new(0, 1, 0), Vector3.new(q.size[1], 2, q.size[2])),
-			"CastZone"
-		)
+		local p = part(parent, "ThrowingLine", cf * CFrame.new(0, 1, 0), Vector3.new(q.size[1], 2, q.size[2]))
+		p:SetAttribute("Index", q.plot) -- only the plot's owner casts here (shared/CastZone)
+		CollectionService:AddTag(p, "CastZone")
 		-- Controllers/CastTip floats the "Fishing spot" card over the water in front of the line
 	elseif q.name == "Fish" and q.box then
-		-- the island's glass box tank (lib-tank.js): water from 3.4 to 16 studs up, 24.8 wide
-		local mid = cf * CFrame.new(0, 9.6, 0)
-		local at = { Vector3.new(-7.5, 1.4, 1.5), Vector3.new(0.5, -1.6, 2.5), Vector3.new(7.5, 2.2, 1.5) }
+		-- the island's glass box tank (lib-tank.js): water from 2.9 to 27.9 studs up, 24.8 long
+		local mid = cf * CFrame.new(0, 15.4, 0)
+		local at = { Vector3.new(-6, 6.5, 1.5), Vector3.new(1, -6.5, 2.5), Vector3.new(6, 1, 1.5) }
 		for i, id in FISH[(q.plot - 1) % 4 + 1] do
 			floating(group("Plot" .. q.plot), id, mid * CFrame.new(at[i]), 4.2, 160)
 		end

@@ -1,11 +1,11 @@
 # World textures
 
-How the 3D world gets the look of the fish models. Scripts are in `tools/world/`. Status on 2026-12-27: on the design board (section 7) only, waiting for Kiel's look. Nothing is uploaded to Roblox or changed in the game.
+How the 3D world gets the look of the fish models. Scripts are in `tools/world/`. Status on 2026-12-27: uploaded and built into the Studio place with the outline (saved as version 132, not published).
 
 ![[world-fish-style-2026-12-27.jpg]]
 
 ## The idea
-Three sheets dress every map model: `trim-wood`, `trim-nature` and `trim-sea` (see [[Painted 3D models]]). The new sheets keep every row in its place, so no model needs new texture mapping. The new files are in `assets/art/textures/fish-style/`; the game still uses the ones one folder up.
+Three sheets dress every map model: `trim-wood`, `trim-nature` and `trim-sea` (see [[Painted 3D models]]). The new sheets keep every row in its place, so no model needs new texture mapping. The new files are in `assets/art/textures/fish-style/`; the map build uses these; the old ones are one folder up.
 
 ## The style, read off the fish
 - Strong clean colour with one soft light-to-dark gradient.
@@ -28,11 +28,28 @@ Three sheets dress every map model: `trim-wood`, `trim-nature` and `trim-sea` (s
 ## Cost
 The map has about 0.95 million triangles in these pictures. The outline adds about 0.66 million, so it is the part to watch on phones. The sheets alone cost nothing extra.
 
-## Before it can go in the game
-1. Kiel's yes to the look, with or without the outline.
-2. Roblox uploads, which are permanent and need their own yes: four images, and one model file if the outline is in.
-3. Point the map pieces at the new images, retint the sea and the plain-coloured parts in `build.luau`, then check in a playtest.
+## In the game (2026-12-27)
+Uploads, approved by Kiel: `trim-wood` 96085237744506, `trim-nature` 127736311162004, `trim-sea` 114354811832764, `falls` 82078491382830 (also in `fish-style/ids.json`), and the outline Model 77465137179410 (107 meshes).
 
-Not proven yet: how the sheets look under Studio's light, and the frame rate with the outline. The stall keepers are Roblox avatars with catalog clothes, so the sheets do not touch them.
+![[world-look-before-after-2026-12-27.jpg]]
+
+Measured in a playtest from fixed cameras (opaque triangles / draw calls, terrain and shadows apart):
+
+| View | Before | After |
+|---|---|---|
+| Plaza, front | 414K / 139 | 631K / 213 |
+| Plaza, above | 628K / 149 | 966K / 238 |
+| Rod shop | 136K / 79 | 205K / 125 |
+| Island 1, hub behind | 803K / 168 | 1,172K / 267 |
+| Wrecks | 29K / 8 | 53K / 15 |
+| Whale bones | 9K / 4 | 16K / 8 |
+
+- Script time did not change in a clear direction (0.3 to 0.8 ms a frame both times). Frame time in Studio was too noisy to judge. Not tested on a phone.
+- Checked: no missing pieces, no grey textures, outlines sit on their pieces and do not shine, the waterfall scrolls, all six keepers and their prompts are there. Walked from the spawn to the rod shop, the fish market and the cave pier; opened the rod keeper's talk.
+- Island rocks, docks and posts share pieces with the hub, so they do have the outline.
+- Seen up close, the outline is thick, and under the rod shop awning the beam's outline covers part of the hanging cloth edge.
+- Studio must not be minimized: a minimized window draws nothing, so captures fail and triangle counts are wrong.
+
+The stall keepers are Roblox avatars with catalog clothes, so the sheets do not touch them.
 
 See also [[Fish models]], [[Building the map]] and [[Art style]].

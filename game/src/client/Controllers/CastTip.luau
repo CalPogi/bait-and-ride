@@ -1,7 +1,8 @@
 --!strict
--- Says where to fish: a small card over the water at the nearest throwing line (a part tagged CastZone,
--- whose +Z looks out to sea). It leaves once the player stands on the line, where the HUD's text at the
--- bottom of the screen explains the cast, and while a line is out or a screen is open.
+-- Says where to fish: a small card over the water at the nearest throwing line the player may use (a part
+-- tagged CastZone, whose +Z looks out to sea; on the islands only their own). It leaves once the player
+-- stands on the line, where the HUD's text at the bottom of the screen explains the cast, and while a
+-- line is out or a screen is open.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -20,10 +21,10 @@ local FAR = 45 -- studs from the line where the card appears
 local CastTip = {}
 
 -- The point on the zone's line closest to the player, and how far away it is.
-local function nearest(from: Vector3): (BasePart?, Vector3, number)
+local function nearest(player: Player, from: Vector3): (BasePart?, Vector3, number)
 	local best: BasePart?, spot, distance = nil, Vector3.zero, FAR
 	for _, zone in CollectionService:GetTagged(CastZone.TAG) do
-		if zone:IsA("BasePart") then
+		if zone:IsA("BasePart") and CastZone.allows(player, zone) then
 			local p = zone.CFrame:PointToObjectSpace(from)
 			local half = zone.Size.X / 2
 			local on = zone.CFrame * Vector3.new(math.clamp(p.X, -half, half), 0, 0)
@@ -54,7 +55,7 @@ function CastTip.start()
 		local char = player.Character
 		local zone, spot = nil :: BasePart?, Vector3.zero
 		if char and State.phase == "Idle" and not Router.isOpen() then
-			zone, spot = nearest(char:GetPivot().Position)
+			zone, spot = nearest(player, char:GetPivot().Position)
 		end
 		if not zone or CastZone.playerNear(player) then
 			float.Holder.Visible = false

@@ -37,7 +37,7 @@ Slots are 40 degrees apart. Plot `i` is at `i x 40` degrees; the Party Pier is a
 | Place | Tag | Attributes |
 |---|---|---|
 | Each plot's teleport spot | `Plot` | `Index` = 1 to 8 |
-| Open end of each island dock | `CastZone` | none |
+| Open end of each island dock | `CastZone` | `Index` (only that plot's owner casts there) |
 | Rod & Bait | `OpensScreen`, `Spot:Shop` | `Screen` = Shop |
 | Fish Market | `OpensScreen`, `Spot:Sell` | `Screen` = Bag |
 | Surf Shack | `OpensScreen` | `Screen` = Surf |

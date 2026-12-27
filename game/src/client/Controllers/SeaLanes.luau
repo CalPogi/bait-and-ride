@@ -1,6 +1,7 @@
 --!strict
--- The ramps and lane buoys (workspace.Map.Lanes) belong to the ride: they fade in when a hooked fish
--- starts to pull the player and fade out when the ride ends, so the sea is open the rest of the time.
+-- The lane buoys (workspace.Map.Lanes) belong to the ride: they fade in when a hooked fish starts to pull
+-- the player and fade out when the ride ends, so the sea is open the rest of the time. The map's ramps
+-- never show: Ride/Course puts its own where shared/Fight counts them.
 -- Local to each player: one player's ride does not show the lanes to the others.
 
 local TweenService = game:GetService("TweenService")
@@ -11,16 +12,25 @@ local FADE = TweenInfo.new(0.5)
 
 local SeaLanes = {}
 
-type Look = { transparency: number, collide: boolean }
-local parts: { [BasePart]: Look } = {}
+local parts: { [BasePart]: number } = {} -- how see-through each one is when it shows
 local lights: { [Light]: boolean } = {}
 local shown = false
 
+local function isRamp(inst: Instance): boolean
+	local model = inst
+	while model.Parent and model.Name ~= "Lanes" do
+		if string.find(model.Name, "Ramp") then
+			return true
+		end
+		model = model.Parent
+	end
+	return false
+end
+
 local function apply(inst: Instance, fade: boolean)
 	if inst:IsA("BasePart") then
-		local look = parts[inst]
-		local goal = if shown then look.transparency else 1
-		inst.CanCollide = shown and look.collide -- nobody bumps into a ramp they cannot see
+		local goal = if shown then parts[inst] else 1
+		inst.CanCollide = false -- the ride counts its own bumps; nobody runs into what they cannot see
 		if fade then
 			TweenService:Create(inst, FADE, { Transparency = goal }):Play()
 		else
@@ -33,7 +43,7 @@ end
 
 local function add(inst: Instance)
 	if inst:IsA("BasePart") and not parts[inst] then
-		parts[inst] = { transparency = inst.Transparency, collide = inst.CanCollide }
+		parts[inst] = if isRamp(inst) then 1 else inst.Transparency
 	elseif inst:IsA("Light") and lights[inst] == nil then
 		lights[inst] = inst.Enabled
 	else

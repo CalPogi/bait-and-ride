@@ -2,66 +2,9 @@
 -- Each kind of made-up player rides 300 times on every level. Also checks that a packed ride replays the same.
 local Fight = require("../../game/src/shared/Fight") :: any
 local R, KINDS = Fight.RULES, Fight.KINDS
-local function lim(x, a, b)
-	return math.max(a, math.min(b, x))
-end
--- late: seconds behind; sure: how high in the gold it lets the tension go; dodge: how many blocks it goes round
+local Pilot = require("../../game/src/client/Ride/Pilot") :: any
 local function bot(o)
-	local late, sure, dodge = o.late or 0.12, o.sure or 0.7, o.dodge or 1
-	local ramps, answer = o.ramps ~= false, o.answer ~= false
-	local on, was, back, any, seen = false, 0, late, Fight.luck(o.seed), {}
-	return function(s)
-		local e = s.log[#s.log]
-		local dir = if e then e.dashDir else 0
-		if dir ~= was then
-			was = dir
-			back = late * (0.7 + 0.9 * any())
-		end
-		local p = s.log[math.max(1, #s.log - math.round(back * 120))]
-			or { T = 0.3, dashDir = 0, dashRun = false, fx = 0, low = 0.62, high = 0.86 }
-		local top = p.low + (p.high - p.low) * sure
-		if p.T > top or (answer and p.dashRun and not s.f and p.T > 0.5) then
-			on = false
-		elseif p.T < top - 0.11 then
-			on = true
-		end
-		local q = nil
-		if ramps then
-			for _, k in s.ramps do
-				if k.base > s.r and k.base - s.r < 105 then
-					q = k
-					break
-				end
-			end
-		end
-		local aim = if q then q.x elseif answer and p.dashDir ~= 0 then p.fx + p.dashDir * 9 else p.fx * 0.6
-		if not s.f then
-			for _, b in s.blocks do
-				seen[b] = seen[b] or any()
-				local dt = (b.r - s.r) / s.v
-				if seen[b] > dodge or dt < 0.05 or dt > 1.25 - late then
-					continue
-				end
-				local ox, w = Fight.blockX(b, s.t + dt), b.clear + 1.9
-				if math.abs(aim - ox) < w or math.abs(s.x - ox) < w then
-					local to = ox + (if s.x + aim * 0.3 > ox then w else -w)
-					if math.abs(to) > 18 then
-						to = 2 * ox - to
-					end
-					for _, b2 in s.blocks do
-						if b2 ~= b and math.abs(b2.r - b.r) < 12 then
-							to = (ox + Fight.blockX(b2, s.t + dt)) / 2
-							break
-						end
-					end
-					aim = to
-					break
-				end
-			end
-		end
-		local d = aim - s.x - s.vx * 0.12
-		return if math.abs(d) < 0.9 then 0 else lim(d / 3, -1, 1), on
-	end
+	return Pilot.new(Fight, o)
 end
 local players = {
 	{ "does nothing", function() return function() return 0, false end end },

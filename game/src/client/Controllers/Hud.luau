@@ -44,7 +44,6 @@ type FishItem = Types.FishItem
 
 local T, S = Theme.T, Theme.S
 local H, V = Enum.FillDirection.Horizontal, Enum.FillDirection.Vertical
-local CENTER = Enum.HorizontalAlignment.Center
 local SOFT_LINE = Color3.fromRGB(207, 225, 234)
 local WARN = Color3.fromRGB(192, 86, 58)
 local WHITE = Color3.new(1, 1, 1)
@@ -811,18 +810,6 @@ local function build()
 		Parent = track,
 	}, { Kit.corner(6), Kit.stroke(S.stroke) })
 	ui.track = track
-	ui.wait = Kit.make("TextLabel", {
-		Text = "Waiting for a bite…",
-		Font = Theme.DISPLAY,
-		TextSize = T.title,
-		TextColor3 = Theme.INK,
-		BackgroundColor3 = Theme.PAPER2,
-		BackgroundTransparency = Theme.GLASS2,
-		Size = UDim2.new(1, 0, 0, 52),
-		Visible = false,
-		LayoutOrder = 3,
-		Parent = powerBody,
-	}, { Kit.corner(S.radius) })
 	ui.powerHint = Kit.text(
 		"",
 		T.caption,
@@ -830,189 +817,15 @@ local function build()
 	)
 	ui.power = power
 
-	-- Focus: landed distance --------------------------------------------------------------
-	local dist = column(S.gap, { Visible = false, Parent = canvas }, CENTER)
-	ui.distText = Kit.title(
-		"",
-		if phone then T.huge - 20 else T.huge,
-		nil,
-		{ LayoutOrder = 1, Parent = dist }
-	)
-	local distRow = row(S.gap, { LayoutOrder = 2, Parent = dist })
-	local function bigPill(order: number): TextLabel
-		return pill(Theme.PAPER, Theme.PAPER, {
-			TextSize = T.label,
-			Size = UDim2.fromOffset(0, 36),
-			LayoutOrder = order,
-			Parent = distRow,
-		})
-	end
-	ui.bandPill, ui.perfectPill, ui.bestPill = bigPill(1), bigPill(2), bigPill(3)
-	ui.perfectPill.BackgroundColor3 = Color3.fromRGB(242, 165, 22)
-	ui.perfectPill.Text = "PERFECT ×1.5"
-	ui.bestPill.TextColor3 = Theme.INK
-	ui.bestPill.Font = Theme.BODY
-	ui.dist = dist
-
-	-- Focus: tow fight card, steering, ride bar ---------------------------------------------
-	local fight = Kit.card({
-		Size = UDim2.fromOffset(if phone then 640 else 700, 112),
-		Radius = S.radius + 4,
-		Visible = false,
-		Parent = canvas,
-	})
-	Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromRGB(22, 32, 43),
-		Size = UDim2.fromOffset(88, 88),
-		Position = UDim2.fromOffset(12, 12),
-		Parent = fight,
-	}, {
-		Kit.corner(S.radius),
-		Kit.title(
-			"???",
-			T.title,
-			Theme.GOLD,
-			{ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) }
-		),
-	})
-	local fightText = column(6, {
-		Position = UDim2.fromOffset(116, 12),
-		Size = UDim2.new(1, -132, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Parent = fight,
-	})
-	local fightTop = row(10, { LayoutOrder = 1, Parent = fightText })
-	Kit.text(
-		"Something big!",
-		T.title,
-		{ Font = Theme.DISPLAY, LayoutOrder = 1, Parent = fightTop }
-	)
-	Kit.text(
-		"Steer into ramps to tire it out",
-		T.caption,
-		{ TextColor3 = Theme.INK, LayoutOrder = 2, Parent = fightTop }
-	)
-	local fightMid = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, T.caption + 2),
-		LayoutOrder = 2,
-		Parent = fightText,
-	})
-	ui.staminaText = Kit.text("", T.caption, { TextColor3 = Theme.INK, Parent = fightMid })
-	ui.snapText = Kit.text("", T.caption, {
-		Font = Theme.BODY_HEAVY,
-		TextColor3 = WARN,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Parent = fightMid,
-	})
-	local stamina = Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromRGB(230, 220, 196),
-		Size = UDim2.new(1, 0, 0, 22),
-		ClipsDescendants = true,
-		LayoutOrder = 3,
-		Parent = fightText,
-	}, { Kit.corner(11) })
-	ui.staminaFill = Kit.make(
-		"Frame",
-		{ Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, Parent = stamina },
-		{
-			Kit.corner(11),
-			Kit.gradient(Color3.fromRGB(255, 179, 107), Color3.fromRGB(226, 85, 15)),
-		}
-	)
-	ui.fight = fight
-
-	local function steer(side: number): TextButton
-		local b = Kit.make("TextButton", {
-			Text = "",
-			AutoButtonColor = false,
-			Size = UDim2.fromOffset(170, 140),
-			Visible = false,
-			Parent = canvas,
-		}, {
-			Kit.corner(S.radius + 10),
-			Kit.stroke(4),
-			Kit.gradient(Theme.TEAL1, Theme.TEAL2),
-		})
-		Kit.title(if side < 0 then "<" else ">", 72, nil, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.42),
-			Parent = b,
-		})
-		Kit.title(
-			"Steer",
-			T.body,
-			nil,
-			{ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Parent = b }
-		)
-		place(b, if side < 0 then 0 else 1, 1, if side < 0 then S.edge else -S.edge, -S.edge)
-		-- TEMPORARY: until tow physics exist, a steer press counts as hitting a ramp.
-		Kit.pressable(b, Actions.ramp)
-		return b
-	end
-	ui.steerL, ui.steerR = steer(-1), steer(1)
-
-	local ride = Kit.card({
-		Size = UDim2.fromOffset(if phone then 560 else 620, 78),
-		Radius = S.radius,
-		Visible = false,
-		Parent = canvas,
-	})
-	place(ride, 0.5, 1, 0, -S.edge)
-	ui.rideIconHolder = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(54, 54),
-		Position = UDim2.fromOffset(12, 12),
-		Parent = ride,
-	})
-	ui.rideIconEntry = { IconId = "" }
-	local rideText = column(2, { Position = UDim2.fromOffset(78, 14), Parent = ride })
-	ui.rideName = Kit.text("", T.body, { Font = Theme.DISPLAY, LayoutOrder = 1, Parent = rideText })
-	ui.rideSub =
-		Kit.text("", T.caption, { TextColor3 = Theme.INK, LayoutOrder = 2, Parent = rideText })
-	local streak = row(
-		8,
-		{ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Parent = ride }
-	)
-	Kit.text("Ramps", T.caption, { TextColor3 = Theme.INK, LayoutOrder = 0, Parent = streak })
-	ui.pips = {}
-	for i = 1, 5 do
-		ui.pips[i] = Kit.make("Frame", {
-			Size = UDim2.fromOffset(26, 26),
-			BackgroundColor3 = Color3.fromRGB(238, 242, 244),
-			LayoutOrder = i,
-			Parent = streak,
-		}, {
-			Kit.corner(8),
-			Kit.stroke(2, Color3.fromRGB(212, 221, 226)),
-		})
-	end
-	ui.comboText =
-		Kit.title("", T.title, Color3.fromRGB(242, 165, 22), { LayoutOrder = 6, Parent = streak })
-	ui.ride = ride
-
-	for _, card in { toast, power, fight, ride, ui.event, ui.stock } do
+	for _, card in { toast, power, ui.event, ui.stock } do
 		Kit.halo(card)
 	end
-
-	ui.rampPop = Kit.title(
-		"",
-		T.hero,
-		Theme.CASH,
-		{ Visible = false, Rotation = -6, ZIndex = 8, Parent = canvas }
-	)
-	place(ui.rampPop, 0.5, 0.5, 320, -140)
 end
 
 -- Positions ----------------------------------------------------------------------------
 -- Everything anchored to screen edges; vertical offsets derive from the top bar and hotbar.
 
 local function position()
-	local phase = State.phase
-	local idle = phase == "Idle"
-	local tow = phase == "Towing"
-	local castMode = not idle and not tow
 	local below = insetTop + 12 -- first row under Roblox's top bar
 
 	-- Travel signs hang from the top of the screen: the row is the planks, their ropes (with the knots
@@ -1039,15 +852,12 @@ local function position()
 	place(ui.cast, 0.5, 1, 0, -S.edge)
 
 	place(ui.power, 0.5, 1, 0, -(S.edge + ui.castHeight + 12))
-	place(ui.dist, 0.5, 0, 0, below + (if phone then 0 else 40))
-	place(ui.fight, 0.5, 0, 0, below)
 
 	if phone then
 		place(ui.toast.Frame, 0.5, 0, 0, below + 4)
 	else
 		place(ui.toast.Frame, 1, 1, -S.edge, -S.edge)
 	end
-	local _ = castMode
 end
 
 -- Rendering --------------------------------------------------------------------------------
@@ -1089,7 +899,10 @@ local function renderStock()
 	for _, b in decodeStock((Players.LocalPlayer :: Player):GetAttribute("BaitBought")) do
 		bought[b.id] = b.n
 	end
-	ui.stock.Visible = #offered > 0 and State.phase == "Idle" and ui.showStatus == true
+	ui.stock.Visible = #offered > 0
+		and State.phase == "Idle"
+		and not State.showing
+		and ui.showStatus == true
 	local restockAt = ReplicatedStorage:GetAttribute("BaitRestockAt")
 	ui.restockText.Text = "RESTOCK "
 		.. Format.clock(
@@ -1233,16 +1046,13 @@ local function renderProfile()
 	ui.incomeText.Text = `+{Format.short(Economy.tankIncomeTotal(p))}/s`
 	renderHotbar(p)
 	renderAlerts()
-	local rod, bait, ride = Gear.rodById[p.rodId], Gear.baitById[p.baitId], Gear.rideById[p.rideId]
+	local rod, bait = Gear.rodById[p.rodId], Gear.baitById[p.baitId]
 	setChipIcon(ui.rodChip, rod.id)
 	ui.rodChip.Label.Text = rod.name
 	setChipIcon(ui.baitChip, bait.id)
 	ui.baitChip.Label.Text = if bait.infinite
 		then bait.name
 		else `{bait.name} ×{p.bait[bait.id] or 0}`
-	setIcon(ui.rideIconHolder, ui.rideIconEntry, ride.id, 54)
-	ui.rideName.Text = ride.name
-	ui.rideSub.Text = `Ramps pay ×{ride.rampMult} coins`
 end
 
 -- What to do right now, in the words of the input the player is using.
@@ -1252,8 +1062,6 @@ local function castWords(phase: string): string
 		return "Let go to cast"
 	elseif phase == "Waiting" then
 		return if touch then "Tap here to reel in" else "Press R to reel in"
-	elseif phase == "Bite" then
-		return if touch then "Tap now to hook it!" else "Click now to hook it!"
 	end
 	return if touch
 		then "Hold here, then let go to cast"
@@ -1262,61 +1070,32 @@ end
 
 local function renderPhase()
 	local phase = State.phase
-	local data = State.phaseData
-	local idle = phase == "Idle"
-	local castMode = phase == "Charging" or phase == "Waiting" or phase == "Bite"
-	local tow = phase == "Towing"
+	local idle = phase == "Idle" and not State.showing
+	local charging = phase == "Charging"
 
 	ui.travel.Visible, ui.menu.Visible = idle, idle
 	ui.hotbar.Visible = idle and not atLine
-	ui.wx.Visible = idle
-	ui.power.Visible = castMode
-	ui.dist.Visible = phase == "Waiting" or phase == "Bite"
-	ui.fight.Visible, ui.steerL.Visible, ui.steerR.Visible, ui.ride.Visible = tow, tow, tow, tow
-	ui.cast.Visible = not tow and (atLine or not idle)
+	ui.wx.Visible, ui.cash.Visible = idle, idle
+	ui.power.Visible = charging
+	-- from the throw on, Ride/RideHud says what happens
+	ui.cast.Visible = charging or phase == "Waiting" or (idle and atLine)
 	ui.castLabel.Text = castWords(phase)
 	if not idle then
 		ui.stock.Visible = false
+		ui.toast.Frame.Visible = false
 	end
-	-- On phones the status card would sit under the fight/distance card mid-cast; hide it then.
+	-- On phones the status card would sit under the distance mid-cast; hide it then.
 	if phone then
 		ui.statusCard.Visible = idle and ui.showStatus == true
 	else
 		ui.event.Visible = idle and ui.showStatus == true
 	end
-
-	ui.track.Visible = phase == "Charging"
-	ui.wait.Visible = phase == "Waiting" or phase == "Bite"
-	if phase == "Charging" then
+	if charging then
 		ui.powerHint.Text =
 			'Hold to charge. Let go in the <font color="#b77a00">gold zone</font> for a Perfect cast and ×1.5 distance.'
-	elseif phase == "Waiting" then
-		ui.powerTitle.Text = if data.perfect then "Perfect cast" else "Nice cast"
-		ui.wait.Text = "Waiting for a bite…"
-		ui.wait.BackgroundColor3 = Theme.PAPER2
-		ui.powerHint.Text = "Reel in to cast again."
-		local band = Rarities.byId[data.band or "Common"]
-		ui.distText.Text = Format.distance(data.distanceM or 0, true)
-		ui.bandPill.Text = string.upper(band.id) .. " WATER"
-		ui.bandPill.BackgroundColor3 = band.color
-		ui.perfectPill.Visible = data.perfect == true
-		ui.bestPill.Text =
-			`Best {Format.distance(math.max(data.bestCastM or 0, data.distanceM or 0), true)}`
-		Kit.pop(ui.distText)
-	elseif phase == "Bite" then
-		ui.wait.Text = "BITE!"
-		ui.wait.BackgroundColor3 = Color3.fromRGB(255, 226, 214)
-		Kit.pop(ui.cast)
-	else
-		if idle and data.escaped then
-			notice("It got away…")
-		end
-	end
-	if tow then
-		for _, pip in ui.pips do
-			pip.BackgroundColor3 = Color3.fromRGB(238, 242, 244)
-		end
-		ui.comboText.Text = ""
+	elseif phase == "Idle" and State.phaseData.escaped then
+		State.phaseData.escaped = nil
+		notice("It got away…")
 	end
 	task.defer(position) -- after AutomaticSize settles
 end
@@ -1364,24 +1143,7 @@ local function onCaught(item: FishItem, value: number, isNew: boolean, isBest: b
 	end
 end
 
-local function onRamp(amount: number, combo: number)
-	for i, pip in ui.pips do
-		pip.BackgroundColor3 = if i <= combo then Theme.GOLD else Color3.fromRGB(238, 242, 244)
-	end
-	ui.comboText.Text = `×{combo}`
-	local pop = ui.rampPop
-	local text = "+" .. Format.short(amount)
-	pop.Text = text
-	pop.Visible = true
-	Kit.pop(pop)
-	task.delay(1.2, function()
-		if pop.Text == text then
-			pop.Visible = false
-		end
-	end)
-end
-
--- Live parts: power meter, charge ring, tow stamina, weather and stock clocks.
+-- Live parts: power meter, weather and stock clocks.
 local lastSlow = 0
 local function onFrame()
 	if State.phase == "Charging" then
@@ -1389,12 +1151,6 @@ local function onFrame()
 		ui.fill.Size = UDim2.fromScale(power, 1)
 		ui.marker.Position = UDim2.fromScale(power, 0.5)
 		ui.powerTitle.Text = `Power {math.floor(power * 100)}%`
-	elseif State.phase == "Towing" then
-		local total = State.phaseData.seconds or 5
-		local left = math.max(0, total - (os.clock() - State.phaseStartedAt))
-		ui.staminaFill.Size = UDim2.fromScale(left / total, 1)
-		ui.staminaText.Text = `Fish stamina {math.floor(left / total * 100)}%`
-		ui.snapText.Text = `Landing in {math.ceil(left)} s`
 	end
 	ui.cashText.Text = Format.short(shownCoins.Value)
 	local t = os.clock()
@@ -1443,7 +1199,7 @@ end
 -- Number keys pick hotbar slots on keyboard.
 function Hud.useSlot(i: number)
 	local action = slotActions[i]
-	if action and State.phase == "Idle" then
+	if action and State.phase == "Idle" and not State.showing then
 		action()
 	end
 end
@@ -1501,8 +1257,8 @@ function Hud.start()
 			task.wait(0.2)
 		end
 	end)
-	State.Caught:Connect(onCaught)
-	State.Ramp:Connect(onRamp)
+	State.ShowChanged:Connect(renderPhase)
+	State.Landed:Connect(onCaught)
 	State.Notice:Connect(notice)
 	RunService.RenderStepped:Connect(onFrame)
 

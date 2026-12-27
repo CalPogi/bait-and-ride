@@ -55,6 +55,10 @@ function RideHud.put(
 	g.Rotation = turn or 0
 	g.Position = homes[id] + UDim2.fromOffset(dx or 0, dy or 0)
 end
+-- Moves something to a point of the screen, 0 to 1.
+function RideHud.aim(id: string, x: number, y: number)
+	homes[id] = UDim2.fromScale(x, y)
+end
 function RideHud.text(id: string, s: string)
 	if ui[id].Text ~= s then
 		ui[id].Text = s
@@ -436,6 +440,12 @@ function RideHud.open(on: boolean)
 		end
 		ui.skip.Visible = false
 	end
+end
+
+-- Only the fade to the dock and back. a: 0 clear, 1 covered.
+function RideHud.fadeOnly(a: number)
+	gui.Enabled = a > 0.01
+	RideHud.sheet("fade", a)
 end
 
 function RideHud.bars(a: number)

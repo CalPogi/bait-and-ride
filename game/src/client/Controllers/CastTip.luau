@@ -54,7 +54,7 @@ function CastTip.start()
 	RunService.RenderStepped:Connect(function()
 		local char = player.Character
 		local zone, spot = nil :: BasePart?, Vector3.zero
-		if char and State.phase == "Idle" and not Router.isOpen() then
+		if char and State.phase == "Idle" and not State.showing and not Router.isOpen() then
 			zone, spot = nearest(player, char:GetPivot().Position)
 		end
 		if not zone or CastZone.playerNear(player) then

@@ -300,3 +300,9 @@ Newest first. Each one has a date and a **Why**.
   - One upload of the 17 changed pieces plus the cave pier: Model 120741866912167 (`fix-2026-12-26.glb`). Studio saved as v103.
   - **Why:** the two audits (one by look, one by measurement) found these; Kiel approved the single upload ("continue brotha").
   - Pictures: ![[assetfix-cave.jpg]] ![[assetfix-ferry.jpg]] ![[assetfix-plot.jpg]]
+- **2026-12-27: The gameplay film goes into the game, without arrows, with a tutorial and the film's water.** See [[Gameplay in the game]].
+  **Why:** Kiel said "remove the arrow thingy everytime, also make a tutorial at the start of the game. also use the same design of the water and put it in the game, all looks good now, u can put it now in the game".
+- **2026-12-27: The server replays every ride instead of steering it.** The client sends its key presses at the end.
+  **Why:** steering through the server would lag behind the player's fingers, and trusting the client's result would let cheaters name their own coins.
+- **2026-12-27: A jump pays 15% of the fish's base value (times combo, up to 3), a coin on the water 1%.** Claude's numbers, not Kiel's; tune after playtests.
+  **Why:** a ride now has two to four jumps and many coins, so each must be worth less than the fish.

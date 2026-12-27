@@ -10,7 +10,14 @@ local Catch = require(ReplicatedStorage.Shared.Catch)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
 
-local Actions = {}
+local began, threw, hooked =
+	Instance.new("BindableEvent"), Instance.new("BindableEvent"), Instance.new("BindableEvent")
+
+local Actions = {
+	Charging = began.Event, -- the player started to hold
+	Threw = threw.Event, -- (power) and let go
+	Hooked = hooked.Event, -- pressed on the bite
+}
 
 local charging = false
 local chargeStart = 0
@@ -31,19 +38,28 @@ end
 function Actions.press()
 	local phase = State.phase
 	-- A cast starts only at the throwing line (the server checks this too).
-	if phase == "Idle" and not charging and CastZone.playerNear(Players.LocalPlayer :: Player) then
+	if
+		phase == "Idle"
+		and not State.showing
+		and not charging
+		and CastZone.playerNear(Players.LocalPlayer :: Player)
+	then
 		charging = true
 		chargeStart = os.clock()
 		send(Remotes.CastStart)
+		began:Fire()
 	elseif phase == "Bite" then
 		send(Remotes.Hook)
+		hooked:Fire()
 	end
 end
 
 function Actions.release()
 	if charging then
-		send(Remotes.CastRelease, Actions.power())
+		local power = Actions.power()
 		charging = false
+		send(Remotes.CastRelease, power)
+		threw:Fire(power)
 	end
 end
 

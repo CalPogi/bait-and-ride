@@ -1,6 +1,6 @@
 # Ride and catch
 
-The proposed fight, board jump and catch, playable in the mockup (see [[Gameplay film]]). **Status 2026-12-27: waiting for Kiel's look. Not in the game.**
+The proposed fight, board jump and catch, playable in the mockup (see [[Gameplay film]]). **Status 2026-12-27: approved ("all looks good now, u can put it now in the game") and written into the game. How it is built: [[Gameplay in the game]].**
 
 ![[gameplay-film-5.jpg]]
 
@@ -46,7 +46,7 @@ The cast lands up to 6.4 km out, but the ride starts at the dock with the fish c
 - Hold to reel and the tension climbs. Let go and it falls.
 - **Gold zone:** the fish tires fastest. On a Common it stays put (62% to 86%). From Epic up it slides to a new place every few seconds, and it is narrower. Below it reeling barely works. Above it, red: the line is about to snap.
 - Full bar for 0.4 seconds: the line snaps and the fish is lost.
-- **Dashes:** arrows show the side 0.7 seconds ahead. Steering the same way softens the pull; staying put makes it spike. Below 40% strength the fish dashes twice in a row.
+- **Dashes:** the words on the fight card, the lit steering key and the fish itself show the side 0.7 seconds ahead. **No arrows anywhere** (Kiel: "remove the arrow thingy everytime"). Steering the same way softens the pull; staying put makes it spike. Below 40% strength the fish dashes twice in a row.
 - **Reeling works in the air**, and tires the fish 1.5 times as fast, so a jump is worth reeling through.
 - **Speed:** 44, 55 and 66 studs a second on Common, Epic and Legendary, and up to 22% faster as the fish wears out.
 - **Obstacles** get closer together further out. Hitting one jolts the line, slows the board, ends the combo and gives the fish 4% back.

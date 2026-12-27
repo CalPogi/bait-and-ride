@@ -6,6 +6,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local CastZone = require(ReplicatedStorage.Shared.CastZone)
@@ -56,7 +57,7 @@ Fishing.Ramp = rampEvent.Event -- (player)
 local function stateOf(player: Player): State
 	local s = states[player]
 	if not s then
-		s = {
+		local new: State = {
 			phase = "Idle",
 			token = 0,
 			chargeStart = 0,
@@ -70,7 +71,8 @@ local function stateOf(player: Player): State
 			tire = 1,
 			rideStart = 0,
 		}
-		states[player] = s
+		states[player] = new
+		return new
 	end
 	return s
 end
@@ -250,6 +252,21 @@ local function onHook(player: Player)
 		zoneUpdate = 0,
 		maxUpdate = Config.RELEASED_UPDATE,
 	}, rng)
+	-- Playtests in Studio pick what bites (player attribute "TestRarity"); never in the real game.
+	local wanted = if RunService:IsStudio() then player:GetAttribute("TestRarity") else nil
+	if typeof(wanted) == "string" and Rarities.byId[wanted :: any] then
+		repeat
+			result = Catch.roll({
+				distanceM = Rarities.byId[wanted :: any].minKm * 1000 + 500,
+				perfect = true,
+				luck = 0,
+				weightBonus = 0,
+				weatherId = WeatherSystem.current(),
+				zoneUpdate = 0,
+				maxUpdate = Config.RELEASED_UPDATE,
+			}, rng)
+		until result.rarity == wanted
+	end
 	s.pending = result
 	local rarity = Rarities.byId[result.rarity]
 	local profile = PlayerData.get(player)

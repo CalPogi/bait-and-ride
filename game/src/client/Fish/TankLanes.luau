@@ -211,11 +211,12 @@ function TankLanes.plan(water: Vector3, loop: Loop, guests: { Guest }): { Lane }
 	end)
 
 	-- When it gets full, all shrink, the largest most: a small one would vanish if all shrank alike, and
-	-- the heavier one still stays the larger. `press` is how hard: 0 leaves them as they are.
+	-- the heavier one still stays the larger. `press` is how hard: 0 leaves them as they are. It counts from
+	-- the size their weight gives, so one the glass already holds back isn't shrunk twice.
 	local function pressed(press: number): { number }
 		local out = table.create(n, 1)
 		for i, g in guests do
-			out[i] = fit[i] / (1 + press * g.studs * fit[i])
+			out[i] = math.min(fit[i], 1 / (1 + press * g.studs))
 		end
 		return out
 	end

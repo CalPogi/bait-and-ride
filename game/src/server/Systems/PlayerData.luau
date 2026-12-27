@@ -25,7 +25,9 @@ local Net = require(script.Parent.Parent.Net)
 type Profile = Types.PlayerProfile
 
 local STORE_NAME = "PlayerData_v1"
-local LOCK_EXPIRY = 30 * 60 -- a lock older than this is treated as abandoned
+-- A lock older than this is treated as abandoned (the server crashed). Autosave renews it every minute of
+-- play, and a save by a server that lost its lock is refused, so this can be short.
+local LOCK_EXPIRY = 5 * 60
 local LOAD_ATTEMPTS = 5
 
 local store: DataStore? = nil
@@ -143,7 +145,11 @@ local function reconcile(data: { [string]: any }): Profile
 end
 
 -- Errors that will never succeed on retry (no API access in Studio, forbidden). Fail fast on these.
+-- Only in Studio: giving up turns saving off for everyone, so a live server always tries again.
 local function isPermanent(err: unknown): boolean
+	if not RunService:IsStudio() then
+		return false
+	end
 	local msg = tostring(err)
 	return string.find(msg, "403", 1, true) ~= nil
 		or string.find(msg, "StudioAccessToApisNotAllowed", 1, true) ~= nil

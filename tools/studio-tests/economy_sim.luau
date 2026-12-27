@@ -27,8 +27,8 @@ end
 -- Seconds are a whole catch (Brain/Design/Ride and catch.md) plus the time to walk, sell and look around.
 local SECONDS = { 17 + 8, 27 + 8, 38 + 8 }
 local AVERAGE =
-	{ catch = { 0.99, 0.91, 0.9 }, jumps = { 1.1, 2.6, 5 }, coins = { 6.8, 13.3, 24.9 } }
-local GOOD = { catch = { 1, 0.96, 0.97 }, jumps = { 1.1, 2, 4.5 }, coins = { 6.6, 11.7, 23.1 } }
+	{ catch = { 1, 0.89, 0.92 }, jumps = { 1, 2.5, 5 }, coins = { 6.4, 13, 25.2 } }
+local GOOD = { catch = { 1, 0.99, 0.95 }, jumps = { 1, 2, 4.4 }, coins = { 6.5, 11.6, 23 } }
 -- Minutes a day: the middle, top 25% and top 10% of Roblox players (Brain/Research/Playtime and pacing.md).
 local KINDS = {
 	{ id = "typical", minutes = 17, perfect = 0.4, skill = AVERAGE },

@@ -9,10 +9,10 @@ A player who gives the game about an hour a day finishes the main road (5 rebirt
 
 | Player | Minutes a day | Rebirth 1 | Rebirth 3 | Rebirth 5 | All gear | Ocean dome | After 30 days |
 |---|---|---|---|---|---|---|---|
-| Typical | 17 | day 7 | day 21 | day 54 | after 60 | after 60 | 1,080 bites, 15 Legendary, 1 Mythic |
-| Regular | 35 | day 4 | day 14 | day 35 | day 41 | day 46 | 2,200 bites, 30 Legendary, 2 Mythic |
-| Fan | 65 | day 3 | day 8 | day 23 | day 26 | day 29 | 4,050 bites, 61 Legendary, 4 Mythic |
-| Grinder | 180 | day 1 | day 4 | day 10 | day 12 | day 14 | 11,100 bites, 203 Legendary, 19 Mythic |
+| Typical | 17 | day 8 | day 23 | day 58 | after 60 | after 60 | 1,080 bites, 14 Legendary |
+| Regular | 35 | day 4 | day 15 | day 37 | day 43 | day 47 | 2,200 bites, 29 Legendary |
+| Fan | 65 | day 3 | day 8 | day 24 | day 27 | day 29 | 4,050 bites, 51 Legendary, 5 Mythic |
+| Grinder | 180 | day 1 | day 4 | day 11 | day 12 | day 14 | 11,100 bites, 196 Legendary, 16 Mythic |
 | Fan with the coin, VIP and luck passes | 65 | day 2 | day 5 | day 12 | day 14 | day 15 | 3,970 bites, 74 Legendary, 6 Mythic |
 
 Half of the made-up players are there by that day. Before this change every kind of player had all of it by day 1 to 3.

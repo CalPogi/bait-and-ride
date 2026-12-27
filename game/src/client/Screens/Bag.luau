@@ -7,6 +7,7 @@
 -- The frame, tabs and header are drawn once; the card grid (a scrolling area) and the detail
 -- column are redrawn from the profile on every render.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -14,6 +15,7 @@ local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
 local Spirits = require(ReplicatedStorage.Shared.Data.Spirits)
 local Sizes = require(ReplicatedStorage.Shared.Data.Sizes)
+local CarryCode = require(ReplicatedStorage.Shared.CarryCode)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -411,6 +413,26 @@ function Screen.build(ctx)
 			Canvas.text(d, t[1], tx + w / 2, 404, 20, INK, nil, w - 10)
 			tx += w + 8
 		end
+		-- Carry it around, or put it away again; on the picture, across from the weight
+		local _, carried =
+			CarryCode.read((Players.LocalPlayer :: Player):GetAttribute(CarryCode.ATTRIBUTE))
+		local held = carried == it.uid
+		local cx = DX + DW - 13 - 170
+		Canvas.capped(d, if held then "btn-pill-grey" else "btn-pill-teal", cx, 579, 170, 46)
+		Canvas.text(
+			d,
+			if held then "Put away" else "Carry",
+			cx + 85,
+			602,
+			28,
+			WHITE,
+			if held then WOOD_INK else TEAL_INK,
+			145
+		)
+		Canvas.button(d, cx, 575, 170, 54, function()
+			Actions.send(Remotes.Carry, it.uid)
+			ctx.close() -- to see it in your hands
+		end)
 		Canvas.opaque(d, "btn-orange", DX, 713, 210, 106)
 		Canvas.text(d, "Place", DX + 105, 766, 44, WHITE, "5a2a08", 170)
 		Canvas.button(d, DX, 713, 210, 106, function()

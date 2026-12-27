@@ -1,11 +1,16 @@
 --!strict
 -- How large a fish is. Only its weight decides (the same sums as tools/fish/board/engine.js): a heavier
--- fish is always larger, whatever its kind. Twice the weight is about a tenth more in size, so the
--- smallest is easy to see in a tank that also holds a whale.
+-- fish is always longer, whatever its kind. Up to a tonne, twice the weight is a sixth more in length: that
+-- is where most catches are, and the difference has to show. Over a tonne it grows slower, or a whale
+-- would not fit in a tank where the smallest can still be seen.
 
 local Types = require(script.Parent.Types)
 
 export type Box = { { number } } -- its lowest and highest corner, in the fish's own axes: forward, left, up
+
+local LIGHT, HEAVY = 0.21, 0.085 -- how fast size grows with weight, under and over a tonne
+local TONNE = 1000
+local ROUND = 0.1 -- how much its bulk counts beside its length: 0 is length alone
 
 local FishSize = {}
 
@@ -15,17 +20,19 @@ function FishSize.usual(species: Types.Species): number
 end
 
 function FishSize.studs(species: Types.Species, kg: number?): number
-	return 2.305 * (kg or FishSize.usual(species)) ^ 0.1424
+	local weight = kg or FishSize.usual(species)
+	return 1.65 * math.min(weight, TONNE) ^ LIGHT * math.max(weight / TONNE, 1) ^ HEAVY
 end
 
--- How much to scale the model, whose measurements are `box`. Long thin fish run longer than round ones
--- of the same weight.
+-- How much to scale the model, whose measurements are `box`. Its longest side is what one sees as its size,
+-- so that follows the weight; a long thin fish runs only a little longer than a round one.
 function FishSize.scale(species: Types.Species, box: Box, kg: number?): number
 	local l = box[2][1] - box[1][1]
 	local w = box[2][2] - box[1][2]
 	local h = box[2][3] - box[1][3]
 	local long = math.max(l, w, h)
-	return FishSize.studs(species, kg) / math.sqrt(long * 1.56 * (l * w * h) ^ (1 / 3))
+	local bulk = 1.45 * (l * w * h) ^ (1 / 3)
+	return FishSize.studs(species, kg) / (long ^ (1 - ROUND) * bulk ^ ROUND)
 end
 
 return table.freeze(FishSize)

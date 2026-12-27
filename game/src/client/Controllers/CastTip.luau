@@ -64,7 +64,7 @@ function CastTip.start()
 			float.Holder.Visible = false
 			return
 		end
-		local at = spot + zone.CFrame.LookVector * -9 + Vector3.new(0, 6, 0)
+		local at = spot + zone.CFrame.LookVector * -4 + Vector3.new(0, 1, 0)
 		local camera = workspace.CurrentCamera
 		local view = if camera then camera.ViewportSize else Vector2.zero
 		local p = if camera then camera:WorldToViewportPoint(at) else Vector3.zero
@@ -73,7 +73,7 @@ function CastTip.start()
 			p.Z <= 0
 			or p.X < view.X * 0.14
 			or p.X > view.X * 0.86
-			or p.Y < view.Y * 0.28
+			or p.Y < view.Y * 0.24
 			or p.Y > view.Y * 0.9
 		then
 			float.Holder.Visible = false

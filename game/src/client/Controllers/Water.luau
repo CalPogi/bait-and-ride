@@ -15,6 +15,8 @@ local LINE, SOFT = Color3.fromRGB(170, 250, 255), Color3.fromRGB(40, 215, 240)
 local CELLS, ACROSS, NEAR = 10, 5, 3 -- cells in one tile, tiles across, tiles across with the soft glow
 local TILE = CELLS / 0.27 -- studs one tile covers
 local PIXELS = 20 -- per stud
+local BLOCKS = 10 -- the web is hidden in this many blocks across where they are off the screen
+local REACH = 10 -- studs a curve may stick out of its block
 
 local Water = {}
 
@@ -127,18 +129,47 @@ local function web(): { Curve }
 	return out
 end
 
+-- The same curve without the points that hardly bend it: `off` is how many studs it may move. The points are
+-- what the web costs each frame, not its number of strokes: 28448 of them took 8.5 ms, 10587 take 3.4, and
+-- the same lines joined into 456 long strokes 6.5 (Studio on a laptop, 2026-12-28).
+local function plain(points: { Vector2 }, off: number): { Vector2 }
+	local out = { points[1] }
+	local function split(i: number, j: number)
+		local a, b = points[i], points[j]
+		local along = b - a
+		local most, at = off, nil
+		for n = i + 1, j - 1 do
+			local p = points[n] - a
+			local t = math.clamp(p:Dot(along) / math.max(along:Dot(along), 1e-6), 0, 1)
+			local far = (p - along * t).Magnitude
+			if far > most then
+				most, at = far, n
+			end
+		end
+		if at then
+			split(i, at)
+			split(at, j)
+		else
+			table.insert(out, b)
+		end
+	end
+	split(1, #points)
+	return out
+end
+
 local function draw(
 	curve: Curve,
 	corner: Vector2,
 	wide: number,
 	color: Color3,
-	seen: number
+	seen: number,
+	off: number
 ): Path2D
 	local path = Instance.new("Path2D")
 	path.Thickness = wide * PIXELS
 	path.Color3 = color
 	local points = {}
-	for _, p in curve.points do
+	for _, p in plain(curve.points, off) do
 		local at = (corner + p) * PIXELS
 		table.insert(points, Path2DControlPoint.new(UDim2.fromOffset(at.X, at.Y)))
 	end
@@ -175,10 +206,26 @@ function Water.start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Active = false
 	gui.Parent = square
-	local sheet = Instance.new("Frame")
-	sheet.BackgroundTransparency = 1
-	sheet.Size = UDim2.fromScale(1, 1)
-	sheet.Parent = gui
+	-- under each block: the soft glow and, on top of all glows, the lines
+	type Block = { at: Vector3, glow: Frame, line: Frame, on: boolean }
+	local blocks: { Block } = {}
+	local side = wide / BLOCKS
+	local function sheet(order: number): Frame
+		local f = Instance.new("Frame")
+		f.BackgroundTransparency = 1
+		f.Size = UDim2.fromScale(1, 1)
+		f.ZIndex = order
+		f.Parent = gui
+		return f
+	end
+	for y = 0, BLOCKS - 1 do
+		for x = 0, BLOCKS - 1 do
+			-- on a Top face the sheet's x runs towards -Z and its y towards X
+			local at = Vector3.new((y + 0.5) * side - wide / 2, 0, wide / 2 - (x + 0.5) * side)
+			table.insert(blocks, { at = at, glow = sheet(1), line = sheet(2), on = true })
+		end
+	end
+	local around = side * 0.71 + REACH
 
 	RunService.RenderStepped:Connect(function()
 		local camera = workspace.CurrentCamera
@@ -195,6 +242,20 @@ function Water.start()
 			LEVEL + 0.02,
 			math.round(at.Z / TILE) * TILE + drift.Z
 		)
+		local tall = math.tan(math.rad(camera.FieldOfView / 2))
+		local broad = tall * camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
+		local overX, overY =
+			around * math.sqrt(1 + broad * broad), around * math.sqrt(1 + tall * tall)
+		for _, b in blocks do
+			local p = camera.CFrame:PointToObjectSpace(square.Position + b.at)
+			local on = -p.Z > -around
+				and math.abs(p.X) < -p.Z * broad + overX
+				and math.abs(p.Y) < -p.Z * tall + overY
+			if on ~= b.on then
+				b.on = on
+				b.glow.Visible, b.line.Visible = on, on
+			end
+		end
 	end)
 
 	local curves = web()
@@ -208,13 +269,16 @@ function Water.start()
 				if seen < 0.02 then
 					continue
 				end
+				local start = (corner + c.points[1]) / side
+				local column = math.clamp(math.floor(start.X), 0, BLOCKS - 1)
+				local block =
+					blocks[math.clamp(math.floor(start.Y), 0, BLOCKS - 1) * BLOCKS + column + 1]
 				local glow = seen * (1 - step(0, NEAR * TILE / 2, away))
 				if glow > 0.05 then
-					draw(c, corner, 0.8, SOFT, glow * 0.22).Parent = sheet
+					draw(c, corner, 0.8, SOFT, glow * 0.22, 0.12).Parent = block.glow
 				end
-				local line = draw(c, corner, 0.2, LINE, seen * 0.55)
-				line.ZIndex = 2
-				line.Parent = sheet
+				local line = draw(c, corner, 0.2, LINE, seen * 0.55, 0.05 + 0.15 * away / wide)
+				line.Parent = block.line
 			end
 			task.wait() -- a little each frame, so joining does not stutter
 		end

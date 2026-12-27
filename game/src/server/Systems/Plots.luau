@@ -26,6 +26,14 @@ local function freePlot(): number?
 	return nil
 end
 
+local function publishFree()
+	local free = Config.PLOTS_PER_SERVER
+	for _ in owners do
+		free -= 1
+	end
+	ReplicatedStorage:SetAttribute("PlotsFree", free)
+end
+
 local function plotPart(index: number): BasePart?
 	for _, p in CollectionService:GetTagged("Plot") do
 		if p:IsA("BasePart") and p:GetAttribute("Index") == index then
@@ -45,6 +53,7 @@ local function onClaim(player: Player)
 		return
 	end
 	owners[index] = player
+	publishFree()
 	player:SetAttribute("Plot", index)
 	local part = plotPart(index)
 	local character = player.Character
@@ -55,12 +64,13 @@ local function onClaim(player: Player)
 end
 
 function Plots.init()
-	ReplicatedStorage:SetAttribute("PlotsFree", Config.PLOTS_PER_SERVER)
+	publishFree()
 	Net.on(Remotes.ClaimPlot, onClaim)
 	Players.PlayerRemoving:Connect(function(player)
 		local index = player:GetAttribute("Plot")
 		if typeof(index) == "number" and owners[index] == player then
 			owners[index] = nil
+			publishFree()
 		end
 	end)
 end

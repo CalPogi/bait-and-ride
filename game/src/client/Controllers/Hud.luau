@@ -29,6 +29,7 @@ local Economy = require(ReplicatedStorage.Shared.Economy)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Catch = require(ReplicatedStorage.Shared.Catch)
+local CarryCode = require(ReplicatedStorage.Shared.CarryCode)
 local CastZone = require(ReplicatedStorage.Shared.CastZone)
 
 local State = require(script.Parent.Parent.State)
@@ -77,6 +78,7 @@ local slotActions: { [number]: () -> () } = {}
 -- Set once renderPhase exists: re-applies phase visibility (used by the weather readout toggle).
 local renderPhaseHook: () -> () = function() end
 -- At the throwing line (shared/CastZone): the Cast button replaces the hotbar there.
+local CLAIM_AGAIN = 12 -- seconds without an island before the claim page opens again
 local atLine = false
 
 -- Small builders ------------------------------------------------------------------
@@ -968,7 +970,15 @@ local function renderHotbar(p: Profile)
 	local baitSlots = if phone then 2 else 3
 	-- Slot 1: the rod in hand (selected), with its reach.
 	local rod = Gear.rodById[p.rodId]
-	setSlot(slots[1], rod.id, Format.distance(rod.reachKm * 1000), true)
+	-- Carrying a fish: that fish is selected instead, and this slot puts it away.
+	local _, carried =
+		CarryCode.read((Players.LocalPlayer :: Player):GetAttribute(CarryCode.ATTRIBUTE))
+	setSlot(slots[1], rod.id, Format.distance(rod.reachKm * 1000), carried == nil)
+	if carried then
+		slotActions[1] = function()
+			Actions.send(Remotes.Carry, carried)
+		end
+	end
 	slots[1].New.Visible = false
 	-- Next: baits (tap to equip); the equipped one is selected.
 	local baits = hotbarBaits(p, baitSlots)
@@ -986,13 +996,16 @@ local function renderHotbar(p: Profile)
 			setSlot(slot, "", "", false)
 		end
 	end
-	-- Rest: newest catches, with weight.
+	-- Rest: newest catches, with weight. Tap one to carry it, again to put it away.
 	local firstFish = 2 + baitSlots
 	for i = firstFish, #slots do
 		local slot = slots[i]
 		local item: FishItem? = p.bag[#p.bag - (i - firstFish)]
 		if item then
-			setSlot(slot, item.speciesId, Format.weight(item.weightKg), false)
+			setSlot(slot, item.speciesId, Format.weight(item.weightKg), item.uid == carried)
+			slotActions[i] = function()
+				Actions.send(Remotes.Carry, item.uid)
+			end
 			slot.New.Visible = item.uid == newestUid
 		else
 			setSlot(slot, "", "", false)
@@ -1235,13 +1248,39 @@ function Hud.start()
 	State.listen()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	layout()
-	State.ProfileChanged:Connect(renderProfile)
+	State.ProfileChanged:Connect(renderProfile);
+	(Players.LocalPlayer :: Player)
+		:GetAttributeChangedSignal(CarryCode.ATTRIBUTE)
+		:Connect(function()
+			if State.profile then
+				renderHotbar(State.profile)
+			end
+		end)
 	-- First profile: offer the plot if this player has none yet.
 	local claimConn
 	claimConn = State.ProfileChanged:Connect(function()
 		claimConn:Disconnect()
 		if not (Players.LocalPlayer :: Player):GetAttribute("Plot") and not Router.isOpen() then
 			Router.open("Claim")
+		end
+	end)
+	-- Closed without claiming: nobody can fish without an island, so offer it again after a while. The
+	-- tutorial (a new player) has its own button for this.
+	task.spawn(function()
+		local player = Players.LocalPlayer :: Player
+		local closedFor = 0
+		while not player:GetAttribute("Plot") do
+			task.wait(1)
+			local busy = Router.isOpen()
+				or not State.profile
+				or player.PlayerGui:FindFirstChild("Tutorial")
+				or (ReplicatedStorage:GetAttribute("PlotsFree") or 0) < 1
+			closedFor = if busy then 0 else closedFor + 1
+			if closedFor == 1 then
+				notice("You need an island to fish")
+			elseif closedFor >= CLAIM_AGAIN and not player:GetAttribute("Plot") then
+				Router.open("Claim")
+			end
 		end
 	end)
 	State.PhaseChanged:Connect(renderPhase)
@@ -1263,7 +1302,17 @@ function Hud.start()
 	State.Notice:Connect(notice)
 	RunService.RenderStepped:Connect(onFrame)
 
-	local keys = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
+	local keys = {
+		Enum.KeyCode.One,
+		Enum.KeyCode.Two,
+		Enum.KeyCode.Three,
+		Enum.KeyCode.Four,
+		Enum.KeyCode.Five,
+		Enum.KeyCode.Six,
+		Enum.KeyCode.Seven,
+		Enum.KeyCode.Eight,
+		Enum.KeyCode.Nine,
+	}
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return

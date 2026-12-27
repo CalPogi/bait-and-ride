@@ -98,6 +98,11 @@ end
 -- start on everything else.
 function Preload.init()
 	task.spawn(fetch, picker())
+	-- the fish card opens some seconds after the server names the fish: enough to have its picture ready
+	State.Caught:Connect(function(item)
+		local layer = Layers[item.speciesId]
+		fetch({ if layer then layer.id else "", Icons[item.speciesId] or "" })
+	end)
 end
 
 function Preload.start()

@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-28: The hardest rides (Legendary and up) are easier.** The line holds 0.7 seconds at full tension instead of 0.4, a dash pulls less (1.05, was 1.18), and the gold zone is a little wider and slower. Speed, obstacles and lane stay. Made-up players, 300 rides each: beginner 44% to 77% caught, average 62% to 90%, good 79% to 97%, about the same as Rare and Epic but a longer and faster ride. In the repo, not in Studio yet. See [[Ride and catch]].
+  **Why:** Kiel, after playing: "also the hardest part of the game is too hard". Snapped lines were what lost most fish.
+
 - **2026-12-28: The lines on the sea keep their look but use a third of the points, and blocks of them off the screen are hidden.** See [[Gameplay in the game]] for the numbers.
   **Why:** of the web, the dark outlines and the spray, the web cost the most each frame. Joining the lines into fewer strokes looked the same but was slower.
 

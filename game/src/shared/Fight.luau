@@ -99,7 +99,6 @@ local F = {
 	rest = 0.55,
 	warn = 0.70, -- a dash shows this long before it starts, and lasts this long
 	run = 1.25,
-	snap = 0.40, -- seconds at full tension before the line breaks
 	start = 262, -- where the ride starts
 	jump = { 70, 78 }, -- a jump goes further at speed
 	high = { 11, 14 },
@@ -131,6 +130,7 @@ type LevelInfo = {
 	tire: number,
 	pull: number,
 	quick: number,
+	snap: number, -- seconds at full tension before the line breaks
 	every: { number },
 	move: { wide: number, from: number, to: number, wait: { number }, pace: number }?,
 	gap: { number },
@@ -146,6 +146,7 @@ local LEVELS: { [Level]: LevelInfo } = {
 		tire = 0.23,
 		pull = 0.42,
 		quick = 1,
+		snap = 0.4,
 		every = { 3.2, 4.4 },
 		move = nil,
 		gap = { 96, 70 },
@@ -159,6 +160,7 @@ local LEVELS: { [Level]: LevelInfo } = {
 		tire = 0.110,
 		pull = 0.85,
 		quick = 1.15,
+		snap = 0.4,
 		every = { 3.0, 4.2 },
 		move = { wide = 0.23, from = 0.46, to = 0.76, wait = { 2.3, 3.4 }, pace = 0.18 },
 		gap = { 78, 46 },
@@ -170,10 +172,13 @@ local LEVELS: { [Level]: LevelInfo } = {
 		speed = 66,
 		finish = 1700,
 		tire = 0.058,
-		pull = 1.18,
+		-- easier since 2026-12-28 (Kiel: too hard): it was pull 1.18, snap 0.4 and a faster gold zone, and
+		-- made-up beginners lost half their fish to a snapped line
+		pull = 1.05,
 		quick = 1.35,
+		snap = 0.7,
 		every = { 2.4, 3.4 },
-		move = { wide = 0.19, from = 0.40, to = 0.78, wait = { 1.3, 2.2 }, pace = 0.30 },
+		move = { wide = 0.20, from = 0.40, to = 0.77, wait = { 1.5, 2.4 }, pace = 0.26 },
 		gap = { 66, 34 },
 		pair = 0.8,
 		drift = 1.35,
@@ -645,7 +650,7 @@ function Fight.step(self: Fight, steer: number, reel: boolean)
 		tire *= self.tire * (if air then F.air else 1)
 	end
 	self.left = clamp(self.left - tire * dt, 0, 1)
-	if self.hot > F.snap then
+	if self.hot > L.snap then
 		self.over = "snap"
 	elseif self.left <= 0 and not air and not self.f and not self.up then
 		self.over = "tired"

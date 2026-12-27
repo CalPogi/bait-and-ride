@@ -16,7 +16,7 @@ from mathutils import Matrix
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 PAINTED = ROOT / "assets/art/models/painted"
-FILES = "map fix-2026-12-20 tank-2026-12-21 cavepier-2026-12-21 deco-2026-12-21 fix-2026-12-21 stalls-2026-12-21 stalls2-2026-12-21 fix-2026-12-26 tank-2026-12-26 fix-2026-12-26b".split()
+FILES = "map fix-2026-12-20 tank-2026-12-21 cavepier-2026-12-21 deco-2026-12-21 fix-2026-12-21 stalls-2026-12-21 stalls2-2026-12-21 fix-2026-12-26 tank-2026-12-26 fix-2026-12-26b island-2026-12-27".split()
 ap = argparse.ArgumentParser()
 ap.add_argument("glb"), ap.add_argument("data"), ap.add_argument("out")
 ap.add_argument("--fish", nargs="*", default=[])

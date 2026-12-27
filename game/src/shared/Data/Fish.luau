@@ -1,7 +1,8 @@
 --!strict
 -- Every catchable species (base 64 + Update 1 Frozen Fjord 24 + Update 2 Abyssal Trench 24).
 -- id matches the icon file in assets/art/icons. Weight ranges are first-pass and loosely
--- realistic; a catch rolls inside them and the model scales with the weight.
+-- realistic; a catch rolls inside them and the model scales with the weight. Minimums rise with rarity:
+-- Legendary from 2,000 kg, Mythic from 10,000, Divine from 50,000, Secret from 100,000.
 
 local Types = require(script.Parent.Parent.Types)
 
@@ -106,15 +107,15 @@ add(0, "Deep sea", "Epic", {
 })
 add(0, "Deep sea", "Legendary", {
 	{ "kraken", "Royal Kraken", 10000, 50000 },
-	{ "golden-turtle", "Golden Turtle", 100, 500 },
+	{ "golden-turtle", "Golden Turtle", 2000, 8000 },
 	{ "blue-whale", "Starcrown Whale", 50000, 150000 },
-	{ "crystal-marlin", "Crystal Marlin", 200, 900 },
+	{ "crystal-marlin", "Crystal Marlin", 2500, 10000 },
 })
 add(0, "Deep sea", "Mythic", {
-	{ "sea-serpent", "Tidecaller Serpent", 5000, 30000 },
-	{ "phoenix-fish", "Phoenix Fish", 10, 80 },
-	{ "sakura-bream", "Sakura Bream", 5, 40 },
-	{ "storm-swordfish", "Storm Swordfish", 300, 1200 },
+	{ "sea-serpent", "Tidecaller Serpent", 15000, 75000 },
+	{ "phoenix-fish", "Phoenix Fish", 10000, 50000 },
+	{ "sakura-bream", "Sakura Bream", 10000, 45000 },
+	{ "storm-swordfish", "Storm Swordfish", 12000, 60000 },
 })
 
 -- Update 1 · Frozen Fjord ----------------------------------------------------
@@ -147,10 +148,10 @@ add(1, "Fjord", "Epic", {
 	{ "frost-barracuda", "Frost Barracuda", 10, 60 },
 })
 add(1, "Fjord", "Legendary", {
-	{ "frost-marlin", "Frost Marlin", 200, 900 },
-	{ "crystal-swordfish", "Crystal Swordfish", 300, 1100 },
+	{ "frost-marlin", "Frost Marlin", 2500, 10000 },
+	{ "crystal-swordfish", "Crystal Swordfish", 3000, 12000 },
 })
-add(1, "Fjord", "Mythic", { { "frost-wyrmfish", "Frost Wyrmfish", 1000, 8000 } })
+add(1, "Fjord", "Mythic", { { "frost-wyrmfish", "Frost Wyrmfish", 12000, 60000 } })
 add(1, "Fjord", "Divine", { { "aurora-leviathan", "Aurora Leviathan", 50000, 200000 } })
 
 -- Update 2 · Abyssal Trench --------------------------------------------------
@@ -183,11 +184,11 @@ add(2, "Trench", "Epic", {
 	{ "frilled-shark", "Frilled Shark", 20, 100 },
 })
 add(2, "Trench", "Legendary", {
-	{ "megamouth", "Megamouth", 500, 1500 },
-	{ "angler-king", "Angler King", 100, 800 },
+	{ "megamouth", "Megamouth", 2000, 9000 },
+	{ "angler-king", "Angler King", 2500, 10000 },
 })
 add(2, "Trench", "Mythic", { { "abyssal-leviathan", "Abyssal Leviathan", 50000, 200000 } })
-add(2, "Trench", "Secret", { { "void-fish", "Void Fish", 1, 1000 } })
+add(2, "Trench", "Secret", { { "void-fish", "Void Fish", 100000, 400000 } })
 
 local byId: { [string]: Species } = {}
 local byRarity: { [string]: { Species } } = {}

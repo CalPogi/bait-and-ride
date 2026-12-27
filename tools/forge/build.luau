@@ -114,6 +114,9 @@ local STALLS: { [string]: boolean } = {
 	KioskLight = true,
 	KioskCave = true,
 }
+-- the painted sheets by mesh letter (assets/art/textures/fish-style)
+local SHEET: { [string]: string } =
+	{ W = DATA.sheets["trim-wood"], N = DATA.sheets["trim-nature"], S = DATA.sheets["trim-sea"] }
 local missing, placed, half = {}, 0, CFrame.Angles(0, math.pi, 0)
 for _, e in DATA.list do
 	local info = DATA.pieces[e.p]
@@ -146,6 +149,9 @@ for _, e in DATA.list do
 		p.CanCollide = mesh.collide ~= "none"
 		p.CanQuery = p.CanCollide
 		p.CanTouch = false
+		if SHEET[k] then
+			p.TextureID = "rbxassetid://" .. SHEET[k]
+		end
 		if k == "N" then
 			p.Material = Enum.Material.Fabric -- matte: SmoothPlastic gave grass and leaves a wet sheen
 		end
@@ -168,6 +174,22 @@ for _, e in DATA.list do
 			p.CastShadow = false
 		end
 		p.Parent = parent
+		-- the dark outline: a slightly larger inside-out copy (tools/world/outline.py), drawn from one side only
+		local ink = DATA.ink[e.p .. "_" .. k]
+		if ink and e.g ~= "Lanes" then
+			local shell = kit:FindFirstChild(e.p .. "_" .. k .. "i")
+			if shell then
+				local q = shell:Clone() :: MeshPart
+				q.Name = "Outline"
+				q.Size = vec(ink.size) * s
+				q.CFrame = frame * CFrame.new(vec(ink.center) * s) * half
+				q.Color = Color3.fromHex(ink.color)
+				q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = false, false, false, false
+				q.Parent = parent
+			else
+				missing[e.p .. "_" .. k .. "i"] = true
+			end
+		end
 	end
 	for _, b in info.solids or {} do
 		local cf, size
@@ -279,23 +301,6 @@ for _, e in DATA.list do
 			q.Transparency, q.Material = 0, Enum.Material.Wood
 			q.Color = if i % 2 == 0 then Color3.fromHex("#c98f5a") else Color3.fromHex("#b87d4b")
 			q.CanCollide, q.CanQuery = true, true
-		end
-	end
-	if e.p == "TankReef" then
-		-- brass collars over the rope loops on the posts: the round loops stood off the square posts
-		for _, x in { -14.4, 14.4 } do
-			for _, z in { -8.6, 8.6 } do
-				for _, y in { 2.4, 16.2 } do
-					local q = part(
-						parent,
-						"Collar",
-						frame * CFrame.new(Vector3.new(x, y, z) * s),
-						Vector3.new(3.36, 0.5, 3.36) * s
-					)
-					q.Transparency, q.Material = 0, Enum.Material.SmoothPlastic
-					q.Color = Color3.fromHex("#e0a338")
-				end
-			end
 		end
 	end
 	if e.glass and info.spots.waterCorner then
@@ -431,9 +436,9 @@ for _, q in DATA.spots do
 		)
 		-- Controllers/CastTip floats the "Fishing spot" card over the water in front of the line
 	elseif q.name == "Fish" and q.box then
-		-- the island's glass box tank (lib-tank.js): water from 3.4 to 16 studs up, 24.8 wide
-		local mid = cf * CFrame.new(0, 9.6, 0)
-		local at = { Vector3.new(-7.5, 1.4, 1.5), Vector3.new(0.5, -1.6, 2.5), Vector3.new(7.5, 2.2, 1.5) }
+		-- the island's glass box tank (lib-tank.js): water from 2.9 to 27.9 studs up, 24.8 long
+		local mid = cf * CFrame.new(0, 15.4, 0)
+		local at = { Vector3.new(-6, 6.5, 1.5), Vector3.new(1, -6.5, 2.5), Vector3.new(6, 1, 1.5) }
 		for i, id in FISH[(q.plot - 1) % 4 + 1] do
 			floating(group("Plot" .. q.plot), id, mid * CFrame.new(at[i]), 4.2, 160)
 		end

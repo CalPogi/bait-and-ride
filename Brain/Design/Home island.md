@@ -1,6 +1,6 @@
 # Home island
 
-The layout of the eight player islands. Status on 2026-12-27: **second proposal**, on the design board (section 8), waiting for Kiel's yes. The game still has the old layout.
+The layout of the eight player islands. Status on 2026-12-27: **approved** by Kiel from the design board (section 8): "I like the new one, apply it to every island". Files are ready; the Roblox upload and the Studio build come next.
 
 ![[home-island-tall-tank-2026-12-27.jpg]]
 
@@ -21,11 +21,11 @@ Inside: 24.8 long, 13.2 deep, 25 of water. Fish swim in layers, the big ones at 
 - `tools/world/scene.py --map GLB DATA` renders a layout that is not in the game; `--only Plot1` is quick.
 - `tools/world/island/`: the board's 3D view (`pack.py`, `view.js`, `logic.js`) and its pages (`board.py`).
 
-## Left to do after a yes
-1. One Roblox upload: `IslePath`, `TankReef` and `Isle` (permanent, needs its own yes).
-2. `map-data.json` in `assets/art/models/painted/` is still the old layout on purpose. Replace it with the new export at that point.
-3. `build.luau`: drop the brass collars (they are in the model now) and move the tank fish to the new water, which starts 2.9 above the tank's base.
-4. Walk it in a playtest: bridge to dock, up to the glass.
-5. Tell the threads for the fish tank view (board 6.3) and the world textures (section 7).
+## To put it in Studio
+1. Upload `assets/art/models/painted/island-2026-12-27.glb` once, as one Model. It holds `Isle`, `IslePath` and `TankReef`, and the tank's dark outlines.
+2. Stock it with `tools/map/stock.luau`, then build with `make-build.py`. `build.luau` no longer adds brass collars; they are in the model.
+3. Walk it in a playtest: dock to bridge and back, up to the glass.
+
+New pieces and their outlines come from `node-export.mjs` and then `tools/world/pieces.py IN.json OUT.glb map-data.json outline-data.json`; no Baku needed.
 
 See also [[World map]], [[Building the map]] and [[World textures]].

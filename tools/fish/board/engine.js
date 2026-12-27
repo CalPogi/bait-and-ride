@@ -402,21 +402,42 @@ class FishView {
     }
     this.shed(16, t, where, [1, 2], [[-3, -.8, -1], [1, .8, 1.6]], (p, q, r, a) => this.card(out, [p[0], p[1], p[2] + .2 * a * k], .13 * k, Math.sin(Math.PI * q) * .9, 9, 0));
   }
-  // Storm Swordfish: lightning jumps off its fins
+  // Storm Swordfish: lightning. Forked bolts jump off its fins, arcs crawl from fin to fin, and when it surges long strikes shoot out all round.
+  // In the game each bolt is a Beam between two attachments that jumps to a new crooked picture twice, then fades
   storm(out, f, bones, where, t) {
-    const k = this.silk(out, f, bones, where, t, { Tail: [.30, 1.2, .6], Fin: [.24, .9, .45], Wing: [.2, .7, .4] }, 1, .6), M = where(0), more = surge(t), now = bones(0), N = 6 + Math.round(5 * more);
-    for (let i = 0; i < N; i++) {
-      const gap = .8 + .5 * dice(i + 9), c = t / gap + dice(i) * 7, n = Math.floor(c), a = (c - n) * gap, r = (j) => dice(n * 7.3 + i * 5.1 + j);
-      if (a > .30) continue;
-      const [name, tip] = f.tips[Math.floor(r(1) * f.tips.length)], from = place(now[f.index[name]], tip), L = (1.5 + 1.3 * r(2)) * (1 + .5 * more), g = Math.atan2(from[2] - .1, from[0] + .6) + (r(3) - .5) * 1.6, d = [Math.cos(g), (r(4) - .5) * .8, Math.sin(g)], jag = a < .15 ? 0 : 20, line = [];
-      for (let j = 0; j <= 7; j++) { const u = j / 7, w = j && j < 7 ? .26 : 0; line.push(place(M, from.map((o, e) => o + d[e] * L * u + (r(jag + j * 3 + e) - .5) * 2 * w))); }
-      const power = 1 - smooth(.18, .30, a);
-      this.ribbon(out, line, (u) => .17 * k * (1.1 - .6 * u), 4, 1, power, 7);
-      const s = 2 + Math.floor(r(5) * 3), side = [0, 1, 2].map((j) => line[s].map((o, e) => o + (line[s + 1][e] - line[s][e]) * j * .7 + (r(60 + jag + j * 3 + e) - .5) * .5 * k * Math.min(1, j)));
-      this.ribbon(out, side, (u) => .11 * k * (1.1 - .7 * u), 4, 1, power * .9, 7);
-      this.card(out, line[0], .55 * k, power * .8, 9, 4);
-    }
-    this.shed(22, t, where, [.5, 1.2], [[-2.8, -.7, -1], [.8, .7, 1.8]], (p, q, r, a, i) => this.card(out, [p[0] + .3 * k * Math.sin(a * 9 + i), p[1], p[2] + .3 * k * Math.cos(a * 8 + i)], .11 * k, (1 - q) * 1.2, 9, 4));
+    const k = this.silk(out, f, bones, where, t, { Tail: [.30, 1.2, .6], Fin: [.24, .9, .45], Wing: [.2, .7, .4] }, 1, .6), M = where(0), more = surge(t), now = bones(0), tips = f.tips.map(([name, tip]) => place(now[f.index[name]], tip));
+    const mix = (a, b, u) => a.map((o, e) => o + (b[e] - o) * u), off = (p, r, j, w) => p.map((o, e) => o + (r(j + e) - .5) * 2 * w);
+    // a crooked line from a to b, with side branches; fork: how many. The white hot part is thin, and a soft light sits where it starts
+    const bolt = (a, b, r, wide, power, fork) => {
+      const L = Math.hypot(...a.map((o, e) => b[e] - o)), n = Math.max(4, Math.min(9, Math.round(L / .34))), line = [];
+      for (let j = 0; j <= n; j++) line.push(off(mix(a, b, j / n), r, 20 + j * 3, j && j < n ? .09 * L + .06 : 0));
+      const put = (l, w, p) => this.ribbon(out, l.map((q) => place(M, q)), (u) => w * k * (1.1 - .7 * u), 4, 1, p, 7);
+      put(line, wide, power);
+      for (let q = 0; q < fork; q++) {
+        const s = 1 + Math.floor(r(90 + q) * (n - 2)), way = b.map((o, e) => (o - a[e]) / L + (r(100 + q * 3 + e) - .5) * 1.7), side = [line[s]];
+        for (let j = 1; j <= 3; j++) side.push(off(line[s].map((o, e) => o + way[e] * L * .13 * j), r, 120 + q * 12 + j * 3, .07 * L));
+        put(side, wide * .62, power * .9);
+      }
+      this.card(out, place(M, a), wide * 3.2 * k, power * .75, 9, 4);
+    };
+    // each strike has its own clock: gap seconds apart, `live` seconds long, and it jumps to a new shape half way
+    const strike = (i, gap, live, draw) => {
+      const c = t / (gap * (.8 + .4 * dice(i + 9))) + dice(i) * 7, n = Math.floor(c), a = (c - n) * gap;
+      if (a < live) draw((j) => dice(n * 7.3 + i * 5.1 + j + (j > 19 && a > live / 2 ? 300 : 0)), 1 - smooth(live * .6, live, a));
+    };
+    for (let i = 0; i < 9 + Math.round(4 * more); i++) strike(i, .75, .30, (r, power) => {  // off a fin into the water
+      const a = tips[Math.floor(r(1) * tips.length)], g = Math.atan2(a[2] - .1, a[0] + .6) + (r(3) - .5) * 1.5, L = (1.3 + 1.3 * r(2)) * (1 + .4 * more);
+      bolt(a, a.map((o, e) => o + [Math.cos(g), (r(4) - .5) * .9, Math.sin(g)][e] * L), r, .15, power, 2);
+    });
+    for (let i = 20; i < 27; i++) strike(i, .55, .34, (r, power) => {  // from one fin to the next
+      const p = tips[Math.floor(r(1) * tips.length)], near = tips.filter((q) => { const d = Math.hypot(...q.map((o, e) => o - p[e])); return d > .5 && d < 2.8; });
+      if (near.length) bolt(p, near[Math.floor(r(2) * near.length)], r, .11, power, 1);
+    });
+    if (more > .05) for (let i = 40; i < 46; i++) strike(i, .5, .32, (r, power) => {  // the big strikes, never forward over its face
+      const a = tips[Math.floor(r(1) * tips.length)], g = (.35 + 1.3 * r(3)) * Math.PI * (r(5) < .72 ? 1 : -1), L = 3 + 1.6 * r(2);
+      bolt(a, a.map((o, e) => o + [Math.cos(g), (r(4) - .5) * .8, Math.sin(g)][e] * L), r, .23, power * Math.min(1, more * 1.6), 4);
+    });
+    this.shed(34, t, where, [.4, 1.1], [[-2.8, -.7, -1], [.8, .7, 1.8]], (p, q, r, a, i) => this.card(out, [p[0] + .3 * k * Math.sin(a * 9 + i), p[1], p[2] + .3 * k * Math.cos(a * 8 + i)], .10 * k, (1 - q) * 1.2, 9, 4));
   }
   // Sea Serpent: it pulls the sea along. Broad streams of water peel off its tail, its back and its fins and hang in the water where
   // they left it, so the wake snakes the way the body did; their crests break into foam. Every seven seconds a current swells:

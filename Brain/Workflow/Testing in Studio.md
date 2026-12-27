@@ -31,11 +31,17 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 ## Clicking and phone sizes
 - `user_mouse_input` counts y from below Roblox's top bar: subtract 58 from the y seen in a screenshot.
 - For a phone, set the device in Edit mode with `StudioDeviceSimulatorService:SetDeviceAsync`, then start Play. Call `StopSimulationAsync` afterwards.
+- When Windows shows the screen at 125%, also divide by 1.25: x = shot x / 1.25, y = shot y / 1.25 - 58. (2026-12-27)
+- A minimised Studio window draws no 3D, only the UI on black. Restore it without giving it focus. (2026-12-27)
+- `execute_luau` that is still running while the ride takes or returns the camera puts `CameraType` back to what it was. Only run quick scripts then. (2026-12-27)
+- A recording stops at about 30 seconds, so record a long catch in two parts. (2026-12-27)
+- Someone may be playing in the same Studio window: when the character moves by itself, wait and ask before stopping Play. (2026-12-27)
 - With no `CastZone` part in the place, a click on the hotbar's spot casts. Add a temporary client-side one far away to test the hotbar.
 
 ## Measuring lag
 - Frame rate read through the MCP is not reliable: Studio slows down when its window is not in front, and most of the frame is then `Present`. Compare script time instead, with LibMP (`rbx-perf-profiling` skill): `Script_Client` and `$namecall` on the main thread.
 - 2026-12-26: `Script_Client` went from 5.7 ms to 1.5 ms a frame after `Bobbing` stopped moving all 94 boats and buoys. The laptop had 0.8 GB of its 7.7 GB memory free during the test, which slows Studio on its own.
+- 2026-12-27, a Legendary ride on the laptop, in Studio: `Script_Client` 3.0 to 4.4 ms a frame (0.5 ms on the dock), `$namecall` 1.7 to 2.8 ms (0.5 ms). The whole frame was 39 to 51 ms (25 ms on the dock); about half is `Present`, waiting for the graphics card. Turn capture on again before each LibMP snapshot, or it can come back empty.
 - `MoveTo` walks in a straight line and gives up after 8 seconds: add waypoints round corners, and log the height, or a fall into the water looks like a blocked path.
 - `Humanoid:Move` from `execute_luau` does nothing in play (the default controls override it every frame): push against walls with `MoveTo`.
 - A playtest started right after a stop sometimes does not start, though the tool says "Game Started". Wait about 10 seconds and check the mode.
@@ -44,5 +50,6 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - The plaza deck runs round a pool. From the plaza (0, 48) to the lookout: (31, 48), (31, -22), (62, -22.5), (65, -30), (64.5, -65), (62, -69), (44, -69), (40, -64), (16, -62), (0, -68).
 
 ## Testing with the real save
-- Studio loads and saves the real profile. Before a test catch, copy the `Profile` remote's table; afterwards set the changed fields back with `ServerStorage.TestProfile:Invoke(field, value)` on the server, then compare. (2026-12-27)
+- Best: set the workspace attribute `TestSave` in Edit mode before Play. It plays as a new player and saves nothing. Check that coins and bag start at 0, and remove it before saving the place. (2026-12-27)
+- Without it Studio loads and saves the real profile. Before a test catch, copy the `Profile` remote's table; afterwards set the changed fields back with `ServerStorage.TestProfile:Invoke(field, value)` on the server, then compare. (2026-12-27)
 - The "Fishing spot" card hides when its place is behind the camera: turn the camera out to sea before calling it missing. (2026-12-27)

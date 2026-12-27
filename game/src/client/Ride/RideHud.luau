@@ -120,7 +120,7 @@ local function key(id: string, name: string, note: string, at: UDim2, anchor: Ve
 end
 function RideHud.lit(id: string, on: boolean)
 	ui[id].BackgroundColor3 = if on then Theme.ORANGE1 else Theme.PAPER
-	ui[id].BackgroundTransparency = if on then Theme.GLASS2 else Theme.GLASS
+	ui[id].BackgroundTransparency = if on then Theme.PRESSED else Theme.GLASS
 end
 
 local function layout()
@@ -134,6 +134,14 @@ local function layout()
 	end
 	uiScale.Scale = s
 	ui.canvas.Size = UDim2.fromOffset(size.X / s, size.Y / s)
+	-- on a phone the line fills the room between the thumbstick and Reel
+	local box, wide, x = ui.tension, 740, UDim.new(0.5, 20)
+	if touch() then
+		wide = math.min(740, size.X / s - 266 - 174)
+		x = UDim.new(1, -266 - wide / 2)
+	end
+	box.Size = UDim2.fromOffset(wide, 116)
+	homes.tension = UDim2.new(x, UDim.new(1, -24))
 end
 
 function RideHud.build(onSkip: () -> ())
@@ -479,7 +487,7 @@ function RideHud.fight(e: any, red: number, far: number, feel: string, t: number
 		else "low"
 	ui.pullFill.Size = UDim2.fromScale(T, 1)
 	ui.gold.Position, ui.gold.Size = UDim2.fromScale(e.low, 0), UDim2.fromScale(e.high - e.low, 1)
-	ui.gold.BackgroundTransparency = if zone == "gold" then 0 else 0.3
+	ui.gold.BackgroundTransparency = if zone == "gold" then 0 else 0.15
 	ui.hot.Position, ui.hot.Size = UDim2.fromScale(red, 0), UDim2.fromScale(1 - red, 1)
 	ui.hot.BackgroundTransparency = if zone == "red" then 0 else 0.35
 	ui.needle.Position = UDim2.fromScale(T, 0.5)

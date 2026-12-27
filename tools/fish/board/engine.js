@@ -87,7 +87,8 @@ const curve = (P, n) => Array.from({ length: n + 1 }, (_, k) => {
   return b.map((_, e) => .5 * (2 * b[e] + (c[e] - a[e]) * q + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * q * q + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * q * q * q));
 });
 // Fire is flat strips that face the viewer, with a noise that streams along them. kind: 0 fire strip, 1 soft glow, 2 ember,
-// 3 deep water, 4 silk strip, 5 petal, 6 gold star, 7 lightning strip, 8 glint, 9 coloured glow, 10 gold mote, 11 bubble. From 4 on the whole part of the seed
+// 3 deep water, 4 silk strip, 5 petal, 6 gold star, 7 lightning strip, 8 glint, 9 coloured glow, 10 gold mote, 11 bubble,
+// 12 water strip (its crest of foam is on the + side), 13 fleck of foam. From 4 on the whole part of the seed
 // picks a colour: 0 pink, 1 violet, 2 ice, 3 gold, 4 cyan
 // The glow of a Legendary (gold) or a Mythic (its own colour), made from the fish's own outline: `S` is its shape at half size. First two passes blur it (go is the step
 // in x or y), then the last one puts a thin bright rim round it and a soft halo behind, with a light running along both.
@@ -132,7 +133,17 @@ void light(vec2 p){
     vec2 a=abs(p);float e=1.-pow(pow(a.x*1.12,.62)+pow(a.y,.62),1.613),k=smoothstep(0.,.05,e)*min(1.,m.z),g=pow(max(0.,1.-length(p)),2.5)*.55*m.z;
     vec3 h=mix(vec3(.93,.55,.04),mix(vec3(1.,.82,.24),vec3(1.,.99,.86),smoothstep(.16,.42,e)),smoothstep(.03,.12,e));
     gl_FragColor=vec4(mix(vec3(1.,.80,.30)*g,h,k),mix(g,1.,k));
-  }else if(m.w>10.5){float d=length(p),e=smoothstep(.55,.88,d)*(1.-smoothstep(.90,1.,d)),w=1.-smoothstep(.10,.24,length(p-vec2(-.35,.38))),k=(.16*(1.-smoothstep(.92,1.,d))+.75*e+w)*m.z;gl_FragColor=vec4(mix(vec3(.45,.92,1.),vec3(1.),max(w,e*.5))*min(1.,k),min(1.,k)*.85);}
+  }else if(m.w>12.5){float d=length(p),k=(1.-smoothstep(.25,.9,d))*m.z;gl_FragColor=vec4(mix(vec3(.55,.96,1.),vec3(1.),1.-smoothstep(.0,.5,d))*k,k);}
+  else if(m.w>11.5){
+    float L=q.x*m.y,o=t-L,u=q.x,y=p.y,a=n(vec2(o*1.5+s,y*.9+s)),b=n(vec2(o*3.4+s+a,y*3.2-s)),d=n(vec2(o*7.+y*2.+b*1.6+s,y*5.+a*3.+s+L*1.5));
+    float w=y+(a-.5)*.75*smoothstep(.05,.6,u),lip=1.-abs(w),e=lip*1.5+(b*.55+d*.35-.45)-u*u*.75;
+    float body=smoothstep(.02,.50,e)*smoothstep(0.,.16,u)*(1.-smoothstep(.62,1.,u))*smoothstep(0.,.22,1.-abs(y));
+    float lines=smoothstep(.50,.72,n(vec2(o*1.1+s,w*6.+a*2.+s*3.))),crest=smoothstep(.18,.62,w+(d-.5)*.5)*smoothstep(.02,.3,e)*(.55+.6*b),froth=smoothstep(.55,.80,d*.6+b*.45+u*.22)*smoothstep(.25,.8,u);
+    float f=clamp(crest+froth*.8+lines*.28,0.,1.);
+    vec3 h=mix(mix(vec3(.02,.34,.52),vec3(.05,.66,.80),smoothstep(-.8,.2,w)),vec3(.36,.95,.95),smoothstep(-.1,.7,w)*.8+lines*.25);
+    h=mix(h,vec3(.93,1.,1.),f);float k=body*min(1.,m.z)*mix(.66,.96,f);gl_FragColor=vec4(h*k,k*mix(.80,.92,f));
+  }
+  else if(m.w>10.5){float d=length(p),e=smoothstep(.55,.88,d)*(1.-smoothstep(.90,1.,d)),w=1.-smoothstep(.10,.24,length(p-vec2(-.35,.38))),k=(.16*(1.-smoothstep(.92,1.,d))+.75*e+w)*m.z;gl_FragColor=vec4(mix(vec3(.45,.92,1.),vec3(1.),max(w,e*.5))*min(1.,k),min(1.,k)*.85);}
   else if(m.w>9.5){float d=length(p),k=(1.-smoothstep(.30,.52,d))*m.z,g=pow(max(0.,1.-d),2.)*.55*m.z;gl_FragColor=vec4(vec3(1.,.72+.08*m.z,.14)*min(1.,k+g),min(1.,k+g));
   }else if(m.w<7.5){float a=abs(p.y),k=m.z*(1.-smoothstep(.9,1.,q.x)*.6),g=exp(-a*a*7.)*(1.-smoothstep(.7,1.,a)),w=1.-smoothstep(.14,.26,a);gl_FragColor=vec4((mix(col,vec3(.25,.55,1.),.4)*g*.8+vec3(1.)*w)*k,min(1.,g*.6+w)*k);}
   else if(m.w<8.5){float r=length(p),e=max(0.,1.-sqrt(abs(p.x))-sqrt(abs(p.y))),k=(smoothstep(0.,.12,e)+pow(max(0.,1.-r),3.)*.5)*m.z;gl_FragColor=vec4(mix(col,vec3(1.),smoothstep(.05,.4,e))*k,k*.8);}
@@ -140,7 +151,7 @@ void light(vec2 p){
 }
 void main(){
   float v=q.y*2.-1.;
-  if(m.w>3.5){light(m.w<4.5||(m.w>6.5&&m.w<7.5)?vec2(q.x,v):vec2(q.x*2.-1.,v));return;}
+  if(m.w>3.5){light(m.w<4.5||(m.w>6.5&&m.w<7.5)||(m.w>11.5&&m.w<12.5)?vec2(q.x,v):vec2(q.x*2.-1.,v));return;}
   if(m.w<.5){
     float u=q.x,L=u*m.y,s=m.x*17.3;
     float o=t-L;
@@ -406,18 +417,43 @@ class FishView {
     }
     this.shed(22, t, where, [.5, 1.2], [[-2.8, -.7, -1], [.8, .7, 1.8]], (p, q, r, a, i) => this.card(out, [p[0] + .3 * k * Math.sin(a * 9 + i), p[1], p[2] + .3 * k * Math.cos(a * 8 + i)], .11 * k, (1 - q) * 1.2, 9, 4));
   }
-  // Sea Serpent: it pulls the sea along. Streams of bright water trail from its fins, bubbles rise, and now and then a ring of water turns round it
+  // Sea Serpent: it pulls the sea along. Broad streams of water peel off its tail, its back and its fins and hang in the water where
+  // they left it, so the wake snakes the way the body did; their crests break into foam. Every seven seconds a current swells:
+  // four waves rise from behind the crest, close round the body and roll back past the tail. In the game each stream is a Trail between two attachments across a bone (FaceCamera on), with
+  // one scrolling water picture whose foam is on one side; the four waves are Beams with a moving curve and the same picture. The spray and the bubbles are two particle emitters on the tail.
   tide(out, f, bones, where, t) {
-    const k = this.silk(out, f, bones, where, t, { Tail: [.46, 1.6, .85], Fin: [.38, 1.3, .65], Wing: [.32, 1.1, .6], Crown: [.2, .9, .5], Plume: [.24, .9, .5], Side: [.24, .9, .5] }, 4), M = where(0), more = surge(t), [a, b] = f.box, mid = (a[0] + b[0]) / 2, L = b[0] - a[0];
-    this.shed(40, t, where, [1.4, 3], [[a[0], a[1] * .7, a[2] * .8], [b[0] - L * .3, b[1] * .7, b[2] * .7]], (p, q, r, u, i) => {
-      const s = (.07 + .15 * r(5) ** 2) * k * Math.min(1, q * 6), at = [p[0] + .12 * k * Math.sin(u * 3 + i), p[1], p[2] + (.35 * u + .18 * u * u) * k];
-      this.flake(out, at, s, 0, 0, Math.min(1, (1 - q) * 4), 11);
-    });
-    if (more > .01) for (let j = 0; j < 3; j++) {
-      const line = [], from = j * 2.09 + t * 2.2, wide = (.7 + .9 * more) * (b[2] - a[2]) * .5;
-      for (let i = 0; i <= 22; i++) { const u = i / 22, g = from - u * 3.4; line.push(place(M, [mid + L * (.42 - .8 * u), Math.cos(g) * wide, (a[2] + b[2]) / 2 + Math.sin(g) * wide])); }
-      this.ribbon(out, line, (u) => .34 * k * more * Math.sin(Math.PI * Math.min(1, u + .06)), 4 + j * .3, 1.6, .95 * more, 4);
+    const M = where(0), k = Math.hypot(M[0], M[1], M[2]), more = surge(t), STEP = .1, past = [];
+    for (let j = 0; j <= 28; j++) past.push([bones(j * STEP), where(j * STEP)]);
+    // a stream starts at a place on the fish and gets wider, slower and wavier as it grows old
+    const stream = (bone, at, time, wide, power, seed, roll) => {
+      const i = f.index[bone], n = Math.round(time / STEP), line = [];
+      for (let j = 0; j <= n; j++) {
+        const a = j * STEP, o = t - a, sway = roll * a / (.6 + a) * k, p = place(past[j][1], place(past[j][0][i], at));
+        line.push([p[0], p[1] + Math.sin(o * 2.0 + seed * 9) * sway * .7, p[2] + Math.sin(o * 2.2 + seed * 5) * sway + .05 * a * a * k]);
+      }
+      for (let e = 0; e < 16; e++) for (let j = 1; j < n; j++) line[j] = line[j].map((q, c) => q * .5 + (line[j - 1][c] + line[j + 1][c]) * .25);
+      this.ribbon(out, curve(line, 40), (u) => wide * k * (.14 + 1.25 * Math.min(1, u * 1.6) ** .8 * (1 - .45 * u)) * (1 + .3 * more), seed, time, power, 12);
+    };
+    const at = (bone, by = [0, 0, 0]) => f.bones[f.index[bone]].pivot.map((q, e) => q + by[e]), tip = (bone) => f.tips.find(([n]) => n === bone)[1];
+    stream('Spine20', at('Spine20', [-.5, 0, 0]), 2.8, 1.10, 1, .13, .60);
+    stream('TailTop1', tip('TailTop1'), 2.2, .62, .9, .47, .40);
+    stream('Spine15', at('Spine15', [0, 0, .1]), 2.4, .80, .45, .71, .45);
+    stream('FinB1', tip('FinB1'), 2.3, .62, .85, .29, .40);
+    stream('BackL2', at('BackL2', [-.6, .2, .1]), 2.1, .48, .7, .83, .35);
+    stream('BackR2', at('BackR2', [-.6, -.2, .1]), 2.1, .48, .7, .59, .35);
+    // the current: four broad waves rise from behind the crest, two above the back and two under the belly, and roll back past the tail
+    if (more > .01) for (let i = 0; i < 4; i++) {
+      const g = [1.15, 1.99, -1.05, -2.09][i] + .22 * Math.sin(t * 1.3 + i), up = i < 2, L = (up ? 9.2 : 7.6) * (.35 + .65 * more), x = up ? 2.0 : 1.2;
+      const line = Array.from({ length: 9 }, (_, j) => {
+        const u = j / 8, late = t - .9 * u, far = (.30 + (up ? 1.45 : 1.25) * Math.sin(Math.PI * Math.min(1, u * 1.15 + .04)) ** .8 * more) + .22 * Math.sin(late * 3.1 + i * 1.7) * u;
+        return place(M, [x - L * u, Math.cos(g) * far, .05 + Math.sin(g) * far + .28 * Math.sin(late * 3.1 - u * 3)]);
+      });
+      this.ribbon(out, curve(line, 40), (u) => (up ? .82 : .66) * k * more * (.10 + 1.1 * Math.min(1, u * 1.9) * (1 - .35 * u)), .17 + i * .21, 2.6, .78 * more, 12);
     }
+    // spray thrown off the tail and the fins, and a few bubbles, most of them tiny
+    const from = [[-5.4, -.35, -.5], [-3, .35, .6]];
+    this.shed(46, t, where, [.7, 1.7], from, (p, q, r, u, i) => this.flake(out, [p[0], p[1] + (r(6) - .5) * 1.1 * u * k, p[2] + ((r(7) - .35) * 1.5 * u - .45 * u * u) * k], (.03 + .07 * r(5) ** 2) * k, 0, 0, Math.min(1, q * 8) * (1 - q) ** .6, 13));
+    this.shed(15, t, where, [1.5, 3], from, (p, q, r, u, i) => this.flake(out, [p[0] + .10 * k * Math.sin(u * 3 + i), p[1] + (r(6) - .5) * .5 * u * k, p[2] + (.35 * u + .18 * u * u) * k], (.05 + .20 * r(5) ** 4) * k * Math.min(1, q * 5), 0, 0, Math.min(1, (1 - q) * 4), 11));
   }
   // Legendary: fine gold dust lifts off it and hangs where it swam, and small glints open and close along its outline
   gold(out, f, bones, where, t) {

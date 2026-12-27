@@ -88,6 +88,7 @@ function PlayerData.default(): Profile
 		spirits = {},
 		spiritsEquipped = {},
 		drawPity = {},
+		seen = {},
 	}
 end
 
@@ -121,6 +122,10 @@ local function reconcile(data: { [string]: any }): Profile
 	if data.gems ~= nil then
 		data.pearls = (data.pearls or 0) + data.gems
 		data.gems = nil
+	end
+	-- The tutorial (2026-12-27) is for new players: a save with a catch in it has no need of it.
+	if data.seen == nil and typeof(data.index) == "table" and next(data.index) ~= nil then
+		data.seen = { tutorial = true }
 	end
 	local defaults = PlayerData.default() :: any
 	for key, value in defaults do

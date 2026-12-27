@@ -126,6 +126,7 @@ export type PlayerProfile = {
 	spirits: { [string]: boolean }, -- owned spirit ids
 	spiritsEquipped: { string },
 	drawPity: { [string]: number }, -- banner id → draws since the last Legendary or better
+	seen: { [string]: boolean }, -- parts of a catch the player may skip, and "tutorial" once it is done
 }
 
 -- Something the game hands out: daily rewards, bounties, codes, store products, draws.

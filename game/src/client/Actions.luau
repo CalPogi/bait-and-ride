@@ -6,7 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CastZone = require(ReplicatedStorage.Shared.CastZone)
-local Config = require(ReplicatedStorage.Shared.Config)
+local Catch = require(ReplicatedStorage.Shared.Catch)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
 
@@ -25,7 +25,7 @@ function Actions.power(): number
 	if not charging then
 		return 0
 	end
-	return math.clamp((os.clock() - chargeStart) / Config.CAST_CHARGE_TIME, 0, 1)
+	return Catch.power(os.clock() - chargeStart)
 end
 
 function Actions.press()
@@ -50,12 +50,6 @@ end
 function Actions.reel()
 	charging = false
 	send(Remotes.Reel)
-end
-
-function Actions.ramp()
-	if State.phase == "Towing" then
-		send(Remotes.RampHit)
-	end
 end
 
 -- If the server ends the charge on its own (timeout, full Bag), stop charging here too.

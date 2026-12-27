@@ -168,3 +168,8 @@ area='Hub'; for(const [x,y,z,k] of [[-24,18,1.5,'Bush1'],[-21,12,2,'Bush2'],[2,1
 area='Hub'; for(const [k,x,y,r] of [['CratesStack',-59.5,-52,.3],['BarrelSet',-60,-59,0],['FishCrate',-60,-38,.2],['TableSet',-57.5,-45,0],['BarrelSet',60,-58,0],['NetCrate',-5.5,-116,0],['NetCrate',82,-76,1]]) put(k,[x,y,5],r);
 for(const [x,y] of [[-40,-62],[-28,-52],[28,-52],[40,-62],[-8,-62],[8,-62],[-52,-44],[52,-44],[0,-46]]) { const k=pick(['Bush1','Flower','Bush2']), rot=R()*6; if(k!=='Flower'&&!(x===0&&y===-46)&&!(y===-62&&(x===-8||x===40))){ const px=Math.sign(x)*14.5, py=-63.6; if(Math.abs(x)===28){ put('Planter',[px,py,5],rot,1.5); } } } /* 2026-12-26: only the pair beside the pier mouth stays; the others stood in the middle of the plaza */ /* flowers on the deck dropped; none right in front of the leaderboards */
 
+
+// stand every coral on the sand under it, its top 1.2 studs under the water. The heights are the sand fills in build.luau: the wide shelf, then the two banks round each home island
+{ const isles=out.filter(e=>e.p==='Isle').map(e=>e.at), TOP={CoralPink:3.05,CoralOrange:3.05,CoralViolet:4.2};
+  const sand=(x,y)=>{ const d=Math.min(...isles.map(q=>Math.hypot(x-q[0],y-q[1]))); return d<62?-5:d<78?-8:Math.hypot(x,y)<310?-11.6:-14.2; };
+  for(const e of out) if(TOP[e.p]){ const [x,y]=e.at, r=3*e.s[0], z=Math.min(...[[0,0],[r,0],[-r,0],[0,r],[0,-r]].map(([a,b])=>sand(x+a,y+b))), k=Math.min(e.s[0],(-1.2-z)/TOP[e.p]); e.at=[x,y,z-.1]; e.s=[k,k,k]; } }

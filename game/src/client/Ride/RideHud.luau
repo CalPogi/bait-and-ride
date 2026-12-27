@@ -350,6 +350,17 @@ function RideHud.build(onSkip: () -> ())
 		ZIndex = 3,
 		Parent = bar,
 	}, { Kit.corner(7), Kit.stroke(3) })
+	-- the time left before a line at full tension breaks: it drains along the bottom of the bar
+	ui.strain = Kit.make("Frame", {
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = UDim2.new(1, 0, 0, 12),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		BorderSizePixel = 0,
+		ZIndex = 4,
+		Visible = false,
+		Parent = bar,
+	}, { Kit.stroke(3) })
 	ui.box = box
 	Kit.halo(box)
 	keep("tension", box)
@@ -491,10 +502,15 @@ function RideHud.fight(e: any, red: number, far: number, feel: string, t: number
 	ui.hot.Position, ui.hot.Size = UDim2.fromScale(red, 0), UDim2.fromScale(1 - red, 1)
 	ui.hot.BackgroundTransparency = if zone == "red" then 0 else 0.35
 	ui.needle.Position = UDim2.fromScale(T, 0.5)
+	ui.strain.Visible = e.hot > 0
+	ui.strain.Size = UDim2.new(1 - e.hot, 0, 0, 12)
 	RideHud.text(
 		"tensionNote",
-		if zone == "red"
-			then "Let go!"
+		if e.jerk < 0.6
+			then "Bump! It jerked the line"
+			elseif zone == "red" and not e.reel and e.dashRun then "Steer with the fish!"
+			elseif e.hot > 0 then "It is breaking!"
+			elseif zone == "red" then if e.reel then "Let go!" else "Easing off"
 			elseif zone == "gold" then if e.f then "Air reel ×1.5!" else "Tiring it out!"
 			elseif zone == "over" then "Ease off"
 			elseif e.reel then "Keep reeling"

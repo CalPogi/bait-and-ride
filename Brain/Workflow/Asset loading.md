@@ -11,7 +11,7 @@ What a player has to download, and in which order. Code: `Controllers/Preload.lu
 ## Order now
 1. The island picker (it opens on every visit, since a plot is kept only until you leave) and the HUD.
 2. The map's texture sheets (few, shared by nearly every model).
-3. Fish in the player's own tank. Any tank fish shows only once its mesh and picture are here, or after 10 seconds.
+3. Fish in the player's own tank. Any tank fish shows only once its mesh and picture are here, or after 20 seconds. A fish picture that fails is asked for up to 4 times (`FishModel.fetch`).
 4. Page art, then item icons, 12 at a time. A short queue means a page opened meanwhile gets its own pictures next.
 5. Anything that failed, once more.
 

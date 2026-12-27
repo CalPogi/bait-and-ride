@@ -1,5 +1,5 @@
 const SPOTS = { // eye, what it looks at, lens
-  all: [[38, -80, 47], [-3, -2, 9], .6], dock: [[0, -58, 13], [-6, 0, 14], .8], bridge: [[19, 55, 17], [-4, 4, 12], .85], glass: [[-4.8, -20, 14.4], [-12.6, 10.4, 18.6], 1.0], above: [[0, -12, 128], [0, 0, 0], .62] };
+  all: [[40, -86, 46], [-3, -2, 13], .6], dock: [[0, -62, 11], [-5, 0, 15], .85], bridge: [[21, 60, 17], [-4, 4, 15], .9], glass: [[15.5, -5.5, 8.5], [-13, 2.6, 15.5], 1.1], above: [[0, -20, 134], [0, -1, 0], .62] };
 class Component extends DCLogic {
   state = { spot: 'all' };
   canvas = null;
@@ -39,7 +39,7 @@ class Component extends DCLogic {
   drag = (e) => { if (!this.from) return; const o = this.orbit, pace = 1600 / (this.canvas.getBoundingClientRect().width || 1600) * .005;
     o.yaw -= (e.clientX - this.from[0]) * pace; o.pitch = Math.max(.06, Math.min(1.5, o.pitch + (e.clientY - this.from[1]) * pace)); this.from = [e.clientX, e.clientY]; this.wake(); };
   circle(k) { const o = this.orbit, all = SPOTS.all, mix = (a, b) => a + (b - a) * k; let off = 0; const step = (a, b) => { off += Math.abs(a - b); return mix(a, b); };
-    o.far = o.far < 88 ? step(o.far, 88) : o.far; o.pitch = Math.max(o.pitch, step(o.pitch, Math.max(.06, o.pitch))); o.at = o.at.map((q, i) => step(q, all[1][i])); const c = Math.cos(o.pitch) * o.far;
+    o.far = o.far < 94 ? step(o.far, 94) : o.far; o.pitch = Math.max(o.pitch, step(o.pitch, Math.max(.06, o.pitch))); o.at = o.at.map((q, i) => step(q, all[1][i])); const c = Math.cos(o.pitch) * o.far;
     this.now = [[o.at[0] + Math.cos(o.yaw) * c, o.at[1] + Math.sin(o.yaw) * c, o.at[2] + Math.sin(o.pitch) * o.far], o.at, step(this.now[2], all[2])]; if (off < .05 && !this.from) this.orbit = null; }
   up = () => { this.from = null; };
   renderVals() {

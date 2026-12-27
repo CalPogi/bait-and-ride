@@ -15,7 +15,7 @@ PAIRS = [
     ("bridge", "Coming off the bridge", "the island from its bridge at a player's height"),
     ("top", "The layout from above", "the island straight from above"),
 ]
-LABELS = [("Bridge", 735, 18), ("Aquarium on a hill", 30, 130), ("Viewing deck", 405, 298), ("Plank path", 742, 236), ("Open sand", 335, 470), ("Your dock", 635, 586)]
+LABELS = [("Bridge", 860, 24), ("Tall aquarium", 30, 120), ("Clear way across", 690, 320), ("Open sand", 330, 580), ("Your dock", 640, 588)]
 
 
 def page(title, body, script, w, h):
@@ -45,7 +45,7 @@ def page(title, body, script, w, h):
 c = json.loads(index.read_text("utf-8"))
 foot = max(b["y"] + b["h"] for k, b in c["boards"].items() if not k.startswith("Island8"))
 top = c["notes"]["tIsland8"]["y"] if "tIsland8" in c["notes"] else foot + 260
-c["notes"]["tIsland8"] = {"kind": "title1", "text": "8 · Your island, new layout (proposal)", "x": 0, "y": top, "w": 240, "maxW": 2 * W + 80}
+c["notes"]["tIsland8"] = {"kind": "title1", "text": "8 · Your island, tall aquarium (proposal)", "x": 0, "y": top, "w": 240, "maxW": 2 * W + 80}
 if "tIsland8" not in c["noteOrder"]:
     c["noteOrder"].append("tIsland8")
 
@@ -60,7 +60,7 @@ def add(name, html, x, y, w, h, title, **more):
 files = {k: v for k, v in urls.items() if not k.endswith(("-now", "-new")) and k != "poster"}
 script = (here / "view.js").read_text("utf-8") + f"const FILES = {json.dumps(files)};\n" + (here / "logic.js").read_text("utf-8")
 add("Island8View.dc.html", page("Your island in 3D", f"""<div style="position: relative; width: 1600px; height: 900px; overflow: hidden; background: #cfe6f4; color: #173a47; font-family: Fredoka, sans-serif">
-<img src="{urls['poster']}" alt="The new island: the aquarium stands on a rocky hill with steps, a plank path runs from the bridge to the dock" style="position: absolute; inset: 0; width: 1600px; height: 900px">
+<img src="{urls['poster']}" alt="The new island: a tall aquarium stands sideways along the left, a plank path runs straight from the dock to the bridge" style="position: absolute; inset: 0; width: 1600px; height: 900px">
 <canvas ref="{{{{ hold }}}}" onPointerDown="{{{{ down }}}}" onPointerMove="{{{{ drag }}}}" onPointerUp="{{{{ up }}}}" onPointerCancel="{{{{ up }}}}" aria-hidden="true" style="position: absolute; inset: 0; width: 1600px; height: 900px; opacity: 0; touch-action: none; cursor: grab"></canvas>
 <div style="position: absolute; left: 40px; right: 40px; bottom: 32px; display: flex; gap: 14px; align-items: center">
 <sc-for list="{{{{ spots }}}}" as="spot" hint-placeholder-count="5">

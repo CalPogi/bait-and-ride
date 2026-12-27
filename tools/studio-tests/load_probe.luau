@@ -30,6 +30,17 @@ local function here(ids: { string }): (number, number)
 	return n, #ids
 end
 
+-- A picture in a hidden frame is never drawn, so it never counts as loaded.
+local function hidden(inst: Instance?): boolean
+	while inst and inst:IsA("GuiObject") do
+		if not inst.Visible then
+			return true
+		end
+		inst = inst.Parent
+	end
+	return false
+end
+
 -- The pictures of the page that is open (the island picker on joining), by IsLoaded: the fetch status can
 -- say Failure for a picture that is on the screen.
 local function page(): (number, number)
@@ -37,7 +48,11 @@ local function page(): (number, number)
 	local screens = gui:FindFirstChild("Screens")
 	local canvas = screens and screens:FindFirstChild("Canvas", true)
 	for _, inst in if canvas then canvas:GetDescendants() else {} do
-		if (inst:IsA("ImageLabel") or inst:IsA("ImageButton")) and inst.Image ~= "" then
+		if
+			(inst:IsA("ImageLabel") or inst:IsA("ImageButton"))
+			and inst.Image ~= ""
+			and not hidden(inst)
+		then
 			all += 1
 			n += if inst.IsLoaded then 1 else 0
 		end

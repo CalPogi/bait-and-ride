@@ -8,7 +8,7 @@
 
 local RunService = game:GetService("RunService")
 
-local LEVEL = 0.05 -- just above the terrain's water, below the lowest dock plank
+local LEVEL = 0.2 -- clear of the terrain's water (0.05 flickered in dark stripes far off, seen from below), below the lowest dock plank
 local FAR, PLATE = 4096, 2048
 local COLOR = Color3.fromRGB(12, 142, 186)
 local LINE, SOFT = Color3.fromRGB(170, 250, 255), Color3.fromRGB(40, 215, 240)

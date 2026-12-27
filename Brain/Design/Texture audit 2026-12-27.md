@@ -55,6 +55,8 @@ The first redo of the pink and violet coral looked like hands. Pink is now open 
 Built and saved as place version 186, not published. Pictures: `assets/art/studio-shots/style-2026-12-27/`. Checked: 1,432 placements and none missing, sky, pictures, walks, console; triangles up about 1%. Not checked: a full ride, an owned tank, phones.
 
 Still open:
-- All 125 corals sat more than half in the sand, before this work too. Fixed at the end of `layout.js` (each stands on the sand under it); **not built in Studio yet**. It needs a map build only, no upload.
+- All 125 corals sat more than half in the sand, before this work too. A first fix trusted the fill sizes in `build.luau` and failed. The end of `layout.js` now uses the sand measured in Studio and moves coral off the shallow island banks. It needs a map build only, no upload.
 - The clouds read light grey (their white tops out below full white in Roblox).
-- Under water, dark blue stripes show near the horizon. Cause unknown, perhaps older than this work.
+- Under water, dark blue stripes showed near the horizon: the sea plates of `Water.luau` lay 0 to 0.05 studs above the terrain's water and flickered through it. `LEVEL` is 0.2 now.
+
+**Lesson:** Roblox terrain snaps to 4-stud steps. Measure the ground with a raycast in Studio; don't work it out from the fills. Sand (2026-12-27): -6 on the shelf within 305 studs of the middle, -2 on the bank within 52 of a home island, mostly -14 from 310 to 345.

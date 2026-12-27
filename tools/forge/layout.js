@@ -169,7 +169,14 @@ area='Hub'; for(const [k,x,y,r] of [['CratesStack',-59.5,-52,.3],['BarrelSet',-6
 for(const [x,y] of [[-40,-62],[-28,-52],[28,-52],[40,-62],[-8,-62],[8,-62],[-52,-44],[52,-44],[0,-46]]) { const k=pick(['Bush1','Flower','Bush2']), rot=R()*6; if(k!=='Flower'&&!(x===0&&y===-46)&&!(y===-62&&(x===-8||x===40))){ const px=Math.sign(x)*14.5, py=-63.6; if(Math.abs(x)===28){ put('Planter',[px,py,5],rot,1.5); } } } /* 2026-12-26: only the pair beside the pier mouth stays; the others stood in the middle of the plaza */ /* flowers on the deck dropped; none right in front of the leaderboards */
 
 
-// stand every coral on the sand under it, its top 1.2 studs under the water. The heights are the sand fills in build.luau: the wide shelf, then the two banks round each home island
-{ const isles=out.filter(e=>e.p==='Isle').map(e=>e.at), TOP={CoralPink:3.05,CoralOrange:3.05,CoralViolet:4.2};
-  const sand=(x,y)=>{ const d=Math.min(...isles.map(q=>Math.hypot(x-q[0],y-q[1]))); return d<62?-5:d<78?-8:Math.hypot(x,y)<310?-11.6:-14.2; };
-  for(const e of out) if(TOP[e.p]){ const [x,y]=e.at, r=3*e.s[0], z=Math.min(...[[0,0],[r,0],[-r,0],[0,r],[0,-r]].map(([a,b])=>sand(x+a,y+b))), k=Math.min(e.s[0],(-1.2-z)/TOP[e.p]); e.at=[x,y,z-.1]; e.s=[k,k,k]; } }
+// stand every coral on the sand, its top 1.2 studs under the water. Roblox snaps the terrain to 4-stud steps, so the sand is higher than the fills in build.luau say
+// (measured in Studio, 2026-12-27): -6 on the whole shelf (within 305 of the middle), but -2 on the bank round a home island, too shallow for coral: those move out past it
+{ const SAND=-6, BANK=67, isles=out.filter(e=>e.p==='Isle').map(e=>e.at), TOP={CoralPink:3.05,CoralOrange:3.05,CoralViolet:4.2}, q=rng(77), done=[];
+  const isle=(x,y)=>isles.map(c=>[Math.hypot(x-c[0],y-c[1]),c]).sort((a,b)=>a[0]-b[0])[0];
+  // clear of every bank, of the bridge and the dock (the line from the middle through the island) and of other coral
+  const free=(x,y)=>{ const [d,c]=isle(x,y), l=Math.hypot(c[0],c[1]); return d>=BANK&&Math.hypot(x,y)<300&&!(d<110&&Math.abs(x*c[1]-y*c[0])/l<18)&&done.every(p=>Math.hypot(x-p[0],y-p[1])>7); };
+  const coral=out.filter(e=>TOP[e.p]), near=coral.filter(e=>isle(...e.at)[0]<BANK); coral.filter(e=>!near.includes(e)).forEach(e=>done.push(e.at));
+  for(const e of near){ const c=isle(...e.at)[1], a0=Math.atan2(e.at[1]-c[1],e.at[0]-c[0]); let at=null;
+    for(let i=0;i<400&&!at;i++){ const a=a0+(i%2?1:-1)*i*.02, d=BANK+1+q()*(12+i*.05), x=c[0]+Math.cos(a)*d, y=c[1]+Math.sin(a)*d; if(free(x,y)) at=[x,y]; }
+    if(!at) throw Error('no room for a coral'); e.at=at; done.push(at); }
+  for(const e of coral){ const k=Math.min(e.s[0],(-1.2-SAND)/TOP[e.p]); e.at=[e.at[0],e.at[1],SAND-.1]; e.s=[k,k,k]; } }

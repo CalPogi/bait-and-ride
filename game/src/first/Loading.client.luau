@@ -14,7 +14,7 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local BACKDROP = "rbxassetid://75963028256713" -- rv-water
+local BACKDROP = "rbxassetid://94852748238091" -- loading-backdrop
 local SIGN = "rbxassetid://109881246388763" -- cl-sign
 local FISH = "rbxassetid://90033665952146" -- clownfish
 local LINE = Color3.fromRGB(74, 45, 26)

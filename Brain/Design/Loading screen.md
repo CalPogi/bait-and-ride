@@ -6,7 +6,7 @@ What a player sees while joining. Code: `game/src/first/Loading.client.luau` (Re
 
 ## The look
 - "Bait & Ride" on the hanging sign of the island picker, a cream glass bar that fills orange with the clownfish at its head, and one true tip a visit.
-- Backdrop: the rider picture (`assets/art/ui/loading-backdrop.png`, 1024x576). It is not on Roblox yet: the upload needs Kiel's yes. Until then the code uses `rv-water`, which is uploaded but soft when stretched over a whole screen.
+- Backdrop: the rider picture (`assets/art/ui/loading-backdrop.png`, 1024x576). On Roblox as image 94852748238091, uploaded 2026-12-28 with Kiel's yes.
 - A sea coloured gradient shows at once; pictures fade in as they arrive.
 - Mockup at the same numbers: `tools/mockup/loading/loading.html` (`?bg=tow|water|island&p=0..1`; put a Fredoka One file in place of FONT).
 

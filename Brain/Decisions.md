@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: A loading screen on joining.** Name sign, a bar with the clownfish at its head, one tip. Written, not in Studio yet; the backdrop with the rider needs Kiel's yes for an upload. See [[Loading screen]].
+  **Why:** Kiel: "can u add a loading screen? like while the assets are still being downloaded".
+
 - **2026-12-27: Twelve kinds of map things redone to match the fish.** Painted sky with still clouds instead of Roblox's, clean coral, mangroves, snow peaks, grass, barrels, sails and more; tanks nobody owns stay empty. See [[Texture audit 2026-12-27]].
   **Why:** Kiel: "give another agent a task where he finds textures that still doesnt match our art style", then "yes" to the upload.
 

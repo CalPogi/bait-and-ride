@@ -7,6 +7,8 @@
 --   3. the fish in the player's own tank
 --   4. art of the pages, then the item icons, a few at a time so the queue stays short: a page opened
 --      meanwhile gets its own pictures next
+-- Steps 1 and 2, and the shapes of the map around the player, are what the loading screen waits for
+-- (src/first/Loading): how far they are goes into the PlayerGui attribute "LoadShare", 0 to 1.
 -- A picture that failed is asked for once more at the end.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -23,6 +25,19 @@ local BATCH = 12 -- background pictures asked for at once
 local PROFILE_WAIT = 10 -- seconds for the server to send the profile, which fills in the HUD
 
 local Preload = {}
+
+-- What the loading screen waits for, and how much of the bar each part is.
+local PARTS = { picker = 0.25, interface = 0.25, sheets = 0.15, near = 0.35 }
+local NEAR = 200 -- studs around the player whose shapes come first
+local share = 0
+
+local function done(part: number)
+	share = math.min(1, share + part)
+	if share > 0.999 then -- the parts add up with rounding
+		share = 1
+	end
+	(Players.LocalPlayer :: Player):WaitForChild("PlayerGui"):SetAttribute("LoadShare", share)
+end
 
 local asked: { [string]: boolean } = {}
 local failed: { string } = {}
@@ -80,6 +95,47 @@ local function mapSheets(): { string }
 	return ids
 end
 
+-- The shapes of the map around the player, one part for each, the nearest first.
+local function near(): { Instance }
+	local player = Players.LocalPlayer :: Player
+	local began = os.clock()
+	while not (player.Character and player.Character.PrimaryPart) and os.clock() - began < 3 do
+		task.wait(0.1)
+	end
+	local root = player.Character and player.Character.PrimaryPart
+	local eye = if root then root.Position else workspace.CurrentCamera.CFrame.Position
+	local map = workspace:FindFirstChild("Map")
+	local best: { [string]: MeshPart } = {}
+	for _, inst in if map then map:GetDescendants() else {} do
+		if inst:IsA("MeshPart") and (inst.Position - eye).Magnitude < NEAR then
+			local other = best[inst.MeshId]
+			if not other or (inst.Position - eye).Magnitude < (other.Position - eye).Magnitude then
+				best[inst.MeshId] = inst
+			end
+		end
+	end
+	local list: { MeshPart } = {}
+	for _, inst in best do
+		table.insert(list, inst)
+	end
+	table.sort(list, function(a, b)
+		return (a.Position - eye).Magnitude < (b.Position - eye).Magnitude
+	end)
+	return list :: any
+end
+
+local function fetchNear()
+	local list = near()
+	for i = 1, #list, BATCH do
+		local batch = table.move(list, i, math.min(i + BATCH - 1, #list), 1, {})
+		ContentProvider:PreloadAsync(batch)
+		done(PARTS.near * #batch / #list)
+	end
+	if #list == 0 then
+		done(PARTS.near)
+	end
+end
+
 -- The island picker's own art ("cl-") and the shared pieces Screens/Claim draws.
 local function picker(): { string }
 	local ids = {}
@@ -97,7 +153,10 @@ end
 -- Before any controller starts: the picker opens as soon as the profile is here, so its art gets a head
 -- start on everything else.
 function Preload.init()
-	task.spawn(fetch, picker())
+	task.spawn(function()
+		fetch(picker())
+		done(PARTS.picker)
+	end)
 	-- the fish card opens some seconds after the server names the fish: enough to have its picture ready
 	State.Caught:Connect(function(item)
 		local layer = Layers[item.speciesId]
@@ -120,12 +179,18 @@ function Preload.start()
 	end
 	task.wait() -- drawn from the profile: gear, bait, the island picker
 	fetch(interface())
+	done(PARTS.interface)
 	mark("interface")
 
 	if not game:IsLoaded() then
 		game.Loaded:Wait()
 	end
+	task.spawn(function()
+		fetchNear()
+		mark("map nearby")
+	end)
 	fetch(mapSheets())
+	done(PARTS.sheets)
 	mark("map sheets")
 
 	local tank = (Players.LocalPlayer :: Player):GetAttribute(TankCode.ATTRIBUTE)

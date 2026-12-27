@@ -35,9 +35,16 @@ The three sheets did not change: everything was fixed with texture mapping and s
 
 **To put it in Studio** (needs Kiel's typed yes; uploads are permanent): upload the three sky pictures and the GLB once each, add the sky ids to `fish-style/ids.json` (`make-build.py` stops without them), stock the GLB with `tools/map/stock.luau`, build, and run `ride-kit.luau` again on branches that have it. Check the sky's sides, the horizon against the new sea, and that `Flower_L` and `CaveSpring_L` are gone.
 
-**Weak spots:** pink and violet coral look a little like hands; the baskets at the market still have smudged wood; the waterfall mist and the pink shell on the sand are untouched. Seen only in Blender so far.
+**Weak spots:** the wreck hulls have always been inside out (drawn two-sided, so only their light is off); the baskets at the market still have smudged wood; the waterfall mist and the pink shell on the sand are untouched. Seen only in Blender so far.
 
 **Lessons**
 - Take a clean column of a sheet row for a body's gradient and add markings as their own small shapes. Never stretch a row with spots.
 - The `grass` row also repeats upwards: between lines 412 and 546 with a shift of 128 px.
 - Round forms need at least 11 sides to shade smoothly.
+
+## Coral, second try
+The first redo of the pink and violet coral looked like hands. Pink is now open tube cups, violet two ruffled fans.
+
+![[coral-redo-2026-12-27.jpg]]
+
+**Lesson:** the game draws pieces two-sided, so an inside-out face still shows but is lit from the wrong side. Render with back faces in a loud colour before an upload; this caught the violet fans and the mangrove leaves, both fixed.

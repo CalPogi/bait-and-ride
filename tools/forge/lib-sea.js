@@ -98,29 +98,28 @@ const coralUV=(band,H)=>p=>[CLEAN[band]/1024,V(band,coralT(cl(p[2]/H,0,1)))];
 function dab(M,{c,n,R,band,ax,rb}){ const g=norm(sub(ax,mul(n,dot(ax,n)))), e=cross(g,n), t=[PALE[band][0]/1024,V(band,(PALE[band][1]-2)/92)], v=[add(c,mul(n,R*.3))], f=[];
   for(let i=0;i<8;i++){ const a=i/8*TAU, w=Math.cos(a)*R; v.push(add(add(c,mul(n,.01-w*w/(2*rb))),add(mul(e,w),mul(g,Math.sin(a)*R)))); f.push([0,1+i,1+(i+1)%8]); }
   if(dot(cross(sub(v[1],v[0]),sub(v[2],v[0])),n)<0) f.forEach(q=>q.reverse()); return M.open(v,f,f.map(()=>[t,t,t])); }
-// fat finger along a path with a round tip; 11 sides is the fewest that still shades smooth
-function finger(M,{path,r,band,H,dots=[],sides=11}){ const n=path.length, rings=[], uv=coralUV(band,H), rad=t=>r*(1.12-.34*Math.sin(Math.PI*Math.min(1,t*1.1))); let sd=[1,0,0], d, b;
-  for(let i=0;i<n;i++){ d=norm(sub(path[Math.min(n-1,i+1)],path[Math.max(0,i-1)])); sd=norm(sub(sd,mul(d,dot(sd,d)))); b=cross(d,sd); const q=rad(i/(n-1));
-    rings.push([...Array(sides).keys()].map(k=>{ const a=k/sides*TAU; return add(path[i],add(mul(sd,Math.cos(a)*q),mul(b,Math.sin(a)*q))); })); }
-  const e=path[n-1], q=rad(1); for(const ph of [.55,1.08]) rings.push([...Array(sides).keys()].map(k=>{ const a=k/sides*TAU, c=Math.cos(ph)*q; return add(add(e,mul(d,Math.sin(ph)*q)),add(mul(sd,Math.cos(a)*c),mul(b,Math.sin(a)*c))); }));
-  skin(M,rings,uv,add(e,mul(d,q)));
-  // dots: [t along the path, turn, radius]
-  dots.forEach(([t,a,R])=>{ const i=Math.min(n-2,Math.floor(t*(n-1))), g=t*(n-1)-i, p=add(mul(path[i],1-g),mul(path[i+1],g)), dd=norm(sub(path[i+1],path[i])), o=[Math.cos(a),Math.sin(a),0], nn=norm(sub(o,mul(dd,dot(o,dd)))); const rb=lerp(rad(i/(n-1)),rad((i+1)/(n-1)),g); dab(M,{c:add(p,mul(nn,rb)),n:nn,R,band,ax:dd,rb}); }); }
 const foot=(M,{rx,ry,h,band,H,sides=13,seed=1})=>{ const q=rng(seed), w=[...Array(sides)].map(()=>1+(q()-.5)*.05); skin(M,[[1.04,-.3],[.74,.56],[.38,.9]].map(([s,z])=>w.map((j,k)=>{ const a=k/sides*TAU; return [Math.cos(a)*rx*s*j,Math.sin(a)*ry*s*j,z*h]; })),coralUV(band,H),[0,0,h]); };
+// tube coral: open cups of uneven height with a fat pale lip and a dark hollow (closed round fingers looked like a hand)
+function cupCoral(M,{at,top,r,band,H,sides=11}){ const d=norm(sub(top,at)), e=norm(cross(d,Math.abs(d[0])>.9?[0,1,0]:[1,0,0])), g=cross(d,e), l=Math.hypot(...sub(top,at));
+  // [way up, radius, place in the row or null = by height]
+  const R=[[0,.78,null],[.55,.66,null],[.9,.98,null],[1,.92,.03],[.95,.62,.3]], ring=([t,q])=>[...Array(sides).keys()].map(k=>{ const a=-k/sides*TAU; return add(add(at,mul(d,t*l)),add(mul(e,Math.cos(a)*r*q),mul(g,-Math.sin(a)*r*q))); });
+  const own=coralUV(band,H); skin(M,R.map(ring),(p,i)=>{ const v=i<5?R[i][2]:.985; return v===null?own(p):[CLEAN[band]/1024,V(band,v)]; },add(at,mul(d,l*.5))); }
 piece('CoralPink',(W,N,L,S)=>{ const band='coralpink', H=2.95; foot(S,{rx:2.35,ry:1.95,h:.75,band,H,seed:5});
-  // [turn, foot, reach, height, thickness, dots]
-  for(const [a,f,o,h,r,dots] of [[.45,.8,2.3,2.05,.42,[[.95,-.9,.15],[.7,-1.3,.11]]],[2.6,.75,2.3,1.85,.42,[[.93,-1.5,.15],[.72,-2.1,.11]]],[4.6,.9,1.75,1.25,.4,[[.95,-1.6,.15]]],[5.75,1.1,2.1,1.2,.34,[]],[1.5,.2,.3,2.4,.46,[[.93,-1.7,.17],[.72,-1,.12]]]]){ const c=Math.cos(a), s=Math.sin(a);
-    finger(S,{path:h>1.8&&o>1?[[c*f,s*f*.9,.1],[c*lerp(f,o,.75),s*lerp(f,o,.75)*.85,h*.5],[c*o,s*o*.85,h]]:[[c*f,s*f*.9,.1],[c*o,s*o*.85,h]],r,band,H,dots}); } });
+  // [turn, foot, reach, height, thickness]
+  for(const [a,f,o,h,r] of [[1.5,.15,.25,2.95,.88],[.35,1,1.75,2.15,.74],[2.65,1,1.7,1.75,.7],[4.3,.95,1.5,1.45,.68],[5.45,1.15,1.7,1.05,.54]]){ const c=Math.cos(a), s=Math.sin(a); cupCoral(S,{at:[c*f,s*f*.85,.1],top:[c*o,s*o*.85,h],r,band,H}); } });
 // brain coral: one round dome with soft wandering ridges, the grooves between them in the row's dark foot
 piece('CoralOrange',(W,N,L,S)=>{ const band='coralorange', R=[3.05,2.95,3.05], LB=9, n=LB*6, ph=[-.08,.26,.6,.94,1.24], wav=k=>.5+.5*Math.cos(k/n*TAU*LB), fade=[1,1,1,.9,.6];
   const P=(a,h,q)=>[Math.cos(a)*R[0]*Math.cos(h)*q,Math.sin(a)*R[1]*Math.cos(h)*q,R[2]*Math.sin(h)*q], turn=h=>.3*Math.sin(h*2.6);
   skin(S,ph.map((h,i)=>[...Array(n).keys()].map(k=>P(k/n*TAU+turn(h),h,.915+.09*Math.sqrt(wav(k))*fade[i]))),(p,i,k)=>[CLEAN[band]/1024,V(band,i>4?.05:lerp(.985,coralT(cl(Math.sin(ph[i]),0,1)),Math.min(1,wav(k)*1.6+(1-fade[i])*.6)))],[0,0,R[2]*.985]);
   for(let l=0;l<LB;l++){ const h=[ph[1],ph[3],ph[2]][l%3], a=l/LB*TAU+turn(h), c=P(a,h,1); dab(S,{c,n:norm([c[0]/R[0]**2,c[1]/R[1]**2,c[2]/R[2]**2]),R:[.22,.15,.18][l%3],band,ax:[0,0,1],rb:.55}); } });
-// fan coral: fat round fingers of uneven length spread in a fan, a web between them
-piece('CoralViolet',(W,N,L,S)=>{ const band='coralviolet', H=4.1, nr=6, z0=.35, phi=.35, u=[Math.cos(phi),Math.sin(phi),0], nn=[-u[1],u[0],0]; foot(S,{rx:2.35,ry:1.9,h:1.05,band,H,seed:2}); const rib=[];
-  for(let i=0;i<nr;i++){ const th=(i/(nr-1)*2-1)*1.02, L=[2.35,2.5,3.3,2.75,3.05,2.2][i], at=t=>add([0,0,z0],add(add(mul(u,Math.sin(th)*L*t),[0,0,Math.cos(th)*L*t]),mul(nn,.45*t*t*Math.cos(th)))); rib.push([at(.1),at(.8)]);
-    finger(S,{path:[at(0),at(1)],r:.4,band,H,dots:[[[.95,phi-1.3,.15]],[[.8,phi-1.7,.13]],[[.95,phi-1.5,.16],[.76,phi-1.9,.11]],[[.9,phi-1.5,.13]],[[.95,phi-1.3,.15]],[]][i]}); }
-  S.open(rib.flat(),[0,1,2,3,4].map(i=>[i*2,i*2+1,i*2+3,i*2+2]),rib.slice(1).map(()=>[.99,.9,.9,.99].map(q=>[CLEAN[band]/1024,V(band,q)]))); });
+// fan coral: two ruffled fans like open shells, pale ribs with dark grooves between them and a scalloped rim
+function fan(M,{at,phi,len,spread,lobes,band}){ const u=[Math.cos(phi),Math.sin(phi),0], nn=[-u[1],u[0],0], C=lobes*3, T=[.1,.5,.86,1], v=[],f=[],uv=[];
+  for(const s of [1,-1]) for(let i=0;i<=C;i++) for(let j=0;j<4;j++){ const th=(i/C*2-1)*spread, rib=Math.pow(Math.abs(Math.sin(i/3*Math.PI)),.7), t=T[j], L=len*(.8+.2*Math.cos(th))*(j===3?.9+.13*rib:1)*t, thick=j===3||i===0||i===C?0:(.1+.2*rib)*Math.min(1,.5+t);
+    v.push(add(add(at,add(mul(u,Math.sin(th)*L),[0,0,Math.cos(th)*L])),mul(nn,.5*t*t*Math.cos(th)+s*thick))); uv.push([CLEAN[band]/1024,V(band,lerp(.97,[.8,.5,.2,.03][j],j===3?1:.35+.65*rib))]); }
+  for(let s=0;s<2;s++) for(let i=0;i<C;i++) for(let j=0;j<3;j++){ const o=s*(C+1)*4+i*4+j, q=[o,o+1,o+5,o+4]; f.push(s?q.reverse():q); }
+  return M.open(v,f,f.map(q=>q.map(i=>uv[i]))); }
+piece('CoralViolet',(W,N,L,S)=>{ const band='coralviolet', H=4.1; foot(S,{rx:2.35,ry:1.9,h:1.05,band,H,seed:2});
+  fan(S,{at:[-.25,.3,.35],phi:.35,len:3.75,spread:1,lobes:7,band}); fan(S,{at:[.55,-.75,.35],phi:-.3,len:2.3,spread:1.05,lobes:5,band}); });
 
 // ---------- fish shadow, sea rock, buoy
 piece('FishShadow',(W,N,L)=>{ const half=[[.8,-4.55],[1.38,-3.2],[1.55,-1.5],[1.25,.6],[.52,2.9],[.9,4.1],[1.7,5.05]], n=half.length;
@@ -163,7 +162,7 @@ function clump(N,{at,r:[rx,ry,rz],seed,leaf=3.6}){
     [.12,.62,1.08].forEach((h,ri)=>{ const cnt=Math.round(TAU*r[0]*Math.cos(h)/(leaf*1.12)); for(let k=0;k<cnt;k++){ const a=(k+(ri%2)*.5)/cnt*TAU+j*1.3+(q()-.5)*.15, o=[Math.cos(a)*Math.cos(h),Math.sin(a)*Math.cos(h),Math.sin(h)], p=[0,1,2].map(i=>c[i]+o[i]*r[i]);
       if(P.some((w,i)=>i!==j&&[0,1,2].reduce((x,y)=>x+((p[y]-w.c[y])/w.r[y])**2,0)<1.12)) continue;
       const nn=norm([o[0]/r[0],o[1]/r[1],o[2]/r[2]]), sd=[-Math.sin(a),Math.cos(a),0], dn=norm(cross(nn,sd)), D=dn[2]>0?mul(dn,-1):dn, S=(x,y,z)=>add(p,add(add(mul(sd,x*leaf),mul(D,y*leaf)),mul(nn,z)));
-      N.open([S(0,.62,.5),S(-.3,.42,.42),S(-.5,-.02,.12),S(0,-.55,-.5),S(.5,-.02,.12),S(.3,.42,.42),S(0,.1,.62)],[0,1,2,3,4,5].map(i=>[6,i,(i+1)%6]),[0,1,2,3,4,5].map(i=>[gUV(348,512),LEAF[i],LEAF[(i+1)%6]])); } }); }); }
+      N.open([S(0,.62,.5),S(-.3,.42,.42),S(-.5,-.02,.12),S(0,-.55,-.5),S(.5,-.02,.12),S(.3,.42,.42),S(0,.1,.62)],[0,1,2,3,4,5].map(i=>[6,(i+1)%6,i]),[0,1,2,3,4,5].map(i=>[gUV(348,512),LEAF[(i+1)%6],LEAF[i]])); } }); }); }
 function mangrove(W,N,{seed,trunks,canopies,links,roots=7,dmin=6,dmax=12,leaf=3.6,hz=11}){
   const q=rng(seed);
   trunks.forEach(([x,y],i)=>{ const out=Math.atan2(y,x+.01), lx=x*.06, ly=y*.06;

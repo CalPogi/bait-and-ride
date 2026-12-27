@@ -33,11 +33,7 @@ function Screen.build(ctx)
 
 	-- panel, title, close (same bounds as the other pages)
 	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
-	Canvas.img(s, "title-sign", 834 - 254.5, 3, 509, 170)
-	Canvas.pill(s, "rb-shell", 82, 72, "Rebirth", 62, BROWN, 834, 96, 14)
-	local tw = Canvas.textW("Rebirth", 62)
-	local tcx = 834 - (82 + 14 + tw) / 2 + 82 + 14 + tw / 2
-	Canvas.img(s, "title-wave", tcx - 80, 126, 160, 24)
+	Canvas.titleSign(s, "rb-shell", "Rebirth", 834)
 	Canvas.fit(s, "close-button", 1494, 128, 128, 128)
 	Canvas.button(s, 1430, 64, 128, 128, ctx.close)
 

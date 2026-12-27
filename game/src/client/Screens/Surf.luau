@@ -42,9 +42,7 @@ function Screen.build(ctx)
 
 	-- panel, title sign (icon + title centred as one unit, wave under the title), close button
 	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
-	Canvas.img(s, "title-sign", 834 - 254.5, 3, 509, 170)
-	Canvas.pill(s, "sf-ic-board", 84 * 188 / 236, 84, "Surf Shack", 62, BROWN, 834, 96, 14)
-	Canvas.img(s, "title-wave", 834 + (84 * 188 / 236 + 14) / 2 - 80, 126, 160, 24)
+	Canvas.titleSign(s, "sf-ic-board", "Surf Shack", 834)
 	Canvas.fit(s, "close-button", 1494, 128, 128, 128)
 	Canvas.button(s, 1430, 64, 128, 128, ctx.close)
 

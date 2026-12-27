@@ -1,6 +1,6 @@
 # Draws
 
-A HUD menu page with three Pearl banners. The user asked for it on 2026-12-07: "another page for draws, that includes the spirits, limited rods and surf boards". It replaces the "Spirits" menu entry. The Spirits page stays as the direct-buy page and opens from a **Buy directly** button on the Spirits banner.
+A HUD menu page with three Pearl banners. The user asked for it on 2026-12-07: "another page for draws, that includes the spirits, limited rods and surf boards". It replaces the "Spirits" menu entry. Spirits are never sold: the old Spirits page and its **Buy directly** button were removed on 2026-12-27 ([[Decisions]]).
 
 Code: `shared/Data/Draws.luau` (banners and odds), `server/Systems/DrawSystem.luau`, `client/Screens/Draws.luau`.
 
@@ -20,16 +20,22 @@ Limited gear is never sold in the shops, and Rebirth keeps it (an equipped item 
 
 ## Rules
 - **The odds are always on screen.** The odds panel lists every prize with its %. Roblox requires this for paid random items.
-- **Policy:** the server asks `PolicyService:GetPolicyInfoForPlayerAsync`. If `ArePaidRandomItemsRestricted` is true, or the check fails, drawing is blocked. The page then shows a note instead of the buttons, and spirits can still be bought directly.
+- **Policy:** the server asks `PolicyService:GetPolicyInfoForPlayerAsync`. If `ArePaidRandomItemsRestricted` is true, or the check fails, drawing is blocked. The page then shows a note instead of the buttons. Those players have no way to get a spirit until the free rewards in [[Spirits]] are built.
 - **Duplicates turn into pearls:** Common 10, Uncommon 30, Epic 20, Legendary 60, Mythic 150. Coins, bait and boosts just stack.
 - **Pity** counts per banner in `profile.drawPity`. It resets on any Legendary or Mythic, and draw 60 rolls only among those.
 - Fish and rarities are still never sold ([[Design rules]]).
 
-## Page layout (Boardwalk)
-- Tabs: Spirits / Rods / Boards, with the pearl wallet on the right.
-- Showcase wood card: banner title, its tagline, and the featured prizes (the 7 spirits with Equip, or the 3 limited items).
-- Side card: the "Odds" band, a row per prize with a rarity swatch and %, the pity meter, and the Draw ×1 / ×10 plank buttons with pearl prices.
-- **Results: full screen, no board** (2026-12-08, see [[Gacha reveal references]]). A night sky with a shooting star in the colour of the best rarity, a flash, then one prize at a time (tap or Skip). A ten-pull ends on a row of tall cards, best first, with OK and Again.
+## Page layout (2026-12-27, approved)
+![[draws-in-code-2026-12-27.jpg]]
+
+Playable mockup: https://claude.ai/artifact/SSSzHrdpUMcm51Ff4b6Str (source `tools/mockup/draws/`, how to rebuild: [[Draws mockup]]). In the game's code since 2026-12-28, not in Studio yet. Drawn on the 1672×941 canvas: `Screens/Draws.luau` (page), `Ui/DrawReveal.luau` (pull and results), `Ui/DrawArt.luau` (colours, effects, scenes, frame). [[Preview UI without Studio]] shows it.
+- **Top row:** title sign on the left, three picture tabs, pearls, close.
+- **Banner:** a rope frame (`panel-border`) round a scene shot from the game's own map. Spirits: crystal lagoon at dusk. Rods: the main island at night. Boards: a ramp at sunset. The best prizes stand large in it with name, stars and stats.
+- **Odds strip:** every prize with its % along the bottom of the banner. "All odds" adds the refunds, the rule for draw 60 and its odds (Legendary 83.3%, Mythic 16.7%).
+- **Left side:** how far the guarantee is, or how many of the 7 spirits you have.
+- **Pull:** a star falls through the night and takes the colour of the best prize, lands in the sea, and a clam rises and opens. For Legendary and Mythic it shows purple first and climbs while the clam shakes. A ×10 has nine small stars beside it. 3.4 to 4.6 seconds, with Skip.
+- **Reveal:** each prize as a dark shape that lights up, then name and stars. Then ten tall cards, best first.
+- **Still to do:** upload the new pictures in `assets/art/ui/draws/` (four scenes, the hollow rope frame and the white effects sheet `fx-draws`; Kiel approved uploading all six), run `make-layers.ps1`, then test in Studio. Until a picture is in `Ui/Layers` the page draws a plain stand-in. No sound yet.
 
 ## Art (2026-12-08)
 Two icon styles, kept apart on purpose ([[Art style]]):

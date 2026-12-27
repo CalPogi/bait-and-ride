@@ -175,10 +175,7 @@ function Screen.build(ctx)
 
 	-- panel, title, close
 	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
-	Canvas.img(s, "title-sign", 834 - 254.5, 3, 509, 170)
-	Canvas.pill(s, "lb-trophy", 80, 71, "Leaderboards", 58, BROWN, 834, 96, 12)
-	-- the title block is centred on 834, so its text ends 46 px right of it, like Index's wave
-	Canvas.img(s, "title-wave", 834 + 46 - 80, 126, 160, 24)
+	Canvas.titleSign(s, "lb-trophy", "Leaderboards", 834)
 	Canvas.fit(s, "close-button", 1494, 128, 128, 128)
 	Canvas.button(s, 1430, 64, 128, 128, ctx.close)
 

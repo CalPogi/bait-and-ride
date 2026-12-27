@@ -96,7 +96,7 @@ local function onDraw(player: Player, rawBanner: unknown, rawCount: unknown)
 			else
 				new = prize.kind == "spirit" or prize.kind == "rod" or prize.kind == "ride"
 				Grant.give(p, prize)
-				-- A new spirit fills an empty slot straight away, like buying one.
+				-- A new spirit fills an empty slot straight away.
 				if prize.kind == "spirit" and #p.spiritsEquipped < Spirits.slots(p.rebirths) then
 					table.insert(p.spiritsEquipped, prize.id :: string)
 				end

@@ -29,7 +29,6 @@ Remotes.RedeemCode = "RedeemCode" -- (code: string)
 Remotes.ClaimSocial = "ClaimSocial" -- ("group")
 Remotes.ClaimPlot = "ClaimPlot"
 Remotes.BuyStore = "BuyStore" -- (storeItemId: string)
-Remotes.BuySpirit = "BuySpirit" -- (spiritId: string), paid in pearls
 Remotes.EquipSpirit = "EquipSpirit" -- (spiritId: string), toggles
 Remotes.Draw = "Draw" -- (bannerId: string, count: 1 | 10), paid in pearls
 
@@ -63,7 +62,6 @@ Remotes.ALL = table.freeze({
 	"ClaimSocial",
 	"ClaimPlot",
 	"BuyStore",
-	"BuySpirit",
 	"EquipSpirit",
 	"Draw",
 	"Profile",

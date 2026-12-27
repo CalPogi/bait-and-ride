@@ -77,10 +77,12 @@ local MYTHIC: { [string]: Look } = {
 		rise = 1.1,
 	},
 }
+-- Drawn as solid colour: added light turns pale against the bright sky and water.
 local FIRE = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 236, 150)),
-	ColorSequenceKeypoint.new(0.3, Color3.fromRGB(255, 158, 40)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(235, 40, 10)),
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 196, 56)),
+	ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 132, 24)),
+	ColorSequenceKeypoint.new(0.65, Color3.fromRGB(240, 62, 12)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 22, 8)),
 })
 
 type Flame = { bone: Bone, at: Vector3, top: Attachment, low: Attachment }
@@ -143,16 +145,16 @@ local function burn(part: MeshPart, pose: FishPose.Pose, into: { Instance }): { 
 		trail.FaceCamera = true
 		trail.Color = FIRE
 		trail.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.25),
-			NumberSequenceKeypoint.new(0.4, 0.5),
+			NumberSequenceKeypoint.new(0, 0.15),
+			NumberSequenceKeypoint.new(0.4, 0.35),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		trail.WidthScale = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.6),
-			NumberSequenceKeypoint.new(0.25, 1),
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.8),
 			NumberSequenceKeypoint.new(1, 0),
 		})
-		trail.LightEmission, trail.LightInfluence = 1, 0
+		trail.LightEmission, trail.LightInfluence = 0.1, 0
 		trail.Lifetime = 0.8
 		trail.MinLength = 0.05
 		trail.Parent = part
@@ -190,7 +192,7 @@ function FishGlow.new(part: MeshPart, speciesId: string, pose: FishPose.Pose): G
 			look = look,
 			part = part,
 			flames = burn(part, pose, parts),
-			half = Vector3.new(0, 0.05 * long, 0),
+			half = Vector3.new(0, 0.025 * long, 0),
 		} :: Fields,
 		FishGlow
 	)

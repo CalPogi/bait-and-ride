@@ -8,6 +8,8 @@
 
 local RunService = game:GetService("RunService")
 
+local Smooth = require(script.Parent.Smooth)
+
 -- Just above the terrain's water. Not higher: the ride lays its pools, fish shadow and wakes from 0.10 up,
 -- and a higher sea hides them.
 local LEVEL = 0.05
@@ -216,7 +218,14 @@ function Water.start()
 	gui.Active = false
 	gui.Parent = square
 	-- under each block: the soft glow and, on top of all glows, the lines
-	type Block = { at: Vector3, glow: Frame, line: Frame, on: boolean }
+	type Block = {
+		at: Vector3,
+		glow: Frame,
+		line: Frame,
+		on: boolean,
+		glows: boolean,
+		edge: boolean, -- near the rim, where the web fades out anyway
+	}
 	local blocks: { Block } = {}
 	local side = wide / BLOCKS
 	local function sheet(order: number): Frame
@@ -231,7 +240,14 @@ function Water.start()
 		for x = 0, BLOCKS - 1 do
 			-- on a Top face the sheet's x runs towards -Z and its y towards X
 			local at = Vector3.new((y + 0.5) * side - wide / 2, 0, wide / 2 - (x + 0.5) * side)
-			table.insert(blocks, { at = at, glow = sheet(1), line = sheet(2), on = true })
+			table.insert(blocks, {
+				at = at,
+				glow = sheet(1),
+				line = sheet(2),
+				on = true,
+				glows = true,
+				edge = at.Magnitude > wide * 0.36,
+			})
 		end
 	end
 	local around = side * 0.71 + REACH
@@ -260,9 +276,16 @@ function Water.start()
 			local on = -p.Z > -around
 				and math.abs(p.X) < -p.Z * broad + overX
 				and math.abs(p.Y) < -p.Z * tall + overY
+			-- a device that cannot keep up goes without the soft glow, then without the faint rim
+			on = on and not (b.edge and Smooth.level >= 2)
+			local glows = on and Smooth.level == 0
 			if on ~= b.on then
 				b.on = on
-				b.glow.Visible, b.line.Visible = on, on
+				b.line.Visible = on
+			end
+			if glows ~= b.glows then
+				b.glows = glows
+				b.glow.Visible = glows
 			end
 		end
 	end)

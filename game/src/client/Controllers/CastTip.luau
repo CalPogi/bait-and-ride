@@ -17,6 +17,7 @@ local Router = require(script.Parent.Parent.Ui.Router)
 local State = require(script.Parent.Parent.State)
 local Theme = require(script.Parent.Parent.Ui.Theme)
 
+local LOOK = 0.1 -- seconds between two looks at where the player stands
 local FAR = 45 -- studs from the line where the card appears
 
 local CastTip = {}
@@ -53,15 +54,27 @@ function CastTip.start()
 	Kit.text("Walk to the edge to cast", 19, { LayoutOrder = 2, Parent = card })
 	Kit.halo(card)
 
+	local looked = 0
+	local zone, spot, there = nil :: BasePart?, Vector3.zero, false
 	RunService.RenderStepped:Connect(function()
-		local char = player.Character
-		local zone, spot = nil :: BasePart?, Vector3.zero
-		if char and State.phase == "Idle" and not State.showing and not Router.isOpen() then
-			zone, spot = nearest(player, char:GetPivot().Position)
+		if State.phase ~= "Idle" or State.showing or Router.isOpen() then
+			zone, looked = nil, 0
+		elseif os.clock() - looked > LOOK then
+			looked = os.clock()
+			local char = player.Character
+			zone = nil
+			if char then
+				zone, spot = nearest(player, char:GetPivot().Position)
+			end
+			there = zone ~= nil and CastZone.playerNear(player)
+		end
+		if not zone or there then
+			float.Holder.Visible = false
+			return
 		end
 		-- an interact card or the tutorial is already saying something
 		local busy = screen:FindFirstChild("PromptBubble") or screen:FindFirstChild("Tutorial")
-		if not zone or busy or CastZone.playerNear(player) then
+		if busy then
 			float.Holder.Visible = false
 			return
 		end

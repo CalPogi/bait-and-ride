@@ -47,6 +47,7 @@ type Fields = {
 	limbs: { [string]: Limb },
 	extras: { { part: BasePart, to: string, offset: CFrame } },
 	whole: boolean, -- an R6 avatar: moved in one piece
+	all: { BasePart },
 	ankle: number,
 }
 export type Doll = typeof(setmetatable({} :: Fields, Doll))
@@ -204,6 +205,12 @@ function Doll.new(character: Model): Doll?
 	local thigh, shin = limbs.LeftUpperLeg, limbs.LeftLowerLeg
 	local foot = parts.LeftFoot
 	local ankleAt = spot(foot, "LeftAnkleRigAttachment")
+	local all: { BasePart } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(all, d)
+		end
+	end
 	model.Name = "Rider"
 	model.Parent = Stage.folder()
 	return setmetatable(
@@ -215,6 +222,7 @@ function Doll.new(character: Model): Doll?
 			limbs = limbs,
 			extras = extras,
 			whole = whole,
+			all = all,
 			ankle = if foot and ankleAt then foot.Size.Y / 2 + ankleAt.Y else 0.35,
 		} :: Fields,
 		Doll
@@ -343,10 +351,8 @@ function Doll.put(self: Doll, me: CFrame, p: Pose)
 end
 
 function Doll.hide(self: Doll)
-	for _, d in self.model:GetDescendants() do
-		if d:IsA("BasePart") then
-			Stage.hide(d)
-		end
+	for _, p in self.all do
+		Stage.hide(p)
 	end
 end
 

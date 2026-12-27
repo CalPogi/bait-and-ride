@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- What the ride is drawn with: spray, splashes, rings on the water, and helpers to build small things.
 -- Everything is placed in the lane's own space: -Z straight out to sea, +X to the right, Y up from the
 -- water, zero in the middle of the map. Nothing here is uploaded and nothing collides.
@@ -6,12 +7,14 @@
 -- Spray is a fixed set of white balls in a few sizes. They are only moved, never resized, all in one call
 -- a frame, so a big splash costs about the same as a small one.
 
+local Smooth = require(script.Parent.Parent.Controllers.Smooth)
 local Num = require(script.Parent.Num)
 local ease, rand = Num.ease, Num.rand
 
 local AWAY = CFrame.new(0, -300, 0)
 local BALLS =
 	{ { 0.07, 150 }, { 0.13, 190 }, { 0.24, 130 }, { 0.40, 80 }, { 0.68, 40 }, { 1.25, 24 } } -- radius, how many
+local SHARE = { 1, 0.7, 0.45 } -- of each size of drop, by Smooth.level
 local NEAR = 0.011 -- the biggest a drop may look: its radius for each stud from the camera
 local RINGS = 14
 
@@ -25,6 +28,8 @@ local base: Part -- things that need a part to hang on
 local balls: { { radius: number, parts: { BasePart }, used: number, last: number } } = {}
 local rings: { CylinderHandleAdornment } = {}
 local ringN = 0
+local away: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- put out of sight and still there: no need to move it again
+local share = 1
 local moveParts: { BasePart }, moveTo: { CFrame } = {}, {}
 
 function Stage.make(class: string, props: { [string]: any }): any
@@ -98,6 +103,7 @@ function Stage.open(frame: CFrame)
 	folder = f
 	base = Stage.part({ Name = "Base", Size = Vector3.one, Transparency = 1, CFrame = frame })
 	balls, rings = {}, {}
+	table.clear(away)
 	for _, q in BALLS do
 		local set = { radius = q[1], parts = {} :: { BasePart }, used = 0, last = 0 }
 		for i = 1, q[2] do
@@ -131,10 +137,15 @@ end
 
 -- Queue a part for this frame's one big move.
 function Stage.move(p: BasePart, cf: CFrame)
+	away[p] = nil
 	table.insert(moveParts, p)
 	table.insert(moveTo, Stage.frame * cf)
 end
 function Stage.hide(p: BasePart)
+	if away[p] then
+		return
+	end
+	away[p] = true
 	table.insert(moveParts, p)
 	table.insert(moveTo, AWAY)
 end
@@ -147,6 +158,7 @@ function Stage.scale(p: BasePart, size: Vector3)
 end
 
 function Stage.begin(eye: Vector3)
+	share = SHARE[Smooth.level + 1]
 	Stage.eye = eye
 	ringN = 0
 	for _, set in balls do
@@ -163,7 +175,7 @@ function Stage.puff(x: number, y: number, z: number, s: number)
 	end
 	for i, set in balls do
 		if s <= set.radius * 1.35 or i == #balls then
-			if set.used < #set.parts then
+			if set.used < #set.parts * share then
 				set.used += 1
 				Stage.move(set.parts[set.used], CFrame.new(x, y, z))
 			end

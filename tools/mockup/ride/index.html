@@ -35,12 +35,12 @@ body{margin:0;background:#0b6f94;color:#fff;font:500 17px/1.45 Fredoka,"Trebuche
 #tensionBox{left:452px;width:760px;bottom:24px;padding:12px 18px 16px}#tensionBox p{display:flex;justify-content:space-between;margin:0;font-size:29px;line-height:36px}#tensionNote{color:#6b4a33}#tensionBox[data-zone=gold] #tensionNote{color:#a05a00}#tensionBox[data-zone=red] #tensionNote{color:#c21d10}
 #tensionBox[data-zone=red]{background:rgba(255,214,204,.92);border-color:#c21d10}
 #pullBar{position:relative;height:50px;margin-top:6px;background:#1d3347;border:3px solid #4a2d1a;border-radius:18px;overflow:hidden}#pullBar>*{position:absolute;top:0;bottom:0}
-#pullFill{left:0;background:linear-gradient(90deg,#59c7e8,#5fd36b);opacity:.95}#sweet{left:62%;width:24%;background:repeating-linear-gradient(115deg,#ffbe1e 0 18px,#ffcf4d 18px 36px);border:solid #4a2d1a;border-width:0 3px;opacity:.72}#hotEnd{left:86%;right:0;background:#e0331f;opacity:.72}
+#pullFill{left:0;background:linear-gradient(90deg,#59c7e8,#5fd36b);opacity:.95}#sweet{left:62%;width:24%;background:repeating-linear-gradient(115deg,#ffbe1e 0 18px,#ffcf4d 18px 36px);border:solid #4a2d1a;border-width:0 3px;opacity:.72}#hotEnd{left:90%;right:0;background:#e0331f;opacity:.72}
 [data-zone=gold] #sweet,[data-zone=red] #hotEnd{opacity:1}#needle{width:16px;margin-left:-8px;top:2px!important;bottom:2px!important;border-radius:8px;background:#fffaee;border:3px solid #4a2d1a}
 .dash{top:60%;font-size:0}#dashL{left:150px}#dashR{right:150px}.dash svg{width:210px;height:200px;display:block;overflow:visible}
 #danger{inset:0;box-shadow:inset 0 0 150px 40px rgba(226,40,20,.9)}#vignette{inset:0;background:radial-gradient(ellipse at 52% 56%,transparent 30%,rgba(3,28,56,.95) 95%)}
 #barT,#barB{left:0;right:0;height:74px;background:#06202f}#barT{top:0}#barB{bottom:0}
-#hushNote{left:0;right:0;bottom:120px;text-align:center;font-size:40px}
+#ouch{left:50%;top:300px;font-size:72px;color:#ff7a5c}#hushNote{left:0;right:0;bottom:120px;text-align:center;font-size:40px}
 #pullAsk{left:80%;top:66%;width:210px;height:210px;display:grid;place-items:center}#what{left:51%;top:45%;font-size:260px;line-height:1;color:#ffd23a;-webkit-text-stroke-width:22px}#pullAsk b{position:relative;font-size:70px}#pullRing,#pullAsk i{position:absolute;inset:0;border-radius:50%;border:10px solid #fff}#pullAsk i{border-color:#ffd23a;background:rgba(74,45,26,.45)}
 #pullHit{left:80%;top:66%;width:210px;height:210px;border-radius:50%;border:16px solid #fff}#white{inset:0;background:#fffdf0}
 #caught{left:50%;bottom:92px;font-size:62px}
@@ -81,7 +81,7 @@ button{font:600 17px Fredoka,"Trebuchet MS",sans-serif;min-height:44px;padding:0
 <div id="tensionBox" class="glass"><p><span>Line tension</span><span id="tensionNote"></span></p><div id="pullBar"><div id="pullFill"></div><div id="sweet"></div><div id="hotEnd"></div><div id="needle"></div></div></div>
 <div id="danger"></div><div id="dashL" class="dash"><svg viewBox="0 0 210 200" fill="#ffd23a" stroke="#4a2d1a" stroke-width="12" stroke-linejoin="round"><path d="M8 40H40L96 100L40 160H8L60 100Z"/><path d="M92 20H134L204 100L134 180H92L158 100Z"/></svg></div><div id="dashR" class="dash"><svg viewBox="0 0 210 200" fill="#ffd23a" stroke="#4a2d1a" stroke-width="12" stroke-linejoin="round"><path d="M8 40H40L96 100L40 160H8L60 100Z"/><path d="M92 20H134L204 100L134 180H92L158 100Z"/></svg></div>
 <div id="gain"><div id="gainN" class="big"></div><div id="gainT" class="big"></div></div>
-<div id="zone"></div><div id="vignette"></div><div id="barT"></div><div id="barB"></div><div id="hushNote" class="big">It stopped fighting…</div><div id="pullHit"></div><div id="pullAsk"><i></i><span id="pullRing"></span><b class="big">Pull!</b></div><div id="what" class="big">?</div><div id="white"></div>
+<div id="zone"></div><div id="vignette"></div><div id="barT"></div><div id="barB"></div><div id="ouch" class="big">Ouch! Combo lost</div><div id="hushNote" class="big">It stopped fighting…</div><div id="pullHit"></div><div id="pullAsk"><i></i><span id="pullRing"></span><b class="big">Pull!</b></div><div id="what" class="big">?</div><div id="white"></div>
 <div id="rare" class="big">LEGENDARY!</div><div id="caught" class="big">Golden Turtle</div><div id="lost"><div id="lostT" class="big"></div><div id="lostS" class="big"></div></div><div id="dim"></div>
 <div id="card"><div id="shine"></div>
 <img src="rv-frame.webp" alt="" style="left:288px;top:178px;width:1093px;height:671px"><img src="rv-sign.webp" alt="" style="left:532px;top:0;width:616px;height:273px">
@@ -100,10 +100,10 @@ button{font:600 17px Fredoka,"Trebuchet MS",sans-serif;min-height:44px;padding:0
 <div id="fade"></div></div>
 <div id="menu"><h1 id="menuT" class="big">Catch it yourself</h1><p id="menuS">Pick how hard the fish pulls</p>
 <div class="row"><button type="button" data-level="easy">Easy</button><button type="button" data-level="medium">Medium</button><button type="button" data-level="hard">Hard</button></div>
-<ul><li><b>A D</b> or arrows steer</li><li>Hold <b>Space</b> or click to reel</li><li>Keep the line in the <b>gold</b>. Let go before it turns red</li><li>When it dashes, <b>steer the same way</b></li></ul>
+<ul><li><b>A D</b> or arrows steer</li><li>Hold <b>Space</b> or click to reel</li><li>Keep the line in the <b>gold</b>. Let go before it turns red</li><li>When it dashes, <b>steer the same way</b></li><li>Go round <b>rocks and barrels</b>, or jump over them</li><li>You can <b>reel in the air</b> too, and it counts more</li></ul>
 <button type="button" id="watch">Watch the film instead</button></div>
 <div id="load">Loading the sea…</div></div>
-<div id="bar2"><button id="play" type="button">Pause</button><span id="steps" style="display:contents"></span><button id="quit" type="button">Stop</button><button id="slow" type="button" aria-pressed="false" style="margin-left:auto">Slow motion</button><button id="mute" type="button">Sound on</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Place in the film"></div>
+<div id="bar2"><button id="play" type="button">Pause</button><span id="steps" style="display:contents"></span><button id="quit" type="button">Stop</button><button id="slow" type="button" aria-pressed="false" style="margin-left:auto">Slow motion</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Place in the film"></div>
 <script src="three.min.js"></script>
-<script src="fish-motion.js"></script><script src="world.js"></script><script src="fight.js"></script><script src="film.js"></script><script src="sound.js"></script><script src="main.js"></script>
+<script src="fish-motion.js"></script><script src="fight.js"></script><script src="world.js"></script><script src="film.js"></script><script src="main.js"></script>
 </body></html>

@@ -40,11 +40,11 @@ for (let k = 0; k < 3; k++) {
 scene.add(clouds);
 
 // ---------- sea ----------
-const seaU = { t: { value: 0 }, way: { value: 0 }, fish: { value: new T3.Vector4(0, 0, 20, 0) }, lamp: { value: new T3.Vector4(0, 0, 1, 0) }, lampC: { value: new T3.Vector3(1, 1, 1) }, fogC: { value: scene.fog.color } };
+const seaU = { t: { value: 0 }, way: { value: 0 }, fish: { value: new T3.Vector4(0, 0, 20, 0) }, lamp: { value: new T3.Vector4(0, 0, 1, 0) }, lampC: { value: new T3.Vector3(1, 1, 1) }, swirl: { value: 0 }, fogC: { value: scene.fog.color } };
 const sea = new T3.Mesh(new T3.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new T3.ShaderMaterial({
   uniforms: seaU,
   vertexShader: 'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
-  fragmentShader: `varying vec3 w;uniform float t;uniform float way;uniform vec4 fish,lamp;uniform vec3 fogC,lampC;
+  fragmentShader: `varying vec3 w;uniform float t;uniform float way;uniform float swirl;uniform vec4 fish,lamp;uniform vec3 fogC,lampC;
 vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i).x,h2(i+vec2(1,0)).x,f.x),mix(h2(i+vec2(0,1)).x,h2(i+vec2(1,1)).x,f.x),f.y);}
 float web(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=h2(i+g);o=.5+.42*sin(t*.8+6.28*o);float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}
@@ -58,8 +58,9 @@ void main(){vec3 v=cameraPosition-w;float d=length(v),up=v.y/d;
  float band=n1(vec2(w.x*.05,w.z*.22+t*.5));c+=vec3(.05,.08,.08)*smoothstep(.62,.72,band)*exp(-d*.0045);
  vec2 g=floor(w.xz*.9),r=h2(g);float tw=step(.985,r.x)*pow(max(0.,sin(t*2.2+r.y*40.)),6.);vec2 gf=fract(w.xz*.9)-.5;c+=tw*smoothstep(.42,.0,length(gf*vec2(.8,2.6)))*exp(-d*.010);
  // the fish: a long dark smudge with ragged edges, so it gives away the size and the way it swims but never the kind
- if(fish.w>0.){vec2 q=w.xz-fish.xy;float cs=cos(way),sn=sin(way);q=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs)/fish.z;q.x+=.10*sin(q.y*4.+t*7.)*smoothstep(-.4,1.,q.y);q+=(vec2(n1(w.xz*.55+t*1.1),n1(w.xz*.55-t*.9+5.))-.5)*.34;
+ if(fish.w>0.){vec2 q=w.xz-fish.xy;float cs=cos(way),sn=sin(way);q=vec2(q.x*cs-q.y*sn,q.x*sn+q.y*cs)/fish.z;q.x+=.10*sin(q.y*4.+t*7.)*smoothstep(-.4,1.,q.y);q+=(vec2(n1(w.xz*.55+t*1.1),n1(w.xz*.55-t*.9+5.))-.5)*2.3/fish.z;
   float bw=mix(.40,.13,smoothstep(-.3,1.1,q.y)),dd=length(vec2(q.x/bw,q.y/.98));c=mix(c,vec3(.0,.21,.37),(1.-smoothstep(.45,1.12,dd))*fish.w*.9);}
+ if(swirl>0.){vec2 lp=w.xz-lamp.xy;float d2=length(lp),an=atan(lp.y,lp.x),arm=sin(an*4.+log(d2+.6)*7.+t*(4.+5.*swirl))+.5*n1(lp*.9+t)-.25;float edge=smoothstep(12.+6.*swirl,3.,d2);c=mix(c,vec3(.0,.24,.42),smoothstep(5.5,.5,d2)*swirl*.7);c=mix(c,vec3(.93,.99,1.),smoothstep(.62,.95,arm)*edge*smoothstep(1.,2.6,d2)*min(1.,swirl*1.5)*.85);}
  if(lamp.w>0.){vec2 lp=w.xz-lamp.xy;lp+=(vec2(n1(w.xz*.6+t*1.4),n1(w.xz*.6-t*1.2+4.))-.5)*1.6;float ld=length(lp)/lamp.z,lk=exp(-ld*ld*1.5)*lamp.w;c=mix(c,sqrt(lampC),clamp(lk*1.15,0.,.94));c+=lampC*lk*.55*(1.-smoothstep(.0,.16,e));}
  c=pow(min(c,vec3(1.)),vec3(2.2));c=mix(c,fogC,smoothstep(420.,2100.,d)*.92);gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
@@ -74,6 +75,7 @@ const INKS = { W: '#381d12', N: '#22294a', S: '#2c2040', L: '#503019' };
 const world = new T3.Group(), groups = {}, spots = {};
 scene.add(world);
 const TINT = { };
+let piece; // piece(name, scale): a loose copy of one map model
 async function loadMap(d, tex) {
   const turn = Math.PI - d.lane * Math.PI / 180, spin = new T3.Matrix4().makeRotationY(turn);
   const mats = { W: 'wood', N: 'nature', S: 'sea' };
@@ -89,8 +91,10 @@ async function loadMap(d, tex) {
     g.setAttribute('normal', new T3.BufferAttribute(new Int8Array(bytes(m.n).buffer), 3, true));
     const ix = bytes(m.i).buffer; g.setIndex(new T3.BufferAttribute(m.wide ? new Uint32Array(ix) : new Uint16Array(ix), 1));
   }
+  // the ramps past the map's own two, so a longer ride has something to aim for
   const ramp = d.list.find((e) => e.p === 'Ramp'), out = spin.clone().invert();
-  for (const [r, x, s] of [[860, 9, 1.3], [1000, -7, 1.3]]) d.list.push({ ...ramp, s: [s, s, s], a: V(x, ramp.a[1], -r).applyMatrix4(out).toArray() });
+  for (const [r, x, s] of RAMP_AT.slice(2)) d.list.push({ ...ramp, s: [s, s, s], a: V(x, ramp.a[1], -r).applyMatrix4(out).toArray() });
+  piece = (name, scale) => { const G = new T3.Group(); for (const k of 'WNSL') for (const dark of [0, 1]) { const g = geo[`${name}_${k}${dark ? 'i' : ''}`]; if (!g) continue; const m = new T3.Mesh(g, dark ? inks[k] : mats[k] || inks[k]); m.castShadow = !dark; G.add(m); } G.scale.setScalar(scale); G.visible = false; scene.add(G); return G; };
   const sets = {};
   for (const e of d.list) {
     const g = e.g === 'Plot1' || e.g === 'Plot3' ? 'Next' : e.g === 'Ring' ? 'Hub' : e.g;
@@ -238,17 +242,27 @@ const board = new T3.Group(); scene.add(board);
 // The player: a blocky figure. A pose is where the hips, hands and feet are; elbows and knees follow.
 const SKIN = '#f3bf8d', me = new T3.Group(), body = {}; scene.add(me);
 { const shirt = paint(256, 256, (g) => { g.fillStyle = '#1f6fe0'; g.fillRect(0, 0, 256, 256); const f = (x, y, r) => { for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + x; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x + Math.cos(a) * r * .62, y + Math.sin(a) * r * .62, r * .55, r * .42, a, 0, 7); g.fill(); } g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(x, y, r * .24, 0, 7); g.fill(); }; for (const [x, y, r] of [[50, 54, 34], [150, 36, 24], [208, 100, 34], [110, 128, 30], [38, 176, 28], [170, 190, 36], [96, 226, 22], [240, 230, 20]]) f(x, y, r); });
-  const face = paint(256, 256, (g) => { g.fillStyle = SKIN; g.fillRect(0, 0, 256, 256); for (const x of [84, 172]) { g.fillStyle = '#2b1a14'; g.beginPath(); g.ellipse(x, 128, 15, 23, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 5, 118, 6, 0, 7); g.fill(); g.fillStyle = '#ff9d86'; g.beginPath(); g.ellipse(x + (x < 128 ? -26 : 26), 160, 14, 8, 0, 0, 7); g.fill(); } g.fillStyle = '#7d2320'; g.beginPath(); g.arc(128, 158, 26, 0, Math.PI); g.fill(); g.fillStyle = '#ff7a70'; g.beginPath(); g.ellipse(128, 178, 13, 6, 0, 0, 7); g.fill(); });
+  // one face for each mood
+  const eyes = (g, h, look = 0) => { for (const x of [84, 172]) { g.fillStyle = '#2b1a14'; g.beginPath(); g.ellipse(x, 128, 15, h, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 5, 118 + look, 6, 0, 7); g.fill(); } }, blush = (g) => { g.fillStyle = '#ff9d86'; for (const x of [58, 198]) { g.beginPath(); g.ellipse(x, 160, 14, 8, 0, 0, 7); g.fill(); } };
+  const brow = (g, d) => { g.strokeStyle = '#5b3320'; g.lineWidth = 10; g.lineCap = 'round'; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(128 + k * 66, 92 - d); g.lineTo(128 + k * 26, 92 + d); g.stroke(); } }, blank = (g) => { g.fillStyle = SKIN; g.fillRect(0, 0, 256, 256); };
+  const FACES = {
+    calm: (g) => { eyes(g, 23); blush(g); g.fillStyle = '#7d2320'; g.beginPath(); g.arc(128, 158, 26, 0, Math.PI); g.fill(); g.fillStyle = '#ff7a70'; g.beginPath(); g.ellipse(128, 178, 13, 6, 0, 0, 7); g.fill(); },
+    uneasy: (g) => { eyes(g, 25, 18); brow(g, -9); g.strokeStyle = '#7d2320'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(104, 178); g.quadraticCurveTo(116, 166, 128, 176); g.quadraticCurveTo(140, 186, 152, 174); g.stroke(); g.fillStyle = '#7fd3ff'; g.beginPath(); g.ellipse(222, 96, 8, 14, 0, 0, 7); g.fill(); },
+    grit: (g) => { eyes(g, 15); brow(g, 11); blush(g); g.fillStyle = '#7d2320'; g.beginPath(); g.roundRect(92, 158, 72, 34, 12); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(98, 163, 60, 24, 7); g.fill(); g.strokeStyle = '#c9a99a'; g.lineWidth = 3; g.beginPath(); for (const x of [113, 128, 143]) { g.moveTo(x, 163); g.lineTo(x, 187); } g.moveTo(98, 175); g.lineTo(158, 175); g.stroke(); },
+    awe: (g) => { for (const x of [84, 172]) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, 124, 27, 0, 7); g.fill(); g.strokeStyle = '#2b1a14'; g.lineWidth = 4; g.stroke(); g.fillStyle = '#2b1a14'; g.beginPath(); g.arc(x, 120, 12, 0, 7); g.fill(); } brow(g, -7); g.fillStyle = '#7d2320'; g.beginPath(); g.ellipse(128, 184, 17, 24, 0, 0, 7); g.fill(); g.fillStyle = '#ff7a70'; g.beginPath(); g.ellipse(128, 198, 10, 7, 0, 0, 7); g.fill(); },
+  };
+  const looks = Object.fromEntries(Object.entries(FACES).map(([k, f]) => [k, toon(0, paint(256, 256, (g) => { blank(g); f(g); }))])); body.looks = looks;
   const skin = toon(SKIN), khaki = toon('#c9a56b'), cream = toon('#fff4e2');
   body.torso = solid(box(1.9, 1.75, 1.05, .2), toon(0, shirt), me); body.belt = solid(box(1.92, .5, 1.08, .16), khaki, me);
   body.head = new T3.Group(); me.add(body.head);
-  solid(box(1.3, 1.25, 1.2, .3), [skin, skin, skin, skin, skin, toon(0, face)], body.head);
+  body.skull = solid(box(1.3, 1.25, 1.2, .3), [skin, skin, skin, skin, skin, looks.calm], body.head);
   const hair = toon('#5b3320'); solid(box(1.46, .75, .7, .24), hair, body.head).position.set(0, .22, .42); for (const [x, y, z] of [[-.62, -.12, .4], [.62, -.12, .4], [-.3, -.2, .72], [.12, -.26, .74], [.48, -.18, .68]]) solid(box(.42, .55, .4, .16), hair, body.head).position.set(x, y, z); for (const x of [-.4, .05, .45]) { const q = solid(box(.45, .34, .3, .13), hair, body.head); q.position.set(x, .4, -.56); }
   const tan = toon('#e2c08d'), hat = new T3.Group(); hat.position.y = .5; body.head.add(hat);
   solid(new T3.LatheGeometry([[0, .86], [.55, .86], [.74, .76], [.84, .3], [.88, .16], [1.38, -.12], [1.42, -.2], [1.34, -.22], [.86, .02], [0, .02]].reverse().map((q) => new T3.Vector2(...q)), 32), tan, hat); solid(new T3.CylinderGeometry(.875, .9, .16, 32, 1, true), toon('#a8743e'), hat, null).position.y = .24;
   hat.rotation.x = .06;
   const seg = (a, len, mats) => { const m = solid(box(a, len, a, .17), mats, me); return m; }, blue = toon(0, shirt);
   for (const s of ['L', 'R']) { body['ua' + s] = seg(.8, 1.12, blue); body['la' + s] = seg(.7, 1.12, skin); body['ul' + s] = seg(.92, 1.2, khaki); body['ll' + s] = seg(.78, 1.1, skin); const shoe = body['ft' + s] = solid(box(.86, .42, 1.25, .17), cream, me); shoe.userData.off = 1; } }
+const mood = (name) => { body.skull.material[5] = body.looks[name]; };
 const UP = V(0, 1, 0);
 function lay(m, a, b, front) { const y = a.clone().sub(b).normalize(), x = y.clone().cross(front).normalize(), z = x.clone().cross(y); m.quaternion.setFromRotationMatrix(new T3.Matrix4().makeBasis(x, y, z)); m.position.copy(a).add(b).multiplyScalar(.5); }
 function bendAt(a, b, l1, l2, way) { const d = b.clone().sub(a), len = Math.min(d.length(), (l1 + l2) * .999); d.normalize(); const x = (l1 * l1 - l2 * l2 + len * len) / (2 * len), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), w = way.clone().addScaledVector(d, -way.dot(d)).normalize(); return [a.clone().addScaledVector(d, x).addScaledVector(w, h), a.clone().addScaledVector(d, len)]; }
@@ -295,3 +309,4 @@ const shafts = new T3.Group(); scene.add(shafts); shafts.visible = false;
 for (let i = 0; i < 7; i++) { const m = new T3.Mesh(new T3.PlaneGeometry(1, 1).translate(0, .5, 0), new T3.MeshBasicMaterial({ map: pale, transparent: true, depthWrite: false, side: T3.DoubleSide, fog: false, blending: T3.AdditiveBlending })); m.renderOrder = 4; shafts.add(m); }
 const dome = new T3.Mesh(new T3.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new T3.MeshLambertMaterial({ transparent: true, opacity: .85, emissive: '#1583a5', emissiveIntensity: .35 })); dome.visible = false; scene.add(dome);
 const veil = card(paint(256, 256, (g) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 150); r.addColorStop(0, '#fffbe0'); r.addColorStop(.35, '#ffd84a'); r.addColorStop(1, '#f08a12'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); }), 10); veil.material.depthTest = false; veil.scale.setScalar(14);
+const under = new T3.PointLight('#ffffff', 0, 60, 1.6); scene.add(under); // the glow falls on the player too

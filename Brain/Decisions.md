@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: No generated sound effects.** The gameplay mockup is silent. The game's sounds should be real recordings from Roblox's own audio library, picked in Studio. See [[Ride and catch]].
+  **Why:** Kiel: "I dont want ai slop sound effects".
+
 - **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. On the design board only (section 7), waiting for Kiel's look. See [[World textures]].
   **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models".
 

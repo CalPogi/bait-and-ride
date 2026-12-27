@@ -111,7 +111,7 @@ rail([[10.6,81.4],[-26.2,81.4],[-32.4,74.8],[-32.4,60.2],[-26.8,54.6],[-19.4,54.
   put('FirePit',[X,Y,48]); for(const a of [0,115,-115]){ const t=a*D; put('LogBench',[X-Math.sin(t)*7.5,Y+Math.cos(t)*7.5,48],t); } }
 put('SwingBench',[4,75,48],Math.PI); put('Hammock',[-29,67.5,48],-Math.PI/2);
 put('Telescope',[-10.5,37.6,48]); for(const s of [-1,1]) put('DeckBench',[-10.5+s*6,46.6,48],-s*Math.PI/2);
-for(const [x,y,k,q] of [[7.2,57.8,'Bush1',1.4],[-28.8,76.6,'Bush1',.95]]){ put('Planter',[x,y,48],0,q); put(k,[x,y,48+1.2*q],x,.57*q); }
+for(const [x,y,k,q,r] of [[6.4,58.7,'Bush1',1,0],[-27.2,76.1,'Bush1',.6,-.817]]){ put('Planter',[x,y,48],r,q); put(k,[x,y,48+1.2*q],x,.57*q); }
 // blocks over and beside the cave
 for(const [c,x,y,z,s] of [['Cliff5',15,25,19,[1.15,1.1,1.35]],['Cliff5',15,39,19,[1.15,1.2,1.4]],['Cliff3',1.5,27,-8,[.6,.8,1.8]],['Cliff3',15,31,32,[1.6,1.3,.85]],['Cliff6',-21,27,-9,[1,1,2.45]],['Cliff6',-29.5,24,-9,[.9,1,1.32]]]) put(c,[x,y,z],0,s);
 put('Cliff3',[60,65,-9],0,[1,1,2.42]); put('Grass3',[15,28,46.4],0,[1.1,1.2,1]); put('Grass2',[16,21.5,32],0,[1.3,.5,1]); put('CaveShell',[15,18,5]); put('CaveSpring',[19.6,22.5,5]); /* the Spirit Spring pool, right of the walk to the kiosk (x 15) */

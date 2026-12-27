@@ -1,6 +1,7 @@
 --!strict
 -- What the screen shows from the throw to the catch: distance, bite, the fight card, the line, prompts and
--- fades. Show decides what and when; this only draws it. Cream cards and outlined text as on the HUD.
+-- fades. Show decides what and when; this only draws it. Cards and keys are the see-through cream glass of
+-- the Run button and the dialogues (Kiel, 2026-12-27: "not wood"), a pressed key turns orange like Run.
 -- No arrows anywhere (Kiel, 2026-12-27): a dash is told in words, by the lit key and by the fish itself.
 
 local Players = game:GetService("Players")
@@ -96,38 +97,30 @@ local function title(
 end
 
 local function key(id: string, name: string, note: string, at: UDim2, anchor: Vector2, wide: number)
-	local b = Kit.make("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1), -- the gradient colours it
+	local b = Kit.card({
 		Size = UDim2.fromOffset(wide, 116),
 		AnchorPoint = anchor,
 		Position = at,
+		Radius = 28,
 		Parent = ui.canvas,
-	}, { Kit.corner(28), Kit.stroke(4) })
-	ui[id .. "Fill"] = Kit.make("UIGradient", {
-		Color = ColorSequence.new(Theme.TEAL1, Theme.TEAL2),
-		Rotation = 90,
-		Parent = b,
 	})
-	Kit.title(name, 50, nil, {
+	Kit.text(name, 44, {
+		Font = Theme.DISPLAY,
 		AnchorPoint = MIDDLE,
-		Position = UDim2.fromScale(0.5, 0.40),
+		Position = UDim2.fromScale(0.5, 0.38),
 		Parent = b,
 	})
-	ui[id .. "Note"] = Kit.title(note, 21, nil, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -10),
+	ui[id .. "Note"] = Kit.text(note, 20, {
+		AnchorPoint = MIDDLE,
+		Position = UDim2.fromScale(0.5, 0.76),
 		Parent = b,
 	})
+	Kit.halo(b)
 	keep(id, b)
 end
 function RideHud.lit(id: string, on: boolean)
-	local g = ui[id .. "Fill"]
-	if ui[id .. "On"] ~= on then
-		ui[id .. "On"] = on
-		g.Color = if on
-			then ColorSequence.new(Color3.fromRGB(255, 224, 138), Color3.fromRGB(255, 157, 31))
-			else ColorSequence.new(Theme.TEAL1, Theme.TEAL2)
-	end
+	ui[id].BackgroundColor3 = if on then Theme.ORANGE1 else Theme.PAPER
+	ui[id].BackgroundTransparency = if on then Theme.GLASS2 else Theme.GLASS
 end
 
 local function layout()
@@ -233,7 +226,8 @@ function RideHud.build(onSkip: () -> ())
 		Parent = ui.canvas,
 	})
 	Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromRGB(22, 32, 43),
+		BackgroundColor3 = Theme.PAPER2,
+		BackgroundTransparency = Theme.GLASS2,
 		Size = UDim2.fromOffset(100, 118),
 		Position = UDim2.fromOffset(11, 11),
 		Parent = fight,
@@ -316,7 +310,8 @@ function RideHud.build(onSkip: () -> ())
 		Parent = box,
 	})
 	local bar = Kit.make("Frame", {
-		BackgroundColor3 = Theme.NIGHT,
+		BackgroundColor3 = Theme.PAPER2,
+		BackgroundTransparency = Theme.GLASS2,
 		Size = UDim2.new(1, -36, 0, 50),
 		Position = UDim2.fromOffset(18, 50),
 		ClipsDescendants = true,

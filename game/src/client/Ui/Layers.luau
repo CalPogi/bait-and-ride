@@ -122,6 +122,25 @@ local Layers: { [string]: Layer } = {
 		h = 98,
 		o = { 0, 0, 344, 98 },
 	},
+	["bg-boards"] = {
+		id = "rbxassetid://125987300913921",
+		w = 1024,
+		h = 461,
+		o = { 0, 0, 1024, 461 },
+	},
+	["bg-rods"] = {
+		id = "rbxassetid://122452036587798",
+		w = 1024,
+		h = 461,
+		o = { 0, 0, 1024, 461 },
+	},
+	["bg-sky"] = { id = "rbxassetid://137899296133316", w = 910, h = 1024, o = { 0, 0, 910, 1024 } },
+	["bg-spirits"] = {
+		id = "rbxassetid://121087781316080",
+		w = 1024,
+		h = 461,
+		o = { 0, 0, 1024, 461 },
+	},
 	["bluefin-tuna"] = {
 		id = "rbxassetid://102573195471066",
 		w = 512,
@@ -447,6 +466,12 @@ local Layers: { [string]: Layer } = {
 		o = { 0, 0, 737, 1024 },
 	},
 	["frogfish"] = { id = "rbxassetid://115578182827075", w = 512, h = 423, o = { 5, 5, 502, 413 } },
+	["fx-draws"] = {
+		id = "rbxassetid://92804419065879",
+		w = 1024,
+		h = 1024,
+		o = { 52, 11, 961, 961 },
+	},
 	["fx-glint"] = {
 		id = "rbxassetid://126048767146305",
 		w = 170,
@@ -969,6 +994,12 @@ local Layers: { [string]: Layer } = {
 		w = 510,
 		h = 512,
 		o = { 5, 5, 500, 502 },
+	},
+	["rope-frame"] = {
+		id = "rbxassetid://109548449401120",
+		w = 1024,
+		h = 662,
+		o = { 0, 0, 1024, 662 },
 	},
 	["rope-track"] = {
 		id = "rbxassetid://122457311960732",

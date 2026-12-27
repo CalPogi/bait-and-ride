@@ -692,6 +692,7 @@ local CARD_LINE = 0.082 -- each description line (room for wrapped text at ~19 p
 local CARD_BTN = 0.17 -- button height
 local CARD_BTN_W = 0.84 -- button width
 local CARD_FOOT = 0.045 -- under the button
+local CARD_MIN_TEXT = 5 -- real screen px: on phones the panel is small, and a higher floor cut words off
 local DESC_INK = Color3.fromHex("5b4430")
 -- Product of the UIScales above obj (panels scale to fit the screen).
 function Widgets.uiScale(obj: Instance): number
@@ -748,7 +749,10 @@ function Widgets.card(o: CardOpts): (TextButton, Frame)
 		ZIndex = 5,
 		Parent = ribbon,
 	})
-	Kit.make("UITextSizeConstraint", { MaxTextSize = 30, MinTextSize = 12, Parent = tierText })
+	Kit.make(
+		"UITextSizeConstraint",
+		{ MaxTextSize = 30, MinTextSize = CARD_MIN_TEXT, Parent = tierText }
+	)
 
 	-- Bottom-up stack: foot, button, description lines, name. The picture fills what's left.
 	local lines = 0
@@ -825,7 +829,10 @@ function Widgets.card(o: CardOpts): (TextButton, Frame)
 		ZIndex = 3,
 		Parent = card,
 	})
-	Kit.make("UITextSizeConstraint", { MaxTextSize = 36, MinTextSize = 14, Parent = name })
+	Kit.make(
+		"UITextSizeConstraint",
+		{ MaxTextSize = 36, MinTextSize = CARD_MIN_TEXT, Parent = name }
+	)
 	if lines > 0 then
 		local meta = Kit.text(o.meta or "", 18, {
 			TextColor3 = DESC_INK,
@@ -843,8 +850,10 @@ function Widgets.card(o: CardOpts): (TextButton, Frame)
 		-- Rounded display face like the board's description lines (Nunito's small x-height read
 		-- smaller than the board at the same size).
 		meta.Font = Theme.DISPLAY
-		local metaFit =
-			Kit.make("UITextSizeConstraint", { MaxTextSize = 21, MinTextSize = 11, Parent = meta })
+		local metaFit = Kit.make(
+			"UITextSizeConstraint",
+			{ MaxTextSize = 21, MinTextSize = CARD_MIN_TEXT, Parent = meta }
+		)
 		-- Board description text is ~7% of the card height. Wrapped (multi-line) descriptions get
 		-- that size directly; TextScaled alone picks sizes well under it.
 		local function sizeText()

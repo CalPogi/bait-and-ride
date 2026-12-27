@@ -5,6 +5,12 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
   **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.
 
+- **2026-12-28: Music and sound effects come from Roblox's audio library, and Kiel judges them while playing.** 7 songs (steel drums and ukulele on the islands, surf rock in the ride) and 53 recordings, no uploads. A first pick by name and description, easy to swap in `Sounds.luau`. See [[Sound]].
+  **Why:** Kiel: "how about the sfx and background music of the game?", then "put them in" after being offered to hear them in the game instead of on Roblox's site.
+
+- **2026-12-27: Twelve kinds of map things redone to match the fish.** Painted sky with still clouds instead of Roblox's, clean coral, mangroves, snow peaks, grass, barrels, sails and more; tanks nobody owns stay empty. See [[Texture audit 2026-12-27]].
+  **Why:** Kiel: "give another agent a task where he finds textures that still doesnt match our art style", then "yes" to the upload.
+
 - **2026-12-28: The line bar shows everything that moves the line.** The line no longer sways by itself. The bar shows how long a full line still holds, says when a hit jerked it, says to steer when a dash pulls harder than letting go helps, and stays full when the line snaps (it dropped to empty first). Rare and Epic lines hold 0.5 seconds at full tension instead of 0.4, which keeps those rides about as hard as before. In the repo, not in Studio yet. See [[Ride and catch]].
   **Why:** Kiel: "why does the line tension sometimes isnt accurate". The needle was right, but hidden things moved it and broke the line.
 

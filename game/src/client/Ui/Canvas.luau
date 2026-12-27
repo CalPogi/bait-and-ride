@@ -17,6 +17,7 @@ local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
+local Audio = require(script.Parent.Parent.Audio)
 local Layers = require(script.Parent.Layers)
 
 local Canvas = {}
@@ -486,16 +487,18 @@ end
 
 -- The hanging title sign every page wears: the same sign, text size, icon box and wave, so titles match
 -- from page to page (Brain/Design/Design rules.md). cx = the panel's centre. A long title shrinks to stay
--- on the plank between its rivets.
+-- on the plank between its rivets. nudge moves the words along the plank (a sign on the left of the screen
+-- has Roblox's own buttons over its near end).
 local TITLE_SIZE, TITLE_ICON, TITLE_GAP, TITLE_MAX_W = 62, 84, 12, 440
-function Canvas.titleSign(s: Surface, icon: string, t: string, cx: number)
+function Canvas.titleSign(s: Surface, icon: string, t: string, cx: number, nudge: number?)
 	Canvas.img(s, "title-sign", cx - 254.5, 3, 509, 170)
+	local mid = cx + (nudge or 0)
 	local a = Canvas.aspect(icon)
 	local iw, ih = TITLE_ICON * math.min(1, a), TITLE_ICON * math.min(1, 1 / a)
 	local size = Canvas.rowSize({ t }, TITLE_SIZE, TITLE_MAX_W - iw - TITLE_GAP)
-	Canvas.pill(s, icon, iw, ih, t, size, "3e2818", cx, 96, TITLE_GAP)
+	Canvas.pill(s, icon, iw, ih, t, size, "3e2818", mid, 96, TITLE_GAP)
 	-- the wave sits under the text's centre
-	Canvas.img(s, "title-wave", cx + (iw + TITLE_GAP) / 2 - 80, 126, 160, 24)
+	Canvas.img(s, "title-wave", mid + (iw + TITLE_GAP) / 2 - 80, 126, 160, 24)
 end
 
 -- Plays a tween forever; holds still under reduced motion; ends with the instance.
@@ -583,7 +586,10 @@ function Canvas.button(
 	b.Position = UDim2.fromOffset(x - s.ox, y - s.oy)
 	b.Size = UDim2.fromOffset(w, h)
 	b.ZIndex = nextZ(s) + 100
-	b.Activated:Connect(onClick)
+	b.Activated:Connect(function()
+		Audio.play("click")
+		onClick()
+	end)
 	b.Parent = s.root
 	return b
 end

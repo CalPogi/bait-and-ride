@@ -7,7 +7,7 @@ full,noart,restrict,vw,vh=(sys.argv[1:]+['1','0','false','1672','941'][len(sys.a
 W=json.load(open('widths.json')) if os.path.exists('widths.json') else {}
 man={m['name']:R+m['path'] for m in json.load(open(R+'assets/art/ui/layers-manifest.json'))}
 q=lambda s:json.dumps(s,ensure_ascii=False)
-mods={'client/Screens/Draws','client/Ui/Canvas','client/Ui/DrawArt','client/Ui/DrawReveal','client/Ui/Kit','client/Ui/Layers','client/Ui/Icons','client/Ui/Theme','shared/Data/Draws','shared/Data/Spirits','shared/Types','shared/Util/Format','shared/Remotes'}
+mods={'client/Audio','client/Sounds','client/Screens/Draws','client/Ui/Canvas','client/Ui/DrawArt','client/Ui/DrawReveal','client/Ui/Kit','client/Ui/Layers','client/Ui/Icons','client/Ui/Theme','shared/Data/Draws','shared/Data/Spirits','shared/Types','shared/Util/Format','shared/Remotes'}
 src=open(HERE+'mock.luau').read()
 out='local WIDTH={'+','.join(f'[{q(k)}]={v}' for k,v in W.items())+'}\nlocal VW,VH,FULL,RESTRICT='+f'{vw},{vh},{"true" if full=="1" else "false"},{restrict}\nlocal path\n'+src
 names=re.findall(r'\["([^"]+)"\] = \{\s*id = "rbxassetid://(\d+)"',open(G+'client/Ui/Layers.luau').read())

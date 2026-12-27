@@ -12,6 +12,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 ## Design
 - [[Home island]]: the players' islands: the tall tank, the path, what stands where
 - [[World map]]: the islands, the six waters, sizes and tags
+- [[Texture audit 2026-12-27]]: what still does not match the fish style, with pictures
 - [[Lookout]]: the hangout deck on the main island's hilltop
 - [[Painted 3D models]]: how to model and texture so it matches the painted art
 - [[HUD]]: the main screen layout, its rules, and what's wrong with it now
@@ -21,6 +22,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Boardwalk UI kit]]: the chosen look for the HUD and every page, with references
 - [[HUD reference prompts]]: image prompts for the 3 redesign directions
 - [[UI motion]]: how every piece of UI should move so it feels satisfying
+- [[Sound]]: music and sound effects, where they come from and when they play
 - [[Art style]]: chibi sticker style and rejected directions
 - [[Progression]]: how rare fish are, prices and income, paced for monthly updates
 - [[Update plan]]: two years of monthly updates from February 2027

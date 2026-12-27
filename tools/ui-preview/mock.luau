@@ -54,7 +54,7 @@ local TweenService={Create=function(_,obj,info,goal) local t={Completed=signal()
 local TextService={GetTextSize=function(_,t,size) local w=0 for _,c in utf8.codes(t) do w+=(WIDTH[utf8.char(c)] or 0.55) end return Vector2.new(w*size/1.21,size) end}
 local step=signal()
 local player=Instance.new("Player") player:SetAttribute("DrawsRestricted",RESTRICT) local pg=Instance.new("PlayerGui") pg.Name="PlayerGui" pg.Parent=player
-local services={TweenService=TweenService,TextService=TextService,GuiService={ReducedMotionEnabled=false},Players={LocalPlayer=player},RunService={RenderStepped=step},ContentProvider={}}
+local services={TweenService=TweenService,TextService=TextService,GuiService={ReducedMotionEnabled=false},Players={LocalPlayer=player},RunService={RenderStepped=step},ContentProvider={},SoundService={},UserInputService={PreferredInput="KeyboardAndMouse",GetPropertyChangedSignal=signal}}
 local shared={}
 services.ReplicatedStorage=setmetatable({},{__index=function() return path("shared") end})
 local game={GetService=function(_,n) return services[n] or error("svc "..n) end}

@@ -4,6 +4,7 @@
 local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
 
+local Audio = require(script.Parent.Parent.Audio)
 local Theme = require(script.Parent.Theme)
 local Icons = require(script.Parent.Icons)
 
@@ -258,7 +259,10 @@ function Kit.pressable(button: GuiButton, onActivated: () -> ()): GuiButton
 	button.MouseLeave:Connect(function()
 		TweenService:Create(scale, Theme.POP, { Scale = 1 }):Play()
 	end)
-	button.Activated:Connect(onActivated)
+	button.Activated:Connect(function()
+		Audio.play("click")
+		onActivated()
+	end)
 	return button
 end
 

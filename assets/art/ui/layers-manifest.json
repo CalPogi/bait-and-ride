@@ -4646,5 +4646,11 @@
                   761,
                   761
               ]
-    }
+    },
+    {"name": "bg-spirits", "path": "assets/art/ui/layers-1024/bg-spirits.png", "w": 1024, "h": 461, "srcW": 1600, "srcH": 720, "o": [0, 0, 1024, 461]},
+    {"name": "bg-rods", "path": "assets/art/ui/layers-1024/bg-rods.png", "w": 1024, "h": 461, "srcW": 1600, "srcH": 720, "o": [0, 0, 1024, 461]},
+    {"name": "bg-boards", "path": "assets/art/ui/layers-1024/bg-boards.png", "w": 1024, "h": 461, "srcW": 1600, "srcH": 720, "o": [0, 0, 1024, 461]},
+    {"name": "bg-sky", "path": "assets/art/ui/layers-1024/bg-sky.png", "w": 910, "h": 1024, "srcW": 1600, "srcH": 1800, "o": [0, 0, 910, 1024]},
+    {"name": "rope-frame", "path": "assets/art/ui/draws/rope-frame.png", "w": 1024, "h": 662, "srcW": 1024, "srcH": 662, "o": [0, 0, 1024, 662]},
+    {"name": "fx-draws", "path": "assets/art/ui/draws/fx-draws.png", "w": 1024, "h": 1024, "srcW": 1024, "srcH": 1024, "o": [52, 11, 961, 961]}
 ]

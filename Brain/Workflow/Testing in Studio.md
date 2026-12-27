@@ -26,6 +26,8 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - A UIGradient multiplies BackgroundColor3, so set the base to white.
 - FredokaOne and Gotham have no "✓" glyph. Use `Kit.check`.
 - UIGridLayout can't centre a partial last row. Build rows instead.
+- UIGridLayout rounds its cells, so a row that exactly fills its frame can wrap at some panel scales (Draws' three cards ran off the panel). Place such cards by Position and Size. (2026-12-28)
+- `UITextSizeConstraint.MinTextSize` counts real screen px, after UIScale: a floor of 12 cuts words off on a phone. Check every tab at phone size. (2026-12-28)
 - ClipsDescendants ignores UICorner, so round the inner bands themselves.
 
 ## Clicking and phone sizes

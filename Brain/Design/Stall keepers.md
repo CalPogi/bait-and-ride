@@ -9,7 +9,7 @@ Every stall in the hub has a keeper standing **inside** it, behind the counter, 
 | Kai | Surf shack, left bay of the counter | True Blue Hair, Epic Sunglasses, Kukui Nut Lei, Jean Shorts | Show me rides |
 | Pip | Gift hut, behind the counter | Silly Birthday Cake Hat, Straight Blonde Hair | Daily gift, Rewards and codes |
 | Old Tom | Kiosk beside the lighthouse | Navy Captain Hat, Snow Beard, navy torso | Rebirth |
-| Luma | Kiosk in the crystal cave | Counterfeit Wizard's Hat, Purple and Teal Top | Draws, Spirits |
+| Luma | Kiosk in the crystal cave | Counterfeit Wizard's Hat, Purple and Teal Top | Draws |
 
 ## Rules
 - Keepers are Roblox R15 rigs (Players:CreateHumanoidModelFromDescription) dressed with Roblox-made catalog items, not our own models. The chibi Baku keepers were rejected ("wtf is this?").

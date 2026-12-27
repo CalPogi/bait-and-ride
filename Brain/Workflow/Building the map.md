@@ -5,7 +5,7 @@
 3. **Export:** `tools/forge/export.js` writes one GLB per group plus `map-data.json`. Baku only writes under `--root`, so pass the output folder as `--root` and the forge folder as `--module_paths`:
    `ba.exe --session me script --root <out> --module_paths <forge> --params '{"tex":".../assets/art/textures","libs":["lib-hub.js","lib-isle.js","lib-land.js","lib-sea.js","lib-yard.js"],"groups":{"fix":[changed pieces],"rest":["*"]},"out":"<out>"}' <forge>/export.js`
 4. **Upload only what changed:** put the changed pieces in their own group and upload only that GLB, as one Model asset (`open_cloud_invoke` POST `/assets/v1/assets`, contentType `model/gltf-binary`). Uploads are permanent and go on the user's account. To find what changed, compare the new `map-data.json` with the committed one (triangles and sizes per mesh); band-only changes (same size and triangles) must be added by hand.
-5. **Pieces in Studio:** `insert_asset` the model as `KitImport`, then move its MeshParts into `ServerStorage.MapKit` (`tools/map/stock.luau`), replacing the old ones of the same name.
+5. **Pieces in Studio:** `insert_asset` the model as `KitImport`, then move its MeshParts into `ServerStorage.MapKit` (`tools/map/make-stock.py` fills `tools/map/stock.luau` with every collision kind), replacing the old ones of the same name.
 6. **Build:** `python tools/forge/make-build.py <out.luau>`, then `tools/map/run-lua.ps1 -Studio <id> -File <out.luau>`. It replaces `workspace.Map` and the terrain sea every time, so never hand edit inside that folder: change the script.
 
 ## Baku

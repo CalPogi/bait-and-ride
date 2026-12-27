@@ -36,6 +36,7 @@ ap.add_argument("--ink", action="store_true")
 ap.add_argument("--views", default=",".join(VIEWS))
 ap.add_argument("--size", default="1600x900")
 ap.add_argument("--samples", type=int, default=32)
+ap.add_argument("--sky", default="", help="folder with the painted sky (sheet_sky.py)")
 ap.add_argument("--water", default="", help="sea colour as a hex code")
 ap.add_argument("--fish", nargs="*", default=[], help="GLB files from tools/fish/build.py: these swim in the first island's tank")
 ap.add_argument("--places", default="", help="JSON file, fish name -> {still: [x, y, z, turn, length in studs]} in the tank's own axes, in place of the standard spots")
@@ -316,10 +317,31 @@ S.render.image_settings.file_format = "PNG"
 cam = D.objects.new("Cam", D.cameras.new("Cam"))
 C.scene.collection.objects.link(cam)
 S.camera = cam
-cam.data.clip_end = 6000
+cam.data.clip_end = 60000 if A.sky else 6000
+box = []
+for k in range(5 if A.sky else 0):  # a sky box round the camera, seen by the camera alone
+    m = D.materials.new("sky")
+    m.use_nodes = True
+    t = m.node_tree
+    t.nodes.clear()
+    i, e, o = (t.nodes.new("ShaderNode" + q) for q in ("TexImage", "Emission", "OutputMaterial"))
+    i.image, i.extension = D.images.load(str(pathlib.Path(A.sky).resolve() / ("sky-up.png" if k == 4 else "sky-a.png" if k % 2 == 0 else "sky-b.png"))), "EXTEND"
+    t.links.new(i.outputs[0], e.inputs[0])
+    t.links.new(e.outputs[0], o.inputs[0])
+    me = D.meshes.new("sky")
+    me.from_pydata([(a * 9000, 9000, b * 9000) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
+    me.uv_layers.new().uv.foreach_set("vector", (0, 0, 1, 0, 1, 1, 0, 1))
+    me.materials.append(m)
+    q = D.objects.new("sky", me)
+    q.rotation_euler = (math.pi / 2, 0, 0) if k == 4 else (0, 0, k * math.pi / 2)
+    q.visible_shadow = q.visible_diffuse = q.visible_glossy = q.visible_transmission = False
+    C.scene.collection.objects.link(q)
+    box.append(q)
 for v in A.views.split(","):
     at, to, lens = VIEWS[v]
     cam.location = at
+    for q in box:
+        q.location = at
     cam.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = lens
     S.render.filepath = f"{pathlib.Path(A.out).resolve()}/{v}.png"

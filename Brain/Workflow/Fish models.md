@@ -122,3 +122,10 @@ See also [[Painted 3D models]], [[Asset pipeline]] and [[Art style]].
 - To change a rarity, move the row in `Fish.luau`, then change it in the board's `fish-core.json` and draw the pictures again. `PLACES` in `build.py` keeps each fish in its own file and sheet.
 - A strong swimmer moves its tail, not its nose: measure how far the nose, body and tail tip swing. The phoenix looked wrong because its nose swung twice as far as its tail.
 - Trails need body. Thin lines that cross the fish look like wires.
+
+## In the game (code, not yet run in Studio)
+- `client/Fish/FishPose.luau` is the board's `pose()` in Luau. Change the motion in `board/engine.js` first, then there. `FishModel.luau` makes one fish and moves it, `FishGlow.luau` holds the first cheap glow, `TankLanes.luau` plans who swims where, and the controller `TankFish.luau` fills everyone's tank.
+- The tank is the map's part `Water` in `Map.Plot<n>`; its size is the room for the fish, so the map and the code can't disagree.
+- The server writes each tank as a short text in the player attribute `TankFish` (`Shared/TankCode.luau`). **Why:** everyone has to see everyone's fish, and only kind, weight and mutation can be seen.
+- At most 480 bones move a frame, over all tanks. **Why:** a full tank has about 900, and bones are what costs.
+- An attachment inside a bone stays at the bone's rest (Roblox docs), so the phoenix's trails hang on attachments that the code carries to the fin tips.

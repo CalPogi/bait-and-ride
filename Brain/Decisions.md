@@ -332,6 +332,7 @@ Newest first. Each one has a date and a **Why**.
 - Island sand round the tank gets lamps, crates, plants, stones and a palm.
 - Far peaks are sized and turned differently so the two models don't read as copies. The sea is deeper further out, with sand banks under each island.
 - Uploaded as Model 139281363258194. Studio saved as v102.
+
 - **Why:** Kiel's look-check: rims looked like boxes with green lids, vines looked like a grid, plants grew out of the deck, islands were bare.
 - Pictures: ![[lookfix-plot.jpg]] ![[lookfix-hub.jpg]] ![[lookfix-vines.jpg]]
 

@@ -77,6 +77,7 @@ local slotActions: { [number]: () -> () } = {}
 -- Set once renderPhase exists: re-applies phase visibility (used by the weather readout toggle).
 local renderPhaseHook: () -> () = function() end
 -- At the throwing line (shared/CastZone): the Cast button replaces the hotbar there.
+local CLAIM_AGAIN = 12 -- seconds without an island before the claim page opens again
 local atLine = false
 
 -- Small builders ------------------------------------------------------------------
@@ -1239,6 +1240,25 @@ function Hud.start()
 		claimConn:Disconnect()
 		if not (Players.LocalPlayer :: Player):GetAttribute("Plot") and not Router.isOpen() then
 			Router.open("Claim")
+		end
+	end)
+	-- Closed without claiming: nobody can fish without an island, so offer it again after a while. The
+	-- tutorial (a new player) has its own button for this.
+	task.spawn(function()
+		local player = Players.LocalPlayer :: Player
+		local closedFor = 0
+		while not player:GetAttribute("Plot") do
+			task.wait(1)
+			local busy = Router.isOpen()
+				or not State.profile
+				or player.PlayerGui:FindFirstChild("Tutorial")
+				or (ReplicatedStorage:GetAttribute("PlotsFree") or 0) < 1
+			closedFor = if busy then 0 else closedFor + 1
+			if closedFor == 1 then
+				notice("You need an island to fish")
+			elseif closedFor >= CLAIM_AGAIN and not player:GetAttribute("Plot") then
+				Router.open("Claim")
+			end
 		end
 	end)
 	State.PhaseChanged:Connect(renderPhase)

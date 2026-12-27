@@ -331,3 +331,9 @@ assets/art/icons/tank-3-big.png
 assets/art/icons/tank-4-reef.png
 assets/art/icons/tank-5-deep.png
 assets/art/icons/tank-6-dome.png
+assets/art/ui/draws/bg-spirits.png
+assets/art/ui/draws/bg-rods.png
+assets/art/ui/draws/bg-boards.png
+assets/art/ui/draws/bg-sky.png
+assets/art/ui/draws/rope-frame.png
+assets/art/ui/draws/fx-draws.png

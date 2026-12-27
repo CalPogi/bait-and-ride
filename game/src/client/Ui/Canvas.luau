@@ -499,7 +499,7 @@ function Canvas.titleSign(s: Surface, icon: string, t: string, cx: number)
 end
 
 -- Plays a tween forever; holds still under reduced motion; ends with the instance.
-local function loop(inst: Instance, info: TweenInfo, goal: { [string]: any })
+function Canvas.loop(inst: Instance, info: TweenInfo, goal: { [string]: any })
 	if (GuiService :: any).ReducedMotionEnabled then
 		return
 	end
@@ -524,7 +524,7 @@ function Canvas.shine(
 	local rays = Canvas.img(s, "fx-rays", cx - rx, cy - rx, 2 * rx, 2 * rx)
 	rays.AnchorPoint = Vector2.new(0.5, 0.5)
 	rays.Position = UDim2.fromOffset(cx - s.ox, cy - s.oy)
-	loop(
+	Canvas.loop(
 		rays,
 		TweenInfo.new(40, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1),
 		{ Rotation = 360 }
@@ -547,7 +547,7 @@ function Canvas.glint(s: Surface, cx: number, cy: number, w: number): ImageLabel
 	img.ImageTransparency = 0.35
 	task.delay(math.random() * 1.5, function()
 		if img.Parent then
-			loop(
+			Canvas.loop(
 				img,
 				TweenInfo.new(
 					1 + math.random(),

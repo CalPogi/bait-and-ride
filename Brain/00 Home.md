@@ -7,6 +7,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Decisions]]: what was chosen and why, newest first
 - [[Open questions]]: what's still undecided
 - [[What the game needs]]: everything missing before launch, checked against the code
+- [[Playtest with friends]]: what to do before friends play, and what was fixed for it
 
 ## Design
 - [[Home island]]: the players' islands: the tall tank, the path, what stands where

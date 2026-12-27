@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CarryCode = require(ReplicatedStorage.Shared.CarryCode)
+local FishCarry = require(ReplicatedStorage.Shared.Data.FishCarry)
 local FishModel = require(script.Parent.Parent.Fish.FishModel)
 local State = require(script.Parent.Parent.State)
 
@@ -29,9 +30,9 @@ type Entry = {
 	arms: { Arm },
 	posed: boolean,
 	over: boolean,
-	low: number, -- from its middle down to its belly, in studs
+	along: number, -- where the hands touch its belly, forward and up from its origin, in studs
+	low: number,
 	deep: number, -- half as thick as it is
-	ahead: number, -- how far its middle sits before the hands
 }
 local live: { [Player]: Entry } = {}
 
@@ -67,9 +68,9 @@ local function armsOf(character: Model, over: boolean): { Arm }
 				if string.find(name, "UpperArm") then
 					turn = if over
 						then CFrame.Angles(math.rad(168), 0, math.rad(8 * side))
-						else CFrame.Angles(math.rad(52), 0, math.rad(6 * side))
+						else CFrame.Angles(math.rad(84), 0, math.rad(4 * side))
 				elseif string.find(name, "LowerArm") and not over then
-					turn = CFrame.Angles(math.rad(30), 0, 0)
+					turn = CFrame.Angles(math.rad(14), 0, 0)
 				end
 				table.insert(out, { joint = joint, turn = turn })
 			end
@@ -104,9 +105,9 @@ local function build(player: Player)
 		arms = {},
 		posed = false,
 		over = false,
-		low = 1,
+		along = 0,
+		low = 0,
 		deep = 1,
-		ahead = 0,
 	}
 end
 
@@ -126,9 +127,9 @@ local function dress(player: Player, e: Entry)
 	local long = (high[1] - low[1]) * fish.scale
 	local tall = (high[3] - low[3]) * fish.scale
 	e.over = math.max(long, tall) >= OVERHEAD
-	e.low = -low[3] * fish.scale
+	local touch = FishCarry[e.speciesId] or { (low[1] + high[1]) / 2, low[3] }
+	e.along, e.low = touch[1] * fish.scale, touch[2] * fish.scale
 	e.deep = math.max(-low[2], high[2]) * fish.scale
-	e.ahead = math.clamp(-low[1] * fish.scale - 3.5, 0, 2.5) -- a long tail stays out of the camera
 	e.arms = armsOf(character, e.over)
 	e.fish = fish
 end
@@ -146,11 +147,11 @@ local function hold(e: Entry): CFrame
 		at = (e.hands[1].Position + e.hands[2].Position) / 2
 	end
 	if e.over then
-		at += Vector3.new(0, e.low + 0.1, 0) + look * e.ahead
-		return CFrame.lookAlong(at, look)
+		return CFrame.lookAlong(at - look * e.along + Vector3.new(0, 0.1 - e.low, 0), look)
 	end
-	at += Vector3.new(0, e.low - 0.25, 0) + look * (e.deep * 0.5 + 0.2)
-	return CFrame.lookAlong(at, look:Cross(Vector3.yAxis)) -- across the hands
+	local across = look:Cross(Vector3.yAxis)
+	at += look * (e.deep * 0.5 + 0.2) - across * e.along + Vector3.new(0, -0.05 - e.low, 0)
+	return CFrame.lookAlong(at, across)
 end
 
 local function watch(player: Player)

@@ -1302,7 +1302,17 @@ function Hud.start()
 	State.Notice:Connect(notice)
 	RunService.RenderStepped:Connect(onFrame)
 
-	local keys = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
+	local keys = {
+		Enum.KeyCode.One,
+		Enum.KeyCode.Two,
+		Enum.KeyCode.Three,
+		Enum.KeyCode.Four,
+		Enum.KeyCode.Five,
+		Enum.KeyCode.Six,
+		Enum.KeyCode.Seven,
+		Enum.KeyCode.Eight,
+		Enum.KeyCode.Nine,
+	}
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return

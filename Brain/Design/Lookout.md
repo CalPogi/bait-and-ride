@@ -45,6 +45,15 @@ Script time at the spawn: 0.7 to 0.9 ms a frame before, 0.5 to 0.7 after, so no 
 
 Not tested: a phone, two players at once, frame rate.
 
+## Spacing fixes (2026-12-27, evening)
+Kiel, on four Studio screenshots: "these are too low. fix this as well. fix the spacing".
+- The two front benches ran through the ropes. They now stand along the ropes, facing each other.
+- The string lights hung 8 studs up, in the camera's way. They now hang about 13.5 up; each pole stands on a pier post as a footing.
+- A grass patch and a palm came through the planks behind the swing. Both are gone, and the grass and rocks along the edges are lower.
+- The lighthouse moved 1.3 studs forward, so there is the same room in front and behind. Swing, hammock and campfire stand at least 2 studs apart from everything else.
+- Rule: nothing may cross a rope or come through the planks, and lights hang above the player's camera.
+- No new models, only places in `layout.js`, so no upload.
+
 ## Later
 - The telescope is only a model. A look-through zoom would need client code.
 

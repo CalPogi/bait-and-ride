@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-27: All 66 fish models and the eight waiting icons are on Roblox, and the fish swim in the tanks.** Ids are in `assets/art/fish-model-ids.json` and `icon-asset-ids.json`; the models sit in `ReplicatedStorage.FishModels` in the place (saved, not published). The Dragon Arowana and Leafy Seadragon joined `Fish.luau` as Legendaries. How it went: [[Fish models]].
+  **Why:** Kiel: "yes upload em all, including the fish models".
+
 - **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. Kiel approved it with the dark outlines, and it is in the Studio place (version 132, not published). See [[World textures]].
   **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models", then "Yes, with dark outlines" on the card.
 

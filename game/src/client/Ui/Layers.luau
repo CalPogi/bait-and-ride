@@ -1699,10 +1699,10 @@ local Layers: { [string]: Layer } = {
 		icon = true,
 	},
 	["coelacanth"] = {
-		id = "rbxassetid://111177440821118",
-		w = 512,
-		h = 357,
-		o = { 5, 5, 502, 347 },
+		id = "rbxassetid://126737193188604",
+		w = 501,
+		h = 331,
+		o = { 1, 1, 499, 329 },
 		icon = true,
 	},
 	["coins-chest"] = {
@@ -1713,17 +1713,17 @@ local Layers: { [string]: Layer } = {
 		icon = true,
 	},
 	["cowfish"] = {
-		id = "rbxassetid://136172359398750",
+		id = "rbxassetid://71453954926131",
 		w = 512,
 		h = 398,
-		o = { 5, 5, 502, 388 },
+		o = { 6, 4, 504, 389 },
 		icon = true,
 	},
 	["crystal-marlin"] = {
-		id = "rbxassetid://139089714457296",
+		id = "rbxassetid://83362938095478",
 		w = 512,
-		h = 504,
-		o = { 3, 3, 509, 497 },
+		h = 497,
+		o = { 4, 4, 504, 488 },
 		icon = true,
 	},
 	["crystal-swordfish"] = {
@@ -1752,6 +1752,13 @@ local Layers: { [string]: Layer } = {
 		w = 494,
 		h = 512,
 		o = { 5, 5, 484, 502 },
+		icon = true,
+	},
+	["dragon-arowana"] = {
+		id = "rbxassetid://72679398333375",
+		w = 512,
+		h = 482,
+		o = { 1, 52, 487, 430 },
 		icon = true,
 	},
 	["fangtooth"] = {
@@ -1922,6 +1929,13 @@ local Layers: { [string]: Layer } = {
 		o = { 5, 5, 502, 256 },
 		icon = true,
 	},
+	["leafy-seadragon"] = {
+		id = "rbxassetid://117075337484250",
+		w = 474,
+		h = 512,
+		o = { 1, 1, 386, 456 },
+		icon = true,
+	},
 	["lingcod"] = {
 		id = "rbxassetid://84532944057461",
 		w = 497,
@@ -1951,10 +1965,10 @@ local Layers: { [string]: Layer } = {
 		icon = true,
 	},
 	["megalodon"] = {
-		id = "rbxassetid://105263288447165",
-		w = 512,
-		h = 413,
-		o = { 3, 5, 504, 403 },
+		id = "rbxassetid://116801793971557",
+		w = 500,
+		h = 369,
+		o = { 1, 1, 498, 367 },
 		icon = true,
 	},
 	["megamouth"] = {
@@ -2119,10 +2133,10 @@ local Layers: { [string]: Layer } = {
 		icon = true,
 	},
 	["sakura-bream"] = {
-		id = "rbxassetid://94201670489039",
-		w = 512,
-		h = 481,
-		o = { 4, 3, 504, 475 },
+		id = "rbxassetid://94154003482541",
+		w = 483,
+		h = 512,
+		o = { 4, 4, 475, 504 },
 		icon = true,
 	},
 	["sardine"] = {
@@ -2245,10 +2259,10 @@ local Layers: { [string]: Layer } = {
 		icon = true,
 	},
 	["storm-swordfish"] = {
-		id = "rbxassetid://124665826933551",
+		id = "rbxassetid://109591589922404",
 		w = 512,
-		h = 492,
-		o = { 0, 3, 509, 485 },
+		h = 494,
+		o = { 4, 4, 504, 486 },
 		icon = true,
 	},
 	["triggerfish"] = {

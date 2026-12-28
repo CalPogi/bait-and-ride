@@ -40,7 +40,6 @@ type State = {
 	level: Fight.Level,
 	seed: number,
 	tire: number,
-	two: boolean, -- the two-part catch
 	rideStart: number,
 }
 
@@ -70,7 +69,6 @@ local function stateOf(player: Player): State
 			level = "easy",
 			seed = 0,
 			tire = 1,
-			two = false,
 			rideStart = 0,
 		}
 		states[player] = new
@@ -281,14 +279,12 @@ local function onHook(player: Player)
 	s.level = Fight.levelFor(rarity.order)
 	s.seed = rng:NextInteger(1, 2 ^ 26)
 	s.tire = tire
-	s.two = player:GetAttribute("TwoPartRide") ~= false
 	s.rideStart = os.clock()
 	-- The kind of fish stays a secret until it is caught; its rarity decides how the ride looks.
 	setPhase(player, s, "Towing", {
 		level = s.level,
 		seed = s.seed,
 		tire = tire,
-		two = s.two,
 		rarity = result.rarity,
 	})
 	player:SetAttribute("Riding", true) -- others see the board (client/Controllers/Riders)
@@ -334,7 +330,7 @@ local function onRideEnd(player: Player, presses: unknown)
 	end
 	s.pending = nil
 	player:SetAttribute("Riding", nil)
-	local ride = Fight.replay(s.level, s.seed, s.tire, presses, s.two)
+	local ride = Fight.replay(s.level, s.seed, s.tire, presses)
 	-- A ride can't be over before it could have been played.
 	if not ride or ride.steps * Fight.STEP > os.clock() - s.rideStart + 0.5 then
 		setPhase(player, s, "Idle", { lost = "away" })
@@ -348,18 +344,6 @@ local function onRideEnd(player: Player, presses: unknown)
 		finishCatch(player, s, result)
 	else
 		setPhase(player, s, "Idle", { lost = ride.over or "away" })
-	end
-end
-
--- Everyone gets the two-part catch (Kiel, 2026-12-28: "we only need the new one"). The first version stays
--- behind the owner's test button until Kiel has played the new one, then it goes.
-local function mayTry(player: Player): boolean
-	return RunService:IsStudio()
-		or (game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId)
-end
-local function onRideSwitch(player: Player)
-	if mayTry(player) and RateLimit.allow(player, "rideSwitch", 0.2) then
-		player:SetAttribute("TwoPartRide", not player:GetAttribute("TwoPartRide"))
 	end
 end
 
@@ -393,16 +377,6 @@ function Fishing.init()
 	Net.on(Remotes.Reel, onReel)
 	Net.on(Remotes.RideEnd, onRideEnd)
 	Net.on(Remotes.Seen, onSeen)
-	Net.on(Remotes.RideSwitch, onRideSwitch)
-	local function offer(player: Player)
-		if mayTry(player) then
-			player:SetAttribute("TwoPartRide", true)
-		end
-	end
-	Players.PlayerAdded:Connect(offer)
-	for _, player in Players:GetPlayers() do
-		offer(player)
-	end
 	Players.PlayerRemoving:Connect(function(player)
 		local s = states[player]
 		if s then

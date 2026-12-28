@@ -52,9 +52,6 @@ local EVENTS: { [string]: (p: any) -> () } = {
 	snap = function()
 		Audio.play("snap")
 	end,
-	away = function()
-		Audio.play("away")
-	end,
 	slack = function()
 		Audio.play("away")
 	end,

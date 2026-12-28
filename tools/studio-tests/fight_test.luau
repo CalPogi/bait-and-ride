@@ -1,22 +1,24 @@
--- Checks that the fight is fair, without Studio:  luau tools/studio-tests/fight_test.luau  (from the repo)
--- Each kind of made-up player rides 300 times on every level. Also checks that a packed ride replays the same.
+-- Checks that the catch is fair, without Studio:  luau tools/studio-tests/fight_test.luau  (from the repo)
+-- Prints how each kind of made-up player does, how long both parts take, and that a packed ride replays the same.
 local Fight = require("../../game/src/shared/Fight") :: any
-local R, KINDS = Fight.RULES, Fight.KINDS
 local Pilot = require("../../game/src/client/Ride/Pilot") :: any
-local function bot(o)
-	return Pilot.new(Fight, o)
+local function bot(late, sure, dodge)
+	return function(seed)
+		return Pilot.new(Fight, { seed = seed, late = late, sure = sure, dodge = dodge })
+	end
 end
 local players = {
 	{ "does nothing", function() return function() return 0, false end end },
 	{ "holds reel all the time", function() return function() return 0, true end end },
-	{ "beginner", function(seed) return bot({ seed = seed, late = 0.36, sure = 0.45, dodge = 0.55 }) end },
-	{ "average", function(seed) return bot({ seed = seed, late = 0.25, sure = 0.55, dodge = 0.8 }) end },
-	{ "good", function(seed) return bot({ seed = seed, late = 0.16, sure = 0.65, dodge = 0.95 }) end },
+	{ "beginner", bot(0.36, 0.45, 0.55) },
+	{ "average", bot(0.25, 0.55, 0.8) },
+	{ "good", bot(0.16, 0.65, 0.95) },
 }
-local wrong, slowest = 0, 0
+local wrong = 0
 for _, who in players do
 	for _, level in { "easy", "medium", "hard" } do
-		local n, time, jumps, bumps = { tired = 0, snap = 0, away = 0 }, 0, 0, 0
+		local n = { tired = 0, snap = 0, slack = 0, hearts = 0 }
+		local reeled, dragged, drags, jumps, bumps, got = 0, 0, 0, 0, 0, 0
 		for i = 0, 299 do
 			local seed = i * 77 + 5
 			local f, play = Fight.new(level, seed, 1, true), who[2](i + 1)
@@ -29,23 +31,29 @@ for _, who in players do
 					table.insert(presses, code)
 				end
 				f:step(Fight.decode(code))
+				assert(f.steps < 120 * 60, "never ends")
 			end
-			local t0 = os.clock()
 			local again = Fight.replay(level, seed, 1, Fight.pack(presses))
-			slowest = math.max(slowest, os.clock() - t0)
 			if again.over ~= f.over or again.steps ~= f.steps or again.got ~= f.got or #again.jumps ~= #f.jumps then
 				wrong += 1
 			end
 			n[f.over] += 1
-			time += f.t
-			jumps += #f.jumps
-			for _, e in f.events do
-				bumps += if e.name == "bump" then 1 else 0
+			if f.part == "drag" then
+				reeled += f.steps / 120 - f.t
+				dragged += f.t
+				drags += 1
 			end
+			jumps += #f.jumps
+			got += f.got
+			bumps += Fight.RULES.hearts - f.hearts
 		end
-		print(string.format("%-26s%-8scaught %3d%%  snapped %3d%%  got away %3d%%  %.1f s, %.1f jumps, %.1f hits", who[1], level, n.tired / 3, n.snap / 3, n.away / 3, time / 300, jumps / 300, bumps / 300))
+		local d = math.max(1, drags)
+		print(string.format(
+			"%-24s%-7s caught %3d%%  snapped %3d%%  slack %3d%%  no hearts %3d%%  reel %.1f s, drag %.1f s, %.1f jumps, %.1f hits, %.1f coins",
+			who[1], level, n.tired / 3, n.snap / 3, n.slack / 3, n.hearts / 3,
+			reeled / d, dragged / d, jumps / 300, bumps / 300, got / 300
+		))
 	end
 end
-print(`replays that differ: {wrong}; slowest replay {math.round(slowest * 1e4) / 10} ms`)
+print(`replays that differ: {wrong}`)
 assert(wrong == 0)
-assert(#KINDS == 0 and R.start == 262)

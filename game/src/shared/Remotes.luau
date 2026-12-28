@@ -12,7 +12,6 @@ Remotes.CastRelease = "CastRelease" -- (power: number)
 Remotes.Hook = "Hook"
 Remotes.Reel = "Reel"
 Remotes.RideEnd = "RideEnd" -- (presses: buffer) the whole ride, see shared/Fight.pack
-Remotes.RideSwitch = "RideSwitch" -- a test: the owner switches between the two versions of the catch
 Remotes.Seen = "Seen" -- (what: string) a scene was watched, or the tutorial is done
 Remotes.Carry = "Carry" -- (uid: string) picks that fish from the Bag up, or puts it away again
 Remotes.SellFish = "SellFish" -- (uids: {string})
@@ -47,7 +46,6 @@ Remotes.ALL = table.freeze({
 	"Hook",
 	"Reel",
 	"RideEnd",
-	"RideSwitch",
 	"Seen",
 	"Carry",
 	"SellFish",

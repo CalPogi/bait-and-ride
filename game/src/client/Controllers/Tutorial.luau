@@ -203,30 +203,28 @@ local function duringRide()
 	if not told.reel then
 		return -- first things first
 	end
-	if e.part ~= "drag" and e.reel and e.T >= e.low and e.T <= e.high then
-		teach(
-			"gold",
-			"Keep it in the gold",
-			if e.part == "reel"
-				then "While the line is in the gold, the fish comes closer to your island."
-				else "While the line is in the gold, the fish gets tired. Its strength is the bar at the top.",
-			function()
-				return true
-			end,
-			3
-		)
-	end
-	if e.part ~= "drag" and told.gold and e.T > e.high then
-		teach(
-			"red",
-			"Too tight!",
-			"Let go for a moment. If the line stays in the red, it snaps.",
-			function()
-				return not Ride.reeling()
-			end
-		)
-	end
 	if e.part == "reel" then
+		if e.reel and e.T >= e.low and e.T <= e.high then
+			teach(
+				"gold",
+				"Keep it in the gold",
+				"While the line is in the gold, the fish comes closer to your island.",
+				function()
+					return true
+				end,
+				3
+			)
+		end
+		if told.gold and e.T > e.high then
+			teach(
+				"red",
+				"Too tight!",
+				"Let go for a moment. If the line stays in the red, it snaps.",
+				function()
+					return not Ride.reeling()
+				end
+			)
+		end
 		if e.dashRun then
 			teach(
 				"run",
@@ -239,35 +237,19 @@ local function duringRide()
 		end
 		return -- the water comes later
 	end
-	if e.part == "drag" then
-		teach(
-			"drag",
-			"Now it drags you!",
-			words(
-				"Only steer now, with A and D. Every hit takes a heart. Lose all three and it gets away.",
-				"Only steer now, with the stick. Every hit takes a heart. Lose all three and it gets away.",
-				"Only steer now, with the thumbstick. Every hit takes a heart. Lose all three and it gets away."
-			),
-			function()
-				return math.abs(Ride.steer()) > 0.3
-			end,
-			1.5
-		)
-	elseif e.dashDir ~= 0 and not e.f then
-		local way = if e.dashDir < 0 then "left" else "right"
-		teach(
-			"dash",
-			`It is pulling {way}!`,
-			words(
-				`Hold {if e.dashDir < 0 then "A" else "D"} to steer {way} with it.`,
-				`Push the stick {way} to steer with it.`,
-				`Push the thumbstick {way} to steer with it.`
-			),
-			function()
-				return Ride.steer() * e.dashDir > 0.3
-			end
-		)
-	end
+	teach(
+		"drag",
+		"Now it drags you!",
+		words(
+			"Only steer now, with A and D. Every hit takes a heart. Lose all three and it gets away.",
+			"Only steer now, with the stick. Every hit takes a heart. Lose all three and it gets away.",
+			"Only steer now, with the thumbstick. Every hit takes a heart. Lose all three and it gets away."
+		),
+		function()
+			return math.abs(Ride.steer()) > 0.3
+		end,
+		1.5
+	)
 	for _, o in f.blocks do
 		local ahead = o.r - e.r
 		if
@@ -293,17 +275,9 @@ local function duringRide()
 	for _, q in f.ramps do
 		local ahead = q.base - e.r
 		if ahead > 60 and ahead < 120 then
-			teach(
-				"ramp",
-				"A ramp!",
-				if e.part == "drag"
-					then "Steer onto it. A jump pays coins."
-					else "Steer onto it. A jump pays coins, and reeling in the air tires the fish faster.",
-				function()
-					return true
-				end,
-				3.2
-			)
+			teach("ramp", "A ramp!", "Steer onto it. A jump pays coins.", function()
+				return true
+			end, 3.2)
 		end
 	end
 end

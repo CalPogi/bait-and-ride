@@ -2,16 +2,13 @@
 
 Newest first. Each one has a date and a **Why**.
 
-- **2026-12-28: The two-part catch replaces the first ride.** It is the default for everyone. The first version stays behind a test button, untested, until Kiel has played the new one, then its code goes.
-  **Why:** Kiel: "no need to test old if we only need the new one eh?"
+- **2026-12-28: The two-part catch replaces the first ride, whose code is gone.** First only reeling from the island, then the fish drags the player out and they only steer, with three hearts. See [[Ride and catch]].
+  **Why:** Kiel: "what if as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics", "yeah go for it", then "I JUST WANT THE NEW GAMEPLAY, REMOVE THE OLD". One thing to do at a time is easier to follow. Hearts, coin loss and lengths are Claude's numbers.
 
-- **2026-12-28: A two-part catch is built as a test, beside the current ride.** First only reeling from the island, then the fish drags the player out and they only steer, with three hearts. A button switches between both. Kiel picks after playing. See [[Ride and catch]].
-  **Why:** Kiel: "what if as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics", and "yeah go for it". One thing to do at a time is easier to follow. Hearts, coin loss and lengths are Claude's numbers.
-
-- **2026-12-28: The line bar shows everything that moves the line.** The line no longer sways by itself. The bar shows how long a full line still holds, says when a hit jerked it, says to steer when a dash pulls harder than letting go helps, and stays full when the line snaps (it dropped to empty first). Rare and Epic lines hold 0.5 seconds at full tension instead of 0.4, which keeps those rides about as hard as before. In the repo, not in Studio yet. See [[Ride and catch]].
+- **2026-12-28: The line bar shows everything that moves the line.** The line no longer sways by itself. The bar shows how long a full line still holds, says when a hit jerked it, says to steer when a dash pulls harder than letting go helps, and stays full when the line snaps (it dropped to empty first). Rare and Epic lines hold 0.5 seconds at full tension instead of 0.4, which keeps those rides about as hard as before. Replaced the same day by the two-part catch. See [[Ride and catch]].
   **Why:** Kiel: "why does the line tension sometimes isnt accurate". The needle was right, but hidden things moved it and broke the line.
 
-- **2026-12-28: The hardest rides (Legendary and up) are easier.** The line holds 0.7 seconds at full tension instead of 0.4, a dash pulls less (1.05, was 1.18), and the gold zone is a little wider and slower. Speed, obstacles and lane stay. Made-up players, 300 rides each: beginner 44% to 77% caught, average 62% to 90%, good 79% to 97%, about the same as Rare and Epic but a longer and faster ride. In the repo, not in Studio yet. See [[Ride and catch]].
+- **2026-12-28: The hardest rides (Legendary and up) are easier.** The line holds 0.7 seconds at full tension instead of 0.4, a dash pulls less (1.05, was 1.18), and the gold zone is a little wider and slower. Speed, obstacles and lane stay. Made-up players, 300 rides each: beginner 44% to 77% caught, average 62% to 90%, good 79% to 97%, about the same as Rare and Epic but a longer and faster ride. Replaced the same day by the two-part catch. See [[Ride and catch]].
   **Why:** Kiel, after playing: "also the hardest part of the game is too hard". Snapped lines were what lost most fish.
 
 - **2026-12-28: The lines on the sea keep their look but use a third of the points, and blocks of them off the screen are hidden.** See [[Gameplay in the game]] for the numbers.

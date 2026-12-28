@@ -20,12 +20,10 @@ The proposed fight, board jump and catch, playable in the mockup (see [[Gameplay
 - "I shoundt be able to cast in other islands"
 
 ## Three lengths (Kiel approved the idea, 2026-12-27)
-The rarity sets how long a catch is and how hard it fights. Times are for the mockup's film, from the cast to the catch card.
+The rarity sets how long a catch is and how hard it fights. 
 
 | | Common, Uncommon | Rare, Epic | Legendary and up |
 |---|---|---|---|
-| Whole catch | about 17 s | about 27 s | about 38 s |
-| Ride, average player | 6 s | 11 s | 14 s |
 | Pulls | 1 | 2 | 3 |
 | Build-up | straight to the pull | worried face, then the pulls | shadow from above, face, pulls, light out |
 | Time stands still | no | 0.75 s | 1.6 s |
@@ -39,37 +37,25 @@ The rarity sets how long a catch is and how hard it fights. Times are for the mo
 - The power decides the distance. The gold zone is the game's own (88% to 96%, ×1.5).
 - Players cast only at their own island. In the game, keep using `CastZone.playerNear(player)`.
 
-## From far to near
-The cast lands up to 6.4 km out, but the ride starts at the dock with the fish close by. The fix is that the hooked fish comes to you: the line goes slack, a wake appears on the horizon and races in while the distance counts down, the fish turns hard in front of the dock, and the line snaps tight and pulls the player onto the board. It takes about 2 seconds.
+## The fight: reel, then the drag
+Kiel's idea (2026-12-28): "as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics". It replaced the first ride, where players steered and reeled at once; that one is in the git history before this date. It also answers "casting far away and sudenly it was near doesnt make sense": the player brings the fish in.
 
-## The two-part catch (the default since 2026-12-28)
-
-Kiel's idea: "as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics". Everyone gets it. The first version, with steering and reeling at once, is still behind the "Ride" button under Run (in Studio and for the owner, `Controllers/RideSwitch.luau`) and is removed once Kiel has played this one and is happy.
-
-1. **Reel, from the dock.** Only the line bar. In the gold the fish comes closest; above it slower, below it slowest. In a dash it swims out again: let go, which always slackens the line here. A snapped line, or 4 seconds of a slack one, loses it. The card counts the metres to the island.
-2. **The drag.** At the island it turns and pulls the player out (the same jump to the board). Only steering, no line bar. Three hearts; a hit takes one and 4 picked-up coins; at zero it gets away. A dash drags the board to its side. It is worn out after a set distance, then the pulls and the catch as before.
-
-| | Common, Uncommon | Rare, Epic | Legendary up |
-|---|---|---|---|
-| Reel (average test player) | 3 s | 7 s | 11 s |
-| Drag | 3 s | 7 s | 11 s |
-
-From Rare up a fish fights in one of three ways, picked at random for now: long runs, quick jerks, or calm and then all at once. Numbers: `Fight.TWO` and `STYLES` in `shared/Fight.luau`. Test: `luau tools/studio-tests/two_test.luau`.
-
-## The ride bar: line tension
-- Hold to reel and the tension climbs. Let go and it falls.
-- **Gold zone:** the fish tires fastest. On a Common it stays put (62% to 86%). From Epic up it slides to a new place every few seconds, and it is narrower. Below it reeling barely works. Above it, red: the line is about to snap.
-- Full bar for a moment: the line snaps and the fish is lost. 0.4 seconds for Common and Uncommon, 0.5 for Rare and Epic, 0.7 from Legendary up. A white strip along the bottom of the bar drains to show the time left.
-- **Only what the player can see moves the line:** reeling, a dash, and hitting something (the bar says so). During a dash, letting go is not always enough: the further the board is from the fish, the harder it pulls, so the bar says "Steer with the fish!".
-- **Dashes:** the words on the fight card, the lit steering key and the fish itself show the side 0.7 seconds ahead. **No arrows anywhere** (Kiel: "remove the arrow thingy everytime"). Steering the same way softens the pull; staying put makes it spike. Below 40% strength the fish dashes twice in a row.
-- **Reeling works in the air**, and tires the fish 1.5 times as fast, so a jump is worth reeling through.
-- **Speed:** 44, 55 and 66 studs a second on Common, Epic and Legendary, and up to 22% faster as the fish wears out.
-- **Obstacles** get closer together further out. Hitting one jolts the line, slows the board, ends the combo and gives the fish 4% back.
+1. **Reel, from the dock.** Only the line bar.
+   - Hold to reel and the tension climbs. Let go and it falls. In the gold the fish comes closest; above it slower, below it slowest. The card counts the metres to the island.
+   - On a Common the gold stays put (62% to 86%). From Rare up it slides to a new place every few seconds and is narrower.
+   - In a dash the fish swims out again and pulls on the line. Let go: that always slackens it. **Only what the player can see moves the line.**
+   - A line that stays full snaps: after 0.4 seconds on Common and Uncommon, 0.25 from Rare up. A white strip along the bottom of the bar drains to show the time left. A line that stays slack for 4 seconds loses the fish too.
+   - From Rare up a fish fights in one of three ways, picked at random for now: long runs, quick jerks, or calm and then all at once.
+2. **The drag.** At the island it turns and pulls the player onto the board and out to sea. Only steering, no line bar.
+   - Three hearts. A hit takes one, up to 4 picked-up coins and the combo, and slows the board. At zero the fish gets away.
+   - A dash drags the board to its side. The words on the card say which way. **No arrows anywhere** (Kiel: "remove the arrow thingy everytime").
+   - It is worn out after a set distance: 130, 420 or 800 studs. Then the pulls and the catch.
+   - Speed: 44, 55 and 66 studs a second, and up to 22% faster towards the end. Obstacles get closer together further out.
 
 | Obstacle | What it does | From |
 |---|---|---|
 | Rock | Stands still. Purple crystals in Rare and Epic water, ice in Legendary water. In pairs with a gap from Epic up. | Common |
-| Crates | Break when hit: a small jolt, and 3 coins | Common |
+| Crates | Break when hit, cost no heart and give 3 coins | Common |
 | Barrels | Still on Common, drift from Epic up | Common |
 | Rope of floats | Closes one side, go round the open end | Epic |
 | Rowing boat | Drifts slowly across | Epic |
@@ -77,24 +63,21 @@ From Rare up a fish fights in one of three ways, picked at random for now: long 
 | Whirlpool | Drags the board in, only the middle hurts | Epic |
 | Tentacle | Bubbles first, then bursts up | Legendary |
 
-- **Ramps** take 9% of its strength and rest the line, but the way to a ramp can be against a dash. That is the choice that keeps it interesting.
-- **Deep water** is the time limit: the fish gets away if it is not tired before the end of the lane.
-- In the game, rarity sets the level, a better rod could widen the gold zone, and a better ride could steer faster.
+- **Ramps** pay jump coins, more for each jump in a row without a hit. A Common drag is too short for one.
 
-Numbers are in `tools/mockup/ride/fight.js`. `node test-fight.js` rides 300 times for each kind of made-up player:
+Numbers are in `game/src/shared/Fight.luau`. `luau tools/studio-tests/fight_test.luau` plays 300 times for each kind of made-up player (caught; seconds of reeling and dragging):
 
-| Player | Common | Epic | Legendary |
+| Player | Common, Uncommon | Rare, Epic | Legendary up |
 |---|---|---|---|
-| Only holds reel | 0% | 0% | 0% |
-| Does nothing | 0% | 0% | 0% |
-| Beginner | 99% | 77% | 45% |
-| Average | 100% | 91% | 62% |
-| Good | 100% | 97% | 79% |
+| Only holds reel, or does nothing | 0% | 0% | 0% |
+| Beginner | 100%, 4 + 3 s | 94%, 8 + 7 s | 92%, 13 + 11 s |
+| Average | 100%, 3 + 3 s | 99%, 7 + 7 s | 96%, 11 + 11 s |
+| Good | 100%, 3 + 3 s | 100%, 6 + 7 s | 99%, 9 + 11 s |
 
 These are rules playing, not people. Real players decide the final numbers.
 
 ## Getting on the board
-Crouch at the edge, the board bursts out of the water, a front flip in slow motion, feet meet the board in the air, slam, then the line goes tight and pulls away.
+Crouch at the edge, the board bursts out of the water, a front flip in slow motion, feet meet the board in the air, slam, then the fish pulls away.
 
 ## The build-up
 This is the Legendary version; smaller catches use parts of it (see the table above).

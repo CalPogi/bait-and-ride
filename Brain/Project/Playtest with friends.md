@@ -24,7 +24,7 @@ Passed in Studio: tutorial to first fish, ten casts in a row, full Bag and reset
 
 Small things found, not fixed: small fish cut off and tall fish over the face in the catch scene; film bars short of the edges on iPhone 17 Pro; tiny text on the tank cards and the rebirth page on phones; a cast within 0.4 s of the last one is ignored.
 
-Written since, not in Studio yet: larger words on the tank's fish cards and the Rebirth page on phones (`Canvas.isPhone`, no text under 26 board px there), and the catch scene, film bars and cast limit (`4fda293`). They go in after the first publish.
+Written since, not in Studio yet: larger words on the tank's fish cards and the Rebirth page on phones (`Canvas.isPhone`; most words are 26 board px or more there, the requirement rows and road tags are unchanged), and the catch scene, film bars and cast limit (`4fda293`). They go in after the first publish.
 
 ![[playtest-2026-12-28-two-players-carried-fish.jpg]]
 

@@ -34,6 +34,13 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - `user_mouse_input` counts y from below Roblox's top bar: subtract 58 from the y seen in a screenshot.
 - For a phone, set the device in Edit mode with `StudioDeviceSimulatorService:SetDeviceAsync`, then start Play. Call `StopSimulationAsync` afterwards.
 - When Windows shows the screen at 125%, also divide by 1.25: x = shot x / 1.25, y = shot y / 1.25 - 58. (2026-12-27)
+- In the device simulator the mouse tool adds the notch: on an iPhone 17 Pro click at AbsolutePosition + (62, 20), on an iPhone 7 at AbsolutePosition itself. Log `InputBegan` once to check. (2026-12-28)
+- Captures in the device simulator leave out Roblox's own buttons. Read `GuiService.TopbarInset` to see what they cover. (2026-12-28)
+- To turn the camera in a test, set `CameraType` to Scriptable within the same script: the default camera overrides a `CFrame` you set. The tool puts the type back when the script ends. (2026-12-28)
+- The first-time tutorial hides the Fishing spot card: with `TestSave` on, rename and disable `PlayerGui.Tutorial` before testing the card. (2026-12-28)
+- `make-layers.ps1 -Lua` drops `bw-wave` and `ui-ribbon` when their PNGs are not in `assets/art/icons`: check the diff of `Ui/Layers.luau` and put them back. (2026-12-28)
+- A full-screen ScreenGui is still cut at a phone's safe area: set `ClipToDeviceSafeArea = false` when its lights should run on under the notch. (2026-12-28)
+- Draws, quickly: `TestSave` on, Play, then on the server `TestProfile:Invoke("pearls", 5000)` and `TestProfile:Invoke("drawPity", { rods = 59 })`; the next ×1 is a sure Legendary or Mythic. Record with `video_capture` and cut frames with ffmpeg, as a pull is shorter than two captures. (2026-12-28)
 - A minimised Studio window draws no 3D, only the UI on black. Restore it without giving it focus. (2026-12-27)
 - `execute_luau` that is still running while the ride takes or returns the camera puts `CameraType` back to what it was. Only run quick scripts then. (2026-12-27)
 - A recording stops at about 30 seconds, so record a long catch in two parts. (2026-12-27)

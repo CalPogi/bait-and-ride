@@ -1,0 +1,40 @@
+# Performance
+
+What keeps the game smooth, and how to check it. Written 2026-12-28. Everything runs on the player's own device; the server has no loop faster than once a minute.
+
+## What costs the most
+The graphics card, not the scripts: about half of a frame on the laptop is `Present` (see [[Testing in Studio]]). The map is 0.9 million triangles and its dark outlines are another 0.59 million.
+
+## What is left out, and when
+`Controllers/Detail.luau` hides, for this player only:
+- a dark outline whose line is thinner than about half a pixel. The build writes the thickness on each one (attribute `Ink`).
+- coral and other things wholly under the sea while the camera is above it: the sea is opaque.
+- a piece only a few pixels large.
+
+It counts in pixels, so a phone leaves out more than a monitor. Triangles in front of the camera, from `lune run tools/studio-tests/detail_test.luau` (Roblox's own coarser meshes and the shadows not counted):
+
+| View | Monitor before | Monitor now | Phone before | Phone now |
+|---|---|---|---|---|
+| Plaza, walking | 764K | 625K | 785K | 475K |
+| Main pier | 999K | 688K | 1045K | 588K |
+| Island 1, hub behind | 1186K | 699K | 1199K | 641K |
+| Far out, looking back | 1299K | 701K | 1311K | 598K |
+
+## Devices that cannot keep up
+`Controllers/Smooth.luau` measures frames. When the usual frame of 4 seconds is longer than 1/32 s it goes down a level (0, 1, 2), and comes back after a good while under 1/50 s. Lower levels: outlines and tiny things go sooner, the soft glow under the water's web goes, then its faint rim, fewer tanks hold fish and fewer drops fly. Nothing of the ride's rules changes.
+
+## Scripts
+- Boats and buoys move in one call, only in front of the camera; the 90 lane buoys only during a ride.
+- In a ride, a part that is already out of sight is not moved again, and a `Highlight` is on only while its thing shows: each costs a pass over the screen, seen or not.
+- Tank fish smaller than about 2 pixels are neither drawn nor posed.
+- `--!native` on a client script only helps on Android ([Roblox docs](https://create.roblox.com/docs/luau/native-code-gen)), so it is kept to the files with heavy sums.
+
+## Rules for new work
+- A new map piece that is placed many times: few triangles, and no outline when it is a plant or lies flat.
+- No shadow on small or flat things ([Roblox docs](https://create.roblox.com/docs/performance-optimization/improve)).
+- Set `LocalTransparencyModifier` on map parts only in `Detail`: it would undo yours.
+
+## Checking
+- Workspace attribute `TestSmooth` (Studio only): -1 draws everything as before, 0 to 2 fix a level.
+- `tools/studio-tests/frame_cost.luau` switches between these in one Play and compares.
+- After building the map with an older `build.luau`: run `tools/forge/detail.luau` in Edit mode, then save.

@@ -4,7 +4,7 @@
 --
 -- 1. Set the workspace attribute TestSave in Edit mode, start Play, claim a plot, skip the tutorial.
 -- 2. Run this file. It returns at once: a script still running when the ride takes the camera breaks it.
--- 3. Dock:  _G.cost.run("dock", 40)   and wait 40 s.
+-- 3. Dock:  _G.cost.run("dock", 60)   and wait 60 s.
 -- 4. Ride:  _G.cost.ride()   then cast 4 or more times (TestRarity "Legendary", TestPilot true). It counts
 --    only while the line is being fought.
 -- 5. return _G.cost.report("dock") .. "\n" .. _G.cost.report("ride")
@@ -38,9 +38,24 @@ for _, p in workspace:GetDescendants() do
 		table.insert(outlines, p)
 	end
 end
+local was: { [BasePart]: number } = {} -- Controllers/Detail hides the far ones itself: put back what it chose
 local function ink(off: boolean)
 	for _, p in outlines do
-		p.LocalTransparencyModifier = if off then 1 else 0
+		if off then
+			was[p] = was[p] or p.LocalTransparencyModifier
+			p.LocalTransparencyModifier = 1
+		elseif was[p] then
+			p.LocalTransparencyModifier = was[p]
+		end
+	end
+	if not off then
+		table.clear(was)
+	end
+end
+-- Controllers/Smooth: 0 to 2 leave out more and more, -1 draws everything as before 2026-12-28
+local function savings(level: number): (boolean) -> ()
+	return function(off)
+		workspace:SetAttribute("TestSmooth", if off then level else 0)
 	end
 end
 local function spray(off: boolean)
@@ -55,6 +70,9 @@ local function spray(off: boolean)
 end
 
 local SWITCHES: { { name: string, set: (boolean) -> () } } = {
+	{ name = "no savings", set = savings(-1) },
+	{ name = "savings 1", set = savings(1) },
+	{ name = "savings 2", set = savings(2) },
 	{ name = "water web", set = web },
 	{ name = "dark outlines", set = ink },
 	{ name = "spray", set = spray },
@@ -91,6 +109,7 @@ local function put(where: string, what: string, dt: number)
 end
 
 function cost.stop()
+	workspace:SetAttribute("TestSmooth", nil)
 	if link then
 		link:Disconnect()
 		link = nil
@@ -104,6 +123,7 @@ end
 -- Goes round until `long` seconds are over, or cost.stop().
 function cost.run(where: string, long: number)
 	cost.stop()
+	workspace:SetAttribute("TestSmooth", 0) -- or it would change the picture by itself meanwhile
 	local from, turn, since = os.clock(), 0, os.clock()
 	link = RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock()

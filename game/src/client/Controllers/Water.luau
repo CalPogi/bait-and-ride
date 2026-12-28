@@ -8,7 +8,14 @@
 
 local RunService = game:GetService("RunService")
 
-local LEVEL = 0.05 -- just above the terrain's water, below the lowest dock plank
+local Smooth = require(script.Parent.Smooth)
+
+-- Just above the terrain's water. Not higher: the ride lays its pools, fish shadow and wakes from 0.10 up,
+-- and a higher sea hides them.
+local LEVEL = 0.05
+-- Thin, so the underside stays clear of the terrain's water at 0: at 0.05 the two met and flickered in
+-- dark stripes, seen from below.
+local THICK = 0.01
 local FAR, PLATE = 4096, 2048
 local COLOR = Color3.fromRGB(12, 142, 186)
 local LINE, SOFT = Color3.fromRGB(170, 250, 255), Color3.fromRGB(40, 215, 240)
@@ -17,6 +24,10 @@ local TILE = CELLS / 0.27 -- studs one tile covers
 local PIXELS = 20 -- per stud
 local BLOCKS = 10 -- the web is hidden in this many blocks across where they are off the screen
 local REACH = 10 -- studs a curve may stick out of its block
+-- One tile of the same web as an uploaded picture (tools/world/sheet_web.py). With it the web is a few draw
+-- calls instead of about 1800. Empty: drawn with curves.
+local PICTURE = "rbxassetid://73614315394630"
+local PICTURE_SIZE, PARTS = 1024, 4 -- pixels across; each tile is laid in this many pieces across, to fade
 
 local Water = {}
 
@@ -180,13 +191,43 @@ local function draw(
 	return path
 end
 
+-- The web from the picture: small squares that each show their piece of it, paler towards the rim.
+local function lay(gui: SurfaceGui, wide: number)
+	local many = ACROSS * PARTS
+	local piece = PICTURE_SIZE / PARTS
+	local middle = Vector2.new(many, many) / 2
+	for y = 0, many - 1 do
+		for x = 0, many - 1 do
+			local away = (Vector2.new(x + 0.5, y + 0.5) - middle).Magnitude * wide / many
+			local seen = 1 - step(wide * 0.25, wide * 0.5, away)
+			if seen < 0.02 then
+				continue
+			end
+			local image = Instance.new("ImageLabel")
+			image.BackgroundTransparency = 1
+			image.BorderSizePixel = 0
+			image.Image = PICTURE
+			image.ImageRectOffset = Vector2.new(x % PARTS, y % PARTS) * piece
+			image.ImageRectSize = Vector2.new(piece, piece)
+			image.ImageTransparency = 1 - seen
+			image.Position = UDim2.fromScale(x / many, y / many)
+			image.Size = UDim2.fromScale(1 / many, 1 / many)
+			image.Parent = gui
+		end
+	end
+end
+
 function Water.start()
 	local folder = Instance.new("Folder")
 	folder.Name = "SeaSurface"
 	for x = -FAR + PLATE / 2, FAR - PLATE / 2, PLATE do
 		for z = -FAR + PLATE / 2, FAR - PLATE / 2, PLATE do
 			-- a little too large: where two only touch, a hairline shows
-			plate(Vector3.new(PLATE + 2, 0.05, PLATE + 2), Vector3.new(x, LEVEL - 0.025, z), folder)
+			plate(
+				Vector3.new(PLATE + 2, THICK, PLATE + 2),
+				Vector3.new(x, LEVEL - THICK / 2, z),
+				folder
+			)
 		end
 	end
 	folder.Parent = workspace
@@ -207,7 +248,14 @@ function Water.start()
 	gui.Active = false
 	gui.Parent = square
 	-- under each block: the soft glow and, on top of all glows, the lines
-	type Block = { at: Vector3, glow: Frame, line: Frame, on: boolean }
+	type Block = {
+		at: Vector3,
+		glow: Frame,
+		line: Frame,
+		on: boolean,
+		glows: boolean,
+		edge: boolean, -- near the rim, where the web fades out anyway
+	}
 	local blocks: { Block } = {}
 	local side = wide / BLOCKS
 	local function sheet(order: number): Frame
@@ -218,11 +266,22 @@ function Water.start()
 		f.Parent = gui
 		return f
 	end
-	for y = 0, BLOCKS - 1 do
+	local curved = PICTURE == ""
+	if not curved then
+		lay(gui, wide)
+	end
+	for y = 0, if curved then BLOCKS - 1 else -1 do
 		for x = 0, BLOCKS - 1 do
 			-- on a Top face the sheet's x runs towards -Z and its y towards X
 			local at = Vector3.new((y + 0.5) * side - wide / 2, 0, wide / 2 - (x + 0.5) * side)
-			table.insert(blocks, { at = at, glow = sheet(1), line = sheet(2), on = true })
+			table.insert(blocks, {
+				at = at,
+				glow = sheet(1),
+				line = sheet(2),
+				on = true,
+				glows = true,
+				edge = at.Magnitude > wide * 0.36,
+			})
 		end
 	end
 	local around = side * 0.71 + REACH
@@ -251,13 +310,23 @@ function Water.start()
 			local on = -p.Z > -around
 				and math.abs(p.X) < -p.Z * broad + overX
 				and math.abs(p.Y) < -p.Z * tall + overY
+			-- a device that cannot keep up goes without the soft glow, then without the faint rim
+			on = on and not (b.edge and Smooth.level >= 2)
+			local glows = on and Smooth.level == 0
 			if on ~= b.on then
 				b.on = on
-				b.glow.Visible, b.line.Visible = on, on
+				b.line.Visible = on
+			end
+			if glows ~= b.glows then
+				b.glows = glows
+				b.glow.Visible = glows
 			end
 		end
 	end)
 
+	if not curved then
+		return
+	end
 	local curves = web()
 	local middle = Vector2.new(wide, wide) / 2
 	for y = 0, ACROSS - 1 do

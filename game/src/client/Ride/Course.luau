@@ -26,7 +26,20 @@ local LOOK: { [string]: { model: { string }, scale: { number }, sink: number, bo
 	tentacle = { model = { "Tentacle1", "Tentacle2" }, scale = { 0.46, 0.62 }, sink = -0.5 },
 }
 
-type Piece = { block: Fight.Block, model: Model?, floats: { BasePart }, still: boolean }
+type Piece = {
+	block: Fight.Block,
+	model: Model?,
+	floats: { BasePart },
+	still: boolean,
+	rim: Highlight?, -- on only while the piece shows: each costs the graphics card, seen or not
+}
+
+local function rim(q: Piece, on: boolean)
+	local h = q.rim
+	if h and h.Enabled ~= on then
+		h.Enabled = on
+	end
+end
 
 local Course = {}
 
@@ -64,6 +77,7 @@ local function outlined(color: string): Model
 	local m = Instance.new("Model")
 	Stage.make("Highlight", {
 		Adornee = m,
+		Enabled = false,
 		FillTransparency = 1,
 		OutlineColor = Color3.fromHex(color),
 		DepthMode = Enum.HighlightDepthMode.Occluded,
@@ -156,7 +170,7 @@ function Course.build(f: Fight.Fight)
 			if fight ~= f then
 				return
 			end
-			if q.r < f.L.finish + 40 then
+			if q.r < Fight.finish(f.L) + 40 then
 				table.insert(ramps, { model = clone("Ramp", q.s), ramp = q, up = -1 })
 			end
 			if i % 2 == 0 then
@@ -180,7 +194,13 @@ function Course.build(f: Fight.Fight)
 			if model then
 				model:PivotTo(Stage.cf(CFrame.new(0, -60, -o.r)))
 			end
-			table.insert(pieces, { block = o, model = model, floats = floats, still = false })
+			table.insert(pieces, {
+				block = o,
+				model = model,
+				floats = floats,
+				still = false,
+				rim = if model then model:FindFirstChildOfClass("Highlight") else nil,
+			})
 			if i % 3 == 0 then
 				task.wait()
 			end
@@ -234,12 +254,14 @@ function Course.draw(T: number, r: number, me: Vector3, shown: number, t: number
 		local ahead = o.r - r
 		local z = -o.r
 		if ahead < -24 or ahead > SEE or shown <= 0 then
+			rim(q, false)
 			if model and not q.still then
 				q.still = true
 				model:PivotTo(Stage.cf(CFrame.new(0, -60, z)))
 			end
 			continue
 		end
+		rim(q, true)
 		local up = shown * (1 - ease(SEE - 70, SEE, ahead))
 		local x = Fight.blockX(o, T)
 		local since = if o.hit then T - o.hit else -1
@@ -364,7 +386,7 @@ function Course.draw(T: number, r: number, me: Vector3, shown: number, t: number
 		if past > 12 or past < -230 or since > 0.22 or shown < 0.99 or used >= COINS then
 			continue
 		end
-		if c.r > f.L.finish then
+		if c.r > Fight.finish(f.L) then
 			break
 		end
 		used += 1

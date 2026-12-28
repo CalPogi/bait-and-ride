@@ -26,7 +26,7 @@ The web costs by its points, not by its number of strokes or draw calls. One Pla
 Joined strokes with round handles (Path2D tangents) were far worse, about 25 ms: Roblox cuts them into very many triangles. On a `Top` face the sheet's x runs towards -Z and its y towards X.
 
 ## Carrying a fish
-`Controllers/Carry.luau`. From 4.2 studs on a fish goes over the head, smaller ones across the hands. `shared/Data/FishCarry.luau` says where the hands touch the belly, because the lowest fin of a whale hangs far below it: run `python tools/fish/carry.py` again when a fish model is added or changed. Not tried with two players yet.
+`Controllers/Carry.luau`. From 5.2 studs on (`FishSize.OVERHEAD`, the catch uses it too) a fish goes over the head, smaller ones across the hands. `shared/Data/FishCarry.luau` says where the hands touch the belly, because the lowest fin of a whale hangs far below it: run `python tools/fish/carry.py` again when a fish model is added or changed. Not tried with two players yet.
 
 ## Tutorial
 `Controllers/Tutorial.luau`, for players who have never caught anything: claim the island, walk to the golden light, cast, hook, ride, put the fish in the tank. During the first ride time stops while a card explains reeling, the gold, the red, a dash, an obstacle and a ramp, and runs on once the player does it. "Skip tutorial" ends it for good.
@@ -51,3 +51,12 @@ Player attributes, read only in Studio: `TestRarity` (set on the server, for exa
 ![[gameplay-game-carry-small.jpg]]
 ![[gameplay-game-carry-large.jpg]]
 ![[tank-kg-sizes-studio.jpg]]
+
+## The two-part catch in Studio (2026-12-28)
+Tested in Play on a test save: Common, Epic and Legendary catches, a snapped line, a slack line, three hits, and a first catch with the tutorial. After each the player stood on the dock again.
+- **Ramps are solid from the side.** A dash used to drag the board through a ramp, and the camera went in after it (67 of 150 Legendary rides without steering). `Fight` now slides the board along the side, and `beside` in `Show` keeps the camera on that side too.
+- **Not steering at all still wins often:** 147 of 150 on Rare and Epic, 101 of 150 on Legendary, once the fish is reeled in. Not changed, Kiel's call.
+- A fish just under the 5.2 studs of `FishSize.OVERHEAD` hides the player's face from the front.
+
+![[two-part-reel.jpg]] ![[two-part-dash.jpg]] ![[two-part-jump.jpg]]
+![[two-part-drag.jpg]] ![[two-part-hit.jpg]] ![[two-part-snapped.jpg]] ![[two-part-beside-ramp.jpg]]

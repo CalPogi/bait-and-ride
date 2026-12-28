@@ -8,6 +8,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local CastZone = require(ReplicatedStorage.Shared.CastZone)
 local Floating = require(script.Parent.Parent.Ui.Floating)
@@ -16,6 +17,7 @@ local Router = require(script.Parent.Parent.Ui.Router)
 local State = require(script.Parent.Parent.State)
 local Theme = require(script.Parent.Parent.Ui.Theme)
 
+local LOOK = 0.1 -- seconds between two looks at where the player stands
 local FAR = 45 -- studs from the line where the card appears
 
 local CastTip = {}
@@ -52,15 +54,27 @@ function CastTip.start()
 	Kit.text("Walk to the edge to cast", 19, { LayoutOrder = 2, Parent = card })
 	Kit.halo(card)
 
+	local looked = 0
+	local zone, spot, there = nil :: BasePart?, Vector3.zero, false
 	RunService.RenderStepped:Connect(function()
-		local char = player.Character
-		local zone, spot = nil :: BasePart?, Vector3.zero
-		if char and State.phase == "Idle" and not State.showing and not Router.isOpen() then
-			zone, spot = nearest(player, char:GetPivot().Position)
+		if State.phase ~= "Idle" or State.showing or Router.isOpen() then
+			zone, looked = nil, 0
+		elseif os.clock() - looked > LOOK then
+			looked = os.clock()
+			local char = player.Character
+			zone = nil
+			if char then
+				zone, spot = nearest(player, char:GetPivot().Position)
+			end
+			there = zone ~= nil and CastZone.playerNear(player)
+		end
+		if not zone or there then
+			float.Holder.Visible = false
+			return
 		end
 		-- an interact card or the tutorial is already saying something
 		local busy = screen:FindFirstChild("PromptBubble") or screen:FindFirstChild("Tutorial")
-		if not zone or busy or CastZone.playerNear(player) then
+		if busy then
 			float.Holder.Visible = false
 			return
 		end
@@ -68,11 +82,14 @@ function CastTip.start()
 		local camera = workspace.CurrentCamera
 		local view = if camera then camera.ViewportSize else Vector2.zero
 		local p = if camera then camera:WorldToViewportPoint(at) else Vector3.zero
-		-- only where it belongs: held inside the screen edge it would lie over the buttons
+		-- only where it belongs: held inside the screen edge it would lie over the buttons. On a phone (same
+		-- test as Controllers/Hud) the menu and Run reach further in, and the card is wider for its screen.
+		local phone = (UserInputService.TouchEnabled and view.X / view.Y >= 1.6) or view.Y < 480
+		local left, right = if phone then 0.38 else 0.14, if phone then 0.7 else 0.86
 		if
 			p.Z <= 0
-			or p.X < view.X * 0.14
-			or p.X > view.X * 0.86
+			or p.X < view.X * left
+			or p.X > view.X * right
 			or p.Y < view.Y * 0.24
 			or p.Y > view.Y * 0.9
 		then

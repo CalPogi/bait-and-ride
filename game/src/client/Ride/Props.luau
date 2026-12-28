@@ -19,6 +19,7 @@ local Props = {}
 local built: Folder? = nil
 local board: { { part: BasePart, at: CFrame } }
 local boardOutline: Highlight
+local orbOutline: Highlight
 local rod: { BasePart }
 local reel: BasePart
 local bobber: { { part: BasePart, at: CFrame } }
@@ -261,7 +262,9 @@ function Props.build()
 			p.Parent = orbModel
 		end
 	end
-	make("Highlight", {
+	-- each Highlight that is on costs the graphics card a pass over the screen, seen or not
+	orbOutline = make("Highlight", {
+		Enabled = false,
 		Adornee = orbModel,
 		FillTransparency = 1,
 		OutlineColor = Color3.fromRGB(8, 33, 84),
@@ -473,6 +476,7 @@ function Props.orb(at: Vector3?, u: number, tint: Color3, eye: Vector3, t: numbe
 	if not at then
 		if not ORB_AWAY then
 			ORB_AWAY = true
+			orbOutline.Enabled = false
 			for _, list in { orb, spout, { orbCore, night } } do
 				for _, p in list do
 					Stage.hide(p)
@@ -486,7 +490,10 @@ function Props.orb(at: Vector3?, u: number, tint: Color3, eye: Vector3, t: numbe
 		end
 		return
 	end
-	ORB_AWAY = false
+	if ORB_AWAY then
+		ORB_AWAY = false
+		orbOutline.Enabled = true
+	end
 	local beat = math.abs(math.sin(u * math.pi * 3)) ^ 6
 	local size = (0.55 + 0.45 * pop(u, 0.12))
 		* (1 + 0.05 * beat - 0.10 * ease(0.62, 0.82, u) + 0.30 * ease(0.86, 1, u))

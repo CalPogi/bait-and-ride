@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- Small sums the ride's drawing uses everywhere.
 
 local Num = {}

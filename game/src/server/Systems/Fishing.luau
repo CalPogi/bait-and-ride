@@ -249,7 +249,6 @@ local function onHook(player: Player)
 		luck = s.luck,
 		weightBonus = s.weightBonus,
 		weatherId = WeatherSystem.current(),
-		zoneUpdate = 0,
 		maxUpdate = Config.RELEASED_UPDATE,
 	}, rng)
 	-- Playtests in Studio pick what bites (player attribute "TestRarity"); never in the real game.
@@ -262,7 +261,6 @@ local function onHook(player: Player)
 				luck = 0,
 				weightBonus = 0,
 				weatherId = WeatherSystem.current(),
-				zoneUpdate = 0,
 				maxUpdate = Config.RELEASED_UPDATE,
 			}, rng)
 		until result.rarity == wanted
@@ -334,13 +332,16 @@ local function onRideEnd(player: Player, presses: unknown)
 	player:SetAttribute("Riding", nil)
 	local ride = Fight.replay(s.level, s.seed, s.tire, presses)
 	-- A ride can't be over before it could have been played.
-	if not ride or ride.t > os.clock() - s.rideStart + 0.5 then
+	if not ride or ride.steps * Fight.STEP > os.clock() - s.rideStart + 0.5 then
 		setPhase(player, s, "Idle", { lost = "away" })
 		return
 	end
 	payRide(player, ride, result.rarity)
 	-- Rounding may differ a hair between computers, so a fish that is all but worn out counts as caught.
-	if ride.over == "tired" or ride.left < 0.03 then
+	if
+		ride.over == "tired"
+		or (ride.left < 0.03 and ride.part ~= "reel" and ride.over ~= "hearts")
+	then
 		finishCatch(player, s, result)
 	else
 		setPhase(player, s, "Idle", { lost = ride.over or "away" })

@@ -4,6 +4,47 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-27: A loading screen on joining.** Name sign, a bar with the clownfish at its head, one tip. Written, not in Studio yet; the backdrop with the rider is uploaded (Kiel's yes, 2026-12-28). See [[Loading screen]].
   **Why:** Kiel: "can u add a loading screen? like while the assets are still being downloaded".
+- **2026-12-28: The two-part catch replaces the first ride, whose code is gone.** First only reeling from the island, then the fish drags the player out and they only steer, with three hearts. See [[Ride and catch]].
+  **Why:** Kiel: "what if as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics", "yeah go for it", then "I JUST WANT THE NEW GAMEPLAY, REMOVE THE OLD". One thing to do at a time is easier to follow. Hearts, coin loss and lengths are Claude's numbers.
+
+- **2026-12-28: The line bar shows everything that moves the line.** The line no longer sways by itself. The bar shows how long a full line still holds, says when a hit jerked it, says to steer when a dash pulls harder than letting go helps, and stays full when the line snaps (it dropped to empty first). Rare and Epic lines hold 0.5 seconds at full tension instead of 0.4, which keeps those rides about as hard as before. Replaced the same day by the two-part catch. See [[Ride and catch]].
+  **Why:** Kiel: "why does the line tension sometimes isnt accurate". The needle was right, but hidden things moved it and broke the line.
+
+- **2026-12-28: The hardest rides (Legendary and up) are easier.** The line holds 0.7 seconds at full tension instead of 0.4, a dash pulls less (1.05, was 1.18), and the gold zone is a little wider and slower. Speed, obstacles and lane stay. Made-up players, 300 rides each: beginner 44% to 77% caught, average 62% to 90%, good 79% to 97%, about the same as Rare and Epic but a longer and faster ride. Replaced the same day by the two-part catch. See [[Ride and catch]].
+  **Why:** Kiel, after playing: "also the hardest part of the game is too hard". Snapped lines were what lost most fish.
+
+- **2026-12-28: The lines on the sea keep their look but use a third of the points, and blocks of them off the screen are hidden.** See [[Gameplay in the game]] for the numbers.
+  **Why:** of the web, the dark outlines and the spray, the web cost the most each frame. Joining the lines into fewer strokes looked the same but was slower.
+
+- **2026-12-28: What nobody can see is not drawn, and slow devices draw less.** Far outlines under half a pixel, coral under the opaque sea and pieces of a few pixels are left out on each player's screen; a device whose frames take longer than 1/32 s steps down through two levels by itself. The look up close stays as approved. See [[Performance]].
+  **Why:** Kiel: "okay do a great optimization for the game". The graphics card was the slow part, and outlines were 4 of every 10 triangles.
+
+- **2026-12-28: Music and sound effects come from Roblox's audio library, and Kiel judges them while playing.** 7 songs (steel drums and ukulele on the islands, surf rock in the ride) and 53 recordings, no uploads. A first pick by name and description, easy to swap in `Sounds.luau`. See [[Sound]].
+  **Why:** Kiel: "how about the sfx and background music of the game?", then "put them in" after being offered to hear them in the game instead of on Roblox's site.
+
+- **2026-12-27: The Draws page becomes a full-screen banner, like Genshin's wish screen.** Approved on the playable mockup: Kiel wrote "I fckn love that" and chose "Yes, build it", then "Yes, upload both", which covers uploading its four backgrounds, the rope frame and the effects sheet. Our own art and scenes, the same prices and odds, and the odds stay on the page. No way to buy spirits directly. See [[Draws]] (Page layout).
+  **Why:** Kiel: "I want a better one, similar to genshins pull windows or someething", and "also spriits should not be buyable". The page had kept the old frame because it never got a mock like the other menu pages.
+
+- **2026-12-28: Players can carry a fish from their Bag in their hands.** Tap a fish in the hotbar (or its number key), or "Carry" in the Bag; again puts it away. It stays in the Bag, everyone sees it, a small one lies across both hands and a large one goes over the head. It is put away when it is sold or placed. How it works: `server/Systems/Carry.luau`, `client/Controllers/Carry.luau`, `shared/CarryCode.luau`.
+  **Why:** Kiel: "players could also carry the fish they caught while walking when they select in in their inventory".
+
+- **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
+  **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.
+
+- **2026-12-27: Updates add no new islands.** Frozen Fjord, Abyssal Trench and every later water lie farther out from the same eight islands, reached with a longer rod. This drops the ferry trip in [[World map]]. First release is planned for the first week of February 2027, then one update a month: [[Update plan]] (a proposal until Kiel has looked).
+  **Why:** Kiel: "I don't think we need another island for that, similar to throw a food bro".
+
+- **2026-12-27: Luck stacks less, and a rebirth asks twice.** The Golden Lure gives +60% luck (was +100%), the other good baits a little less than before, and luck over +100% counts half. A rebirth also takes the coins waiting in the tank, and its button needs a second tap because the Bag's fish are lost. See [[Progression]].
+  **Why:** Kiel: "make sure the rebirth works well and the luck is not that op".
+
+- **2026-12-27: One update is paced to last about a month.** Rare fish follow a table of odds per water, tanks earn far less, and rebirths, the big tanks and the last two rods cost more; bait costs less. A player with an hour a day finishes around day 30. This replaces the tank prices of 2026-12-26. Claude's numbers, checked by simulation, not by players. See [[Progression]].
+  **Why:** Kiel: "make the players play a month coz Im planning to make the updates monthly". Before this, a simulated player with an hour a day finished everything on day 1.
+
+- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. In the repo, not tested in Studio yet. See [[Asset loading]].
+  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
+
+- **2026-12-27: The lines on the sea are drawn with curves, not with an image made by the game.** See [[Gameplay in the game]].
+  **Why:** the image way (EditableImage) needs a Roblox permission this experience does not have. Without it players would see a pink and blue checkerboard on the water.
 
 - **2026-12-27: Twelve kinds of map things redone to match the fish.** Painted sky with still clouds instead of Roblox's, clean coral, mangroves, snow peaks, grass, barrels, sails and more; tanks nobody owns stay empty. See [[Texture audit 2026-12-27]].
   **Why:** Kiel: "give another agent a task where he finds textures that still doesnt match our art style", then "yes" to the upload.
@@ -41,9 +82,6 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: No generated sound effects.** The gameplay mockup is silent. The game's sounds should be real recordings from Roblox's own audio library, picked in Studio. See [[Ride and catch]].
   **Why:** Kiel: "I dont want ai slop sound effects".
 
-- **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. On the design board only (section 7), waiting for Kiel's look. See [[World textures]].
-  **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models".
-
 - **2026-12-27: A lookout deck on the main island's hilltop.** The bushes beside the lighthouse make way for a deck with a campfire, 18 seats, a telescope and string lights, open to the sea on both sides. Kiel on the pictures: "thats better", then "yes upload it bro". See [[Lookout]].
   **Why:** Kiel, on a screenshot of the hilltop: "i also need a better view here so players can hang out".
 
@@ -56,7 +94,8 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: The 3D world is being repainted to match the fish models.** Clean colour, soft gradients, dark tinted outlines and small shine marks replace the brush-stroke textures. The three texture sheets keep their layout, so the models stay as they are. Read as the world only, not menus or icons. Kiel approved it with the dark outlines, and it is in the Studio place (version 132, not published). See [[World textures]].
   **Why:** Kiel: "retexture everything in the game, I want it to match the art style of the fish models", then "Yes, with dark outlines" on the card.
 
-- **2026-12-27: A fish's size follows its kg, and Legendaries and above weigh more.** Minimums: Legendary 2,000 kg, Mythic 10,000, Divine 50,000, Secret 100,000, updates included (`Fish.luau`). A heavier kind is larger, and a heavier catch of one kind is larger too; sizes are squeezed, so a seahorse still shows beside a whale. On the design board now; the game gets it with the models. See [[Fish models]]. ![[fish-sizes-by-kg-2026-12-27.jpg]]
+- **2026-12-28: Fish are bigger, up to 45% for the light and mid ones.** A clownfish is 4.4 studs long (was 3.1), a bluefin tuna 7.5 (was 5.3), a Starcrown Whale 11.3 (was 10.4). The catch, the carried fish and the aquarium use the same size; only a crowded tank shrinks them. In the repo, not in Studio yet. A tank 1.35 times as large in every direction would fit a whale of 15: Kiel is asked. Numbers: [[Fish models]]. ![[fish-bigger-options-2026-12-28.jpg]]
+  **Why:** Kiel: "kg still isnt accurate and they still look small".
 
 - **2026-12-27: A fish's length follows its kg, and the difference shows more.** Before, size was half length and half bulk: a 56 kg eel was 6.5 studs long and a 270 kg tuna 4.8. The glass also shrank big fish, a whale to 8. Now the longest side follows the weight, light fish differ more from each other, and big fish have room to swim at full size. 5 kg stays the minimum. Numbers: [[Fish models]]. ![[fish-size-matches-kg-2026-12-27.jpg]]
   **Why:** Kiel: "the kg doesnt really match the size when it goes to the aquarium".
@@ -346,6 +385,7 @@ Newest first. Each one has a date and a **Why**.
 - Island sand round the tank gets lamps, crates, plants, stones and a palm.
 - Far peaks are sized and turned differently so the two models don't read as copies. The sea is deeper further out, with sand banks under each island.
 - Uploaded as Model 139281363258194. Studio saved as v102.
+
 - **Why:** Kiel's look-check: rims looked like boxes with green lids, vines looked like a grid, plants grew out of the deck, islands were bare.
 - Pictures: ![[lookfix-plot.jpg]] ![[lookfix-hub.jpg]] ![[lookfix-vines.jpg]]
 

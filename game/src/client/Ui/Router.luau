@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Canvas = require(script.Parent.Canvas)
+local Audio = require(script.Parent.Parent.Audio)
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
 local Icons = require(script.Parent.Icons)
@@ -360,6 +361,7 @@ function Router.open(name: string, args: any?)
 	end
 	TweenService:Create(blur, Theme.SLIDE, { Size = 14 }):Play()
 	if not wasOpen then
+		Audio.play("open")
 		local target = canvasScale.Scale
 		canvasScale.Scale = target * 0.85
 		local pop = TweenService:Create(canvasScale, Theme.POP, { Scale = target })
@@ -377,6 +379,7 @@ function Router.close()
 		return
 	end
 	current = nil
+	Audio.play("close")
 	dim.Visible = false
 	for _, c in content:GetChildren() do
 		c:Destroy()

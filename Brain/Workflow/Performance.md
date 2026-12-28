@@ -33,7 +33,9 @@ Kiel's laptop, one player, median frame:
 
 - The picture cut draw calls from about 2,200 to 450. It saved about 4 ms looking out to sea, and nothing measurable on the plaza or looking back from the dock.
 - On battery every frame took about twice as long, so compare only runs with the same power. With the HUD, map, sea and characters all hidden, a frame there still took about 84 ms: most of that time was not the game's drawing.
-- Not measured yet: rides on the charger, a phone, `Smooth` changing level by itself over some minutes. Not looked at yet: ride objects up close, tank fish.
+- The two-part catch (three Legendary ones, on the charger): 34.6 ms while reeling and 34.5 ms while being dragged, about 29 frames a second, with 300 to 350 draw calls. Neither the savings nor the water make a measurable difference there (1 to 2 ms, both ways). The game's scripts take about 1.5 ms of it, from one profile.
+- Open: `Smooth` stayed at level 0 for 3 minutes on the dock at 35 to 42 ms a frame, though it should go down above 31 ms. It ignores frames while the game's window is in the background, and that was probably so; not proven. Check it with the window in front: the triangle count should drop within half a minute after the loading screen. The levels set by hand work: 607K, 561K and 540K triangles at the spawn.
+- Not measured: a phone, two players.
 
 ## Devices that cannot keep up
 `Controllers/Smooth.luau` measures frames. When the usual frame of 4 seconds is longer than 1/32 s it goes down a level (0, 1, 2), and comes back after a good while under 1/50 s. Lower levels: outlines and tiny things go sooner, the soft glow under the water's web goes, then its faint rim, fewer tanks hold fish and fewer drops fly. Nothing of the ride's rules changes.

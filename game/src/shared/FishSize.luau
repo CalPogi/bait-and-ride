@@ -13,9 +13,9 @@ local TONNE = 1000
 local ROUND = 0.1 -- how much its bulk counts beside its length: 0 is length alone
 
 local FishSize = {}
--- Is it held over the head, or in both hands in front? In studs: from 5.2 long, or when it is more than 2
+-- Is it held over the head, or in both hands in front? In studs: from 5.2 long, or when it is more than 2.4
 -- tall, because in front it would cover the player's face. The catch and carrying both ask here.
-local LONG, TALL = 5.2, 2
+local LONG, TALL = 5.2, 2.4
 function FishSize.overhead(long: number, tall: number): boolean
 	return math.max(long, tall) >= LONG or tall > TALL
 end

@@ -26,7 +26,7 @@ The web costs by its points, not by its number of strokes or draw calls. One Pla
 Joined strokes with round handles (Path2D tangents) were far worse, about 25 ms: Roblox cuts them into very many triangles. On a `Top` face the sheet's x runs towards -Z and its y towards X.
 
 ## Carrying a fish
-`Controllers/Carry.luau`. A fish of 5.2 studs or longer, or more than 2 studs tall, goes over the head (`FishSize.overhead`, the catch uses it too). Slimmer ones lie across the hands with their back under the chin, so they never hide the face. `shared/Data/FishCarry.luau` says where the hands touch the belly, because the lowest fin of a whale hangs far below it: run `python tools/fish/carry.py` again when a fish model is added or changed. Not tried with two players yet.
+`Controllers/Carry.luau`. A fish of 5.2 studs or longer, or more than 2.4 studs tall (fins included), goes over the head (`FishSize.overhead`, the catch uses it too). Slimmer ones lie across the hands with their back under the chin, so they never hide the face. `shared/Data/FishCarry.luau` says where the hands touch the belly, because the lowest fin of a whale hangs far below it: run `python tools/fish/carry.py` again when a fish model is added or changed. Not tried with two players yet.
 
 ## Tutorial
 `Controllers/Tutorial.luau`, for players who have never caught anything: claim the island, walk to the golden light, cast, hook, ride, put the fish in the tank. During the first ride time stops while a card explains reeling, the gold, the red, a dash, an obstacle and a ramp, and runs on once the player does it. "Skip tutorial" ends it for good.

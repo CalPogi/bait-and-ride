@@ -64,11 +64,12 @@ make("UIGradient", sheet, {
 	Rotation = 90,
 })
 
--- A picture that fades in once it is here.
+-- A picture that fades in once it is here. It starts a hair short of see-through: Roblox never loads a
+-- picture that is fully so.
 local function picture(parent: Instance, id: string, props: { [string]: any }): ImageLabel
 	local image = make("ImageLabel", parent, props)
 	image.BackgroundTransparency = 1
-	image.ImageTransparency = 1
+	image.ImageTransparency = 0.99
 	image.Image = id
 	task.spawn(function()
 		while image.Parent and not image.IsLoaded do
@@ -167,6 +168,7 @@ local tip = words(low, TIPS[math.random(#TIPS)], 836, 241, 38)
 
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
+RunService.RenderStepped:Wait() -- count from when the player sees it, not from a frozen first moment
 local began = os.clock()
 local still = (GuiService :: any).ReducedMotionEnabled == true
 local shown = 0

@@ -2,7 +2,7 @@
 
 Newest first. Each one has a date and a **Why**.
 
-- **2026-12-27: A loading screen on joining.** Name sign, a bar with the clownfish at its head, one tip. Written, not in Studio yet; the backdrop with the rider is uploaded (Kiel's yes, 2026-12-28). See [[Loading screen]].
+- **2026-12-27: A loading screen on joining.** Name sign, a bar with the clownfish at its head, one tip. In the Studio place and tested on 2026-12-28, not published; the backdrop with the rider is uploaded (Kiel's yes, 2026-12-28). See [[Loading screen]].
   **Why:** Kiel: "can u add a loading screen? like while the assets are still being downloaded".
 - **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
   **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.

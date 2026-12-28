@@ -124,15 +124,25 @@ local function near(): { Instance }
 	return list :: any
 end
 
+-- All asked for at once: one batch after the other took 13 s for 195 shapes that were already on disk.
+-- The batches are only there to move the bar.
 local function fetchNear()
 	local list = near()
+	local waiting = 0
 	for i = 1, #list, BATCH do
 		local batch = table.move(list, i, math.min(i + BATCH - 1, #list), 1, {})
-		ContentProvider:PreloadAsync(batch)
-		done(PARTS.near * #batch / #list)
+		waiting += 1
+		task.spawn(function()
+			ContentProvider:PreloadAsync(batch)
+			waiting -= 1
+			done(PARTS.near * #batch / #list)
+		end)
 	end
 	if #list == 0 then
 		done(PARTS.near)
+	end
+	while waiting > 0 do
+		task.wait()
 	end
 end
 

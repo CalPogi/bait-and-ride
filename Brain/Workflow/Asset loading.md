@@ -20,6 +20,9 @@ The fish on the line is fetched during the fight (`FishModel.preload`).
 ## Rules
 - Never hand `PreloadAsync` everything at once, and never call it once per picture in a loop that waits: one is a jam, the other goes one at a time ([forum](https://devforum.roblox.com/t/preloadasync-taking-forever-despite-each-image-only-being-10kb/4552060)).
 - Pass pictures as ImageLabels, never as text ids. Tested in Studio 2026-12-27: with text ids `PreloadAsync` returned in 0.1 to 0.3 s and called all 20 pictures a failure while they were still loading; with ImageLabels it waited 1.1 to 1.3 s and all 20 succeeded.
+- Roblox never loads a picture with `ImageTransparency` 1. To fade one in, start at 0.99. Tested 2026-12-28: at 1 nothing in 5 s, at 0.99 in 0.5 s.
+- Map shapes near the player are asked for all at once: 17 batches of 12, one after the other, took 13 s; 291 shapes at once took 0.7 s (on disk already, 2026-12-28).
+- The engine error "No asset content representation found" does not mean a fish has no picture: tiger-shark, sawfish and phoenix-fish log it and still show theirs. All 66 fish loaded (2026-12-28).
 - For a mesh, pass the MeshPart ([forum](https://devforum.roblox.com/t/contentproviderpreloadasync-has-an-extremely-high-failure-rate-when-using-content-strings/2660912)).
 - `SurfaceAppearance` can't be preloaded; use `TextureID` ([Roblox docs](https://create.roblox.com/docs/reference/engine/classes/ContentProvider)).
 - Roblox advises 512 px or less for most pictures and streaming for large maps ([Roblox docs](https://create.roblox.com/docs/projects/performance-optimization/load-times)). Streaming is on in our place: min radius 128, target 600 (2026-12-27).

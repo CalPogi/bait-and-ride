@@ -65,3 +65,4 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - Best: set the workspace attribute `TestSave` in Edit mode before Play. It plays as a new player and saves nothing. Check that coins and bag start at 0, and remove it before saving the place. (2026-12-27)
 - Without it Studio loads and saves the real profile. Before a test catch, copy the `Profile` remote's table; afterwards set the changed fields back with `ServerStorage.TestProfile:Invoke(field, value)` on the server, then compare. (2026-12-27)
 - The "Fishing spot" card hides when its place is behind the camera: turn the camera out to sea before calling it missing. (2026-12-27)
+- Hiding `PlayerGui.Tutorial` while it still runs can freeze a ride until its 4-minute limit. Hide it before the first cast. (2026-12-28)

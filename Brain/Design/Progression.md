@@ -1,6 +1,6 @@
 # Progression
 
-How rare fish are, what things cost and how fast coins come in, set so one update lasts about a month. **Status 2026-12-28: in the code, checked by simulation only. Not played in Studio yet.** Numbers are Claude's, for Kiel to change.
+How rare fish are, what things cost and how fast coins come in, set so one update lasts about a month. **Status 2026-12-28: in the Studio place since version 225, not published. Tested there on a throwaway save: 20,000 catches at two distances, the prices, one catch and one rebirth. How long a month takes is by simulation only.** Numbers are Claude's, for Kiel to change.
 
 Kiel, 2026-12-27: "progression like how rare things are, how many can u make, etc. that will make the players play a month coz Im planning to make the updates monthly". Read as: rarity odds, coins earned, and how many fish and rebirths a player gets.
 

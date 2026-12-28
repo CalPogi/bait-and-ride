@@ -20,6 +20,21 @@ It counts in pixels, so a phone leaves out more than a monitor. Triangles in fro
 | Island 1, hub behind | 1186K | 699K | 1199K | 641K |
 | Far out, looking back | 1299K | 701K | 1311K | 598K |
 
+## The water's web
+Drawn as curves it took about 1,800 of the 2,200 draw calls. Since place version 216 it is one uploaded picture, tiled: `assets/art/textures/water/web.png`, id in `ids.json` beside it, made by `tools/world/sheet_web.py`. Never upload it twice. Setting `PICTURE` in `Controllers/Water.luau` to "" brings the curves back.
+
+## Measured in Studio, 2026-12-28
+Kiel's laptop, one player, median frame:
+
+| Where | Map drawn as before | Now |
+|---|---|---|
+| Dock, on the charger | 48.8 ms, 1118K triangles | 41.1 ms, 732K triangles |
+| Plaza, on the charger | 41.7 ms | 40.2 ms (within the noise) |
+
+- The picture cut draw calls from about 2,200 to 450. It saved about 4 ms looking out to sea, and nothing measurable on the plaza or looking back from the dock.
+- On battery every frame took about twice as long, so compare only runs with the same power. With the HUD, map, sea and characters all hidden, a frame there still took about 84 ms: most of that time was not the game's drawing.
+- Not measured yet: rides on the charger, a phone, `Smooth` changing level by itself over some minutes. Not looked at yet: ride objects up close, tank fish.
+
 ## Devices that cannot keep up
 `Controllers/Smooth.luau` measures frames. When the usual frame of 4 seconds is longer than 1/32 s it goes down a level (0, 1, 2), and comes back after a good while under 1/50 s. Lower levels: outlines and tiny things go sooner, the soft glow under the water's web goes, then its faint rim, fewer tanks hold fish and fewer drops fly. Nothing of the ride's rules changes.
 

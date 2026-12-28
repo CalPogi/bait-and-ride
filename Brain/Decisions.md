@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-28: The light pattern on the water is one uploaded picture instead of drawn curves.** It looks the same side by side and takes about 450 draw calls in place of 2,200. See [[Performance]].
+  **Why:** it was the largest cost found in a frame; Kiel answered "yes" to uploading this one picture.
+
 - **2026-12-28: What nobody can see is not drawn, and slow devices draw less.** Far outlines under half a pixel, coral under the opaque sea and pieces of a few pixels are left out on each player's screen; a device whose frames take longer than 1/32 s steps down through two levels by itself. The look up close stays as approved. See [[Performance]].
   **Why:** Kiel: "okay do a great optimization for the game". The graphics card was the slow part, and outlines were 4 of every 10 triangles.
 

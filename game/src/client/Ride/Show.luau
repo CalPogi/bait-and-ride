@@ -575,6 +575,12 @@ local function poseAt(at: number): Doll.Pose
 		p.nod = mix(p.nod, -0.05, k)
 		p.hip = V(p.hip.X, mix(p.hip.Y, 1.95, k * 0.6), p.hip.Z)
 	end
+	if not fishSmall and since > HELD - 0.1 then -- up at its belly, clear of the face
+		local k = ease(HELD - 0.1, HELD, since)
+		local rise = V(0, k * mix(0.65, 0.35, ease(HOIST - 0.12, HOIST + 0.06, since)), 0)
+		p.handL += rise
+		p.handR += rise
+	end
 	if since > HELD and since < HOIST then
 		local shaky = 0.07 * sin(at * 44)
 		p.handL += V(0, shaky, 0)
@@ -791,8 +797,9 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 		to, fov = V(x + 1, 9.3, k - 11), 52
 	end
 	if fishSmall then
-		from = to + (from - to) * mix(0.72, 0.60, g) - V(0, 0.5 * g, 0)
-		to -= V(0, 0.9 * g, 0)
+		-- low enough that a fish held under the chin is in the middle, clear of its name at the bottom
+		from = to + (from - to) * 0.72 - V(0, 0.5 * g, 0)
+		to -= V(0, (0.9 + 1.3 * z) * g, 0)
 	else -- a tall fish overhead: step back until its top is under the words, the board stays at the foot
 		local far = math.clamp((5.2 + fishRest + fishTop + 1.1) / 10.5, 1, 2.4)
 		local more = 1 + (far - 1) * z
@@ -1253,7 +1260,7 @@ local function draw(dt: number)
 			(
 				if fishSmall
 					then (fishHold - 0.5 * (1 - push)) * d.k + fishRest
-					else (3.35 + fishRest + 1.85 * push) * d.k
+					else (4 + 1.45 * push) * d.k + fishRest
 			)
 				+ max(0, R.p.Y - 0.15) * 0.6
 				+ min(0, R.p.Y - 0.15),

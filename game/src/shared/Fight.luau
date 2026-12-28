@@ -336,7 +336,9 @@ local function course(L: LevelInfo, seed: number): ({ Ramp }, { Coin }, { Block 
 				return true
 			end
 		end
-		return r > 700 and r < 790
+		-- nor where the drag ends: the board glides on there, and the pulls are filmed from close by
+		local over = F.start + L.far
+		return (r > 700 and r < 790) or (r > over - 4 and r < over + 115)
 	end
 	local r = 345
 	while r < finish do

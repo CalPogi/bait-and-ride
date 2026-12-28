@@ -42,9 +42,9 @@ The rarity sets how long a catch is and how hard it fights. Times are for the mo
 ## From far to near
 The cast lands up to 6.4 km out, but the ride starts at the dock with the fish close by. The fix is that the hooked fish comes to you: the line goes slack, a wake appears on the horizon and races in while the distance counts down, the fish turns hard in front of the dock, and the line snaps tight and pulls the player onto the board. It takes about 2 seconds.
 
-## The two-part catch (a test, 2026-12-28)
+## The two-part catch (the default since 2026-12-28)
 
-Kiel's idea: "as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics". Built beside the first version. In Studio, and for the owner, the "Ride" button under Run switches between them (`Controllers/RideSwitch.luau`); everyone else keeps the first until Kiel picks one.
+Kiel's idea: "as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics". Everyone gets it. The first version, with steering and reeling at once, is still behind the "Ride" button under Run (in Studio and for the owner, `Controllers/RideSwitch.luau`) and is removed once Kiel has played this one and is happy.
 
 1. **Reel, from the dock.** Only the line bar. In the gold the fish comes closest; above it slower, below it slowest. In a dash it swims out again: let go, which always slackens the line here. A snapped line, or 4 seconds of a slack one, loses it. The card counts the metres to the island.
 2. **The drag.** At the island it turns and pulls the player out (the same jump to the board). Only steering, no line bar. Three hearts; a hit takes one and 4 picked-up coins; at zero it gets away. A dash drags the board to its side. It is worn out after a set distance, then the pulls and the catch as before.

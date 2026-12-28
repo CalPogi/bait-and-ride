@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-28: The two-part catch replaces the first ride.** It is the default for everyone. The first version stays behind a test button, untested, until Kiel has played the new one, then its code goes.
+  **Why:** Kiel: "no need to test old if we only need the new one eh?"
+
 - **2026-12-28: A two-part catch is built as a test, beside the current ride.** First only reeling from the island, then the fish drags the player out and they only steer, with three hearts. A button switches between both. Kiel picks after playing. See [[Ride and catch]].
   **Why:** Kiel: "what if as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics", and "yeah go for it". One thing to do at a time is easier to follow. Hearts, coin loss and lengths are Claude's numbers.
 

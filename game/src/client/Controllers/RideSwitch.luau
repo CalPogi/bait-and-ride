@@ -1,7 +1,8 @@
 --!strict
 -- A test button under Run that switches between the two versions of the catch: both at once ("Ride: first")
 -- or reel first, then steer ("Ride: two parts"). Only for the owner and in Studio; the server decides who
--- may (Systems/Fishing) and keeps the choice in the attribute "TwoPartRide". Gone once Kiel has picked one.
+-- may (Systems/Fishing) and keeps the choice in the attribute "TwoPartRide". The new one is the default; button
+-- and first version go once Kiel is happy with it.
 
 local Players = game:GetService("Players")
 

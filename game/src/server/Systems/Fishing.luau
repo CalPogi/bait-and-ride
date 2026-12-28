@@ -281,7 +281,7 @@ local function onHook(player: Player)
 	s.level = Fight.levelFor(rarity.order)
 	s.seed = rng:NextInteger(1, 2 ^ 26)
 	s.tire = tire
-	s.two = player:GetAttribute("TwoPartRide") == true
+	s.two = player:GetAttribute("TwoPartRide") ~= false
 	s.rideStart = os.clock()
 	-- The kind of fish stays a secret until it is caught; its rarity decides how the ride looks.
 	setPhase(player, s, "Towing", {
@@ -351,7 +351,8 @@ local function onRideEnd(player: Player, presses: unknown)
 	end
 end
 
--- Kiel tries both versions of the catch before picking one. Others keep the first.
+-- Everyone gets the two-part catch (Kiel, 2026-12-28: "we only need the new one"). The first version stays
+-- behind the owner's test button until Kiel has played the new one, then it goes.
 local function mayTry(player: Player): boolean
 	return RunService:IsStudio()
 		or (game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId)
@@ -395,7 +396,7 @@ function Fishing.init()
 	Net.on(Remotes.RideSwitch, onRideSwitch)
 	local function offer(player: Player)
 		if mayTry(player) then
-			player:SetAttribute("TwoPartRide", false)
+			player:SetAttribute("TwoPartRide", true)
 		end
 	end
 	Players.PlayerAdded:Connect(offer)

@@ -1,6 +1,6 @@
 # Playtest with friends
 
-Readiness check for Kiel's first playtest with friends, 2026-12-27. Read from the code (`377581a`); no test with two players or on a phone has been done yet.
+Readiness check for Kiel's first playtest with friends, 2026-12-27. Read from the code (`377581a`); the full test followed on 2026-12-28.
 
 ## Before inviting anyone
 - Maximum players is 8 (Kiel set it, 2026-12-27). There are 8 islands, and a player without an island cannot fish.
@@ -18,5 +18,12 @@ Readiness check for Kiel's first playtest with friends, 2026-12-27. Read from th
 ## Tell friends it is not finished
 - The Store cannot sell anything, the group chest cannot open, and some weather and perk texts do nothing yet.
 - Progress may be reset when prices change ([[What the game needs]]).
+
+## Full test, 2026-12-28 (place version 232, `c5579bb`)
+Passed in Studio: tutorial to first fish, ten casts in a row, full Bag and resets, rebirth, a tank with light and very heavy fish, two players fishing and riding at once, one leaving mid-ride. Not tested: a real phone, real internet lag, a first join with nothing downloaded, the automatic quality level, saving on a live server.
+
+Small things found, not fixed: small fish cut off and tall fish over the face in the catch scene; film bars short of the edges on iPhone 17 Pro; tiny text on the tank cards and the rebirth page on phones; a cast within 0.4 s of the last one is ignored.
+
+![[playtest-2026-12-28-two-players-carried-fish.jpg]]
 
 Related: [[Testing in Studio]], [[Gameplay in the game]]

@@ -180,6 +180,8 @@ local whyLost = "away"
 local fish: FishModel.FishModel? = nil
 local fishRest, fishSmall = 1, false
 local fishTop = 0 -- how far it reaches above its middle
+local fishHold = 2.9 -- how high a small one is held, so that its back stays under the chin
+local CHIN = 3.8
 local cardShown, lostShown = false, false
 local nowIn: string? = nil
 local cued: { [string]: boolean } = {} -- the cues given in this catch
@@ -567,8 +569,9 @@ local function poseAt(at: number): Doll.Pose
 	if fishSmall and since > HELD - 0.7 then -- a small fish is held out in both hands
 		local k = ease(HELD - 0.7, HELD - 0.2, since)
 		local up = ease(HOIST - 0.12, HOIST + 0.06, since)
-		p.handL = p.handL:Lerp(V(-0.42, 2.9 + 1.0 * up, -1.55), k)
-		p.handR = p.handR:Lerp(V(0.42, 2.9 + 1.0 * up, -1.55), k)
+		local y = fishHold - 0.5 * (1 - up)
+		p.handL = p.handL:Lerp(V(-0.42, y, -1.55), k)
+		p.handR = p.handR:Lerp(V(0.42, y, -1.55), k)
 		p.nod = mix(p.nod, -0.05, k)
 		p.hip = V(p.hip.X, mix(p.hip.Y, 1.95, k * 0.6), p.hip.Z)
 	end
@@ -1247,7 +1250,11 @@ local function draw(dt: number)
 		mix(lampAt.X, R.p.X, over),
 		mix(
 			-2.6,
-			(if fishSmall then 2.9 + fishRest + push else 3.35 + fishRest + 1.85 * push) * d.k
+			(
+				if fishSmall
+					then (fishHold - 0.5 * (1 - push)) * d.k + fishRest
+					else (3.35 + fishRest + 1.85 * push) * d.k
+			)
 				+ max(0, R.p.Y - 0.15) * 0.6
 				+ min(0, R.p.Y - 0.15),
 			over
@@ -1758,8 +1765,9 @@ function Show.caught(item: Types.FishItem)
 		local box = (FishModel.rig(item.speciesId) :: any).box
 		fishRest = -box[1][3] * f.scale
 		fishTop = box[2][3] * f.scale
-		local side = max(box[2][1] - box[1][1], box[2][3] - box[1][3]) * f.scale
-		fishSmall = side < FishSize.OVERHEAD
+		local tall = fishRest + fishTop
+		fishSmall = not FishSize.overhead((box[2][1] - box[1][1]) * f.scale, tall)
+		fishHold = min(3, CHIN - tall / (if doll then doll.k else 1))
 		f:glow(true)
 	end
 	RideHud.text("rare", `{string.upper(species.rarity)}!`)

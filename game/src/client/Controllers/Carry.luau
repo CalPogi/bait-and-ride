@@ -17,6 +17,9 @@ local NEAR, FAR = 70, 220 -- studs from the camera: moves its fins, is drawn at 
 local ARMS =
 	{ "RightUpperArm", "LeftUpperArm", "RightLowerArm", "LeftLowerArm", "RightHand", "LeftHand" }
 
+local ARM = 1.9 -- studs from the shoulder to the hand
+local UNDER = 0.35 -- how much of a fish fits between level hands and the chin
+
 local Carry = {}
 
 type Arm = { joint: any, turn: CFrame } -- a Motor6D or, on newer avatars, an AnimationConstraint
@@ -27,11 +30,13 @@ type Entry = {
 	gone: number, -- how far it has "swum", for its fins
 	root: BasePart,
 	hands: { BasePart },
+	head: BasePart?,
 	arms: { Arm },
 	posed: boolean,
 	over: boolean,
 	along: number, -- where the hands touch its belly, forward and up from its origin, in studs
 	low: number,
+	top: number, -- its back, up from its origin
 	deep: number, -- half as thick as it is
 }
 local live: { [Player]: Entry } = {}
@@ -57,7 +62,9 @@ local function remove(player: Player)
 end
 
 -- The joints that hold up the arms. Only R15 has them; other bodies carry the fish without a pose.
-local function armsOf(character: Model, over: boolean): { Arm }
+-- drop: how far under the shoulders the hands go, in studs, for one in front.
+local function armsOf(character: Model, over: boolean, drop: number): { Arm }
+	local down = math.deg(math.asin(math.clamp(drop / ARM, 0, 0.95)))
 	local out: { Arm } = {}
 	for _, name in ARMS do
 		local part = character:FindFirstChild(name)
@@ -68,7 +75,7 @@ local function armsOf(character: Model, over: boolean): { Arm }
 				if string.find(name, "UpperArm") then
 					turn = if over
 						then CFrame.Angles(math.rad(168), 0, math.rad(8 * side))
-						else CFrame.Angles(math.rad(84), 0, math.rad(4 * side))
+						else CFrame.Angles(math.rad(84 - down), 0, math.rad(4 * side))
 				elseif string.find(name, "LowerArm") and not over then
 					turn = CFrame.Angles(math.rad(14), 0, 0)
 				end
@@ -95,6 +102,7 @@ local function build(player: Player)
 			table.insert(hands, hand)
 		end
 	end
+	local head = character:FindFirstChild("Head")
 	live[player] = {
 		speciesId = shown.speciesId,
 		kg = shown.weightKg,
@@ -102,11 +110,13 @@ local function build(player: Player)
 		gone = 0,
 		root = root,
 		hands = hands,
+		head = if head and head:IsA("BasePart") then head else nil,
 		arms = {},
 		posed = false,
 		over = false,
 		along = 0,
 		low = 0,
+		top = 0,
 		deep = 1,
 	}
 end
@@ -126,11 +136,12 @@ local function dress(player: Player, e: Entry)
 	local low, high = rig.box[1], rig.box[2]
 	local long = (high[1] - low[1]) * fish.scale
 	local tall = (high[3] - low[3]) * fish.scale
-	e.over = math.max(long, tall) >= FishSize.OVERHEAD
+	e.over = FishSize.overhead(long, tall)
 	local touch = FishCarry[e.speciesId] or { (low[1] + high[1]) / 2, low[3] }
 	e.along, e.low = touch[1] * fish.scale, touch[2] * fish.scale
 	e.deep = math.max(-low[2], high[2]) * fish.scale
-	e.arms = armsOf(character, e.over)
+	e.top = high[3] * fish.scale
+	e.arms = armsOf(character, e.over, e.top - e.low - UNDER)
 	e.fish = fish
 end
 
@@ -151,6 +162,10 @@ local function hold(e: Entry): CFrame
 	end
 	local across = look:Cross(Vector3.yAxis)
 	at += look * (e.deep * 0.5 + 0.2) - across * e.along + Vector3.new(0, -0.05 - e.low, 0)
+	local head = e.head
+	if head then -- whatever the avatar's size: its back stays under the chin
+		at = Vector3.new(at.X, math.min(at.Y, head.Position.Y - head.Size.Y / 2 - e.top), at.Z)
+	end
 	return CFrame.lookAlong(at, across)
 end
 

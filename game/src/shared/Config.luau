@@ -39,8 +39,8 @@ return table.freeze({
 
 	-- Coins on the ride.
 	-- Each ramp pays this share of the towed fish's rarity base value (× ride × combo).
-	RAMP_SHARE = 0.15,
+	RAMP_SHARE = 0.25,
 	RAMP_MAX_COMBO = 3,
 	-- Each coin on the water pays this share.
-	SEA_COIN_SHARE = 0.01,
+	SEA_COIN_SHARE = 0.03,
 })

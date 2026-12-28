@@ -9,10 +9,10 @@ local RunService = game:GetService("RunService")
 
 local CarryCode = require(ReplicatedStorage.Shared.CarryCode)
 local FishCarry = require(ReplicatedStorage.Shared.Data.FishCarry)
+local FishSize = require(ReplicatedStorage.Shared.FishSize)
 local FishModel = require(script.Parent.Parent.Fish.FishModel)
 local State = require(script.Parent.Parent.State)
 
-local OVERHEAD = 4.2 -- studs: from this size on it goes over the head
 local NEAR, FAR = 70, 220 -- studs from the camera: moves its fins, is drawn at all
 local ARMS =
 	{ "RightUpperArm", "LeftUpperArm", "RightLowerArm", "LeftLowerArm", "RightHand", "LeftHand" }
@@ -126,7 +126,7 @@ local function dress(player: Player, e: Entry)
 	local low, high = rig.box[1], rig.box[2]
 	local long = (high[1] - low[1]) * fish.scale
 	local tall = (high[3] - low[3]) * fish.scale
-	e.over = math.max(long, tall) >= OVERHEAD
+	e.over = math.max(long, tall) >= FishSize.OVERHEAD
 	local touch = FishCarry[e.speciesId] or { (low[1] + high[1]) / 2, low[3] }
 	e.along, e.low = touch[1] * fish.scale, touch[2] * fish.scale
 	e.deep = math.max(-low[2], high[2]) * fish.scale

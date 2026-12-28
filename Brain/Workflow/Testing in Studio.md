@@ -54,6 +54,7 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - What a part of the picture costs: `tools/studio-tests/frame_cost.luau` takes the water web, the dark outlines and the spray away in turn, on the dock and in a ride, and compares. Nothing of it is in the game.
 - Frame times of two Plays cannot be compared: the same thing measured 3 to 10 ms apart. Build all variants in one Play, switch between them in random order, and compare with none. Fewer draw calls is not always faster: look at triangles too. (2026-12-28)
 - The console warning `203785492 … Asset type does not match` is a sound of the Rojo plugin in Studio, not ours. Players never get it.
+- A minimised Studio window draws the UI on black, without the 3D world. Restore it behind the other windows (`ShowWindow` 4, then `SetWindowPos` to the bottom without activating). (2026-12-28)
 - `MoveTo` walks in a straight line and gives up after 8 seconds: add waypoints round corners, and log the height, or a fall into the water looks like a blocked path.
 - `Humanoid:Move` from `execute_luau` does nothing in play (the default controls override it every frame): push against walls with `MoveTo`.
 - A playtest started right after a stop sometimes does not start, though the tool says "Game Started". Wait about 10 seconds and check the mode.
@@ -65,3 +66,4 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - Best: set the workspace attribute `TestSave` in Edit mode before Play. It plays as a new player and saves nothing. Check that coins and bag start at 0, and remove it before saving the place. (2026-12-27)
 - Without it Studio loads and saves the real profile. Before a test catch, copy the `Profile` remote's table; afterwards set the changed fields back with `ServerStorage.TestProfile:Invoke(field, value)` on the server, then compare. (2026-12-27)
 - The "Fishing spot" card hides when its place is behind the camera: turn the camera out to sea before calling it missing. (2026-12-27)
+- Hiding `PlayerGui.Tutorial` while it still runs can freeze a ride until its 4-minute limit. Hide it before the first cast. (2026-12-28)

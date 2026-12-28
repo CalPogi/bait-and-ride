@@ -25,10 +25,10 @@ end
 
 -- Rides measured by fight_test.luau: chance to catch, jumps and coins, on easy, medium and hard water.
 -- Seconds are a whole catch (Brain/Design/Ride and catch.md) plus the time to walk, sell and look around.
-local SECONDS = { 17 + 8, 27 + 8, 38 + 8 }
+local SECONDS = { 18 + 8, 31 + 8, 44 + 8 }
 local AVERAGE =
-	{ catch = { 0.99, 0.91, 0.62 }, jumps = { 1.1, 2.6, 4.1 }, coins = { 6.8, 13.3, 22.1 } }
-local GOOD = { catch = { 1, 0.96, 0.79 }, jumps = { 1.1, 2.0, 4.1 }, coins = { 6.6, 11.7, 21.9 } }
+	{ catch = { 1, 0.99, 0.96 }, jumps = { 0, 1.7, 2.8 }, coins = { 4.2, 8.9, 11.5 } }
+local GOOD = { catch = { 1, 1, 0.99 }, jumps = { 0, 1.6, 2.7 }, coins = { 4.6, 9.1, 10.7 } }
 -- Minutes a day: the middle, top 25% and top 10% of Roblox players (Brain/Research/Playtime and pacing.md).
 local KINDS = {
 	{ id = "typical", minutes = 17, perfect = 0.4, skill = AVERAGE },

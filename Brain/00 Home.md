@@ -21,6 +21,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Draws]]: Pearl banners for spirits, limited rods and limited boards, with odds and pity
 - [[Boardwalk UI kit]]: the chosen look for the HUD and every page, with references
 - [[HUD reference prompts]]: image prompts for the 3 redesign directions
+- [[Loading screen]]: what a joining player sees, and what it waits for
 - [[UI motion]]: how every piece of UI should move so it feels satisfying
 - [[Sound]]: music and sound effects, where they come from and when they play
 - [[Art style]]: chibi sticker style and rejected directions

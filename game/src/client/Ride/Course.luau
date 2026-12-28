@@ -170,7 +170,7 @@ function Course.build(f: Fight.Fight)
 			if fight ~= f then
 				return
 			end
-			if q.r < f.L.finish + 40 then
+			if q.r < Fight.finish(f.L) + 40 then
 				table.insert(ramps, { model = clone("Ramp", q.s), ramp = q, up = -1 })
 			end
 			if i % 2 == 0 then
@@ -386,7 +386,7 @@ function Course.draw(T: number, r: number, me: Vector3, shown: number, t: number
 		if past > 12 or past < -230 or since > 0.22 or shown < 0.99 or used >= COINS then
 			continue
 		end
-		if c.r > f.L.finish then
+		if c.r > Fight.finish(f.L) then
 			break
 		end
 		used += 1

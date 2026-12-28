@@ -103,10 +103,11 @@ end
 
 local fetching: { [string]: number } = {} -- when each species was asked for
 local fetched: { [string]: boolean } = {}
-local PATIENCE = 10 -- seconds, then a fish shows as it is
+local TRIES = 4 -- a picture that failed is asked for again after 1, 2 and 4 seconds
+local PATIENCE = 20 -- seconds, then a fish shows as it is
 
 -- Starts downloading a species' mesh and picture, and says if it can be shown without being grey or
--- missing: true once they are here, or have failed. Never yields, so ask again on a later frame.
+-- missing: true once they are here, or every try has failed. Never yields, so ask again on a later frame.
 function FishModel.fetch(speciesId: string): boolean
 	if fetched[speciesId] then
 		return true
@@ -120,7 +121,24 @@ function FishModel.fetch(speciesId: string): boolean
 	if not since then
 		fetching[speciesId] = os.clock()
 		task.spawn(function()
-			ContentProvider:PreloadAsync({ source })
+			for try = 1, TRIES do
+				local failed: string? = nil
+				ContentProvider:PreloadAsync(
+					{ source },
+					function(id: string, status: Enum.AssetFetchStatus)
+						if status ~= Enum.AssetFetchStatus.Success then
+							failed = `{id} {status.Name}`
+						end
+					end
+				)
+				if not failed then
+					break
+				elseif try == TRIES then
+					warn(`[FishModel] {speciesId} did not load: {failed}`)
+				else
+					task.wait(2 ^ (try - 1))
+				end
+			end
 			fetched[speciesId] = true
 		end)
 		return fetched[speciesId] == true
@@ -128,19 +146,12 @@ function FishModel.fetch(speciesId: string): boolean
 	return os.clock() - since > PATIENCE
 end
 
--- Fetches the pictures of every fish of a rarity, so the one that is caught is not grey at first. Yields.
+-- Starts fetching every fish of a rarity, so the one that is caught is not grey at first.
 function FishModel.preload(rarity: string)
-	local folder = ReplicatedStorage:FindFirstChild("FishModels")
-	local list: { Instance } = {}
 	for id, species in Fish.byId do
-		local source = folder and folder:FindFirstChild(id)
-		if source and species.rarity == rarity and not fetched[id] then
-			table.insert(list, source)
+		if species.rarity == rarity then
+			FishModel.fetch(id)
 		end
-	end
-	ContentProvider:PreloadAsync(list)
-	for _, source in list do
-		fetched[source.Name] = true
 	end
 end
 

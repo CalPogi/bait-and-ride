@@ -19,6 +19,7 @@ local uiScale: UIScale
 local ui: { [string]: any } = {}
 local scales: { [string]: UIScale } = {}
 local homes: { [string]: UDim2 } = {}
+local edge = Vector2.zero -- how much of the screen lies outside the safe area, at most, on each side
 
 local MIDDLE = Vector2.new(0.5, 0.5)
 local BLACK = Color3.fromRGB(6, 32, 47)
@@ -142,6 +143,17 @@ local function layout()
 	end
 	box.Size = UDim2.fromOffset(wide, 116)
 	homes.tension = UDim2.new(x, UDim.new(1, -24))
+	-- the sheets and bars cover the whole glass, also what a phone keeps free round its notch
+	local camera = workspace.CurrentCamera
+	local whole = if camera then camera.ViewportSize else size
+	edge = Vector2.new(math.max(0, whole.X - size.X), math.max(0, whole.Y - size.Y))
+	for _, id in { "dark", "white", "fade" } do
+		ui[id].Position = UDim2.fromOffset(-edge.X, -edge.Y)
+		ui[id].Size = UDim2.new(1, 2 * edge.X, 1, 2 * edge.Y)
+	end
+	for _, id in { "barT", "barB" } do
+		ui[id].Size = UDim2.new(1, 2 * edge.X, 0.082, edge.Y)
+	end
 end
 
 function RideHud.build(onSkip: () -> ())
@@ -152,6 +164,7 @@ function RideHud.build(onSkip: () -> ())
 		Name = "RideHud",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
+		ClipToDeviceSafeArea = false, -- the film bars and sheets run on under a phone's notch
 		DisplayOrder = 3,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Enabled = false,
@@ -468,8 +481,9 @@ end
 function RideHud.bars(a: number)
 	for i, id in { "barT", "barB" } do
 		ui[id].Visible = a > 0.01
-		ui[id].Position =
-			UDim2.fromScale(0, if i == 1 then -0.082 * (1 - a) else 1 + 0.082 * (1 - a))
+		ui[id].Position = if i == 1
+			then UDim2.new(0, -edge.X, -0.082 * (1 - a), -edge.Y * (2 - a))
+			else UDim2.new(0, -edge.X, 1 + 0.082 * (1 - a), edge.Y * (2 - a))
 	end
 end
 function RideHud.danger(a: number)

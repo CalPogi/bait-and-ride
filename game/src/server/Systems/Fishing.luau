@@ -148,7 +148,7 @@ local function onBite(player: Player, s: State, token: number)
 end
 
 local function onCastStart(player: Player)
-	if not RateLimit.allow(player, "cast", 0.4) then
+	if not RateLimit.allow(player, "cast", 0.15) then
 		return
 	end
 	local profile = PlayerData.get(player)

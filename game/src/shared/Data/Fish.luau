@@ -121,8 +121,9 @@ add(0, "Deep sea", "Mythic", {
 	{ "storm-swordfish", "Storm Swordfish", 12000, 60000 },
 })
 
+-- An update has no Commons: its own fish from Uncommon to Mythic, and its top rarity (Data/Odds).
 -- Update 1 · Frozen Fjord ----------------------------------------------------
-add(1, "Fjord", "Common", {
+add(1, "Fjord", "Uncommon", {
 	{ "polar-cod", "Polar Cod", 12, 30 },
 	{ "arctic-char", "Arctic Char", 16, 70 },
 	{ "capelin", "Capelin", 7.5, 20 },
@@ -130,8 +131,6 @@ add(1, "Fjord", "Common", {
 	{ "ice-goby", "Ice Goby", 7, 24 },
 	{ "snow-sculpin", "Snow Sculpin", 10, 40 },
 	{ "lumpsucker", "Lumpsucker", 16, 65 },
-})
-add(1, "Fjord", "Uncommon", {
 	{ "icefish", "Icefish", 13, 50 },
 	{ "wolffish", "Wolffish", 24, 95 },
 	{ "halibut", "Halibut", 30, 190 },
@@ -158,7 +157,7 @@ add(1, "Fjord", "Mythic", { { "frost-wyrmfish", "Frost Wyrmfish", 12000, 60000 }
 add(1, "Fjord", "Divine", { { "aurora-leviathan", "Aurora Leviathan", 50000, 200000 } })
 
 -- Update 2 · Abyssal Trench --------------------------------------------------
-add(2, "Trench", "Common", {
+add(2, "Trench", "Uncommon", {
 	{ "hatchetfish", "Hatchetfish", 6, 16 },
 	{ "bristlemouth", "Bristlemouth", 5, 15 },
 	{ "snailfish", "Snailfish", 8.5, 35 },
@@ -166,8 +165,6 @@ add(2, "Trench", "Common", {
 	{ "cusk-eel", "Cusk Eel", 16, 65 },
 	{ "spookfish", "Spookfish", 10, 40 },
 	{ "lanternshark", "Lanternshark", 10, 40 },
-})
-add(2, "Trench", "Uncommon", {
 	{ "viperfish", "Viperfish", 6.5, 27 },
 	{ "barreleye", "Barreleye", 6.5, 27 },
 	{ "blobfish", "Blobfish", 20, 80 },

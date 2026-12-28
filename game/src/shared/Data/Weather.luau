@@ -32,6 +32,7 @@ local weathers: { Weather } = {
 		durationSec = 180,
 		mutation = "Electric",
 		mutationChance = 0.08,
+		odds = { Epic = 1.3 },
 		effect = "+30% Epic odds, rough tows",
 	},
 	{
@@ -59,6 +60,7 @@ local weathers: { Weather } = {
 		durationSec = 480,
 		mutation = "Blood",
 		mutationChance = 0.04,
+		odds = { Mythic = 2 },
 		effect = "Mythic odds ×2",
 	},
 	{

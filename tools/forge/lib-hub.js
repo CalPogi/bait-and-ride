@@ -50,16 +50,30 @@ function crt(M,{at,sx=2.4,sy=2,h=1.6,rot=0,seed=1,band}){ const r=rng(seed), c=M
   for(const [x0,y0,x1,y1] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]]){ const a=[x0*hx,y0*hy], b=[x1*hx,y1*hy], d=norm([b[0]-a[0],b[1]-a[1],0]), o=P(d[1],-d[0],0), up=[o[0]-at[0],o[1]-at[1],0];
     for(let i=0;i<2;i++){ const z=h*(.27+.5*i); slat(M,P(a[0]+d[0]*.15,a[1]+d[1]*.15,z),P(b[0]-d[0]*.15,b[1]-d[1]*.15,z),h*.46,{th:.13,band:band||(r()<.5?'tan':'brown'),seed:seed*9+i+((x0+2)*3|0),up,end:'saw'+i,c:.05}); } }
   for(const [i,j] of E4) bb(M,{at:P(i*(hx-.08),j*(hy-.08),0),size:[.3,.3,h+.05],band:'dark',rot,seed:seed+i*3+j+9}); bb(M,{at:P(0,0,0),size:[sx-.2,sy-.2,.14],band:'dark',rot,seed}); }
-// cheap fish about 40 triangles. at = centre of the body; side lays it on its flank
-function fish(M,{at,len=2.2,yaw=0,band='snow',side=false,seed=1,pitch=0}){ const R=rng(seed), ns=5, st=[[.5,0],[.38,.58],[.12,1],[-.18,.62],[-.4,.2]], wy=len*.15, hz=len*.24, [ry,rzz]=side?[hz,wy]:[wy,hz], c=Math.cos(yaw), s=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
-  const PL=(x,y,z)=>{ const xx=x*cp-z*sp, zz=x*sp+z*cp; return [at[0]+xx*c-y*s,at[1]+xx*s+y*c,at[2]+zz]; }, v=[],f=[],uv=[], U=x=>(x+.6)*len*K*1.5, V=k=>uvBand(band,.1+.8*Math.abs(1-2*k/ns));
-  v.push(PL(.5*len,0,0)); uv.push([U(.5),uvBand(band,.5)]);
-  for(let i=1;i<st.length;i++) for(let k=0;k<ns;k++){ const a=k/ns*TAU+.3; v.push(PL(st[i][0]*len,Math.cos(a)*ry*st[i][1],Math.sin(a)*rzz*st[i][1])); }
-  const F=[],UV=[]; for(let k=0;k<ns;k++){ const k2=(k+1)%ns; F.push([0,1+k,1+k2]); UV.push([[U(.5),.5],[U(.38),V(k)],[U(.38),V(k+1)]].map(q=>[q[0],q[1]===.5?uvBand(band,.5):q[1]])); }
-  for(let i=1;i+1<st.length;i++) for(let k=0;k<ns;k++){ const k2=(k+1)%ns, a=1+(i-1)*ns; F.push([a+k,a+k2,a+ns+k2,a+ns+k]); UV.push([[U(st[i][0]),V(k)],[U(st[i][0]),V(k+1)],[U(st[i+1][0]),V(k+1)],[U(st[i+1][0]),V(k)]]); }
-  const last=1+(st.length-2)*ns; F.push([...Array(ns).keys()].map(k=>last+k)); UV.push([...Array(ns).keys()].map(k=>[U(-.4),V(k)]));
-  M.solid(v,F,UV); const tl=len*.3, tw=side?[0,1,0]:[0,0,1], t0=-.4*len, o=[PL(t0,0,0),PL(t0-tl,tw[1]*tl*.7,tw[2]*tl*.7),PL(t0-tl,-tw[1]*tl*.7,-tw[2]*tl*.7)];
-  M.open([PL(t0,0,0),PL(t0-tl,tw[1]*tl*.7,tw[2]*tl*.7),PL(t0-tl*.8,0,0),PL(t0-tl,-tw[1]*tl*.7,-tw[2]*tl*.7)],[[0,1,2,3]],[[[U(-.4),V(2)],[U(-.7),V(0)],[U(-.6),V(2)],[U(-.7),V(5)]]]); }
+// clean columns of the sheets for fish bodies: [row, sheet x of a spot-free column, t of the pale side, t of the dark side, belly row, its x, its t range]
+const FISHC={falls:['falls',685,.03,.7,'bone',730,.02,.3],snow:['bone',730,.3,.97,'bone',730,.02,.2],coralorange:['coralorange',268,.03,.97,'bone',730,.02,.3],coralpink:['coralpink',203,.03,.97,'bone',730,.02,.3],coralviolet:['coralviolet',782,.03,.97,'bone',730,.02,.3],
+  grey:['grey',78,.14,.93,'white',500,.15,.8],red:['red',30,.2,.95,'white',500,.15,.8]};
+// one little fish, about 70 triangles, made to be seen from its flank n: o = middle, f = towards the nose, d = towards the back fin. Full length len, so nothing sticks
+// out past len/2. The flank is domed in steps under 34 degrees (the smoothing limit of pieces.py), the far side is only a shallow keel. Eye in E (wood sheet)
+function fishy(M,E,{o,f,d,n,len=1.6,band='snow',fat=1}){ const [B,ux,tl,td,B2,ux2,b0,b1]=FISHC[band]||FISHC.snow, D=len*.235, T=D*.64*fat, P=(x,y,z)=>add(o,add(mul(f,x*len),add(mul(d,y*D),mul(n,z*T))));
+  const ST=[[.415,.58],[.2,.97],[-.04,.9],[-.29,.34]], SE=[[1,0],[.58,.72],[0,1],[-.58,.72],[-1,0],[0,-.5]], m=6, U=(x,t)=>[(ux+x*10)/1024,uvBand(B,t)], G=(x,y)=>U(x,tl+(td-tl)*(y+1)/2), W2=(x,y)=>[(ux2+x*8)/1024,uvBand(B2,b0+(b1-b0)*cl((-y-.3)/.7,0,1))];
+  const v=[P(.5,-.04,.1)], F=[], UV=[], q=[[.5,-.04]]; for(const [x,k] of ST) for(const [y,z] of SE){ v.push(P(x,y*k,z*k)); q.push([x,y*k]); }
+  const face=(a,k)=>{ F.push(a); UV.push(a.map(i=>(k===3?W2:G)(...q[i]))); }; // strip 3 is the pale belly
+  for(let k=0;k<m;k++){ const k2=(k+1)%m; face([0,1+k,1+k2],k); for(let i=0;i<3;i++) face([1+i*m+k,1+i*m+m+k,1+i*m+m+k2,1+i*m+k2],k); } face([0,1,2,3,4,5].map(k=>1+3*m+k),0); M.solid(v,F,UV);
+  // forked tail with round tips, and a back fin: thin solids, darker towards the rim
+  const R=[[-.27,.3],[-.44,.92],[-.5,.72],[-.43,0],[-.5,-.72],[-.44,-.92],[-.27,-.3]], c=R.length, tf=[], tu=[]; for(let i=0;i<c;i++){ const j=(i+1)%c; tf.push([c,i,j]); tu.push([U(-.3,tl+.35*(td-tl)),U(-.4,td),U(-.4,td)]); } tf.push([...R.keys()].reverse()); tu.push(R.map(()=>U(-.4,td))); M.solid([...R.map(([x,y])=>P(x,y,0)),P(-.34,0,.34)],tf,tu);
+  M.solid([P(.2,.9,.05),P(-.14,.78,.05),P(-.12,1.32,0),P(.02,.9,.24)],[[0,2,3],[2,1,3],[0,1,2],[0,3,1]],[...Array(4)].map(()=>[U(.1,td),U(0,td),U(0,tl+.6*(td-tl))]));
+  // eye: dark disc on the plane that touches the flank there, white shine up front
+  const ip=(a,x)=>{ for(let i=1;i<a.length;i++) if(x>=a[i][0]) return a[i][1]+(a[i-1][1]-a[i][1])*(x-a[i][0])/(a[i-1][0]-a[i][0]); return a[a.length-1][1]; }, H=(x,y)=>{ const k=ip(ST,x); return k*ip(SE.slice(0,5),y/k); }, ex=.27, ey=.04, e=.01, h0=H(ex,ey), hx=(H(ex+e,ey)-H(ex-e,ey))/2/e, hy=(H(ex,ey+e)-H(ex,ey-e))/2/e;
+  const disc=(cx,cy,r,sides,up,uv)=>{ const a=[...Array(sides).keys()].map(k=>{ const w=(k+.5)/sides*TAU, x=cx+Math.cos(w)*r, y=cy+Math.sin(w)*r*len/D*1.12; return add(P(x,y,h0+hx*(x-ex)+hy*(y-ey)),mul(n,up)); }), i=[...a.keys()]; if(dot(cross(sub(a[1],a[0]),sub(a[2],a[0])),n)<0) i.reverse(); E.open(a,[i],[i.map(k=>[uv[0]+k*.0002,uv[1]])]); };
+  disc(ex,ey,.078,8,.018,[.004,1-260/1024]); disc(ex+.022,ey+.15,.03,4,.03,[.5,uvBand('white',.2)]); }
+// fish by angles: at = middle of the body, side lays it on its flank, E = wood mesh for the eye
+function fish(M,{at,len=2.2,yaw=0,band='snow',side=false,pitch=0,flip=1,E=M}){ const c=Math.cos(yaw), s=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch), f=[c*cp,s*cp,sp], l=[-s*flip,c*flip,0], u=[-c*sp,-s*sp,cp]; fishy(M,E,{o:at,f,d:side?l:u,n:side?u:l,len,band}); }
+// layer of fish on the ice of a crate, noses turn about, one fewer on top. P maps crate axes to the piece, z = top of the ice
+function heap(W,S,P,{sx,sy,z,rot=0,seed=1,bands=['snow','falls','coralorange','coralpink']}){ const r=rng(seed), len=Math.min(1.9,sy-.42), n=Math.min(3,Math.floor((sx-.35)/(len*.43))), st=(sx-.42-len*.5)/Math.max(1,n-1);
+  for(const [k,m] of [[0,n],[1,n-1]]) for(let i=0;i<m;i++){ const up=(i+k+seed)%2; fish(S,{E:W,at:P((i-(m-1)/2)*st,(r()-.5)*.08,z+len*(.13+k*.13)),len:len*(k?.97:1),yaw:rot+(up?1:-1)*Math.PI/2+(r()-.5)*(k?.3:.12),flip:up?1:-1,band:bands[(i+k*2+seed)%bands.length],side:true}); } }
+// three fish standing in a basket, noses out over the rim, looking outwards
+function basketFish(W,S,{at:[x,y,z],h=1.1,bands}){ bands.forEach((band,i)=>{ const a=-Math.PI/2+(i-1)*1.75+.12, o=[Math.cos(a),Math.sin(a),0], f=norm(add([0,0,1],mul(o,.3))), n=norm(sub(o,mul(f,dot(o,f)))); fishy(S,W,{o:[x+o[0]*.36,y+o[1]*.36,z+h+.02+(i%2)*.14],f,n,d:cross(n,f),len:1.55,band}); }); }
 // vertical-axis torus (ring plane = xz) with red/white stripes
 function ring(M,{at,R=1.6,r=.42,n=20,sides=6,band='cloth',stripes=8,axis='y'}){ const v=[],f=[],uv=[];
   for(let i=0;i<n;i++){ const a=i/n*TAU; for(let k=0;k<sides;k++){ const b=k/sides*TAU+.4, rr=R+Math.cos(b)*r, zz=Math.sin(b)*r; v.push(axis==='y'?[at[0]+Math.cos(a)*rr,at[1]+zz,at[2]+Math.sin(a)*rr]:axis==='x'?[at[0]+zz,at[1]+Math.cos(a)*rr,at[2]+Math.sin(a)*rr]:[at[0]+Math.cos(a)*rr,at[1]+Math.sin(a)*rr,at[2]+zz]); } }
@@ -67,9 +81,19 @@ function ring(M,{at,R=1.6,r=.42,n=20,sides=6,band='cloth',stripes=8,axis='y'}){ 
   return M.solid(v,f,uv); }
 // round woven basket, open top
 const basket=(M,{at,r=1.1,h=1.2,band='tan',sides=10})=>rev(M,{profile:[[0,0],[r*.78,0],[r,h],[r*.9,h],[r*.7,.18],[0,.18]],at,sides,band,reps:3});
-const barrelB=(M,{at,r=.85,h=2.1,seed=1})=>{ const pr=[[0,0],[r*.8,0],[r*.94,h*.25],[r,h*.5],[r*.94,h*.75],[r*.8,h],[0,h]]; rev(M,{profile:pr,at,sides:10,band:'brown',reps:3,caps:true,u0:seed*.13});
-  const rad=z=>{ for(let i=1;i<pr.length;i++) if(z<=pr[i][1]+1e-6){ const [a,b]=[pr[i-1],pr[i]]; return a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]); } return pr[5][0]; };
-  for(const t of [.2,.8]){ const z=h*t, R=rad(z)+.05; rev(M,{profile:[[R,z-.13],[R,z+.13]],at,sides:10,band:'dark',reps:3}); } };
+// barrel of 11 upright staves, each one strip of the brown row (its dark edge lines are the gaps, its shading rounds the stave), two iron hoops (lower edge flush with the wood, so the outline has no loose ends), a plank lid sunk below the rim
+const barrelB=(M,{at,r=.85,h=2.1,seed=1})=>{ const N=11, R=rng(seed*31+7), PR=[[.8,0],[.95,.25],[1,.5],[.95,.75],[.8,1]].map(([a,b])=>[a*r,b*h]), v=[],f=[],uv=[], P=(q,k,z)=>{ const a=(k+.5)/N*TAU; return [at[0]+Math.cos(a)*q,at[1]+Math.sin(a)*q,at[2]+z]; }, D=150/1024;
+  const band=(q0,z0,q1,z1,u)=>{ for(let k=0;k<N;k++){ const o=v.length; v.push(P(q0,k,z0),P(q0,k+1,z0),P(q1,k+1,z1),P(q1,k,z1)); f.push([o,o+1,o+2,o+3]); uv.push(u(k)); } };
+  const u0=[...Array(N)].map(()=>(330+R()*(660-h*150))/1024); for(let i=0;i<4;i++){ const [a,z0]=PR[i],[b,z1]=PR[i+1]; band(a,z0,b,z1,k=>[[u0[k]+z0*D,uvBand('brown',.985)],[u0[k]+z0*D,uvBand('brown',.015)],[u0[k]+z1*D,uvBand('brown',.015)],[u0[k]+z1*D,uvBand('brown',.985)]]); }
+  const rad=z=>{ for(let i=1;i<5;i++) if(z<=PR[i][1]+1e-6){ const [a,b]=[PR[i-1],PR[i]]; return a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]); } return PR[4][0]; };
+  const iron=(y0,y1)=>()=>[[-.05,y0],[.05,y0],[.05,y1],[-.05,y1]].map(([x,y])=>uvTile('iron',x,y));
+  for(const t of [.2,.8]){ const z=h*t, q=rad(z)+.075; band(rad(z-.14)-.005,z-.14,q,z+.1,iron(-.95,.1)); band(q,z+.1,q-.15,z+.14,iron(.1,.6)); }
+  // rim, then the lid: an 11-gon cut along its own corners into three boards
+  const q=r*.7, zl=h-.07; band(r*.8,h,q,zl,k=>[[u0[k],uvBand('brown',.3)],[u0[k]+.03,uvBand('brown',.3)],[u0[k]+.03,uvBand('brown',.97)],[u0[k],uvBand('brown',.97)]]);
+  const lid=[...Array(N).keys()].map(k=>P(q,k,zl)), xs=lid.map(p=>(p[0]-at[0])/q);
+  for(const [ks,x0,x1] of [[[0,1,2,8,9,10],.142,.959],[[2,3,7,8],-.415,.142],[[3,4,5,6,7],-1,-.415]]) M.open(ks.map(k=>lid[k]),[[...ks.keys()]],[ks.map(k=>[(330+seed*70+(lid[k][1]-at[1])*92)/1024,uvBand('tan',cl((xs[k]-x0)/(x1-x0),.02,.98))])]);
+  const o=v.length; for(let k=N;k--;) v.push(P(r*.8,k,0)); f.push([...Array(N).keys()].map(k=>o+k)); uv.push(f[f.length-1].map(()=>[.4,uvBand('brown',.97)])); // bottom: without it the outline stops at the lower hoop
+  M.open(v,f,uv); };
 export {hexa,bb,beam,pole,rope,prismY,arch,rev,tuftAt,lamp,crt,fish,ring,basket};
 
 // ================= small pieces =================
@@ -110,9 +134,8 @@ piece('LifeRing',(W)=>{ const cy=-.86, cz=2.85, R=.98, r=.32; pole(W,{a:[0,0,0],
   // grab line: four loose loops round the rim, tied at the four bands
   const pts=[]; for(let i=0;i<=48;i++){ const a=i/48*TAU, ph=(i%12)/12, sw=Math.sin(ph*Math.PI), rad=R+r+.04+.05*sw; pts.push([Math.cos(a)*rad,cy+.13*sw*(Math.floor(i/12)%2?-1:1),cz+Math.sin(a)*rad]); } pts[48]=pts[0]; rope(W,pts.slice(0,48).concat([pts[0]]),.05,4,2);
   for(let k=0;k<4;k++){ const a=Math.PI/4+k*Math.PI/2; bb(W,{at:[Math.cos(a)*(R+r+.04),cy,cz+Math.sin(a)*(R+r+.04)-.09],size:[.2,.2,.18],band:'tan',seed:k}); } });
-function fishCrate(W,S,x,y,rot,seed,sx=3.2,sy=2.4,zb=0){ const c=Math.cos(rot),s=Math.sin(rot), P=(a,b,z)=>[x+a*c-b*s,y+a*s+b*c,z+zb]; crt(W,{at:[x,y,zb],sx,sy,h:1.7,rot,seed}); bb(S,{at:[x,y,1.0+zb],size:[sx-.3,sy-.3,.3],band:'snow',rot,seed}); const r=rng(seed);
-  for(let i=0;i<3;i++) fish(S,{at:P(-.95+i*.95,(r()-.5)*.2,1.5),len:1.9,yaw:rot+Math.PI/2+(r()-.5)*.3,band:['snow','falls','coralorange'][(i+seed)%3],side:true,seed:seed+i});
-  for(let i=0;i<2;i++) fish(S,{at:P(-.5+i*1,(r()-.5)*.3,1.9),len:1.9,yaw:rot+Math.PI/2+(r()-.5)*.5,band:['coralpink','snow','falls'][(i+seed)%3],side:true,seed:seed+7+i}); }
+function fishCrate(W,S,x,y,rot,seed,sx=3.2,sy=2.4,zb=0){ const c=Math.cos(rot),s=Math.sin(rot), P=(a,b,z)=>[x+a*c-b*s,y+a*s+b*c,z+zb]; crt(W,{at:[x,y,zb],sx,sy,h:1.7,rot,seed}); bb(S,{at:[x,y,1.0+zb],size:[sx-.3,sy-.3,.3],band:'snow',rot,seed});
+  heap(W,S,P,{sx,sy,z:1.3,rot,seed}); }
 piece('FishCrate',(W,N,L,S)=>fishCrate(W,S,0,0,0,3),{solids:[{at:[0,-.07,0],size:[3.34,2.68,2.18]}]});
 // thin rope net thrown over an open crate (half sizes hx, hy, rim height h): a diamond mesh that sags onto the heap inside, rolls over the rim
 // and hangs down the front (-y) and right (+x) sides, with a hem rope and a few floats. The sheet is laid out in (u,v) and folded over the box.
@@ -130,7 +153,7 @@ function netOver(W,S,{hx,hy,h,seed=1,heap=.14}){ const R=rng(seed), U0=-hx-.05, 
   for(const [u,v,b] of [[U1,-.55,'red'],[U1,.55,'coralorange'],[-.6,V0,'coralorange'],[.55,V0,'red'],[U1,V0,'red']]){ const p=map(u,v), o=u>=U1?[.14,0,0]:[0,-.14,0]; ball(b==='red'?W:S,p[0]+o[0],p[1]+o[1],p[2]-.12,.2,b); } }
 // crate with a rope net thrown over it: lies on the rim, sags a little in the middle, hangs down the outside
 piece('NetCrate',(W,N,L,S)=>{ crt(W,{at:[0,0,0],sx:2.8,sy:2.4,h:1.7,seed:5}); iceBed(S,{x0:-1.22,x1:1.22,y0:-1.02,y1:1.02,h:()=>1.3,nx:5,ny:4,seed:4,amp:.1,skirt:.4});
-  for(const [x,y,yw,b,fl] of [[-.78,-.05,.25,'falls',1],[.05,.08,-.2,'red',-1],[.8,-.08,.15,'coralorange',1]]) pfish(b==='red'?W:S,W,{at:[x,y,1.38],len:1.55,yaw:Math.PI/2+yw,band:b,flip:fl,fat:.62,seed:Math.round(x*9)+12});
+  for(const [x,y,yw,b,fl] of [[-.78,-.05,.25,'falls',1],[.05,.08,-.2,'red',-1],[.8,-.08,.15,'coralorange',1]]) pfish(b==='red'?W:S,W,{at:[x,y,1.38],len:1.55,yaw:Math.PI/2+yw,band:b,flip:fl});
   netOver(W,S,{hx:1.4,hy:1.2,h:1.7,seed:3}); },{solids:[{at:[.2,-.19,0],size:[3.41,2.97,2.04]}]});
 piece('BarrelSet',(W)=>{ barrelB(W,{at:[-1,0,0],seed:1}); barrelB(W,{at:[.95,.25,0],h:2.4,seed:2}); barrelB(W,{at:[-.1,-1.75,0],h:1.9,r:.8,seed:3}); },{solids:[{at:[-.02,-.72,0],size:[3.65,3.57,2.4]}]});
 piece('CratesStack',(W)=>{ crt(W,{at:[-1.3,0,0],sx:2.5,sy:2.4,h:1.9,seed:2,rot:.05}); crt(W,{at:[1.3,.1,0],sx:2.4,sy:2.4,h:1.9,seed:4,rot:-.08}); crt(W,{at:[-.2,.05,1.9],sx:2.4,sy:2.2,h:1.7,seed:6,rot:.25}); crt(W,{at:[3.4,-.7,0],sx:1.9,sy:1.9,h:1.5,seed:8,rot:.3}); },{solids:[{at:[1,-.24,0],size:[7.36,3.48,3.65]}]});
@@ -209,7 +232,7 @@ piece('RodShop',(W,N,L,S)=>{ const bx=9.5, by=6.5, E=10.4, H=20.2, hx=11, hy=8.1
   beam(W,[.2,FY-1.05,3.05],[9.9,FY-1.05,3.05],2.35,.36,{band:'tan',seed:40}); vwallX(W,{x0:.5,x1:9.6,y:FY-1.9,z0:0,z1:2.9,seed:44,w:1.5,bands:['brown','dark','brown']}); vwallY(W,{y0:FY-1.9,y1:FY-.2,x:.35,z0:0,z1:2.9,dir:-1,seed:45,w:1.7}); vwallY(W,{y0:FY-1.9,y1:FY-.2,x:9.75,z0:0,z1:2.9,dir:1,seed:46,w:1.7});
   beam(W,[.3,FY-2.0,2.95],[9.8,FY-2.0,2.95],.5,.4,{band:'dark',up:[0,-1,0],seed:47}); beam(W,[.3,FY-2.0,.25],[9.8,FY-2.0,.25],.5,.4,{band:'dark',up:[0,-1,0],seed:48});
   // counter stock: fish crate, baskets, tins
-  crt(W,{at:[2.0,FY-1.1,3.4],sx:2.4,sy:1.5,h:1.1,seed:3}); bb(S,{at:[2.0,FY-1.1,4.0],size:[2.1,1.2,.2],band:'snow'}); for(let i=0;i<3;i++) fish(S,{at:[1.3+i*.7,FY-1.1,4.35],len:1.8,yaw:Math.PI/2+(i-1)*.3,band:['falls','snow','coralorange'][i],side:true,seed:i+20});
+  crt(W,{at:[2.0,FY-1.1,3.4],sx:2.4,sy:1.5,h:1.1,seed:3}); bb(S,{at:[2.0,FY-1.1,4.0],size:[2.1,1.2,.2],band:'snow'}); heap(W,S,(a,b,z)=>[2.0+a,FY-1.1+b,z],{sx:2.4,sy:1.5,z:4.2,seed:20});
   // the middle of the counter stays clear: the keeper stands inside the window (layout.js)
   for(const [x,y,n] of [[8.4,-1.25,3],[8.9,-.5,2],[7.9,-.6,1]]) for(let k=0;k<n;k++) tin(W,x,FY+y-.1,3.4+k*.42,['red','grey','white','tan'][(k+Math.round(x))%4],.55,.4);
   // back-room shelves with stock, left and right of the middle
@@ -221,26 +244,16 @@ piece('RodShop',(W,N,L,S)=>{ const bx=9.5, by=6.5, E=10.4, H=20.2, hx=11, hy=8.1
   // rod rack on the front left
   for(const x of [-9.7,-6.6]) beam(W,[x,FY-1.55,0],[x,FY-1.55,5.4],.45,.45,{band:'dark',seed:x+2}); beam(W,[-9.8,FY-1.3,5.2],[-6.5,FY-1.3,5.2],.5,.5,{band:'dark',seed:5}); beam(W,[-9.8,FY-1.85,1.1],[-6.5,FY-1.85,1.1],.5,.5,{band:'dark',seed:6});
   for(let i=0;i<7;i++){ const xb=-9.3+i*.46, yb=FY-2.45+(i%2)*.15; rod(W,{base:[xb,yb,.2],top:[xb+(i%3-1)*.12,FY-.35,10.5-(i%2)*.8],seed:i+3}); }
-  crt(W,{at:[-4.6,FY-1.55,0],sx:2.5,sy:2,h:1.5,seed:12,rot:.1}); bb(S,{at:[-4.6,FY-1.55,.9],size:[2.2,1.7,.25],band:'snow'}); for(let i=0;i<3;i++) fish(S,{at:[-5.2+i*.6,FY-1.55,1.35],len:1.7,yaw:Math.PI/2+i*.2-.2,band:['falls','coralpink','snow'][i],side:true,seed:i+50});
-  basket(W,{at:[-10.5,FY-2.2,0],r:.95,h:1.1}); for(let i=0;i<3;i++) fish(S,{at:[-10.5+(i-1)*.25,FY-2.2,1.0],len:1.7,yaw:i*2,band:['snow','falls','coralorange'][i],seed:i+60});
-  barrelB(W,{at:[10.6,FY-1.2,0],seed:1}); barrelB(W,{at:[10.9,FY+.9,0],h:2.4,seed:2}); crt(W,{at:[10.6,FY-3.6,0],sx:2.3,sy:2.1,h:1.7,seed:14,rot:-.2}); bb(S,{at:[10.6,FY-3.6,1.0],size:[2,1.8,.25],band:'snow'}); for(let i=0;i<3;i++) fish(S,{at:[10.0+i*.6,FY-3.6,1.4],len:1.6,yaw:Math.PI/2+(i-1)*.3,band:['coralorange','falls','snow'][i],side:true,seed:i+70});
+  crt(W,{at:[-4.6,FY-1.55,0],sx:2.5,sy:2,h:1.5,seed:12,rot:.1}); bb(S,{at:[-4.6,FY-1.55,.9],size:[2.2,1.7,.25],band:'snow',rot:.1}); heap(W,S,(a,b,z)=>add([-4.6,FY-1.55,0],[...rz(a,b,.1),z]),{sx:2.5,sy:2,z:1.15,rot:.1,seed:50});
+  basket(W,{at:[-10.5,FY-2.2,0],r:.95,h:1.1}); basketFish(W,S,{at:[-10.5,FY-2.2,0],bands:['snow','falls','coralorange']});
+  barrelB(W,{at:[10.6,FY-1.2,0],seed:1}); barrelB(W,{at:[10.9,FY+.9,0],h:2.4,seed:2}); crt(W,{at:[10.6,FY-3.6,0],sx:2.3,sy:2.1,h:1.7,seed:14,rot:-.2}); bb(S,{at:[10.6,FY-3.6,1.0],size:[2,1.8,.25],band:'snow',rot:-.2}); heap(W,S,(a,b,z)=>add([10.6,FY-3.6,0],[...rz(a,b,-.2),z]),{sx:2.3,sy:2.1,z:1.25,rot:-.2,seed:71});
  },{collide:{},solids:[{at:[-9.5,0,0],size:[.9,13,11]},{at:[9.5,0,0],size:[.9,13,11]},{at:[0,6.5,0],size:[19,.9,11]},{at:[-7.8,-6.5,0],size:[3.4,.9,11]},{at:[-.2,-6.5,0],size:[1.8,.9,11]},{at:[5.1,-6.5-.9,0],size:[9.8,2.4,3.2]},{at:[-9.1,-6.5-1.6,0],size:[3,1.8,3]}],pics:[{icon:'bw-ico-rod',at:[-2.4,-7.31,13.4],face:[0,-1,0],h:3.3},{icon:'bluefin-tuna',at:[2.5,-7.31,13.4],face:[0,-1,0],h:3.3}],lights:[{at:[-10.2,-7.8,6.5],range:20,color:WARM},{at:[-3.4,-1,8.5],range:16,color:WARM}],spots:{door:[5,-10.6,0]}});
 
 // ================= FishMarket =================
 // sloped tray with a bed of ice and rows of fish
-// puffed fish lying on its flank: lathed body (dorsal edge to +y before yaw), forked tail, fins and an eye. at = point on the bed under its middle,
-// tilt = slope of the bed about x. Body in M (its band), eye in E (wood sheet). About 70 triangles
-function pfish(M,E,{at,len=1.6,yaw=0,tilt=0,band='falls',seed=1,flip=1,fat=.55,sides=6}){ const R=rng(seed), D=len*.38, T=D*fat, c=Math.cos(yaw), s=Math.sin(yaw), ct=Math.cos(tilt), st=Math.sin(tilt), lift=T/2+.02, u0=R();
-  const PL=(x,y,z)=>{ y*=flip; z+=lift; const wx=x*c-y*s, wy=x*s+y*c; return [at[0]+wx,at[1]+wy*ct-z*st,at[2]+wy*st+z*ct]; };
-  const ST=[[.43,.58,.62],[.27,.93,.96],[.04,1,1],[-.24,.62,.66],[-.4,.17,.24]], v=[PL(.5*len,0,-T*.05)], vu=[[u0+.5*len*K*1.6,uvBand(band,.5)]];
-  for(const [x,df,tf] of ST) for(let k=0;k<sides;k++){ const a=k/sides*TAU+.0, ca=Math.cos(a); v.push(PL(x*len,ca*D/2*df*(ca<0?1.08:1),Math.sin(a)*T/2*tf)); vu.push([u0+x*len*K*1.6,uvBand(band,.08+.84*(1-ca)/2)]); }
-  v.push(PL(-.44*len,0,0)); vu.push([u0-.44*len*K*1.6,uvBand(band,.5)]); const tip=v.length-1, F=[], UV=[], id=(i,k)=>1+i*sides+(k%sides), q=a=>a.map(i=>vu[i]);
-  for(let k=0;k<sides;k++){ F.push([0,id(0,k+1),id(0,k)]); for(let i=0;i+1<ST.length;i++) F.push([id(i,k),id(i,k+1),id(i+1,k+1),id(i+1,k)]); F.push([tip,id(ST.length-1,k),id(ST.length-1,k+1)]); }
-  M.solid(v,F,F.map(q));
-  const fin=(pts,vs)=>M.open(pts,[[...pts.keys()]],[pts.map((_,i)=>[u0+i*.03,uvBand(band,vs[i])])]);
-  fin([PL(-.37*len,D*.1,0),PL(-.63*len,D*.4,-T*.45),PL(-.53*len,0,-T*.32)],[.2,.1,.5]); fin([PL(-.37*len,D*.1,0),PL(-.53*len,0,-T*.32),PL(-.37*len,-D*.1,0)],[.2,.5,.8]); fin([PL(-.37*len,-D*.1,0),PL(-.53*len,0,-T*.32),PL(-.63*len,-D*.4,-T*.45)],[.8,.5,.9]);
-  fin([PL(.12*len,D*.47,0),PL(-.2*len,D*.36,0),PL(-.1*len,D*.5+D*.26,-T*.25)],[.1,.1,.05]); fin([PL(.24*len,-D*.05,T*.45),PL(.12*len,-D*.32,T*.3),PL(.1*len,D*.02,T*.52)],[.6,.85,.6]);
-  const ex=.33*len, ey=D*.12, ez=T/2*.88+.02, e=.04*len; E.open([PL(ex-e,ey,ez),PL(ex,ey-e,ez),PL(ex+e,ey,ez),PL(ex,ey+e,ez)],[[0,1,2,3]],[[uvTile('iron',-.5,-.5),uvTile('iron',.5,-.5),uvTile('iron',.5,.5),uvTile('iron',-.5,.5)]]); }
+// fish lying on its flank: at = point on the bed under its middle, tilt = slope of the bed about x, flip = which way the back points. Body in M (its band), eye in E (wood sheet)
+function pfish(M,E,{at,len=1.6,yaw=0,tilt=0,band='falls',flip=1}){ const t=p=>[p[0],p[1]*Math.cos(tilt)-p[2]*Math.sin(tilt),p[1]*Math.sin(tilt)+p[2]*Math.cos(tilt)], c=Math.cos(yaw), s=Math.sin(yaw), n=t([0,0,1]);
+  fishy(M,E,{o:add(at,mul(n,len*.075)),f:t([c,s,0]),d:t([-s*flip,c*flip,0]),n,len,band}); }
 // lumpy crushed ice: a bumpy sheet over a rectangle with its edges tucked down; h(x,y) = height of the bed under it
 function iceBed(S,{x0,x1,y0,y1,h,nx=8,ny=6,amp=.14,seed=1,skirt=.3}){ const r=rng(seed), v=[], vu=[], f=[];
   for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++){ const ed=i===0||j===0||i===nx||j===ny, x=x0+(x1-x0)*i/nx+(ed?0:(r()-.5)*.18), y=y0+(y1-y0)*j/ny+(ed?0:(r()-.5)*.18); v.push([x,y,h(x,y)+(ed?.03:.1+r()*amp)]); vu.push([x*K*1.4+r()*.03,uvBand('snow',.12+.76*r())]); }
@@ -252,7 +265,7 @@ function fishTray(W,S,{cx,y0=-2.9,y1=2.5,z0=2.9,z1=4.3,w=7.4,seed=1,rows=4,per=4
   beam(W,[cx,y0,z0-.2],[cx,y1,z1-.2],w,.45,{band:'brown',seed}); for(const s of [-1,1]) beam(W,[cx+s*(w/2-.15),y0-.1,z0+.2],[cx+s*(w/2-.15),y1,z1+.2],.4,.7,{band:'dark',seed:seed+s,up:[s,0,0]});
   beam(W,[cx,y0+.1,z0+.1],[cx,y1-.1,z1+.1],w-.8,.3,{band:'dark',seed:seed+3}); // crushed ice and rows of puffed fish lying on it (W bands go in the wood mesh)
   const tl=Math.atan((z1-z0)/(y1-y0)); iceBed(S,{x0:cx-w/2+.42,x1:cx+w/2-.42,y0:y0+.15,y1:y1-.15,h:(x,y)=>zt(y)+.24,seed,amp:.16});
-  for(let k=0;k<rows;k++){ const y=y0+.85+k*(y1-y0-1.6)/(rows-1); for(let i=0;i<per;i++){ const fl=(i+k)%2, x=cx-(per-1)/2*1.7+i*1.7+(r()-.5)*.15, b=['falls','coralorange','grey','red','coralpink','falls','grey','coralviolet'][Math.floor(r()*8)]; pfish(['grey','red'].includes(b)?W:S,W,{at:[x,y+(r()-.5)*.15,zt(y)+.4],len:1.6,yaw:(fl?Math.PI:0)+(r()-.5)*.2,tilt:tl,band:b,flip:r()<.5?1:-1,fat:.62+r()*.14,seed:seed*20+k*5+i}); } } }
+  for(let k=0;k<rows;k++){ const y=y0+.85+k*(y1-y0-1.6)/(rows-1); for(let i=0;i<per;i++){ const fl=(i+k)%2, x=cx-(per-1)/2*1.7+i*1.7+(r()-.5)*.15, b=['falls','coralorange','grey','red','coralpink','falls','grey','coralviolet'][Math.floor(r()*8)]; pfish(['grey','red'].includes(b)?W:S,W,{at:[x,y+(r()-.5)*.15,zt(y)+.4],len:1.6,yaw:(fl?Math.PI:0)+(r()-.5)*.2,tilt:tl,band:b,flip:fl?-1:1}); r(); r(); } } } // backs uphill, bellies to the buyer; the two spare draws keep the old mix of colours
 piece('FishMarket',(W,N,L,S)=>{ const r=rng(5), hy=6.4, cxs=[-8.6,0,8.6], zA=[8.3,11.2,7.9], fall=2.0;
   // back wall and top beam
   vwallX(W,{x0:-12.9,x1:12.9,y:hy,z0:0,z1:7.4,dir:-1,w:1.85,seed:3}); beam(W,[-13.2,hy-.2,7.5],[13.2,hy-.2,7.5],.9,.7,{band:'dark',up:[0,-1,0],seed:2}); beam(W,[-13.1,hy-.25,.45],[13.1,hy-.25,.45],.7,.5,{band:'dark',up:[0,-1,0],seed:4});
@@ -265,7 +278,7 @@ piece('FishMarket',(W,N,L,S)=>{ const r=rng(5), hy=6.4, cxs=[-8.6,0,8.6], zA=[8.
     fishTray(W,S,{cx,seed:k*11+3,per:4,rows:4,...(k===1&&{z1:3.3})});
     vwallX(W,{x0:cx-3.7,x1:cx+3.7,y:-2.95,z0:0,z1:3.0,dir:-1,w:1.85,seed:k*5+30,bands:['brown','dark','brown']}); beam(W,[cx-3.8,-3.1,3.05],[cx+3.8,-3.1,3.05],.45,.4,{band:'dark',up:[0,-1,0],seed:k}); for(const s of [-1,1]) beam(W,[cx+s*3.75,-2.8,0],[cx+s*3.75,2.4,0],.5,2.7,{band:'dark',up:[s,0,0],seed:k+s+20}); }
   // hanging fish on cords against the back wall
-  for(let k=0;k<3;k++){ const cx=cxs[k]; rope(W,[[cx-3.9,hy-.6,6.5],[cx,hy-.6,6.05],[cx+3.9,hy-.6,6.5]],.07,4,k+3); for(let i=0;i<4;i++){ if(k===1&&(i===1||i===2)) continue; const x=cx-2.7+i*1.8, zz=6.5-.45*(1-Math.pow((x-cx)/3.9,2))*1+0; rope(W,[[x,hy-.62,zz+.1],[x,hy-.62,zz-.4]],.05,3,i+k); fish(S,{at:[x,hy-.95,zz-1.35],len:1.9,yaw:Math.PI/2,pitch:-Math.PI/2,band:['snow','falls','coralorange','coralpink'][(i+k)%4],seed:k*7+i+3}); } }
+  for(let k=0;k<3;k++){ const cx=cxs[k]; rope(W,[[cx-3.9,hy-.6,6.5],[cx,hy-.6,6.05],[cx+3.9,hy-.6,6.5]],.07,4,k+3); for(let i=0;i<4;i++){ if(k===1&&(i===1||i===2)) continue; const x=cx-2.7+i*1.8, zz=6.5-.45*(1-Math.pow((x-cx)/3.9,2))*1+0; rope(W,[[x,hy-.62,zz+.1],[x,hy-.62,zz-.4]],.05,3,i+k); fish(S,{E:W,at:[x,hy-.95,zz-1.3],len:1.9,pitch:Math.PI/2,flip:-1,band:['snow','falls','coralorange','coralpink'][(i+k)%4]}); } }
   // hanging scale on the middle stall
   rope(W,[[0,-.6,zA[1]-fall*.55+.05],[0,-.6,8.0]],.08,4); bb(W,{at:[0,-.6,7.85],size:[.5,.5,.4],band:'dark'}); beam(W,[-1.9,-.6,7.7],[1.9,-.6,7.7],.28,.28,{band:'dark',seed:3}); bb(W,{at:[0,-.6,7.4],size:[.35,.35,.5],band:'dark'});
   for(const s of [-1,1]){ const x=s*1.8; bb(W,{at:[x,-.6,7.5],size:[.3,.3,.3],band:'dark'}); for(const dy of [-.45,.45]) rope(W,[[x,-.6,7.5],[x+s*.15,-.6+dy,6.0]],.04,3); rev(W,{profile:[[0,5.6],[1.0,5.6],[1.05,5.9],[.95,5.95],[0,5.75]],at:[x+s*.15,-.6,0],sides:10,band:s<0?'grey':'tan',reps:2}); rev(W,{profile:[[0,5.6],[.95,5.6]],at:[x+s*.15,-.6,0],sides:10,band:'dark',reps:2}); }
@@ -273,7 +286,7 @@ piece('FishMarket',(W,N,L,S)=>{ const r=rng(5), hy=6.4, cxs=[-8.6,0,8.6], zA=[8.
   for(const s of [-1,1]) pole(W,{a:[s*2.9,hy-.4,7],b:[s*2.9,hy-.4,13.7],r:.26,sides:6,seed:s+9,caps:'log2'}); prismY(W,{pts:arch(0,6.6,11.75,12.9,14.1,8),y:hy-.1,th:.45,dir:-1,band:'dark',seed:3}); prismY(W,{pts:arch(0,5.8,12.05,12.9,13.7,8),y:hy-.5,th:.2,dir:-1,band:'white',seed:4});
   // crates, barrels and baskets at the ends
   fishCrate(W,S,-12.1,-1.5,.1,4,2.6,2.2); crt(W,{at:[-12.0,-4.2,0],sx:2.2,sy:2.2,h:1.7,seed:6,rot:-.2}); crt(W,{at:[-12.0,-4.2,1.7],sx:1.9,sy:1.9,h:1.4,seed:7,rot:.2}); barrelB(W,{at:[12.1,-2,0],seed:1}); barrelB(W,{at:[12,-.1,0],h:2.4,seed:2}); fishCrate(W,S,12.1,-4.2,-.2,9,2.6,2.2);
-  basket(W,{at:[-4.3,-4.6,0],r:1,h:1.1}); for(let i=0;i<3;i++) fish(S,{at:[-4.3+(i-1)*.3,-4.6,1.0],len:1.6,yaw:i*2.1,band:['falls','snow','coralorange'][i],seed:i+80}); basket(W,{at:[4.3,-4.6,0],r:1,h:1.1,band:'brown'}); for(let i=0;i<3;i++) fish(S,{at:[4.3+(i-1)*.3,-4.6,1.0],len:1.6,yaw:i*1.7,band:['coralpink','snow','falls'][i],seed:i+90});
+  basket(W,{at:[-4.3,-4.6,0],r:1,h:1.1}); basketFish(W,S,{at:[-4.3,-4.6,0],bands:['falls','snow','coralorange']}); basket(W,{at:[4.3,-4.6,0],r:1,h:1.1,band:'brown'}); basketFish(W,S,{at:[4.3,-4.6,0],bands:['coralpink','snow','falls']});
   barrelB(W,{at:[-12.2,3.9,0],seed:4}); barrelB(W,{at:[12.2,3.7,0],seed:5,h:2.3}); crt(W,{at:[-11.6,5.2,0],sx:2.2,sy:2,h:1.7,seed:15}); crt(W,{at:[11.6,5.2,0],sx:2.2,sy:2,h:1.7,seed:16});
  },{solids:[{at:[0,6.4,0],size:[26,.9,8]},{at:[-8.6,-.2,0],size:[7.6,5.8,3.2]},{at:[0,-.2,0],size:[7.6,5.8,3.2]},{at:[8.6,-.2,0],size:[7.6,5.8,3.2]},{at:[-12.9,-5.5,0],size:[.8,.8,6]},{at:[-4.3,-5.5,0],size:[.8,.8,6]},{at:[4.3,-5.5,0],size:[.8,.8,6]},{at:[12.9,-5.5,0],size:[.8,.8,6]}],pics:[{icon:'bw-ico-sell',at:[0,5.4,12.85],face:[0,-1,0],h:1.7}],spots:{door:[0,-6.8,0]}});
 

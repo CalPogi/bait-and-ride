@@ -153,7 +153,6 @@ local Npcs: { [string]: Npc } = {
 		},
 		choices = {
 			{ label = "Draws", screen = "Draws" },
-			{ label = "Spirits", screen = "Spirits" },
 			BYE,
 		},
 	},

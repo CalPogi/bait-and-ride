@@ -24,7 +24,7 @@ Every UI piece is generated whole in ChatGPT. Never cut, patch or flood-fill a p
 | Cards | card-paper, card-empty, tile-water, tile-unfound, tank-jar, select-frame |
 | Bits | wallet-plank (dark), check, chip-dark, pill-timer, bar-track, bar-fill, badge-red, ticket, medal-gold, medal-silver, medal-bronze, tag-corner |
 | Sections | header-gold, header-pink, header-teal, banner-blue, panel-purple, tile-day, tile-day7, stat-row, input-field |
-| HUD | hud-nav-sign, hud-hotbar, hud-slot, hud-slot-selected, hud-bag-plank, hud-cast-ring, hud-cast-face, hud-hook (white hook glyph, no disc) |
+| HUD | hud-nav-sign, hud-cast-ring, hud-cast-face, hud-hook (white hook glyph, no disc) |
 
 ## Assembling
 - The panel border is drawn in five parts per axis: corner, beam, rope, beam, corner. Only the beams stretch, so the ropes and corners keep their shape. Source splits in `panel-border.png`: x 150 / 705 / 785 / 1330, y 180 / 395 / 555 / 785. Scale about 0.6 matches the board's frame thickness.

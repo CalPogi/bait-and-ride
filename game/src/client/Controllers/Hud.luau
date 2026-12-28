@@ -4,7 +4,7 @@
 -- stay consistent with each other. One UIScale maps the design canvas to the screen:
 --   desktop/tablet: 1600×1000 canvas
 --   wide phones:    1200×560 canvas, plus a compact arrangement that keeps the thumbstick
---                   (bottom-left) and jump button (bottom-right) clear: 2×2 menu, 7-slot hotbar,
+--                   (bottom-left) and jump button (bottom-right) clear: 3×2 menu, 7-slot hotbar,
 --                   stock + weather merged into one status card, Cast above the jump button.
 -- The GUI ignores Roblox's top inset so the travel bar sits in the top row beside Roblox's buttons.
 
@@ -51,11 +51,11 @@ local WHITE = Color3.new(1, 1, 1)
 local OUTLINE = "281c16" -- the HUD mock's text outline (tools/ui-match/mock-hud3.ps1)
 
 -- Numbers of the HUD mock, in its 1672×941 px. The hotbar scales them by one factor (build).
--- Spacing is looser than the mock (Kiel, 2026-12-26): 10 between slots, the end slots clear of the tray's
--- bolts (they reach 36 px in) by the same 10, and the row centred in the tray.
-local SLOT_W, SLOT_H, SLOT_PITCH, SLOT_Y = 88, 86, 98, 19.5
-local TRAY_H, TRAY_PAD_L, TRAY_PAD_R, TRAY_CAP = 125, 46, 46, 70
-local BAG_W, BAG_H, BAG_GAP = 132, 122, 10
+-- 10 between slots (Kiel, 2026-12-26). No wood behind them (Kiel, 2026-12-27): each slot and the Bag is
+-- its own see-through card like the Run button, and the Bag is one more square, set a little apart.
+local SLOT_W, SLOT_H, SLOT_PITCH = 88, 86, 98
+local SLOT_RADIUS = 16
+local BAG_GAP = 22
 local NUM_EM, LABEL_EM = 27.8, 19.6 -- slot number, weight / count
 local ICON_W, ICON_H, ICON_CX, ICON_CY = 70, 50, 45, 38 -- item icon box inside a slot
 local BADGE = 34
@@ -72,6 +72,7 @@ local scale = 1
 local insetTop = 0 -- Roblox top bar height, in design px
 local ui: { [string]: any } = {}
 local shownCoins = Instance.new("NumberValue")
+local lastCoins = -1 -- the amount the label shows
 local newestUid: string? = nil
 local toastToken = 0
 local slotActions: { [number]: () -> () } = {}
@@ -317,23 +318,23 @@ local function setIcon(
 	end
 end
 
--- One hotbar slot at its place on the tray: dark slot art, cream art when selected (the rod in hand,
--- the equipped bait), number top-left, weight / count bottom-right, item icon between them. k scales the
--- mock's px.
+-- One hotbar slot at its place in the row: see-through cream, solid with an orange edge when selected (the
+-- rod in hand, the equipped bait), number top-left, weight / count bottom-right, item icon between them.
+-- k scales the mock's px.
 local function buildSlot(index: number, k: number): { [string]: any }
 	local w, h = SLOT_W * k, SLOT_H * k
 	local b = Kit.make("TextButton", {
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset((TRAY_PAD_L + (index - 1) * SLOT_PITCH) * k, SLOT_Y * k),
+		BackgroundColor3 = Theme.PAPER,
+		BackgroundTransparency = Theme.GLASS,
+		Position = UDim2.fromOffset((index - 1) * SLOT_PITCH * k, 0),
 		Size = UDim2.fromOffset(w, h),
 		ZIndex = 2,
-	})
+	}, { Kit.corner(SLOT_RADIUS * k) })
+	local edge = Kit.stroke(3)
+	edge.Parent = b
 	local s = Canvas.on(b)
-	local dark = Canvas.img(s, "hud-slot", 0, 0, w, h)
-	local selected = Canvas.img(s, "hud-slot-selected", 0, 0, w, h)
-	selected.Visible = false
 	local _, holder = Canvas.group(s, 0, 0, w, h)
 	Canvas.text(s, tostring(index), 16 * k, 15 * k, NUM_EM * k, WHITE, OUTLINE)
 	local tag = Canvas.text(s, "", 80 * k, 71 * k, LABEL_EM * k, WHITE, OUTLINE, 72 * k)
@@ -349,8 +350,7 @@ local function buildSlot(index: number, k: number): { [string]: any }
 	})
 	return {
 		Button = b,
-		Dark = dark,
-		Selected = selected,
+		Edge = edge,
 		Icon = holder,
 		Tag = tag,
 		New = new,
@@ -472,8 +472,8 @@ local function build()
 	end
 	ui.travel = travel
 
-	-- Menu (left): a column on desktop, rows of two on phones. Built as rows so an odd last
-	-- button sits centred under the pair (UIGridLayout can't centre a partial row).
+	-- Menu (left): a column on desktop, two rows of three on phones, which end above the thumbstick
+	-- (a third row lay under it). Built as rows so a partial last row sits centred.
 	local menu = Kit.make("Frame", {
 		BackgroundTransparency = 1,
 		AutomaticSize = Enum.AutomaticSize.XY,
@@ -482,7 +482,7 @@ local function build()
 	}, {
 		Kit.list(Enum.FillDirection.Vertical, 2, Enum.HorizontalAlignment.Center),
 	})
-	local perRow = if phone then 2 else 1
+	local perRow = if phone then 3 else 1
 	local cell = UDim2.fromOffset(S.menu + 16, S.menu + T.label + 6)
 	local menuRow: Frame? = nil
 	ui.menuDots = {}
@@ -585,6 +585,7 @@ local function build()
 		LayoutOrder = 1,
 		Parent = cashRow,
 	})
+	lastCoins = -1 -- the new label still says 0
 	ui.cashText = Kit.title("0", T.hero, nil, { LayoutOrder = 2, Parent = cashRow })
 	-- Income, then pearls (premium) on the same line so the menu can start high (board 4.1).
 	local pearlRow = row(8, { LayoutOrder = 2, Parent = cash })
@@ -604,18 +605,16 @@ local function build()
 	)
 	ui.cash = cash
 
-	-- Hotbar (bottom centre): hud-hotbar tray (capped ends) with the slots on it, and the bag on its own
-	-- plank beside it, at the mock's numbers. Desktop scales them to S.slot; phones draw them 1:1, which
-	-- keeps the 7-slot bar + bag as wide as before.
+	-- Hotbar (bottom centre): a row of see-through slots with the Bag at its end. Desktop scales the mock's
+	-- numbers to S.slot; phones draw them 1:1.
 	local slotCount = if phone then 7 else 9
 	local k = if phone then 1 else S.slot / SLOT_W
-	local trayW = (TRAY_PAD_L + (slotCount - 1) * SLOT_PITCH + SLOT_W + TRAY_PAD_R) * k
+	local bagX = (slotCount - 1) * SLOT_PITCH + SLOT_W + BAG_GAP
 	local hotbar = Kit.make("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(trayW + (BAG_GAP + BAG_W) * k, TRAY_H * k),
+		Size = UDim2.fromOffset((bagX + SLOT_W) * k, SLOT_H * k),
 		Parent = canvas,
 	})
-	Canvas.capped(Canvas.on(hotbar), "hud-hotbar", 0, 0, trayW, TRAY_H * k, TRAY_CAP, TRAY_CAP)
 	place(hotbar, 0.5, 1, 0, -S.edge)
 	ui.hotbarK = k
 	ui.slots = {}
@@ -627,26 +626,26 @@ local function build()
 			Hud.useSlot(i)
 		end)
 	end
-	-- Bag: its own plank beside the tray with the backpack and "Bag"; the count rides on a small pill.
+	-- Bag: a card like the slots with the backpack and "Bag"; the count rides on a small pill.
 	local bag = Kit.make("TextButton", {
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(trayW + BAG_GAP * k, 0),
-		Size = UDim2.fromOffset(BAG_W * k, BAG_H * k),
+		BackgroundColor3 = Theme.PAPER,
+		BackgroundTransparency = Theme.GLASS,
+		Position = UDim2.fromOffset(bagX * k, 0),
+		Size = UDim2.fromOffset(SLOT_W * k, SLOT_H * k),
 		ZIndex = 2,
 		Parent = hotbar,
-	})
+	}, { Kit.corner(SLOT_RADIUS * k), Kit.stroke(3) })
 	local bagSurface = Canvas.on(bag)
-	Canvas.img(bagSurface, "hud-bag-plank", 0, 0, BAG_W * k, BAG_H * k)
-	at(bagSurface, "bw-ico-bag", 64 * k, 43 * k, 76 * k)
-	Canvas.text(bagSurface, "Bag", 62.5 * k, 90 * k, 30.3 * k, WHITE, OUTLINE)
+	at(bagSurface, "bw-ico-bag", 44 * k, 35 * k, 56 * k)
+	Canvas.text(bagSurface, "Bag", 44 * k, 69 * k, 25 * k, WHITE, OUTLINE)
 	ui.bagText = pill(Theme.LINE, Theme.PAPER, {
 		Text = "0/40",
 		TextSize = T.caption - 4,
 		Size = UDim2.fromOffset(0, 18),
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 4, 0, -6),
+		Position = UDim2.new(1, 6, 0, -9),
 		ZIndex = 4,
 		Parent = bag,
 	})
@@ -956,12 +955,12 @@ local function hotbarBaits(p: Profile, count: number): { Types.Bait }
 	return out
 end
 
--- Sets what a hotbar slot shows: item icon, weight / count label, and the cream art when selected.
+-- Sets what a hotbar slot shows: item icon, weight / count label, and the solid card when selected.
 local function setSlot(slot: { [string]: any }, iconId: string, text: string, selected: boolean)
 	setSlotIcon(slot, iconId)
 	Canvas.setText(slot.Tag, text)
-	slot.Dark.Visible = not selected
-	slot.Selected.Visible = selected
+	slot.Button.BackgroundTransparency = if selected then 0 else Theme.GLASS
+	slot.Edge.Color = if selected then Theme.ORANGE2 else Theme.LINE
 end
 
 local function renderHotbar(p: Profile)
@@ -1044,9 +1043,9 @@ local function renderAlerts()
 		dots.Rewards.Visible = Config.GROUP_ID ~= 0 and not p.social.group
 	end
 	if dots.Rebirth then
-		dots.Rebirth.Visible = p.coins >= Rebirth.COST_COINS
+		dots.Rebirth.Visible = p.coins >= Rebirth.cost(p.rebirths)
 			and p.ownedRods[Rebirth.REQUIRED_ROD] == true
-			and Economy.speciesCaught(p) >= Rebirth.REQUIRED_SPECIES
+			and Economy.speciesCaught(p) >= Rebirth.species(p.rebirths)
 	end
 end
 
@@ -1166,7 +1165,10 @@ local function onFrame()
 		ui.marker.Position = UDim2.fromScale(power, 0.5)
 		ui.powerTitle.Text = `Power {math.floor(power * 100)}%`
 	end
-	ui.cashText.Text = Format.short(shownCoins.Value)
+	if shownCoins.Value ~= lastCoins then
+		lastCoins = shownCoins.Value
+		ui.cashText.Text = Format.short(lastCoins)
+	end
 	local t = os.clock()
 	if t - lastSlow > 0.25 then
 		lastSlow = t

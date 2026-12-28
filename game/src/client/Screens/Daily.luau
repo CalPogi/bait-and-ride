@@ -94,9 +94,7 @@ function Screen.build(ctx)
 
 	-- panel, title, close
 	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
-	Canvas.img(s, "title-sign", 834 - 254.5, 3, 509, 170)
-	Canvas.pill(s, "bw-ico-daily", 90, 82, "Daily", 66, BROWN, 834, 96, 14)
-	Canvas.img(s, "title-wave", 834 + (90 + 14) / 2 - 80, 126, 160, 24) -- under the text's centre
+	Canvas.titleSign(s, "bw-ico-daily", "Daily", 834)
 	Canvas.fit(s, "close-button", 1494, 128, 128, 128)
 	Canvas.button(s, 1430, 64, 128, 128, ctx.close)
 

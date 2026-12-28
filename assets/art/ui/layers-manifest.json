@@ -4172,20 +4172,6 @@
               ]
     },
     {
-        "name":  "hud-bag-plank",
-        "path":  "assets/art/ui/layers/hud-bag-plank.png",
-        "w":  272,
-        "h":  256,
-        "srcW":  272,
-        "srcH":  256,
-        "o":  [
-                  0,
-                  0,
-                  272,
-                  256
-              ]
-    },
-    {
         "name":  "hud-cast-face",
         "path":  "assets/art/ui/layers/hud-cast-face.png",
         "w":  367,
@@ -4242,20 +4228,6 @@
               ]
     },
     {
-        "name":  "hud-hotbar",
-        "path":  "assets/art/ui/layers/hud-hotbar.png",
-        "w":  595,
-        "h":  166,
-        "srcW":  595,
-        "srcH":  166,
-        "o":  [
-                  1,
-                  0,
-                  594,
-                  166
-              ]
-    },
-    {
         "name":  "hud-ico-sell",
         "path":  "assets/art/ui/layers/hud-ico-sell.png",
         "w":  285,
@@ -4309,34 +4281,6 @@
                   0,
                   1024,
                   541
-              ]
-    },
-    {
-        "name":  "hud-slot-selected",
-        "path":  "assets/art/ui/layers/hud-slot-selected.png",
-        "w":  183,
-        "h":  183,
-        "srcW":  183,
-        "srcH":  183,
-        "o":  [
-                  0,
-                  0,
-                  183,
-                  182
-              ]
-    },
-    {
-        "name":  "hud-slot",
-        "path":  "assets/art/ui/layers/hud-slot.png",
-        "w":  180,
-        "h":  183,
-        "srcW":  180,
-        "srcH":  183,
-        "o":  [
-                  0,
-                  0,
-                  180,
-                  182
               ]
     },
     {
@@ -4702,5 +4646,11 @@
                   761,
                   761
               ]
-    }
+    },
+    {"name": "bg-spirits", "path": "assets/art/ui/layers-1024/bg-spirits.png", "w": 1024, "h": 461, "srcW": 1600, "srcH": 720, "o": [0, 0, 1024, 461]},
+    {"name": "bg-rods", "path": "assets/art/ui/layers-1024/bg-rods.png", "w": 1024, "h": 461, "srcW": 1600, "srcH": 720, "o": [0, 0, 1024, 461]},
+    {"name": "bg-boards", "path": "assets/art/ui/layers-1024/bg-boards.png", "w": 1024, "h": 461, "srcW": 1600, "srcH": 720, "o": [0, 0, 1024, 461]},
+    {"name": "bg-sky", "path": "assets/art/ui/layers-1024/bg-sky.png", "w": 910, "h": 1024, "srcW": 1600, "srcH": 1800, "o": [0, 0, 910, 1024]},
+    {"name": "rope-frame", "path": "assets/art/ui/draws/rope-frame.png", "w": 1024, "h": 662, "srcW": 1024, "srcH": 662, "o": [0, 0, 1024, 662]},
+    {"name": "fx-draws", "path": "assets/art/ui/draws/fx-draws.png", "w": 1024, "h": 1024, "srcW": 1024, "srcH": 1024, "o": [52, 11, 961, 961]}
 ]

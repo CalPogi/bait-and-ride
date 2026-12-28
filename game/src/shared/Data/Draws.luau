@@ -1,7 +1,7 @@
 --!strict
 -- Draws (Brain/Design/Draws.md): three banners paid in Pearls. Every banner shows its odds, the
 -- Legendary pity, and duplicate refunds. Players in places where paid random items are not
--- allowed (PolicyService) can't draw; spirits can still be bought directly on the Spirits tab.
+-- allowed (PolicyService) can't draw.
 
 local Types = require(script.Parent.Parent.Types)
 local Spirits = require(script.Parent.Spirits)
@@ -98,7 +98,7 @@ local banners: { Banner } = {
 				kind = "rod",
 				id = "rod-magma",
 				amount = 1,
-				label = "7.5 km · +20% luck",
+				label = "7.7 km · +20% luck",
 				icon = "rod-magma",
 				name = "Magma Rod",
 				rarity = "Legendary",

@@ -210,9 +210,7 @@ function Screen.build(ctx)
 
 	-- panel, title sign (icon + title centred as one unit, wave under the title), close button
 	Canvas.img(s, "shop-panel", 131, 80, 1399, 844)
-	Canvas.img(s, "title-sign", 575, 3, 509, 170)
-	Canvas.pill(s, "bw-ico-shop", 88, 88, "Rod & Bait", 60, "3e2818", 830, 96, 12)
-	Canvas.img(s, "title-wave", 880 - 105, 124, 210, 28)
+	Canvas.titleSign(s, "bw-ico-shop", "Rod & Bait", 830)
 	Canvas.fit(s, "close-button", 1480, 120, 128, 128)
 	Canvas.button(s, 1416, 56, 128, 128, ctx.close)
 

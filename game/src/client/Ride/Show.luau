@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- One catch from the first press to the fish in the player's arms: what happens when, where the camera is
 -- and how everything moves. It is the film Kiel approved (tools/mockup/ride/film.js) with the server's
 -- answers let in: Controllers/Ride tells it what happened (letgo, landed, bite, hook, towing, caught, lost)
@@ -148,6 +149,7 @@ Show.onSeen = function(_: string) end
 Show.onRideEnd = function(_: buffer) end
 Show.onCard = function() end -- the fish is held up: open the card
 Show.onLost = function() end
+Show.onCue = function(_: string) end -- something worth hearing (Controllers/Soundscape)
 Show.hold = false -- stops the clock (the tutorial explains something)
 
 local t = 0
@@ -181,6 +183,7 @@ local fishRest, fishSmall = 1, false
 local fishTop = 0 -- how far it reaches above its middle
 local cardShown, lostShown = false, false
 local nowIn: string? = nil
+local cued: { [string]: boolean } = {} -- the cues given in this catch
 local gone = 0 -- how far the caught fish has swum in the air
 
 -- ---------- the clock ----------
@@ -1715,7 +1718,7 @@ function Show.begin(character: Model, stand: Vector3): boolean
 	run, caughtItem, fish, fishSmall, fishRest = nil, nil, nil, false, 1
 	two, reeled, cameIn = false, 0, -6
 	C, cardShown, lostShown, nowIn, whyLost, gone = TIERS.easy, false, false, nil, "away", 0
-	LANDED = false
+	LANDED, cued = false, {}
 	Show.hold = false
 	RideHud.open(true)
 	return true
@@ -1867,6 +1870,29 @@ function Show.fight(): Fight.Fight?
 	return run
 end
 
+-- Gives each cue once, when its moment comes. A moment that was skipped over stays silent.
+local function cue(name: string, key: string, at: number)
+	if t >= at and not cued[key] then
+		cued[key] = true
+		if t - at < 0.5 then
+			Show.onCue(name)
+		end
+	end
+end
+local function cues()
+	cue("cast", "cast", FLY)
+	cue("plop", "plop", PLOP)
+	cue("bite", "bite", BITE)
+	cue("hook", "hook", HOOK)
+	cue("leap", "leap", JUMP)
+	cue("slam", "slam", SLAM)
+	for i, h in HEAVES do
+		cue("pull", "pull" .. i, h)
+	end
+	cue("leapout", "leapout", LEAP)
+	cue("burst", "burst", LEAP + FREEZE[2])
+end
+
 -- One frame. pressed: the reel button went down just now.
 function Show.step(dt: number, steer: number, reel: boolean, pressed: boolean)
 	if not doll then
@@ -1893,6 +1919,7 @@ function Show.step(dt: number, steer: number, reel: boolean, pressed: boolean)
 			Show.onSeen(nowIn)
 		end
 		nowIn = name
+		cues()
 		if t > ON or reeling(t) then
 			advance(steer, reel)
 			if DONE < NEVER and FAIL == NEVER and #HEAVES < #C.open then

@@ -695,6 +695,14 @@ function Fight.step(self: Fight, steer: number, reel: boolean)
 		end
 	else
 		self.y = 0.14 + 0.10 * sin(t * 5.1) + 0.06 * sin(t * 8.3)
+		for _, q in self.ramps do -- along the side of a ramp, never through it
+			local d = self.x - q.x
+			if self.r > q.base and self.r < q.top and abs(d) < q.half + 1.5 then
+				local s = if d < 0 then -1 else 1
+				self.x += (q.x + s * (q.half + 1.5) - self.x) * min(1, dt * 9)
+				self.vx = if self.vx * s < 0 then 0 else self.vx
+			end
+		end
 	end
 
 	-- what stands in the way

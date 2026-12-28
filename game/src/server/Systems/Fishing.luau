@@ -339,7 +339,8 @@ local function onRideEnd(player: Player, presses: unknown)
 	payRide(player, ride, result.rarity)
 	-- Rounding may differ a hair between computers, so a fish that is all but worn out counts as caught.
 	if
-		ride.over == "tired" or (ride.left < 0.03 and ride.part ~= "reel" and ride.over ~= "hearts")
+		ride.over == "tired"
+		or (ride.left < 0.03 and ride.part ~= "reel" and ride.over ~= "hearts")
 	then
 		finishCatch(player, s, result)
 	else

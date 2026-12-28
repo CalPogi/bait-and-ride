@@ -5,6 +5,9 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
   **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.
 
+- **2026-12-28: The two-part catch replaces the first ride, whose code is gone.** First only reeling from the island, then the fish drags the player out and they only steer, with three hearts. See [[Ride and catch]].
+  **Why:** Kiel: "what if as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics", "yeah go for it", then "I JUST WANT THE NEW GAMEPLAY, REMOVE THE OLD". One thing to do at a time is easier to follow. Hearts, coin loss and lengths are Claude's numbers.
+
 - **2026-12-28: Fish are bigger, up to 45% for the light and mid ones.** A clownfish is 4.4 studs long (was 3.1), a bluefin tuna 7.5 (was 5.3), a Starcrown Whale 11.3 (was 10.4). The catch, the carried fish and the aquarium use the same size; only a crowded tank shrinks them. In the repo, not in Studio yet. A tank 1.35 times as large in every direction would fit a whale of 15: Kiel is asked. Numbers: [[Fish models]]. ![[fish-bigger-options-2026-12-28.jpg]]
   **Why:** Kiel: "kg still isnt accurate and they still look small".
 

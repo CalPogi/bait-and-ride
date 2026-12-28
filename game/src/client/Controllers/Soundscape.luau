@@ -52,7 +52,10 @@ local EVENTS: { [string]: (p: any) -> () } = {
 	snap = function()
 		Audio.play("snap")
 	end,
-	away = function()
+	slack = function()
+		Audio.play("away")
+	end,
+	hearts = function()
 		Audio.play("away")
 	end,
 	coin = function()
@@ -93,7 +96,7 @@ local function rideSounds()
 	local water, reel, tight, speed = 0, 0, 0, 1
 	if m and not Show.hold then
 		speed = math.clamp(m.v / 60, 0.7, 1.35)
-		water = if m.f then 0.12 else math.clamp(m.v / 60, 0.4, 1)
+		water = if m.part == "reel" then 0 elseif m.f then 0.12 else math.clamp(m.v / 60, 0.4, 1)
 		reel = if m.reel then 1 else 0
 		tight = math.clamp((m.T - m.high) / math.max(0.05, 1 - m.high), 0, 1)
 	end

@@ -24,6 +24,10 @@ local TILE = CELLS / 0.27 -- studs one tile covers
 local PIXELS = 20 -- per stud
 local BLOCKS = 10 -- the web is hidden in this many blocks across where they are off the screen
 local REACH = 10 -- studs a curve may stick out of its block
+-- One tile of the same web as an uploaded picture (tools/world/sheet_web.py). With it the web is a few draw
+-- calls instead of about 1800. Empty: drawn with curves.
+local PICTURE = "rbxassetid://73614315394630"
+local PICTURE_SIZE, PARTS = 1024, 4 -- pixels across; each tile is laid in this many pieces across, to fade
 
 local Water = {}
 
@@ -187,6 +191,32 @@ local function draw(
 	return path
 end
 
+-- The web from the picture: small squares that each show their piece of it, paler towards the rim.
+local function lay(gui: SurfaceGui, wide: number)
+	local many = ACROSS * PARTS
+	local piece = PICTURE_SIZE / PARTS
+	local middle = Vector2.new(many, many) / 2
+	for y = 0, many - 1 do
+		for x = 0, many - 1 do
+			local away = (Vector2.new(x + 0.5, y + 0.5) - middle).Magnitude * wide / many
+			local seen = 1 - step(wide * 0.25, wide * 0.5, away)
+			if seen < 0.02 then
+				continue
+			end
+			local image = Instance.new("ImageLabel")
+			image.BackgroundTransparency = 1
+			image.BorderSizePixel = 0
+			image.Image = PICTURE
+			image.ImageRectOffset = Vector2.new(x % PARTS, y % PARTS) * piece
+			image.ImageRectSize = Vector2.new(piece, piece)
+			image.ImageTransparency = 1 - seen
+			image.Position = UDim2.fromScale(x / many, y / many)
+			image.Size = UDim2.fromScale(1 / many, 1 / many)
+			image.Parent = gui
+		end
+	end
+end
+
 function Water.start()
 	local folder = Instance.new("Folder")
 	folder.Name = "SeaSurface"
@@ -236,7 +266,11 @@ function Water.start()
 		f.Parent = gui
 		return f
 	end
-	for y = 0, BLOCKS - 1 do
+	local curved = PICTURE == ""
+	if not curved then
+		lay(gui, wide)
+	end
+	for y = 0, if curved then BLOCKS - 1 else -1 do
 		for x = 0, BLOCKS - 1 do
 			-- on a Top face the sheet's x runs towards -Z and its y towards X
 			local at = Vector3.new((y + 0.5) * side - wide / 2, 0, wide / 2 - (x + 0.5) * side)
@@ -290,6 +324,9 @@ function Water.start()
 		end
 	end)
 
+	if not curved then
+		return
+	end
 	local curves = web()
 	local middle = Vector2.new(wide, wide) / 2
 	for y = 0, ACROSS - 1 do

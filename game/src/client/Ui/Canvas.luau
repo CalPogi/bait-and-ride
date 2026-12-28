@@ -15,6 +15,7 @@
 
 local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local Audio = require(script.Parent.Parent.Audio)
@@ -348,6 +349,14 @@ end
 -- TextW: drawn width of t at the mock's size.
 function Canvas.textW(t: string, size: number): number
 	return TextService:GetTextSize(t, size * TEXT_K, FONT, Vector2.new(1e5, 1e5)).X
+end
+
+-- Whether the page is drawn on a phone (same test as Controllers/Hud): there it is about 0.38 of the board,
+-- so text needs 26 board px or more to be read.
+function Canvas.isPhone(): boolean
+	local camera = workspace.CurrentCamera
+	local view = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
+	return (UserInputService.TouchEnabled and view.X / view.Y >= 1.6) or view.Y < 480
 end
 
 -- RowSize: one font size for a row of labels, the size at which the widest fits maxW.

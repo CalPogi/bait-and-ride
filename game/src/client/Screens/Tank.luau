@@ -81,6 +81,7 @@ end
 
 function Screen.build(ctx)
 	local s = Canvas.on(ctx.body)
+	local phone = Canvas.isPhone()
 	local profile: Profile? = nil
 	local selected: string? = nil
 	local lastScroll = Vector2.zero
@@ -126,24 +127,41 @@ function Screen.build(ctx)
 		Canvas.opaque(d, "tank-card", x, y, CARD_W, CARD_H)
 		local banner = "banner-" .. string.lower(species.rarity)
 		Canvas.opaque(d, banner, x - 4, y - 6, CARD_W + 8, 34)
-		Canvas.text(d, string.upper(species.rarity), mx, y + 11, 17, WHITE, OUTL, 106)
-		Canvas.fitOpaque(d, item.speciesId, mx, y + 88, 140, 92)
-		Canvas.text(d, species.name, mx, y + 162, 21, INK, nil, 140)
+		if phone then -- larger words, a smaller picture, and the two numbers under each other
+			Canvas.text(d, string.upper(species.rarity), mx, y + 11, 24, WHITE, OUTL, 150)
+			Canvas.fitOpaque(d, item.speciesId, mx, y + 68, 140, 68)
+			Canvas.text(d, species.name, mx, y + 122, 28, WHITE, OUTL, 150)
+		else
+			Canvas.text(d, string.upper(species.rarity), mx, y + 11, 17, WHITE, OUTL, 106)
+			Canvas.fitOpaque(d, item.speciesId, mx, y + 88, 140, 92)
+			Canvas.text(d, species.name, mx, y + 162, 21, INK, nil, 140)
+		end
 		Canvas.button(d, x, y, CARD_W, 180, function()
 			selected = if selected == item.uid then nil else item.uid
 			render(p)
 		end)
 		if selected == item.uid then
-			Canvas.capped(d, "pill-orange", x + 5, y + 182, CARD_W - 10, 36)
-			Canvas.text(d, "Take out", mx, y + 200, 19, WHITE, "5a2a08", 110)
-			Canvas.button(d, x, y + 180, CARD_W, 44, function()
+			local top, h = if phone then 142 else 182, if phone then 76 else 36
+			Canvas.capped(d, "pill-orange", x + 5, y + top, CARD_W - 10, h)
+			local size = if phone then 28 else 19
+			Canvas.text(d, "Take out", mx, y + top + h / 2, size, WHITE, "5a2a08", 116)
+			Canvas.button(d, x, y + top - 2, CARD_W, h + 8, function()
 				selected = nil
 				Actions.send(Remotes.UnplaceFish, item.uid)
 			end)
 			return
 		end
-		Canvas.opaque(d, "chip-teal", x + 5, y + 186, 66, 28)
 		local weight = Format.weight(item.weightKg)
+		if phone then
+			Canvas.opaque(d, "chip-green", x + 5, y + 142, CARD_W - 10, 37)
+			local earns = "+" .. Format.short(Economy.tankIncome(p, item)) .. "/s"
+			local fit = Canvas.rowSize({ earns }, 28, 112)
+			Canvas.pill(d, "bw-ico-coin", 26, 26, earns, fit, "22400f", mx, y + 160, 4)
+			Canvas.opaque(d, "chip-teal", x + 5, y + 182, CARD_W - 10, 37)
+			Canvas.text(d, weight, mx, y + 200, 28, WHITE, "0b3c48", 140)
+			return
+		end
+		Canvas.opaque(d, "chip-teal", x + 5, y + 186, 66, 28)
 		Canvas.text(d, weight, x + 38, y + 200, 14, WHITE, "0b3c48", 56)
 		Canvas.opaque(d, "chip-green", x + 75, y + 186, 86, 28)
 		local rate = "+" .. Format.short(Economy.tankIncome(p, item)) .. "/s"
@@ -179,7 +197,16 @@ function Screen.build(ctx)
 		for i = #p.tank + 1, count do
 			local x = X + (i - 1) * PITCH
 			Canvas.opaque(cs, "tank-card-empty", x, CARD_Y, CARD_W, CARD_H)
-			Canvas.text(cs, "Place fish", x + CARD_W / 2, CARD_Y + 162, 22, INK, nil, 140)
+			Canvas.text(
+				cs,
+				"Place fish",
+				x + CARD_W / 2,
+				CARD_Y + 162,
+				if phone then 28 else 22,
+				INK,
+				nil,
+				150
+			)
 			Canvas.button(cs, x, CARD_Y, CARD_W, CARD_H, function()
 				ctx.open("Bag", { tab = "Fish" })
 			end)
@@ -208,7 +235,16 @@ function Screen.build(ctx)
 			Canvas.button(d, bx, 686, bw, 86, function()
 				ctx.open("Rebirth")
 			end)
-			Canvas.text(d, `Then it costs {price} coins`, NC, 806, 21, INK, nil, 340)
+			Canvas.text(
+				d,
+				`Then it costs {price} coins`,
+				NC,
+				806,
+				if phone then 28 else 21,
+				INK,
+				nil,
+				340
+			)
 			return
 		end
 		if p.coins >= tank.price then
@@ -227,7 +263,7 @@ function Screen.build(ctx)
 			local need = if after.rebirth > p.rebirths
 				then `{after.name} needs Rebirth {after.rebirth}`
 				else `After that: {after.name}, {after.holds} fish`
-			Canvas.text(d, need, NC, 806, 21, INK, nil, 340)
+			Canvas.text(d, need, NC, 806, if phone then 28 else 21, INK, nil, 340)
 		end
 	end
 

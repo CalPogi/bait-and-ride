@@ -32,6 +32,8 @@ local ASK_TIME = 6 -- seconds the button waits for the second tap
 
 function Screen.build(ctx)
 	local s = Canvas.on(ctx.body)
+	local phone = Canvas.isPhone()
+	local small = if phone then 28 else 21 -- the page's smallest text
 
 	-- panel, title, close (same bounds as the other pages)
 	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
@@ -57,8 +59,17 @@ function Screen.build(ctx)
 		Canvas.text(s, t, bx + 208, 470, 34, WHITE, "0b4a52", 300)
 		for c, it in items do
 			local cx = bx + 18 + 95.1 * (c - 0.5)
-			Canvas.iconH(s, it[1], cx, 543, 72, 90)
-			Canvas.text(s, it[2], cx, 599, 21, INK, nil, 92)
+			if phone then -- a name of two words takes two lines, so it stays large enough to read
+				Canvas.iconH(s, it[1], cx, 524, 54, 90)
+				local lines = Canvas.wrap(it[2], 26, 88)
+				for i, line in lines do
+					local y = 583 + (i - (#lines + 1) / 2) * 28
+					Canvas.text(s, line, cx, y, 26, INK, nil, 92)
+				end
+			else
+				Canvas.iconH(s, it[1], cx, 543, 72, 90)
+				Canvas.text(s, it[2], cx, 599, 21, INK, nil, 92)
+			end
 		end
 	end
 	iconBox(627, "YOU KEEP", {
@@ -153,7 +164,7 @@ function Screen.build(ctx)
 				Canvas.fit(ds, "check", 535, rc, 28, 28)
 			else
 				Canvas.capped(ds, "pill-tan", 489, rc - 18, 92, 36)
-				Canvas.text(ds, q[5], 535, rc, 21, WHITE, BROWN, 80)
+				Canvas.text(ds, q[5], 535, rc, small, WHITE, BROWN, 84)
 			end
 		end
 
@@ -214,7 +225,7 @@ function Screen.build(ctx)
 				else `Save up {Format.short(cost)} coins to unlock.`,
 			lx,
 			805,
-			21,
+			small,
 			WHITE,
 			PLUM,
 			370
@@ -273,7 +284,7 @@ function Screen.build(ctx)
 			Canvas.opaque(ds, "gain-card-" .. q[1], gx, gy, 202.25, 196)
 			Canvas.text(ds, q[3], gc, gy + 24, gs, WHITE, q[2], 0)
 			Canvas.iconH(ds, q[4], gc, gy + 99, 86, 170)
-			Canvas.text(ds, q[5], gc, gy + 160, 21, INK, nil, 178)
+			Canvas.text(ds, q[5], gc, gy + 160, small, INK, nil, 184)
 		end
 
 		-- road nodes: gold = your next unlock, lock = far away

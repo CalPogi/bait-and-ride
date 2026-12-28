@@ -590,6 +590,28 @@ local function shake(big: number)
 	from += V(sin(t * 61) * big, sin(t * 73 + 1) * big, sin(t * 53 + 2) * big * 0.5)
 end
 
+-- Which side of a ramp the rider went past it, so that the camera behind them does not go through it.
+local passed: { [Fight.Ramp]: number } = {}
+local function beside(e: Fight.Moment?, x: number): number
+	local f = run
+	if not (e and f) then
+		return x
+	end
+	for _, q in f.ramps do
+		if e.r > q.base and e.r < q.top then
+			passed[q] = if e.y < 0.5 and not e.f then (if e.x < q.x then -1 else 1) else 0
+		end
+		local s = passed[q] or 0
+		if s ~= 0 then
+			local clear = q.x + s * (q.half + 1.5)
+			local free = if s < 0 then min(x, clear) else max(x, clear)
+			local near = ease(q.base, q.base + 12, e.r) * (1 - ease(q.top + 18, q.top + 30, e.r))
+			x = mix(x, free, near)
+		end
+	end
+	return x
+end
+
 local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 	tilt = 0
 	if t < LETGO then -- over the shoulder, closing in as the power builds
@@ -673,7 +695,7 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 	if t < min(DONE, LEAP) then
 		local e = R.e
 		local dash = if e and e.dashRun then sin(clamp01(e.dashAge / Fight.RULES.run) * PI) else 0
-		from = V(R.p.X * 0.72, max(R.p.Y * 0.72, 0) + 10.2, -R.r + 16)
+		from = V(beside(e, R.p.X * 0.72), max(R.p.Y * 0.72, 0) + 10.2, -R.r + 16)
 		to = V(R.p.X * 0.8 + F.p.X * 0.16, R.p.Y * 0.8 + 1.4, -R.r - 16)
 		fov = 68 + 4 * R.air + 7 * dash
 		tilt = R.roll * 0.10
@@ -1659,6 +1681,7 @@ function Show.begin(character: Model, stand: Vector3): boolean
 	HEAVES, log, steps, lastCode = {}, {}, {}, -1
 	run, caughtItem, fish, fishSmall, fishRest = nil, nil, nil, false, 1
 	reeled, cameIn = 0, 0
+	table.clear(passed)
 	C, cardShown, lostShown, nowIn, whyLost, gone = TIERS.easy, false, false, nil, "away", 0
 	LANDED, cued = false, {}
 	Show.hold = false

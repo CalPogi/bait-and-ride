@@ -26,7 +26,7 @@ local BLOCKS = 10 -- the web is hidden in this many blocks across where they are
 local REACH = 10 -- studs a curve may stick out of its block
 -- One tile of the same web as an uploaded picture (tools/world/sheet_web.py). With it the web is a few draw
 -- calls instead of about 1800. Empty: drawn with curves.
-local PICTURE = ""
+local PICTURE = "rbxassetid://73614315394630"
 local PICTURE_SIZE, PARTS = 1024, 4 -- pixels across; each tile is laid in this many pieces across, to fade
 
 local Water = {}

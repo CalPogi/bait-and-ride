@@ -6,8 +6,8 @@
 -- 2. Run this file. It returns at once: a script still running when the ride takes the camera breaks it.
 -- 3. Dock:  _G.cost.run("dock", 60)   and wait 60 s.
 -- 4. Ride:  _G.cost.ride()   then cast 4 or more times (TestRarity "Legendary", TestPilot true). It counts
---    only while the line is being fought.
--- 5. return _G.cost.report("dock") .. "\n" .. _G.cost.report("ride")
+--    only while the fish is fought, apart for reeling it in ("reel") and being dragged ("drag").
+-- 5. return _G.cost.report("dock") .. "\n" .. _G.cost.report("reel") .. "\n" .. _G.cost.report("drag")
 -- 6. _G.cost.stop() puts everything back. Stopping Play does too.
 --
 -- "spray" hides the drops, but they are still moved: see the cost of moving them in LibMP (BulkMoveTo).
@@ -22,7 +22,8 @@ if _G.cost then
 end
 
 local TURN, SETTLE = 1.0, 0.35 -- seconds each picture is shown, and how many of them do not count yet
-local FIELDS = { "RenderCPUFrameTime", "RenderGPUFrameTime", "SceneDrawcallCount", "SceneTriangleCount" }
+local FIELDS =
+	{ "RenderCPUFrameTime", "RenderGPUFrameTime", "SceneDrawcallCount", "SceneTriangleCount" }
 
 local function web(off: boolean)
 	local map = workspace:FindFirstChild("Web", true)
@@ -91,6 +92,7 @@ local rows: { [string]: { [string]: Row } } = {}
 local link: RBXScriptConnection? = nil
 local listen: RBXScriptConnection? = nil
 local on: any = nil
+local turn = 0 -- goes on from ride to ride, or the last switches would never get their turn
 
 local cost = {}
 
@@ -120,11 +122,38 @@ function cost.stop()
 	end
 end
 
--- Goes round until `long` seconds are over, or cost.stop().
-function cost.run(where: string, long: number)
+-- Which half of the catch is on the screen, read from its card: this file cannot reach the game's own modules.
+local metres: TextLabel? = nil
+local function half(): string?
+	local gui = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("RideHud")
+	if not (metres and metres.Parent) and gui then
+		metres = nil
+		for _, d in gui:GetDescendants() do
+			if d:IsA("TextLabel") and d.Text:match("m to your island$") then
+				metres = d
+				break
+			end
+		end
+	end
+	local card = metres and metres.Parent
+	if not (metres and gui and gui.Enabled and card and card:IsA("GuiObject") and card.Visible) then
+		return nil
+	end
+	return if metres.Visible then "reel" else "drag"
+end
+
+-- Goes round until `long` seconds are over, or cost.stop(). where: a name, or a function that gives it, nil when
+-- a frame should not count. only: the names of the switches to use, all of them when left out.
+function cost.run(where: string | () -> string?, long: number, only: { string }?)
 	cost.stop()
 	workspace:SetAttribute("TestSmooth", 0) -- or it would change the picture by itself meanwhile
-	local from, turn, since = os.clock(), 0, os.clock()
+	local from, since = os.clock(), os.clock()
+	local use = {}
+	for _, s in SWITCHES do
+		if not only or table.find(only, s.name) then
+			table.insert(use, s)
+		end
+	end
 	link = RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock()
 		if now - from > long then
@@ -137,25 +166,26 @@ function cost.run(where: string, long: number)
 			if on then
 				on.set(false)
 			end
-			on = if turn % 2 == 1 then SWITCHES[(turn // 2) % #SWITCHES + 1] else nil
+			on = if turn % 2 == 1 then use[(turn // 2) % #use + 1] else nil
 			if on then
 				on.set(true)
 			end
 		elseif now - since > SETTLE then
-			put(where, if on then on.name else "untouched", dt)
+			local at = if type(where) == "function" then where() else where
+			if at then
+				put(at, if on then on.name else "untouched", dt)
+			end
 		end
 	end)
 end
 
-function cost.ride()
+function cost.ride(only: { string }?)
 	if listen then
 		listen:Disconnect()
 	end
 	listen = Remotes.FishingState.OnClientEvent:Connect(function(phase)
 		if phase == "Towing" then
-			task.delay(2.5, function() -- the fish racing in and the flip onto the board
-				cost.run("ride", 25)
-			end)
+			cost.run(half, 180, only)
 		elseif phase == "Idle" then
 			cost.stop()
 		end

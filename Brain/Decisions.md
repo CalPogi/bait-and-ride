@@ -5,6 +5,9 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
   **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.
 
+- **2026-12-28: Ramps pay 25% of a fish's price and coins on the water 3%** (were 15% and 1%). See [[Progression]].
+  **Why:** the two-part catch has fewer ramps and coins and takes longer, which pushed the end of the month to day 36 for a player with an hour a day. Now it is day 29 to 31 again. Claude's numbers, by simulation only.
+
 - **2026-12-28: The two-part catch replaces the first ride, whose code is gone.** First only reeling from the island, then the fish drags the player out and they only steer, with three hearts. See [[Ride and catch]].
   **Why:** Kiel: "what if as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics", "yeah go for it", then "I JUST WANT THE NEW GAMEPLAY, REMOVE THE OLD". One thing to do at a time is easier to follow. Hearts, coin loss and lengths are Claude's numbers.
 

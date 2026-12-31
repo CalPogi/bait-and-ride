@@ -49,9 +49,12 @@ type Session = {
 	saveable: boolean, -- false when loaded without a DataStore or when the load failed
 	dirty: boolean,
 	pushQueued: boolean,
+	leaving: boolean?, -- the last save has begun; an older save still under way must not land after it
 }
 
 local sessions: { [Player]: Session } = {}
+-- User ids whose last save is still under way: joining again waits for it, or it would load the old save.
+local leaving: { [number]: boolean } = {}
 local loadedEvent = Instance.new("BindableEvent")
 
 local PlayerData = {}
@@ -86,6 +89,7 @@ function PlayerData.default(): Profile
 		nextUid = 1,
 		heaviestKg = 0,
 		robuxSpent = 0,
+		receipts = {},
 		daily = { streak = 0, lastDay = 0 },
 		bounties = { day = 0, list = {}, chest = false },
 		codes = {},
@@ -229,25 +233,39 @@ local function loadProfile(player: Player): (Profile, boolean)
 	return PlayerData.default(), false
 end
 
-local function saveProfile(player: Player, release: boolean)
+-- true once this profile is written to the DataStore; false when it failed or was refused.
+local function saveProfile(player: Player, release: boolean): boolean
 	local session = sessions[player]
 	local ds = store
 	if not session or not session.saveable or not ds then
-		return
+		return false
 	end
-	settleTank(session.profile)
-	local snapshot = table.clone(session.profile) :: any
+	if release then
+		session.leaving = true
+	end
 	local jobId = if game.JobId ~= "" then game.JobId else "studio"
-	withRetry("save", function()
+	local ok, written = withRetry("save", function()
 		return ds:UpdateAsync(key(player), function(old: any)
 			if old and old.lock and old.lock.jobId ~= jobId then
 				return nil -- someone else owns it now; don't clobber
 			end
+			if session.leaving and not release then
+				return nil -- the last save has it all, and has given up the lock
+			end
+			-- Copied here, not before the call: the call waits, and a copy from before the wait would
+			-- save old coins next to a newer Bag (the lists inside are not copied).
+			settleTank(session.profile)
+			session.dirty = false
+			local snapshot = table.clone(session.profile) :: any
 			snapshot.lock = if release then nil else { jobId = jobId, time = os.time() }
 			return snapshot
 		end)
 	end)
-	session.dirty = false
+	local saved = ok and written ~= nil
+	if not saved then
+		session.dirty = true -- the next autosave tries again
+	end
+	return saved
 end
 
 local function push(player: Player)
@@ -259,7 +277,9 @@ local function push(player: Player)
 	task.defer(function()
 		session.pushQueued = false
 		if sessions[player] == session then
-			Net.fire(player, Remotes.Profile, session.profile)
+			local sent = table.clone(session.profile)
+			sent.receipts = {} -- the client has no use for them
+			Net.fire(player, Remotes.Profile, sent)
 			-- everyone sees everyone's tank; an unchanged text is not sent again
 			player:SetAttribute(TankCode.ATTRIBUTE, TankCode.write(session.profile.tank))
 			changedEvent:Fire(player)
@@ -270,6 +290,17 @@ end
 function PlayerData.get(player: Player): Profile?
 	local session = sessions[player]
 	return if session then session.profile else nil
+end
+
+-- Whether this player's progress can be saved at all (false on a throwaway profile).
+function PlayerData.saves(player: Player): boolean
+	local session = sessions[player]
+	return session ~= nil and session.saveable and store ~= nil
+end
+
+-- Saves now and waits for it. true only when the DataStore has the profile as it is.
+function PlayerData.saveNow(player: Player): boolean
+	return saveProfile(player, false)
 end
 
 -- The only way to change a profile. fn mutates it in place; the change is replicated.
@@ -289,6 +320,9 @@ function PlayerData.settleTank(player: Player)
 end
 
 local function onPlayerAdded(player: Player)
+	while leaving[player.UserId] do
+		task.wait(0.2) -- ends by itself: a save gives up after LOAD_ATTEMPTS
+	end
 	local profile, saveable = loadProfile(player)
 	if not player.Parent then
 		-- Left while loading: release the lock we just took.
@@ -319,8 +353,10 @@ local function onPlayerAdded(player: Player)
 end
 
 local function onPlayerRemoving(player: Player)
+	leaving[player.UserId] = true
 	saveProfile(player, true)
 	sessions[player] = nil
+	leaving[player.UserId] = nil
 end
 
 function PlayerData.init()

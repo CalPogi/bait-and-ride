@@ -6,6 +6,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Bait & Ride]]: what the game is, where everything lives, current status
 - [[Decisions]]: what was chosen and why, newest first
 - [[Open questions]]: what's still undecided
+- [[Security]]: what cheaters could do, what is fixed, what is accepted
 - [[What the game needs]]: everything missing before launch, checked against the code
 - [[Playtest with friends]]: what to do before friends play, and what was fixed for it
 

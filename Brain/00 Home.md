@@ -25,6 +25,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[UI motion]]: how every piece of UI should move so it feels satisfying
 - [[Sound]]: music and sound effects, where they come from and when they play
 - [[Art style]]: chibi sticker style and rejected directions
+- [[Icons v2]]: the redrawn icon family (everything except fish), waiting for Kiel
 - [[Progression]]: how rare fish are, prices and income, paced for monthly updates
 - [[Update plan]]: two years of monthly updates from February 2027
 - [[Design rules]]: rules the user has set (shops, Bag, rarities, numbers)

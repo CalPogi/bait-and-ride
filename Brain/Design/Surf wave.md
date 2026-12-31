@@ -12,6 +12,8 @@ The drag part of [[Fishing on a phone]] happens on one big curling wave.
 
 Claude's numbers, not Kiel's: wave 24 studs high, 46 studs a second, fish about 30 studs ahead, big air +25 coins, tube 10 coins a second. They must be fitted to [[Progression]] before building. Open: hearts from the drag are not in this mockup, and the drag there is 10 to 12 s while a wave with a jump and a full tube needs about 15 s.
 
+**2026-12-31, Kiel on the fishing video:** "he should be standing bro, also where is the wave Im telling u about". So the rider stands on the board the whole ride, and the wave is shown inside one full catch, not as its own film. `tools/mockup/surf/kit/` is the wave as a drop-in for the fishing mockup; its README has the calls and numbers.
+
 ## How the wave is made
 `tools/mockup/surf/wave.js`: one fixed shape (8,184 triangles) that moves along with the rider; foam and streaks scroll over it. Height comes from a formula, so nothing needs physics. How to do that in Roblox and what is still unproven: [[Surf wave in Roblox]].
 

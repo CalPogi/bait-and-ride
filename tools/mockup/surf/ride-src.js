@@ -47,9 +47,9 @@ function startSurf(root) {
   let lineEnds = null;
   const fishAt = (t) => ({ ahead: 30 + 3.5 * Math.sin(t * .9) + 1.5 * Math.sin(t * 2.3), s: clamp(.62 + .13 * Math.sin(t * 1.15 + .6) + .06 * Math.sin(t * 2.7), .16, .86) });
   const kOf = (s) => mix(RD.low, RD.high, s), POSES = {
-    ride: { hip: [.05, 1.62, .15], lean: -.18, side: 0, twist: .72, look: 0, nod: .05, handR: [.75, 2.75, -1.75], handL: [-1.75, 3.2, .5], footL: [-.1, .22, 1.05], footR: [.1, .22, -.95], toes: .9 },
-    tuck: { hip: [.05, 1.15, .2], lean: -.42, side: 0, twist: .7, look: 0, nod: .25, handR: [.7, 2.15, -1.75], handL: [-2.1, 2.5, .3], footL: [-.1, .22, 1.05], footR: [.1, .22, -.95], toes: .9 },
-    grab: { hip: [.05, 1.32, .05], lean: -.35, side: 0, twist: .7, look: .1, nod: .15, handR: [.9, 3.0, -1.6], handL: [-.75, .5, -.35], footL: [-.1, .22, 1.05], footR: [.1, .22, -.95], toes: .9 },
+    ride: { hip: [.05, 2.05, .1], lean: -.12, side: 0, twist: .72, look: 0, nod: .05, handR: [.75, 3.1, -1.75], handL: [-1.75, 3.5, .5], footL: [-.1, .22, .95], footR: [.1, .22, -.85], toes: .9 },
+    tuck: { hip: [.05, 1.92, .1], lean: -.2, side: 0, twist: .7, look: 0, nod: .1, handR: [.7, 2.9, -1.75], handL: [-1.95, 3.2, .4], footL: [-.1, .22, .95], footR: [.1, .22, -.85], toes: .9 },
+    grab: { hip: [.05, 1.9, .05], lean: -.15, side: 0, twist: .7, look: .1, nod: .1, handR: [.9, 3.2, -1.6], handL: [-1.9, 3.9, .3], footL: [-.1, .22, .95], footR: [.1, .22, -.85], toes: .9 },
     fall: { hip: [0, 1.5, .1], lean: .35, side: .2, twist: .2, look: 0, nod: .4, handR: [1.2, 3.3, -1.5], handL: [-2.0, 4.4, .1], footL: [-.5, .4, .7], footR: [.6, .3, -.5], toes: .4 } };
   let pose = POSES.ride, camP = null, camT = null, W = 0, H = 0, alive = true, manual = false, auto = false, raf = 0;
   const fit = () => { const w = root.clientWidth || 1600, h = root.clientHeight || 900; if (w === W && h === H) return; W = w; H = h; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const k = Math.max(h / 900, .42); q('.hud').style.cssText = `width:${w / k}px;height:${h / k}px;transform:scale(${k})`; };

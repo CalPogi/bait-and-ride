@@ -7,17 +7,17 @@ Kiel on the first drawing (2026-12-31): "why the design looks shi". It had a fla
 ## The guide
 | Target time | Step | Guide line |
 |---|---|---|
-| 0:00 | Claim an island, one button | Claim your island |
-| 0:15 | Walk to the ring of light at the dock's end | Walk to the gold light |
-| 0:30 | Cast | Hold, then let go in gold |
-| 0:45 | Bite after about 1 s, then reel | Hold to reel it in |
-| 1:00 | The fish fights | It fights! Let go |
-| 1:15 | The drag | Tap left or right to steer |
+| 0:00 | Claim an island, one button | This island is yours |
+| 0:15 | Walk to the ring of light at the dock's end | Go to the light |
+| 0:30 | Cast | Hold to cast |
+| 0:45 | Bite ("!") after about 1 s, then reel | Tap! Then: Hold to reel it in |
+| 1:00 | The fish fights | Let go, then: Now hold again |
+| 1:15 | The drag | Press left or right to steer |
 | 1:45 | Catch card, always a Clownfish (Common, 40K): Sell glows | Sell your first fish |
-| 2:00 | A second catch with no help | Now catch one on your own |
+| 2:00 | A second catch with no help | Now one on your own |
 | 3:15 | Catch card, always an Uncommon (200K): Place glows | Put this one in your tank |
-| 3:30 | The camera shows the fish in the tank, +11 a second | It earns coins for you |
-| 4:00 | Next goal, Driftwood Rod 40K / 800K; menus appear | |
+| 3:30 | The camera shows the fish in the tank, +11 a second | It earns coins here |
+| 4:00 | Next goal, Driftwood Rod 40K / 800K; menus appear | Fish for your next rod |
 
 - One short line at the top, never a card that pauses the ride (the old tutorial has 7 of those).
 - The first line can't snap and the first fish can't get away. Both guide fish are Normal size, so the prices are the ones above.

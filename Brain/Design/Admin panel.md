@@ -35,10 +35,10 @@ The kit writes a list of what the game has: events, things to give, player numbe
 - **Panel kit (new):** listens for live messages, reads the configs, applies the inbox on join, on a message and now and then in case a message was lost, and writes the game's list.
 - **PlayerData:** keep applied order ids in the save.
 - **WeatherSystem:** let an event choose the weather and hold it until its end.
-- **Luck:** a server-wide luck multiplier. Today luck comes only from gear, rebirths and each player's boosts.
+- **Luck:** a server-wide luck multiplier (the pets and luck design decides its size).
 - **Rewards:** read codes on the server from the config. `Codes.luau` is in shared code today, so any player can read every code.
 - **Grant:** eggs, once pets exist.
 - **HUD:** an announcement banner.
 - Game-side limits on every order (known item, sane amount), so a mistake on the panel can't break a save.
 
-Related: [[Decisions]], [[Pearls]], [[Spirits]]
+Related: [[Decisions]], [[Pearls]]

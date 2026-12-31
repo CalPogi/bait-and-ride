@@ -1,6 +1,8 @@
 # First five minutes
 
-A guide for brand-new players, and the counts that show where they quit. Proposed 2026-12-31, **waiting for Kiel's okay, not in the game**. Drawn on the design board, section 12 (12.1 is playable). It replaces the tutorial described in [[Gameplay in the game]].
+A guide for brand-new players, and the counts that show where they quit. Proposed 2026-12-31, **waiting for Kiel's okay, not in the game**. Shown on the design board, section 12: a 53-second film (12.1), stills (12.2) and the counts (12.3). How to rebuild it: [[First five minutes film]]. It replaces the tutorial described in [[Gameplay in the game]].
+
+Kiel on the first drawing (2026-12-31): "why the design looks shi". It had a flat, empty sea, sticker fish and web-page cards. The film uses the 3D world Kiel approved for the ride instead.
 
 ## The guide
 | Target time | Step | Guide line |

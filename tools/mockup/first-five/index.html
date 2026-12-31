@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bait &amp; Ride gameplay film</title>
+<meta name="claude:search" content="An animated 3D mockup of a Roblox fishing game loop: cast from a dock, a mystery fish bites, it tows the player on a surfboard over ramps, the catch leaps out and moves into the tank. Playable at three difficulties with a line tension bar, or watch it as a short film with step buttons.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#0b6f94;color:#fff;font:500 17px/1.45 Fredoka,"Trebuchet MS",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;overflow-x:hidden}
+#frame{position:relative;width:min(100%,calc((100vh - 150px)*16/9));min-width:min(100%,320px);aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#8fd6f2}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;pointer-events:none;font-weight:600}
+#hud>*,#card>*{position:absolute}
+.big{color:#fff;-webkit-text-stroke:9px #4a2d1a;paint-order:stroke fill;font-weight:700;white-space:nowrap}
+.glass{background:rgba(255,250,238,.72);border:3px solid #4a2d1a;border-radius:22px;color:#422a1a}
+#wallet{left:26px;top:22px;display:flex;align-items:center;gap:12px;font-size:58px;line-height:1}#wallet img{width:62px}
+#hint{left:0;right:0;bottom:36px;text-align:center;font-size:34px}
+#power{left:420px;width:760px;bottom:104px;padding:14px 18px 16px}#power b{font-size:30px;font-weight:600}
+#bar{position:relative;height:52px;margin-top:8px;background:#1d3347;border:3px solid #4a2d1a;border-radius:18px;overflow:hidden}
+#fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#5fd36b,#c8e84a 45%,#ffd23a 75%,#ff9a2e);background-size:716px 100%}
+#gold{position:absolute;left:88%;width:8%;top:0;bottom:0;background:#ffbe1e;border:solid #4a2d1a;border-width:0 3px;display:grid;place-items:center;font-size:19px;color:#422a1a}
+#mark{position:absolute;top:3px;bottom:3px;width:12px;margin-left:-6px;border-radius:6px;background:#fffaee;border:3px solid #4a2d1a}
+#perfect{left:50%;top:210px;font-size:96px;color:#ffd23a}
+#far{left:50%;top:60px;text-align:center}#km{font-size:112px;line-height:1.05;-webkit-text-stroke-width:14px}
+#band{display:inline-block;background:#f7cc5a;color:#422a1a;border:3px solid #4a2d1a;border-radius:24px;padding:4px 24px;font-size:30px}
+#waiting{left:0;right:0;bottom:44px;text-align:center;font-size:36px}
+#bang{left:50%;top:235px;font-size:230px;line-height:1;color:#ffd23a;-webkit-text-stroke-width:22px}
+#click{left:50%;bottom:44px;font-size:60px}
+#fight{left:50%;top:20px;width:720px;height:140px;display:flex;gap:14px;padding:9px}#fight i{flex:0 0 100px;border-radius:16px;background:#16202b;display:grid;place-items:center;font-style:normal;font-size:34px;color:#ffd23a}
+#fight div{flex:1}#fight h2{margin:0;font-size:30px;line-height:34px;font-weight:600}#fight p{margin:0 0 5px;font-size:20px;line-height:24px}
+#tub{height:22px;border-radius:11px;background:#e6dcc4;overflow:hidden}#tired{height:100%;border-radius:11px;background:linear-gradient(#ffb36b,#e2550f)}
+.steer{bottom:24px;width:150px;height:130px;border-radius:28px;border:4px solid #4a2d1a;background:linear-gradient(#6fdcea,#149bb5);display:grid;place-content:center;text-align:center;font-size:62px;line-height:62px}.steer small{font-size:23px;line-height:26px}.steer.on{background:linear-gradient(#ffe08a,#ff9d1f);transform:scale(1.07)}
+#steerL{left:24px}
+#steerR{left:192px}#reelKey{right:24px;width:236px}
+#lane{position:relative;height:8px;margin:14px 128px 0 0;border-radius:4px;background:linear-gradient(90deg,#8fe0ee,#1a86b8 60%,#123a66)}#lane b{position:absolute;left:100%;top:-9px;margin-left:12px;font-size:19px;line-height:26px;font-weight:600;white-space:nowrap}#spot{position:absolute;top:-7px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#ff8a1f;border:3px solid #4a2d1a}
+#tensionBox{left:452px;width:760px;bottom:24px;padding:12px 18px 16px}#tensionBox p{display:flex;justify-content:space-between;margin:0;font-size:29px;line-height:36px}#tensionNote{color:#6b4a33}#tensionBox[data-zone=gold] #tensionNote{color:#a05a00}#tensionBox[data-zone=red] #tensionNote{color:#c21d10}
+#tensionBox[data-zone=red]{background:rgba(255,214,204,.92);border-color:#c21d10}
+#pullBar{position:relative;height:50px;margin-top:6px;background:#1d3347;border:3px solid #4a2d1a;border-radius:18px;overflow:hidden}#pullBar>*{position:absolute;top:0;bottom:0}
+#pullFill{left:0;background:linear-gradient(90deg,#59c7e8,#5fd36b);opacity:.95}#sweet{left:62%;width:24%;background:repeating-linear-gradient(115deg,#ffbe1e 0 18px,#ffcf4d 18px 36px);border:solid #4a2d1a;border-width:0 3px;opacity:.72}#hotEnd{left:90%;right:0;background:#e0331f;opacity:.72}
+[data-zone=gold] #sweet,[data-zone=red] #hotEnd{opacity:1}#needle{width:16px;margin-left:-8px;top:2px!important;bottom:2px!important;border-radius:8px;background:#fffaee;border:3px solid #4a2d1a}
+.dash{top:60%;font-size:0}#dashL{left:150px}#dashR{right:150px}.dash svg{width:210px;height:200px;display:block;overflow:visible}
+#danger{inset:0;box-shadow:inset 0 0 150px 40px rgba(226,40,20,.9)}#vignette{inset:0;background:radial-gradient(ellipse at 52% 56%,transparent 30%,rgba(3,28,56,.95) 95%)}
+#barT,#barB{left:0;right:0;height:74px;background:#06202f}#barT{top:0}#barB{bottom:0}
+#smash{left:50%;top:300px;font-size:72px;color:#ffd23a}#huge[hidden]{display:none}body[data-mode=menu] #back{display:none}#back{position:absolute;left:1.5%;top:11%;min-height:44px;font-size:17px;z-index:3;background:#fffaee;color:#422a1a;border:3px solid #4a2d1a}#skip{position:absolute;right:2%;top:3%;min-height:48px;font-size:19px;z-index:3;background:#fffaee;color:#422a1a;border:3px solid #4a2d1a}#skip[hidden]{display:none}#menu .row button small{display:block;font-size:26px;font-weight:500}body[data-mode=menu] #steps{display:none!important}#menu .watch{align-items:center;margin:0}#menu .watch button{min-height:72px;font-size:30px;padding:0 34px;background:#fffaee}#ouch{left:50%;top:300px;font-size:72px;color:#ff7a5c}#hushNote{left:0;right:0;bottom:120px;text-align:center;font-size:40px}
+#pullAsk{left:80%;top:66%;width:210px;height:210px;display:grid;place-items:center}#what{left:51%;top:45%;font-size:260px;line-height:1;color:#ffd23a;-webkit-text-stroke-width:22px}#pullAsk b{position:relative;font-size:70px}#pullRing,#pullAsk i{position:absolute;inset:0;border-radius:50%;border:10px solid #fff}#pullAsk i{border-color:#ffd23a;background:rgba(74,45,26,.45)}
+#pullHit{left:80%;top:66%;width:210px;height:210px;border-radius:50%;border:16px solid #fff}#white{inset:0;background:#fffdf0}
+#caught{left:50%;bottom:92px;font-size:62px}
+#lost{left:50%;top:250px;text-align:center}#lostT{font-size:120px;color:#ff7a5c;-webkit-text-stroke-width:15px}#lostS{font-size:38px}
+#gain{right:110px;top:190px;text-align:center}#gainN{font-size:104px;line-height:1;color:#ffe15a;-webkit-text-stroke-width:14px}#gainT{font-size:42px}
+#zone{left:50%;top:150px;color:#422a1a;border:3px solid #4a2d1a;border-radius:26px;padding:5px 28px;font-size:32px;white-space:nowrap}
+#rare{left:50%;top:26px;font-size:112px;color:#ffd23a;-webkit-text-stroke-width:15px}
+#dim{inset:0;background:radial-gradient(rgba(20,90,140,.45),rgba(6,44,80,.86))}
+#card{left:50%;top:50%;width:1672px;height:941px;scale:.955}
+#shine{left:835px;top:470px;width:1900px;height:1900px;background:repeating-conic-gradient(rgba(255,214,90,.75) 0 11deg,transparent 11deg 22.5deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 62%);mask:radial-gradient(circle,#000 25%,transparent 62%)}
+.t{white-space:nowrap;transform:translate(-50%,-50%);line-height:1}.w{color:#fff;-webkit-text-stroke:8px #3e2818;paint-order:stroke fill}
+#hand{left:560px;top:745px;width:70px}
+#income{left:50%;bottom:40px;padding:14px 34px;font-size:40px;display:flex;align-items:center;gap:14px;white-space:nowrap}#income img{width:52px}#income b{color:#1f7a2c;font-weight:700}
+#fade{inset:0;background:#0b4f74}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#0b4f74;font-size:22px;text-align:center;padding:20px}
+#bar2{width:min(100%,calc((100vh - 150px)*16/9));min-width:min(100%,320px);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 17px Fredoka,"Trebuchet MS",sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#fff;color:#0b4f74;cursor:pointer}button[aria-pressed=true]{background:#ffd23a;color:#422a1a}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#play{background:#ff8a1f;color:#fff;min-width:92px}#seek{flex:1 1 100%;height:28px;accent-color:#ffd23a;margin:0}
+#menu{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(6,44,72,.80);font-size:34px;text-align:center}#menu[hidden]{display:none}
+#menu h1{margin:0;font-size:84px;line-height:1.1;color:#ffd23a;-webkit-text-stroke-width:14px}#menu p{margin:0;font-size:42px}#menu .row{display:flex;gap:26px;margin:6px 0 12px}
+#menu button{font-size:46px;min-height:112px;padding:0 58px;border-radius:56px;border:5px solid #4a2d1a;background:#ffb52e;color:#422a1a}#menu button:hover{background:#ffd23a}
+#menu ul{list-style:none;margin:0 0 14px;padding:18px 36px;font-size:31px;display:grid;grid-template-columns:auto auto;gap:8px 50px;text-align:left;background:rgba(255,250,238,.12);border-radius:28px}#menu ul b{color:#ffd23a}
+#frame{touch-action:none;user-select:none;-webkit-user-select:none;outline:0}[data-mode=play] #seek,[data-mode=play] #slow,[data-mode=play] #play,[data-mode=play] #steps button,[data-mode=menu] #play,[data-mode=menu] #seek,[data-mode=menu] #slow,body:not([data-mode=play]) #quit{display:none}
+[data-mode=play] #frame,[data-mode=play] #bar2{width:min(100%,calc((100vh - 84px)*16/9))}[data-mode=play]{gap:8px!important;padding:8px!important}
+
+#hud{height:720px!important}#hud>*{visibility:hidden}
+#say{left:0;right:0;top:92px;text-align:center;font-size:54px;-webkit-text-stroke-width:12px}
+#gbar{left:432px;width:736px;bottom:26px;height:62px;padding:7px;border:5px solid #4a2d1a;border-radius:99px;background:rgba(255,250,238,.72)}
+#gtrough{position:relative;width:100%;height:100%;border-radius:99px;overflow:hidden;background:#1d3347}
+#gfill{position:absolute;inset:0;background:linear-gradient(90deg,#4fd05f,#b5e84a 45%,#ffd23a 72%,#ff8a1f)}
+#ggold{position:absolute;top:0;bottom:0;left:88%;width:8%;background:#ffbe1e;border:solid #4a2d1a;border-width:0 4px;box-shadow:inset 0 0 0 3px #ffe58a}
+#gmark{position:absolute;top:1px;bottom:1px;width:16px;margin-left:-8px;border-radius:9px;background:#fffaee;border:4px solid #4a2d1a}
+#gbar[data-k=line] #gfill{background:#e0331f}#gbar[data-k=line] #ggold,#gbar[data-k=line] #gmark{display:none}
+#gbar[data-k=flash]{background:#ffbe1e;box-shadow:0 0 36px 11px rgba(255,200,40,.85)}#gbar[data-k=flash] #gfill{background:#ffd23a}
+#ghand{width:120px;height:140px;left:0;top:0;transform-origin:30px 14px}#gring{width:120px;height:120px;border-radius:50%;border:9px solid #fff;left:0;top:0}
+.edge{top:0;bottom:0;width:36%}#edgeL{left:0;background:linear-gradient(90deg,rgba(255,250,225,.62),rgba(255,250,225,0))}#edgeR{right:0;background:linear-gradient(-90deg,rgba(255,250,225,.62),rgba(255,250,225,0))}
+#gclaim{left:50%;top:470px;width:400px;height:136px}#gclaim img{width:100%;height:100%}#gclaim span{position:absolute;left:200px;top:66px;font-size:66px;-webkit-text-stroke:11px #7a2f00}
+#gname{left:0;right:0;top:20px;text-align:center;font-size:96px;-webkit-text-stroke-width:17px}
+#goal{left:50%;top:26px;display:flex;align-items:center;gap:18px;padding:10px 30px 12px 18px;white-space:nowrap}#goal img{width:92px}#goal b{display:block;font-size:34px;line-height:38px}#gtrack{position:relative;width:420px;height:32px;margin-top:6px;border-radius:16px;border:4px solid #4a2d1a;background:#fffaee;overflow:hidden}#gtrack i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ffb64a,#f07f16)}#gtrack span{position:absolute;inset:0;text-align:center;font-size:21px;line-height:24px;color:#422a1a}
+#rate{left:50%;top:500px;font-size:76px;-webkit-text-stroke-width:14px;color:#ffd23a}
+.fly{width:56px;left:0;top:0}
+#card{scale:1!important;top:47%!important}#gglow{left:0;top:0;border-radius:26px;box-shadow:0 0 0 7px #fff3b0,0 0 46px 16px #ffd23a}
+#wallet{font-size:60px}
+</style></head><body>
+<div id="frame" tabindex="-1"><canvas id="gl" role="img" aria-label="Film of the fishing loop: cast, bite, tow, ramps, catch and tank"></canvas>
+<div id="hud" aria-hidden="true">
+<div id="wallet" class="big"><img src="rb-coin.webp" alt=""><span id="coins"></span></div>
+<div id="hint" class="big"></div>
+<div id="power" class="glass"><b>Power</b><div id="bar"><div id="fill"></div><div id="gold">×1.5</div><div id="mark"></div></div></div>
+<div id="perfect" class="big">Perfect cast!</div>
+<div id="far"><div id="km" class="big"></div><div id="band">Legendary water</div></div>
+<div id="waiting" class="big">Waiting for a bite…</div>
+<div id="bang" class="big">!</div><div id="click" class="big">Click to hook it!</div>
+<div id="fight" class="glass"><i>???</i><div><h2 id="fightT"></h2><p id="fightNote"></p><div id="tub"><div id="tired"></div></div><div id="lane"><span id="spot"></span><b>Deep water</b></div></div></div>
+<div id="steerL" class="steer">A<small>Steer</small></div><div id="steerR" class="steer">D<small>Steer</small></div>
+<div id="reelKey" class="steer">Reel<small>Space or hold click</small></div>
+<div id="tensionBox" class="glass"><p><span>Line tension</span><span id="tensionNote"></span></p><div id="pullBar"><div id="pullFill"></div><div id="sweet"></div><div id="hotEnd"></div><div id="needle"></div></div></div>
+<div id="danger"></div><div id="dashL" class="dash"><svg viewBox="0 0 210 200" fill="#ffd23a" stroke="#4a2d1a" stroke-width="12" stroke-linejoin="round"><path d="M8 40H40L96 100L40 160H8L60 100Z"/><path d="M92 20H134L204 100L134 180H92L158 100Z"/></svg></div><div id="dashR" class="dash"><svg viewBox="0 0 210 200" fill="#ffd23a" stroke="#4a2d1a" stroke-width="12" stroke-linejoin="round"><path d="M8 40H40L96 100L40 160H8L60 100Z"/><path d="M92 20H134L204 100L134 180H92L158 100Z"/></svg></div>
+<div id="gain"><div id="gainN" class="big"></div><div id="gainT" class="big"></div></div>
+<div id="zone"></div><div id="vignette"></div><div id="barT"></div><div id="barB"></div><div id="smash" class="big">Smash! +3 coins</div><div id="ouch" class="big">Ouch! Combo lost</div><div id="hushNote" class="big">It stopped fighting…</div><div id="pullHit"></div><div id="pullAsk"><i></i><span id="pullRing"></span><b class="big">Pull!</b></div><div id="what" class="big">?</div><div id="white"></div>
+<div id="rare" class="big">LEGENDARY!</div><div id="caught" class="big">Golden Turtle</div><div id="lost"><div id="lostT" class="big"></div><div id="lostS" class="big"></div></div><div id="dim"></div>
+<div id="card"><div id="shine"></div>
+<img src="rv-frame.webp" alt="" style="left:288px;top:178px;width:1093px;height:671px"><img src="rv-sign.webp" alt="" style="left:532px;top:0;width:616px;height:273px">
+<div class="t w" style="left:836px;top:191px;font-size:62px">New species!</div><img src="title-wave.webp" alt="" style="left:668px;top:222px;width:340px;height:36px"><img src="close-button.webp" alt="" style="left:1257px;top:132px;width:154px">
+<img src="rv-water.webp" alt="" style="left:380px;top:287px;width:370px;height:280px;rotate:-2.6deg"><img id="cardFish" src="golden-turtle.webp" alt="" style="left:440px;top:318px;width:256px;height:232px;object-fit:contain;rotate:-2.6deg"><img src="rv-card.webp" alt="" style="left:356px;top:260px;width:427px;height:412px">
+<div id="huge" style="left:379px;top:263px;width:175px;height:102px"><img src="rv-huge.webp" alt="" style="width:100%"><span class="t w" style="position:absolute;left:87px;top:50px;font-size:42px;rotate:-10deg;transform:translate(-50%,-50%)" id="sizeT">HUGE</span></div>
+<div id="new" style="left:601px;top:283px;width:142px;height:77px"><img src="rv-new.webp" alt="" style="width:100%"><span class="t w" style="position:absolute;left:71px;top:30px;font-size:38px;-webkit-text-stroke-color:#6b1410">NEW</span></div>
+<div class="t" style="left:571px;top:582px;font-size:41px;color:#1c1410;rotate:-2.6deg" id="cardName">Golden Turtle</div><div class="t" style="left:572px;top:632px;font-size:24px;color:#1c1410;rotate:-2.6deg" id="cardKind"></div>
+<img src="rv-plank.webp" alt="" style="left:797px;top:316px;width:262px;height:78px"><img src="rv-plaque.webp" alt="" style="left:1055px;top:316px;width:259px;height:78px"><img src="rv-ico-scale.webp" alt="" style="left:827px;top:328px;width:56px"><div class="t w" style="left:964px;top:357px;font-size:29px">WEIGH-IN</div><div id="kg" class="t" style="left:1184px;top:357px;font-size:44px;color:#1c1410"></div>
+<img src="rv-plank.webp" alt="" style="left:797px;top:416px;width:262px;height:78px"><img src="rv-plaque.webp" alt="" style="left:1055px;top:416px;width:259px;height:78px"><img src="rv-ico-stack.webp" alt="" style="left:823px;top:428px;width:62px"><div class="t w" style="left:968px;top:457px;font-size:29px">SELLS FOR</div><img src="rv-ico-coin.webp" alt="" style="left:1090px;top:428px;width:54px"><div id="worth" class="t" style="left:1212px;top:457px;font-size:42px;color:#3fbf2c;-webkit-text-stroke:6px #14451a;paint-order:stroke fill"></div>
+<img src="rv-plank.webp" alt="" style="left:797px;top:516px;width:262px;height:78px"><img src="rv-plaque.webp" alt="" style="left:1055px;top:516px;width:259px;height:78px"><img src="rv-ico-dna.webp" alt="" style="left:827px;top:527px;width:56px"><div class="t w" style="left:966px;top:557px;font-size:29px">MUTATION</div><div class="t" style="left:1184px;top:557px;font-size:46px;color:#1c1410">None</div>
+<div id="gglow"></div><div id="place" style="left:392px;top:685px;width:288px;height:95px"><img src="rv-btn-orange.webp" alt="" style="width:100%;height:100%"><span class="t w" style="position:absolute;left:144px;top:50px;font-size:50px;-webkit-text-stroke-color:#7a2f00">Place</span></div>
+<img id="gsell" src="rv-btn-green.webp" alt="" style="left:705px;top:685px;width:277px;height:95px"><div class="t w" style="left:843px;top:735px;font-size:50px;-webkit-text-stroke-color:#14451a">Sell</div><img src="rv-btn-cream.webp" alt="" style="left:1008px;top:685px;width:280px;height:95px"><div class="t w" style="left:1148px;top:735px;font-size:50px;-webkit-text-stroke-color:#4a2c14">Keep</div>
+<svg id="hand" viewBox="0 0 24 30"><path d="M2 1v22l6-5 4 9 4-2-4-9h8z" fill="#fff" stroke="#3e2818" stroke-width="2" stroke-linejoin="round"/></svg></div>
+<div id="income" class="glass"><img src="rb-coin.webp" alt=""><span><span id="earns"></span> earns <b id="earnsN"></b></span></div>
+<div id="edgeL" class="edge"></div><div id="edgeR" class="edge"></div><div id="gbar"><div id="gtrough"><div id="gfill"></div><div id="ggold"></div><div id="gmark"></div></div></div><div id="gname" class="big"></div><div id="say" class="big"></div><div id="gclaim"><img src="rv-btn-orange.webp" alt=""><span class="t w">Claim</span></div><div id="goal" class="glass"><img src="rod-driftwood.webp" alt=""><div><b>Driftwood Rod</b><div id="gtrack"><i style="width:5%"></i><span>40K / 800K</span></div></div></div><div id="rate" class="big">+11 every second</div><div id="gring"></div>
+<svg id="ghand" viewBox="0 0 120 140"><path d="M22 20c0-20 27-20 27 0v36c3-9 21-9 23 2 4-7 20-6 21 5 5-5 18-3 18 9v26c0 24-15 38-40 38-22 0-32-9-40-24L11 82c-7-14 9-24 19-13z" transform="translate(-6 2)" fill="#fffaf0" stroke="#4a2d1a" stroke-width="7" stroke-linejoin="round"/><path d="M43 58v14M66 62v12M87 66v11" stroke="#d9c3a4" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
+<img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><img class="fly" src="rb-coin.webp" alt=""><div id="fade"></div></div>
+<div id="menu"><h1 id="menuT" class="big">Catch it yourself</h1><p id="menuS">Pick what is on the line</p>
+<div class="row"><button type="button" data-level="easy">Common<small>quick and easy</small></button><button type="button" data-level="medium">Epic<small>longer and trickier</small></button><button type="button" data-level="hard">Legendary<small>the full show</small></button></div>
+<ul><li>Hold to <b>cast</b>, let go in the gold, press on the <b>bite</b></li><li><b>A D</b> or arrows steer</li><li>Hold <b>Space</b> or click to reel</li><li>Keep the line in the <b>gold</b>. Let go before the red</li><li>When it dashes, <b>steer the same way</b></li><li>Dodge what floats in the way. <b>Crates</b> break</li><li>You can <b>reel in the air</b> too, and it counts more</li></ul>
+<div class="row watch">Or watch: <button type="button" data-film="easy">Common</button><button type="button" data-film="medium">Epic</button><button type="button" data-film="hard">Legendary</button></div></div>
+<button id="back" type="button">Choose a fish</button><button id="skip" type="button" hidden>Skip (E)</button><div id="load">Loading the sea…</div></div>
+<div id="bar2"><button id="play" type="button">Pause</button><span id="steps" style="display:contents"></span><button id="quit" type="button">Stop</button><button id="slow" type="button" aria-pressed="false" style="margin-left:auto">Slow motion</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Place in the film"></div>
+<script src="three.min.js"></script>
+<script src="fish-motion.js"></script><script src="fight.js"></script><script src="world.js"></script><script src="film.js"></script><script src="guide.js"></script><script src="main.js"></script>
+</body></html>

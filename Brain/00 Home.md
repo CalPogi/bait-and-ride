@@ -46,6 +46,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Testing in Studio]]: MCP-only testing, push scripts, screenshot checks
 - [[World textures]]: the world's texture sheets in the style of the fish
 - [[Gameplay film]]: the animated mockup of cast, ride, jump and catch, and how to rebuild it
+- [[First five minutes film]]: the film of the new-player guide, and how to rebuild it
 - [[Asset pipeline]]: generating, cutting and uploading art
 - [[Draws mockup]]: rebuilding the playable Draws page and its painted scenes
 - [[Preview UI without Studio]]: pictures of a menu page from its real code when Studio is busy

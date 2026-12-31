@@ -30,3 +30,10 @@ Kiel, 2026-12-31 (passed on from another chat): "I also need bigger islands per 
 1. Done: `path-2026-12-31.glb` (one mesh, `IslePath_W`) is asset 138029572844607, also in `island-ids.json`. Never upload it again.
 2. Put it in `ServerStorage.MapKit` in place of the old `IslePath_W`, then build with `make-build.py`, and push `Ride.luau`.
 3. Walk islands 1 and 8, dock to bridge and round the shore; cast, ride and catch once; look for boats or coral on the new sand.
+
+## Paused before the Studio build (2026-12-31)
+Kiel wants the fishing gameplay and the wave first. The path model is uploaded (138029572844607); nothing of this is in the place, which was not changed or saved. Read-only checks of the open place:
+- All 176 game scripts match: the six security files as in dd2f2d2, the rest as in c5579bb.
+- The mesh counts per group match the build script of 8206f3c, apart from Spots, which was not counted. A part-by-part comparison was run in memory, but its totals were cut off. The differences seen in the part that was read: outline `Ink` 0.092 against 0.093, and keepers whose limbs stand about 0.06 studs apart and whose hair hangs on another kind of joint. No hand-made part was seen, but run it again and read the totals before building.
+- Terrain: 22,801 columns sampled inside 1,500 studs. 22 differ from a rough sum, all at the rim of the 420-stud shelf or the edge of a sea tile. Only sand, water and air.
+- `TestSave` was still on in the open place. Remove it before the next save.

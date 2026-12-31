@@ -1,0 +1,33 @@
+import numpy as np
+from common import *
+def scene():
+    start(sun=(.7,-.45,.1), sky=("#0d5fd0","#3fb0ff","#c9f1ff"))
+    sea(chop=.3)
+    wave((-10,48,-.5),math.pi,height=8,long=200,open_=.9,foam=.4,seed=8,dark="#0a62b4",mid="#119fd0",light="#5ae4e0")
+    w,spot=wave((-7,20,-.3),-1.85,height=14.5,long=40,open_=2.5,foam=.6,dark="#06439a",mid="#0a86c8",light="#35d6d8")
+    B=(-4.8,-2,.8); T=-2.05; tilt=(.14,.08)
+    board(B,turn=T,tilt=tilt,scale=1.28)
+    g,R,L=rider_two_hands((.75,-.1,.85),.95,at=(B[0],B[1],B[2]+.3),turn=T-.55,pose='tow',face='joy',tilt=tilt,scale=1.28,look=-.3,twist=.05,nod=.2,lean=-.2,L=(-1.1,1.15,2.3),R=(-.25,1.4,2.2),FL=(-.97,.52,0),FR=(.98,-.45,0))
+    face_light('joy',.3)
+    F=(6.6,1.0,5.6)
+    f=fish('phoenix-fish',F,11,turn=2.3,pitch=-.15,curl=.3,light=.28)
+    print('mouth',mouth(f))
+    glow((8,7,7),21,'#ffb425',1.0,power=1.6)
+    m=mouth(f,.7,-.05)
+    tip=rod(R,(.75,-.1,.85),m,length=5.6,bend=.75); line(tip,m,r=.05)
+    import random; r=random.Random(5)
+    blobs([(spot(x,.475)+V((r.uniform(-.3,.3),r.uniform(-.3,.3),r.uniform(-.3,.2))),r.uniform(.35,.8)) for x in np.arange(-4,20,.55)])
+    blobs([(spot(20,q)+V((r.uniform(-.15,.15),r.uniform(-.15,.15),r.uniform(-.15,.15))),r.uniform(.22,.5)) for q in np.linspace(.36,.6,34)])
+    soft_trail([(7.5,3,5.5),(10.4,3,4.8),(12.2,3,3),(13.4,3,.5)],8)
+    spray((5.6,0,0),2.9,seed=9,n=30)
+    wake([(-3,-.8,.25),(-7,.5,.25),(-12,2,.2),(-18,4,.2)],wide=1.0)
+    render(1,(0,-21,4.8),(0,0,5.1),32)
+def words():
+    im=pop(bare(1),1.1,1.04)
+    w=540
+    im,h=sign(im,960,-78,w,"")
+    cy=-78+round(h*.70)
+    im=text(im,"Bait & Ride",(960,cy),78,"#fff3c4","#5a2a0c",wide=10)
+    done(1,im)
+if MODE=='text': words()
+else: scene()

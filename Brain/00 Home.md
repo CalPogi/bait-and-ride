@@ -24,6 +24,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Loading screen]]: what a joining player sees, and what it waits for
 - [[UI motion]]: how every piece of UI should move so it feels satisfying
 - [[Sound]]: music and sound effects, where they come from and when they play
+- [[Game page]]: icon, thumbnails and trailer: Roblox rules, drafts, status (paused)
 - [[Art style]]: chibi sticker style and rejected directions
 - [[Progression]]: how rare fish are, prices and income, paced for monthly updates
 - [[Update plan]]: two years of monthly updates from February 2027

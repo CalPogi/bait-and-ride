@@ -135,13 +135,13 @@ def axolotl():
 
 # ---- Captain Capy
 def capybara():
-    P = Pet(view=2.92, middle=(0.02, 1.16, 0), yaw=-32, pitch=8)
+    P = Pet(view=2.95, middle=(0.02, 1.17, 0), yaw=-25, pitch=8)
     deep = "8a4020"
     fur = lambda p, n: mix(rgb("c98a4e"), rgb("dba266"), step(.3, 1.0, n[..., 1]) * .6)
 
     def coat(p, n):
-        belly = (1 - step(.92, 1.08, np.hypot(p[..., 0] / .36, (p[..., 1] - .48) / .40))) * step(.1, .35, p[..., 2])
-        return mix(fur(p, n), rgb("eec28a"), belly)
+        belly = (1 - step(.85, 1.15, np.hypot(p[..., 0] / .46, (p[..., 1] - .66) / .60))) * step(.05, .35, p[..., 2])
+        return mix(fur(p, n), rgb("f0c892"), belly)
 
     # barrel body, sat on its haunches
     P.add("body", ball((0, .62, -.18), (.74, .60, .74)), coat, gloss=.15, shade=deep)
@@ -156,21 +156,30 @@ def capybara():
     R = turn(z=5)
     neck = (0, 1.05, .1)
     T = lambda f: tilted(f, neck, R)
-    P.add("head", T(block((0, 1.43, .04), (.60, .45, .44), .34)), fur, gloss=.15, shade=deep)
-    muzzle = lambda p, n: mix(rgb("c28249"), rgb("a9683a"), step(.80, .98, p[..., 2]))
-    P.add("head", T(block((0, 1.15, .58), (.41, .29, .43), .23, turn(x=8))), local(muzzle, neck, R), k=.11, gloss=.15, shade=deep)
+    P.add("head", T(block((0, 1.47, .04), (.60, .47, .44), .34)), fur, gloss=.15, shade=deep)
+    muzzle = lambda p, n: mix(rgb("e6b87e"), rgb("a9683a"), (1 - step(.8, 1.2, np.hypot(p[..., 0] / .33, (p[..., 1] - 1.31) / .14))) * step(.6, .85, p[..., 2]))
+    P.add("head", T(block((0, 1.13, .56), (.41, .28, .42), .23, turn(x=8))), local(muzzle, neck, R), k=.11, gloss=.15, shade=deep)
     # small round ears
     for s in (1, -1):
         e = turn(z=-28 * s, y=14 * s)
-        ear = cut(ball((s * .58, 1.77, -.02), (.15, .17, .09), e), ball((s * .585, 1.79, .09), (.085, .10, .08), e))
-        P.add(f"ear{s}", T(ear), local(lambda p, n, s=s: mix(rgb("b5743f"), rgb("7a3f2c"), oval(p[..., 0], p[..., 1], s * .585, 1.79, .10, .12) * step(-.02, .03, p[..., 2])), neck, R),
+        ear = cut(ball((s * .58, 1.83, -.02), (.15, .17, .09), e), ball((s * .585, 1.85, .09), (.085, .10, .08), e))
+        P.add(f"ear{s}", T(ear), local(lambda p, n, s=s: mix(rgb("b5743f"), rgb("7a3f2c"), oval(p[..., 0], p[..., 1], s * .585, 1.85, .10, .12) * step(-.02, .03, p[..., 2])), neck, R),
               shade=deep)
 
     # captain's hat, tipped a little
     H = turn(x=-8, z=-7)
     hc = (-.03, 1.83, .03)
-    TH = lambda f: T(tilted(f, hc, H))
-    lp = lambda paint: local(local(paint, hc, H), neck, R)
+    k, off = .82, V(0, .15, -.11)
+    mid = V(*hc)
+
+    def small(f):
+        return lambda p: f((p - off - mid) / k + mid) * k
+
+    def seat(pt):
+        return moved(moved(tuple((V(*pt) - mid) * k + mid + off), hc, H), neck, R)
+
+    TH = lambda f: T(tilted(small(f), hc, H))
+    lp = lambda paint: local(local(lambda p, n: paint((p - off - mid) / k + mid, n), hc, H), neck, R)
 
     def crown(p):
         q = p - V(-.03, 2.06, .0)
@@ -206,30 +215,30 @@ def capybara():
         m = np.maximum.reduce([stem, arm, eye, hook])
         return [("ffd24a", m)]
 
-    at = moved(moved((-.03, 1.922, .46), hc, H), neck, R)
-    mark(P, "band", at, lambda x, y: anchor(x * .82, y * .82), rot=(R @ H).astype(F), depth=-.12)
+    at = seat((-.03, 1.922, .46))
+    mark(P, "band", at, lambda x, y: anchor(x, y), rot=(R @ H).astype(F), depth=-.12)
 
     # a tangerine riding on the hat
-    tc = moved(moved((-.13, 2.30, .02), hc, H), neck, R)
-    P.add("fruit", ball(tc, (.17, .15, .17)), "ff9420", gloss=.7, shade="d8531c")
-    stem = (tc[0], tc[1] + .14, tc[2])
+    tc = seat((-.13, 2.31, .02))
+    P.add("fruit", ball(tc, (.15, .135, .15)), "ff9420", gloss=.7, shade="d8531c")
+    stem = (tc[0], tc[1] + .12, tc[2])
     P.add("leaf", tube([stem, (stem[0] + .01, stem[1] + .05, stem[2])], [.025, .022]), "6b4a22", gloss=.2)
     leaf = ball((stem[0] + .12, stem[1] + .03, stem[2] + .02), (.12, .03, .07), turn(x=25, z=14))
     P.add("leaf", leaf, "5dbb4b", k=.01, gloss=.5, shade="2c7a3a")
 
     # calm, half-lidded eyes
     fa = moved((0, 1.62, .1), neck, R)
-    gap, eye, tall = .36, .118, 1.15
-    P.face("head", fa, rot=R, gap=gap, eye=eye, tall=tall, mouth="none", blush_at=(.49, -.20), blush_r=.085, blush="ff7f70")
+    gap, eye, tall = .30, .115, 1.15
+    P.face("head", fa, rot=R, gap=gap, eye=eye, tall=tall, mouth="none", blush_at=(.44, -.17), blush_r=.085, blush="ff7f70")
 
     def lids(x, y):
         out = []
         for s in (1, -1):
             ex, ey = (x - s * gap) / eye, y / (eye * tall)
-            line = .56 - .24 * ex ** 2 - .05 * s * ex
+            line = .78 - .36 * ex ** 2
             over = (1 - step(1.08, 1.16, np.hypot(ex, ey))) * step(line - .04, line + .04, ey)
             out.append(("c98a4e", over))
-            edge = (1 - step(.11, .17, np.abs(ey - line))) * (1 - step(1.0, 1.08, np.abs(ex)))
+            edge = (1 - step(.08, .14, np.abs(ey - line))) * (1 - step(.92, 1.0, np.abs(ex)))
             out.append(("2b1014", edge))
         return out
 
@@ -243,14 +252,14 @@ def capybara():
             a = np.radians(28 * s)
             u, v = tx * np.cos(a) + ty * np.sin(a), -tx * np.sin(a) + ty * np.cos(a)
             out.append(("5a2618", oval(u, v, 0, 0, .065, .036, .08)))
-        w = .013
-        down = np.hypot(x, y - np.clip(y, -.12, -.03))
-        smile = np.abs(np.hypot(np.abs(x) - .065, y + .10) - .068)
-        smile = np.where(y < -.115, smile, 9)
+        w = .014
+        down = np.hypot(x, y - np.clip(y, -.10, -.02))
+        smile = np.abs(np.hypot(np.abs(x) - .08, y + .045) - .085)
+        smile = np.where(y < -.075, smile, 9)
         out.append(("5a2618", 1 - step(w, w + .008, np.minimum(down, smile))))
         return out
 
-    mark(P, "head", moved((0, 1.16, .5), neck, R), snout, rot=R, depth=.05)
+    mark(P, "head", moved((0, 1.13, .5), neck, R), snout, rot=R, depth=.05)
     return P
 
 
@@ -298,7 +307,7 @@ def redpanda():
     P.add("body", T(ball((0, .72, 0), (.40, .42, .35))), torso, shade=deep)
 
     # arms out for balance, one high and one low
-    arms = {-1: [(-.28, .90, .08), (-.60, .86, .28), (-.88, .96, .36)], 1: [(.28, .93, .02), (.64, .96, .12), (.92, 1.10, .16)]}
+    arms = {-1: [(-.28, .84, .08), (-.60, .78, .28), (-.90, .87, .36)], 1: [(.28, .93, .02), (.64, .96, .12), (.92, 1.10, .16)]}
     for s, pts in arms.items():
         c = bend(pts, 9)
         paint = local(lambda p, n, s=s: mix(rgb("9a3a24"), rgb(dark), step(.46, .58, s * p[..., 0])), hip, lean)
@@ -334,24 +343,22 @@ def redpanda():
         x, y, z = p[..., 0], p[..., 1] - 1.47, p[..., 2]
         ax = np.abs(x)
         c = np.broadcast_to(rgb("e8602c"), p.shape).copy()
-        front = step(.05, .2, z)
+        front = step(-.05, .08, z)
         # cream cheeks, muzzle and brows
-        u = (ax - .47) * .87 + (y + .19) * .5
-        v = -(ax - .47) * .5 + (y + .19) * .87
-        cheek = oval(u, v, 0, 0, .23, .155, .05)
+        u = (ax - .43) * .87 + (y + .19) * .5
+        v = -(ax - .43) * .5 + (y + .19) * .87
+        cheek = oval(u, v, 0, 0, .19, .14, .05)
         muzzle = oval(x, y, 0, -.21, .25, .17, .05)
         brow = oval((ax - .27) * .94 + (y - .24) * .34, -(ax - .27) * .34 + (y - .24) * .94, 0, 0, .12, .075, .08)
         c = mix(c, rgb("fff0d6"), np.maximum.reduce([cheek, muzzle, brow]) * front)
-        # tear stripes from each eye down to the jaw
-        t = np.clip((-y) / .25, 0, 1)
-        stripe = 1 - step(.038, .052, np.hypot(ax - (.285 + .10 * t), y + .25 * t))
-        return mix(c, rgb("8a2c1c"), stripe * front)
+        # one short tear mark under each eye, clear of it
+        t = np.clip(((ax - .31) * .07 - (y + .175) * .09) / (.07 ** 2 + .09 ** 2), 0, 1)
+        tear = 1 - step(-.004, .008, np.hypot(ax - .31 - .07 * t, y + .175 + .09 * t) - (.022 + .016 * t))
+        return mix(c, rgb("b23c1c"), tear * front)
 
     head = local(mask, neck, H)
     P.add("head", TH(ball((0, 1.47, .04), (.66, .53, .54))), head, shade=deep)
     P.add("head", TH(both(ball((.40, 1.30, .10), (.33, .26, .36)))), head, k=.12, shade=deep)
-    for s in (1, -1):
-        P.add("head", TH(tube([(s * .56, 1.34, .14), (s * .78, 1.20, .10)], [.13, .025])), head, k=.07, shade=deep)
     P.add("head", TH(ball((0, 1.28, .47), (.22, .15, .17))), head, k=.08, shade=deep)
 
     # big pointed ears with cream rims
@@ -371,9 +378,9 @@ def redpanda():
 
         P.add(f"ear{s}", TH(slab(o, .08, at, e, round_=.07)), local(ear, neck, H), shade=deep)
 
-    P.face("head", moved((0, 1.48, .1), neck, H), rot=H, gap=.285, eye=.135, tall=1.2, lids="wink", mouth="open", mouth_at=-.245, mouth_w=.135,
+    P.face("head", moved((0, 1.51, .1), neck, H), rot=H, gap=.285, eye=.135, tall=1.2, lids="wink", mouth="open", mouth_at=-.245, mouth_w=.135,
            blush="ff7a7a", blush_at=(.48, -.17), blush_r=.095)
-    mark(P, "head", moved((0, 1.48, .3), neck, H), lambda x, y: [("3b1a14", oval(x, y, 0, -.135, .085, .056, .08)), ("ffffff", oval(x, y, -.025, -.115, .024, .016, .2))], rot=H)
+    mark(P, "head", moved((0, 1.49, .3), neck, H), lambda x, y: [("3b1a14", oval(x, y, 0, -.135, .085, .056, .08)), ("ffffff", oval(x, y, -.025, -.115, .024, .016, .2))], rot=H)
     return P
 
 

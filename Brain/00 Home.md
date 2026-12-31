@@ -18,6 +18,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[HUD]]: the main screen layout, its rules, and what's wrong with it now
 - [[Pearls]]: premium currency, how it's earned, bought and spent
 - [[Spirits]]: 7 companion spirits, one perk each, won in Draws
+- [[Pets]]: proposal to replace spirits with pets hatched from eggs (paused, not okayed)
 - [[Draws]]: Pearl banners for spirits, limited rods and limited boards, with odds and pity
 - [[Boardwalk UI kit]]: the chosen look for the HUD and every page, with references
 - [[HUD reference prompts]]: image prompts for the 3 redesign directions

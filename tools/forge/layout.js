@@ -129,19 +129,27 @@ for(let i=0;i<12;i++) put('FishShadow',[jit(18),-6+jit(15),-2.4-R()*2],R()*6,.45
 // The tank stands on the sand along the left side, sideways to the dock and twice as high as before; its long glass looks at the one plank path, which runs straight from the dock to the bridge. The rest is open sand.
 // Every plot is the same island (user rule 2026-12-21).
 export const TANK={at:[-15,3],r:1.31,z:3}; // place and turn of the aquarium on the plot, height of the sand
+// Sizes for the bigger islands proposed on 2026-12-31 (vault: Home island). [stretch across, stretch along, path piece, extras]; 'now' is the island in the game.
+// The bridge end stays where it is, so an island grows sideways and out to sea, and its dock moves out with it. globalThis.ISLES picks a size for each plot (node-export.mjs --isles).
+export const SIZES={now:[1,1,'IslePath',[]],s1:[1.15,1.15,'IslePath1',[]],s2:[1.25,1.3,'IslePath2',['fire']],s3:[1.33,1.45,'IslePath3',['fire','hammock']],s4:[1.4,1.6,'IslePath4',['fire','hammock','lights']],big:[1.4,1.6,'IslePath4',['fire']]};
+const SIZE=i=>SIZES[globalThis.ISLES?.[i-1]??'now'], MID=i=>163+27*SIZE(i)[1]; // MID: from the middle of the map to the middle of plot i
 const NR0=NR;
 for(let i=1;i<=8;i++){ area='Plot'+i;
-  const th=i*SLOT, yaw=th, at=(x,y,z=0)=>polar(th,190-y,x,z), hc=Math.cos(TANK.r), hs=Math.sin(TANK.r), on=(x,y,z=0)=>at(TANK.at[0]+x*hc-y*hs,TANK.at[1]+x*hs+y*hc,z), hy=yaw+TANK.r;
-  put('Isle',at(0,0),yaw); put('Dock',at(0,-24),yaw); put('IslePath',at(0,0,TANK.z),yaw);
+  const [sx,sy,path,extra]=SIZE(i), th=i*SLOT, yaw=th, at=(x,y,z=0)=>polar(th,MID(i)-y,x,z), wide=(x,y,z)=>at(x*sx,y*sy,z), hc=Math.cos(TANK.r), hs=Math.sin(TANK.r), on=(x,y,z=0)=>at(TANK.at[0]*sx+x*hc-y*hs,TANK.at[1]*sy+x*hs+y*hc,z), hy=yaw+TANK.r, dock=-24*sy, back=27*sy;
+  put('Isle',at(0,0),yaw,sx===1?1:[sx,sy,1]); put('Dock',at(0,dock),yaw); put(path,at(0,0,TANK.z),yaw);
   put('TankReef',on(0,0,TANK.z),hy,1,{glass:true});
-  put('SignPlot',at(8.6,-21.5,3),yaw+.15,1,{plot:i}); put('SignPlot',at(19.6,23.5,2.9),yaw+Math.PI+.15,1,{plot:i});
+  put('SignPlot',at(8.6,dock+2.5,3),yaw+.15,1,{plot:i}); put('SignPlot',at(19.6,back-3.5,2.9),yaw+Math.PI+.15,1,{plot:i});
   for(const x of [-10.5,10.5]) put('LampPost',on(x,-13,2.8),hy);
-  put('TableSet',at(22,-13.5,2.8),yaw+.5); // the one place to sit, on the open sand
+  put('TableSet',wide(22,-13.5,2.8),yaw+.5); // a place to sit, on the open sand
   // three palms, each with one group of plants at its foot
-  for(const [k,x,y,r,s] of [['Palm3',28,8,.9,1],['Palm2',25.5,12.5,3.4,1],['Palm1',-24.5,-21,2.4,1]]) put(k,at(x,y,2.4),yaw+r,s);
-  for(const [k,x,y,r,s] of [['Bush1',29.5,4.5,1,1.05],['Flower',24.6,7.6,2,1.05],['Bush2',-20.6,-22.8,3,1.05],['Flower',-27.4,-17.6,.5,1.05],['Bush1',-1.2,18.4,4,.9]]) put(k,at(x,y,2.7),yaw+r,s);
-  for(const [k,x,y,r,s] of [['Boulder3',35.5,1,1.2,1.15],['Boulder1',33.6,-5.2,2.6,1.1],['Boulder3',-31,-19,.4,1.1],['Boulder2',-34.6,-12.4,2,1.2]]) put(k,at(x,y,-1),yaw+r,s);
-  spot('Home',at(3,-17,3),{plot:i,yaw}); spot('Tank',on(0,-13.2,TANK.z),{plot:i,yaw:hy,screen:'Tank',label:'Your tank'}); spot('Line',at(0,-59,4),{plot:i,yaw,size:[16,3]}); spot('Fish',on(0,0,TANK.z),{plot:i,yaw:hy,box:true});
+  for(const [k,x,y,r,s] of [['Palm3',28,8,.9,1],['Palm2',25.5,12.5,3.4,1],['Palm1',-24.5,-21,2.4,1]]) put(k,wide(x,y,2.4),yaw+r,s);
+  for(const [k,x,y,r,s] of [['Bush1',29.5,4.5,1,1.05],['Flower',24.6,7.6,2,1.05],['Bush2',-20.6,-22.8,3,1.05],['Flower',-27.4,-17.6,.5,1.05],['Bush1',-1.2,18.4,4,.9]]) put(k,wide(x,y,2.7),yaw+r,s);
+  for(const [k,x,y,r,s] of [['Boulder3',35.5,1,1.2,1.15],['Boulder1',33.6,-5.2,2.6,1.1],['Boulder3',-31,-19,.4,1.1],['Boulder2',-34.6,-12.4,2,1.2]]) put(k,wide(x,y,-1),yaw+r,s);
+  // what a grown island adds: pieces the game already has
+  const fire=[17.6*sx,-1.5]; if(extra.includes('fire')){ put('FirePit',at(...fire,2.9),yaw); for(const a of [0,115,-115]){ const t=a*D+.35; put('LogBench',at(fire[0]-Math.sin(t)*7.2,fire[1]+Math.cos(t)*7.2,2.9),yaw+t); } }
+  if(extra.includes('hammock')) put('Hammock',at(-13.5*sx,-17.6*sy,2.9),yaw+.2);
+  if(extra.includes('lights')) put('FestoonLights',at(fire[0],fire[1],2.9),yaw,[1,1,1.2]);
+  spot('Home',at(3,dock+7,3),{plot:i,yaw}); spot('Tank',on(0,-13.2,TANK.z),{plot:i,yaw:hy,screen:'Tank',label:'Your tank'}); spot('Line',at(0,dock-35,4),{plot:i,yaw,size:[16,3]}); spot('Fish',on(0,0,TANK.z),{plot:i,yaw:hy,box:true});
   // bridge from the hub to the back of the island
   bridge(ISLE(i),HUBEND[i]);
 }
@@ -171,7 +179,7 @@ for(const [x,y] of [[-40,-62],[-28,-52],[28,-52],[40,-62],[-8,-62],[8,-62],[-52,
 
 // stand every coral on the sand, its top 1.2 studs under the water. Roblox snaps the terrain to 4-stud steps, so the sand is higher than the fills in build.luau say
 // (measured in Studio, 2026-12-27): -6 on the whole shelf (within 305 of the middle), but -2 on the bank round a home island, too shallow for coral: those move out past it
-{ const SAND=-6, BANK=67, isles=out.filter(e=>e.p==='Isle').map(e=>e.at), TOP={CoralPink:3.05,CoralOrange:3.05,CoralViolet:4.2}, q=rng(77), done=[];
+{ const SAND=-6, BANK=67+42*(Math.max(...[1,2,3,4,5,6,7,8].map(i=>SIZE(i)[1]))-1), isles=out.filter(e=>e.p==='Isle').map(e=>e.at), TOP={CoralPink:3.05,CoralOrange:3.05,CoralViolet:4.2}, q=rng(77), done=[];
   const isle=(x,y)=>isles.map(c=>[Math.hypot(x-c[0],y-c[1]),c]).sort((a,b)=>a[0]-b[0])[0];
   // clear of every bank, of the bridge and the dock (the line from the middle through the island) and of other coral
   const free=(x,y)=>{ const [d,c]=isle(x,y), l=Math.hypot(c[0],c[1]); return d>=BANK&&Math.hypot(x,y)<300&&!(d<110&&Math.abs(x*c[1]-y*c[0])/l<18)&&done.every(p=>Math.hypot(x-p[0],y-p[1])>7); };

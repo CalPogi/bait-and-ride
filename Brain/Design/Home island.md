@@ -49,4 +49,7 @@ Island 1 in a playtest, from `Stats` (`SceneTriangleCount` / `SceneDrawcallCount
 - The water at 0.8 transparency, with six fish: ![[home-island-clear-water-2026-12-27.jpg]]
 - Not tested: a phone, two players, script time.
 
+## Bigger islands (proposal, 2026-12-31)
+Kiel, 2026-12-31 (passed on from another chat): "I also need bigger islands per player or it gets big as they progress". Numbers and steps: [[Bigger islands]].
+
 See also [[World map]], [[Building the map]] and [[World textures]].

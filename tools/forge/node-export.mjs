@@ -1,8 +1,9 @@
-// Export pieces and the map data without Baku: node node-export.mjs OUT.json [piece ...]
+// Export pieces and the map data without Baku: node node-export.mjs OUT.json [--isles=now,s1,…] [piece ...]
 // Writes every named piece's meshes (or all) plus the map data; tools/world/pieces.py turns the meshes into a GLB.
 import {registerHooks} from 'node:module'; import fs from 'node:fs';
 registerHooks({resolve:(s,c,n)=>s==='bpy'?{url:'data:text/javascript,export default {data:{},context:{}}',shortCircuit:true}:n(s,c)});
 const [file,...want]=process.argv.slice(2);
+if(want[0]?.startsWith('--isles=')) globalThis.ISLES=want.shift().slice(8).split(','); // sizes from layout.js, one for each plot
 const {pieces,manifest,KINDS}=await import('./pieces.js'), {out,spots}=await import('./layout.js');
 for(const l of ['hub','isle','land','sea','yard','deco','tank','plot','look','chill']) await import(`./lib-${l}.js`);
 const used=[...new Set(out.map(e=>e.p))]; for(const n of used) if(!pieces.has(n)) throw new Error('no such piece: '+n);

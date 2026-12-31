@@ -1,6 +1,6 @@
 # Admin panel
 
-A private website where Kiel runs all of his Roblox games from a phone. Bait & Ride is the first game in it. **Status: design on the board (section 11), waiting for Kiel's okay. Nothing is built.** Facts and sources: [[Roblox Open Cloud]].
+A private website where Kiel runs all of his Roblox games from a phone. Bait & Ride is the first game in it. **Status: paused on 2026-12-31, the game comes first (Kiel). Nothing is built.** The first design (board, section 11) was turned down: "I need better design", meaning "Colors layout, ux ui". Two new looks are drafted and not shown to Kiel yet: A uses the game's own art, B is a dark control room where you type what you want. Facts and sources: [[Roblox Open Cloud]].
 
 ![[admin-panel-2026-12-31.jpg]]
 

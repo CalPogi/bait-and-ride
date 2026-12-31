@@ -547,8 +547,8 @@ end
 for _, e in DATA.list do -- light sand banks under each home island, so the water round them turns pale turquoise
 	if e.p == "Isle" then
 		local at = vec(e.a)
-		terrain:FillCylinder(CFrame.new(at.X, -17, at.Z), 18, 78, Enum.Material.Sand)
-		terrain:FillCylinder(CFrame.new(at.X, -13, at.Z), 16, 62, Enum.Material.Sand)
+		terrain:FillCylinder(CFrame.new(at.X, -17, at.Z), 18, 98, Enum.Material.Sand)
+		terrain:FillCylinder(CFrame.new(at.X, -13, at.Z), 16, 82, Enum.Material.Sand)
 	end
 end
 task.wait()

@@ -25,13 +25,13 @@ Scale: **1 km on the HUD = 100 studs.** A 9 km cast lands 900 studs out, so an 1
 | Thing | Studs from the centre |
 |---|---|
 | Hub edge | 90 |
-| Plot centres (plot radius 40) | 190 |
-| End of every dock | 260 |
+| Plot centres (sand about 58 by 62, [[Bigger islands]]) | 206 |
+| End of every dock | 281 |
 | Uncommon / Rare / Epic water starts | 360 / 510 / 660 |
 | Legendary / Mythic water starts | 810 / 1,010 |
 | Fog wall | 1,160 and out |
 
-Slots are 40 degrees apart. Plot `i` is at `i x 40` degrees; the Party Pier is at 0 (front). All docks end at the same distance, so one set of rings fits every player.
+Slots are 40 degrees apart. Plot `i` is at `i x 40` degrees; the Party Pier is at 0 (front). All docks end at the same distance, so one set of rings fits every player. The rings count from the first docks: the lanes and their buoys stand 31 studs farther out since 2026-12-31.
 
 ## What to tag
 | Place | Tag | Attributes |

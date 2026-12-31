@@ -12,7 +12,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 
 ## Design
 - [[Home island]]: the players' islands: the tall tank, the path, what stands where
-- [[Bigger islands]]: proposal of 2026-12-31: bigger from the start, or growing with rebirths
+- [[Bigger islands]]: every island 2.2 times the first size, from day one
 - [[World map]]: the islands, the six waters, sizes and tags
 - [[Texture audit 2026-12-27]]: what still does not match the fish style, with pictures
 - [[Lookout]]: the hangout deck on the main island's hilltop

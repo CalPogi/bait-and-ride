@@ -133,8 +133,8 @@ local VIEWS = {
 	{ "plaza, walking", V.new(0, 14, 62), V.new(0, 20, -30) },
 	{ "plaza, from above", V.new(0, 95, 62), V.new(5, 42, -45) },
 	{ "main pier", V.new(0, 30, 150), V.new(0, 20, 0) },
-	{ "island 1, hub behind", V.new(160, 25, 185), V.new(0, 15, 0) },
-	{ "dock 1, out to sea", V.new(120, 14, 140), V.new(200, 5, 240) },
+	{ "island 1, hub behind", V.new(180, 25, 209), V.new(0, 15, 0) },
+	{ "dock 1, out to sea", V.new(140, 14, 163), V.new(220, 5, 264) },
 	{ "far out, looking back", V.new(330, 8, 400), V.new(0, 10, 0) },
 }
 for _, screen in { { "monitor", V.new(1920, 1080, 0) }, { "phone", V.new(844, 390, 0) } } do

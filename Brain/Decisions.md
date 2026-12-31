@@ -410,3 +410,6 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-27: A jump pays 15% of the fish's base value (times combo, up to 3), a coin on the water 1%.** Claude's numbers, not Kiel's; tune after playtests.
   **Why:** a ride now has two to four jumps and many coins, so each must be worth less than the fish.
+
+- **2026-12-31: Every player island is big from the start, 2.2 times the first sand, and does not grow.** Kiel: "Big by default" (passed on), over islands that grow at rebirths 1, 3 and 5. See [[Bigger islands]].
+  **Why:** Kiel wanted more room per player; one size also keeps every plot identical and the build simple.

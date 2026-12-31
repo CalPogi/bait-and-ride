@@ -22,6 +22,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Boardwalk UI kit]]: the chosen look for the HUD and every page, with references
 - [[HUD reference prompts]]: image prompts for the 3 redesign directions
 - [[Loading screen]]: what a joining player sees, and what it waits for
+- [[First five minutes]]: the new-player guide and the counts that show where players quit (proposal)
 - [[UI motion]]: how every piece of UI should move so it feels satisfying
 - [[Sound]]: music and sound effects, where they come from and when they play
 - [[Art style]]: chibi sticker style and rejected directions
@@ -34,6 +35,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 ## Research
 - [[Fishing fight references]]: how other games keep a fishing fight tense
 - [[Playtime and pacing]]: how long Roblox players play, and how another fishing game paces it
+- [[Onboarding analytics]]: Roblox's free charts for where new players quit
 - [[HUD references]]: HUDs from Roblox hits and games outside Roblox
 - [[Motion references]]: UI animation from games that feel good
 - [[AI-look tells]]: what makes UI read as AI-made, and the fixes

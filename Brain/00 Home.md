@@ -30,8 +30,11 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Design rules]]: rules the user has set (shops, Bag, rarities, numbers)
 - [[Stall keepers]]: the NPC at each hub stall you talk to, and how to add one
 - [[Ride and catch]], [[Gameplay in the game]]: the line tension fight, the board jump and the build-up to a catch
+- [[Surf wave]]: the big curling wave the hooked fish drags you along (proposal, waiting for Kiel)
+- [[Boss chase]]: the lobby surfs after a storm boss, and the bigger pier (draft, set aside)
 
 ## Research
+- [[Surf wave in Roblox]]: how the curling wave can be built, limits and what to test first
 - [[Fishing fight references]]: how other games keep a fishing fight tense
 - [[Playtime and pacing]]: how long Roblox players play, and how another fishing game paces it
 - [[HUD references]]: HUDs from Roblox hits and games outside Roblox

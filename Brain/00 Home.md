@@ -29,6 +29,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Update plan]]: two years of monthly updates from February 2027
 - [[Design rules]]: rules the user has set (shops, Bag, rarities, numbers)
 - [[Stall keepers]]: the NPC at each hub stall you talk to, and how to add one
+- [[Fishing on a phone]]: proposal of 2026-12-31 for casting, reeling, the tow and difficulty, waiting for Kiel
 - [[Ride and catch]], [[Gameplay in the game]]: the line tension fight, the board jump and the build-up to a catch
 
 ## Research

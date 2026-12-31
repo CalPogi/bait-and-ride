@@ -18,12 +18,14 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Boardwalk UI kit]]: the chosen look for the HUD and every page, with references
 - [[HUD reference prompts]]: image prompts for the 3 redesign directions
 - [[UI motion]]: how every piece of UI should move so it feels satisfying
+- [[Admin panel]]: the private website that runs all of Kiel's games, waiting for his okay
 - [[Art style]]: chibi sticker style and rejected directions
 - [[Design rules]]: rules the user has set (shops, Bag, rarities, numbers)
 
 ## Research
 - [[HUD references]]: HUDs from Roblox hits and games outside Roblox
 - [[Motion references]]: UI animation from games that feel good
+- [[Roblox Open Cloud]]: what a website may do to a live game, and free hosting
 - [[AI-look tells]]: what makes UI read as AI-made, and the fixes
 - [[Gacha reveal references]]: Genshin-style wish reveal, used for the Draws results
 

@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2026-12-31: An admin panel website outside Roblox for all of Kiel's games, its server in Rust.** Designed on the board first; no code until Kiel okays the screens. See [[Admin panel]].
+  **Why:** Kiel: "I want a dynamic admin panel where I can do shi in all of my future games", "Do it in rust my boy", "I want a fully optimized shi", "Design the panel first and put it in the design board before building".
+
 - **2026-12-19: The plaza waterfall is moving water, not a painted mesh.** Scrolling Beam ribbons in two layers (blue body, white streaks) pour over the lip, with foam, spray and mist particles and terrain water in the stream above (`tools/forge/waterfall.luau`). The painted Waterfall and Foam meshes are no longer placed.
   **Why:** the user said "the waterfall aint real" and was not satisfied with the first fix.
 - **2026-12-19: Bridges have walkable floors, stairs are kept clear of rock, and the island tank is 1.5x bigger.**

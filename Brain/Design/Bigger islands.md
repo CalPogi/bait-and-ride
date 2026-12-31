@@ -2,7 +2,7 @@
 
 Kiel, 2026-12-31 (passed on from another chat): "I also need bigger islands per player or it gets big as they progress". Two options went on the design board (section 10). Kiel's answer, passed on the same day: "Big by default". So **every island is 2.2 times its first sand from day one, with a fire pit, and does not change.** Builds on [[Home island]].
 
-**Status 2026-12-31: in the code, tested offline. Not in Studio, nothing uploaded, not published.**
+**Status 2026-12-31: in the code, tested offline. The path model is uploaded (asset 138029572844607, never again). Not in Studio, not published.**
 
 ![[bigger-islands-2026-12-31.jpg]] (the picture shows the growing option at its last size; the hammock and the lights are not in the chosen one)
 
@@ -27,6 +27,6 @@ Kiel, 2026-12-31 (passed on from another chat): "I also need bigger islands per 
 - The board's growing 3D view and the option that was not chosen are in git at 19fb97c.
 
 ## To put it in Studio
-1. Upload `assets/art/models/painted/path-2026-12-31.glb` once, as one Model (one mesh, `IslePath_W`). Permanent: needs Kiel's typed yes.
+1. Done: `path-2026-12-31.glb` (one mesh, `IslePath_W`) is asset 138029572844607, also in `island-ids.json`. Never upload it again.
 2. Put it in `ServerStorage.MapKit` in place of the old `IslePath_W`, then build with `make-build.py`, and push `Ride.luau`.
 3. Walk islands 1 and 8, dock to bridge and round the shore; cast, ride and catch once; look for boats or coral on the new sand.

@@ -452,5 +452,5 @@ Newest first. Each one has a date and a **Why**.
   **Why:** Kiel: "remove sell".
 - **2027-01-02: The new screens are generated with ChatGPT, not drawn by code.** All in one chat so the icons match; on the board before anything goes into the game.
   **Why:** Kiel on version 2: "Still not good, why not just generate it with a image generation", and "Make sure to generate consistent icons".
-- **2027-01-02: Shop, Tank and Sell hang on ropes, and the Index book shows a simple white fish.** Shape of the buttons: three drafts, waiting for Kiel's pick.
+- **2027-01-02: Shop, Tank and Sell hang on ropes, and the Index book shows a simple white fish.** Shape of the buttons: Kiel picked A (wide, big icon at the left, two ropes) from three drafts.
   **Why:** Kiel on the generated play screen: "wheres the rope", "put a white fish not a real one".

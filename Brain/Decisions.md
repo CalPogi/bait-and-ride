@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-02: A lost ride ends in a wipeout.** The wave breaks over the player, who comes up beside the board and watches the fish leave. See [[One whole catch]].
+  **Why:** Kiel, on the picture of the rider standing stiffly on a flat sea: "wtf is this animation in this state".
+
 - **2027-01-02: The "?" ball stands on one centred whirlpool instead of loose ribbons of water.** See [[One whole catch]].
   **Why:** Kiel: "the whirlpool couldve been better, center it".
 

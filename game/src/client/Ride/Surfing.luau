@@ -91,9 +91,11 @@ function Surfing.wave(): SeaShape.Wave?
 	return wave
 end
 local stopClouds: () -> ()
+local hideCoins: () -> ()
 function Surfing.clear()
 	wave = nil
 	stopClouds()
+	hideCoins()
 	if Sea.ready then
 		Sea.ride(nil)
 		Sea.Wake.hide()
@@ -562,6 +564,10 @@ local function coins(w: Surf.Surf?, r: number, t: number, size: number)
 		Stage.hide(gold[i].gold)
 		Stage.hide(gold[i].rim)
 	end
+end
+
+hideCoins = function()
+	coins(nil, 0, 0, 0)
 end
 
 -- The white water to get past. It lies thin along the lip and the foot at first, then it comes down and up the wall

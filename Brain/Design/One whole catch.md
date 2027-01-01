@@ -127,6 +127,13 @@ Kiel, on the ribbons that hung off the ball's left side: "the whirlpool couldve 
 - Every kick of the fish runs up it as a bulge; at the end the ball drinks it up.
 - Look at it without Studio: `tools/studio-tests/whirlpool.luau` and `whirlpool.py`.
 
+## Losing the ride: a wipeout (2027-01-02)
+Kiel, on the stiff rider on a suddenly flat sea: "wtf is this animation in this state". Now (`client/Ride/Spill.luau`, 4.7 s):
+- 0 to 1 s: thrown off the board, a turn and a half down the wall, the board shoots away, the lip comes down and white water closes in until the picture is white.
+- Behind the white the wave is gone and the calm sea is back, so the wave never shrinks on screen; that shrinking gave the hard straight edge between two waters.
+- 1.5 s: the head comes up beside the floating board; shakes the water off; the fish swims out to sea and jumps twice; "It got away!" at 1.9 s; the head drops.
+- Check: `lune run tools/studio-tests/spill_look.luau`. Losing while reeling at the dock is as before.
+
 ## Pictures of the approved film, to compare the game with
 Left to right, top to bottom: reeling and the catch at 4 pictures a second, the five pulls at 5.
 ![[reeling-film.jpg]]

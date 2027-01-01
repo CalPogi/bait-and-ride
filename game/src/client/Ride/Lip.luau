@@ -35,7 +35,7 @@ export type Start = {
 	board: CFrame,
 	pose: Doll.Pose,
 	fish: Vector3,
-	wave: SeaShape.Wave,
+	wave: Sea.Ride,
 	view: View,
 }
 export type Catch = {
@@ -106,7 +106,7 @@ function Lip.since(e: number): number
 end
 
 -- The water under a place while the wave runs on without the player.
-local function waveAt(c: number, z: number): SeaShape.Wave
+local function waveAt(c: number, z: number): Sea.Ride
 	local w = table.clone(start.wave)
 	w.t += c
 	w.z = mix(w.z, z + 90, ease(0.2, 2, c))
@@ -125,7 +125,7 @@ local function riderAt(c: number): Vector3
 		else 0.16 + 0.10 * sin(c * 3) - 0.9 * exp((DOWN - c) * 5) * sin((c - DOWN) * 9)
 	return V(mix(p.X + 9 * ease(0, 0.16, c), SeaShape.HOME + LANDS, ease(0, 2.6, c)), y, riderZ(c))
 end
-local function floating(c: number): (Vector3, number, SeaShape.Wave)
+local function floating(c: number): (Vector3, number, Sea.Ride)
 	local R = riderAt(c)
 	local w = waveAt(c, R.Z)
 	local wet = SeaShape.around(w, R.X, R.Z) * ease(1.9, DOWN, c)

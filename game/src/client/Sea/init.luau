@@ -16,6 +16,8 @@ local Sky = require(script.Sky)
 local Wake = require(script.Wake)
 local Wave = require(script.Wave)
 
+export type Ride = Wave.Wave
+
 local Sea = {}
 Sea.ready = false
 

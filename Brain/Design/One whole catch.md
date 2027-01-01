@@ -9,7 +9,7 @@
 | Reeling: the tug-of-war below | **Claude's own idea**, waiting for Kiel |
 | The pull off the dock, below | Kiel, 2027-01-01: "it should be like the fish really pulled the player out its place". The steps are Claude's |
 | Ride: the wave | [[Surf wave]], being redone against Kiel's reference clip |
-| Catch: thrown off the lip with the fish | **Claude's own idea**, drafted, not shown. It needs the new wave |
+| Catch: thrown off the lip with the fish | Claude's own idea; approved by Kiel in the film on 2027-01-01 ("the whole catch works for me") |
 
 ## Reeling: a tug-of-war
 The same two presses as the ride: left half, right half.
@@ -91,6 +91,7 @@ Kiel: "it lacks info on where and how far is the hook is going", "also put info 
 
 - **Wave ride rules** (`game/src/shared/Surf.luau`, run by `Fight.luau`): left climbs, right drops. Over the lip is a jump and pays jump coins; leaving the tube pays two coins a second. No obstacles, as in the film. In the tube a clear stretch of wall slides up and down; outside it for 0.35 s, or too long at the foot, costs one of three hearts. 7, 12 or 16 seconds by rarity, wilder with the fish's temper. The clear stretch and the hearts are Claude's idea.
 - **How the ride looks** (`client/Ride/Surfing.luau`): places player, fish, coins and camera on the wave from [[Surf wave]]'s sea (`client/Sea`). The wave comes in from the left during the pull and carries the player after 1.6 s. Over, it dies down in 1.6 s and the board lies on the calm sea for the "?" and the catch. **Not as in the film yet:** the film throws the player off the lip with the fish. Where the sea cannot run (no mesh permission) the same ride goes left and right on flat water.
+- **The ending** (`client/Ride/Lip.luau`, called by `Show.luau` where the sea runs): a won ride shoots up the wall for 0.45 s, then the film's throw: over the lip, "?" for 2 s (Common and Uncommon skip it), burst, fish in the arms, landing 205 studs in front of the wave. No "Pull!" presses there, as in the film. On flat water the older ending with the pulls stays. Not played in Studio yet.
 - **Checks without Studio:** `luau tools/studio-tests/fight_test.luau` (beginners catch 90, 84 and 74%, average and good players nearly all, holding one side nothing) and `lune run tools/studio-tests/surfing_look.luau` (board never leaps, camera never under water). Not played in Studio yet.
 
 ## Pictures of the approved film, to compare the game with

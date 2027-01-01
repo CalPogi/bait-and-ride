@@ -3,24 +3,44 @@
 --
 --   Sea.now()          the sea's clock, for SeaShape
 --   Sea.setLane(cf)    which way is out to sea: the player's own lane (Ride/Stage.frame)
+--   Sea.start(light)   light: a coarser sea with smaller and fewer pictures, for weak devices
+--   Sea.lighter()      from the full sea to the light one while playing, as soon as no catch is running
+--   Sea.save(level)    0 to 2, as Controllers/Smooth counts: leaves out more and more, at once, without a rebuild
 --   Sea.ride(wave)     every frame of the ride on the big wave; Sea.ride(nil) when it is over
 --
 -- Local to each player. Nothing is uploaded, but the experience needs "Allow Mesh / Image APIs".
 
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Calm = require(script.Calm)
 local Pictures = require(script.Pictures)
+local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
 local Sheet = require(script.Sheet)
 local Sky = require(script.Sky)
 local Wake = require(script.Wake)
-local Wave = require(script.Wave)
 
-export type Ride = Wave.Wave
+-- Calm and Wave work out their grids when they are loaded, for the full or the light sea. So each time a fresh copy
+-- is loaded, and nothing of the old one stays in memory.
+local copies: { [string]: ModuleScript } = {}
+local function load(name: string): any
+	local old = copies[name]
+	if old then
+		old:Destroy()
+	end
+	local copy = script:FindFirstChild(name):Clone() :: ModuleScript
+	copy.Name = name .. "Now"
+	copy.Parent = script
+	copies[name] = copy
+	return (require :: any)(copy)
+end
+local Calm: any, Wave: any = nil, nil
+
+export type Ride = Sheet.Ride
 
 local Sea = {}
 Sea.ready = false -- the big wave is there too; the calm sea shows some seconds earlier
+Sea.light = false -- the light sea is on, or being made
 Sea.busy = false -- a catch is running (Ride/Show)
 Sea.puff = nil :: Content? -- a soft round puff of spray
 
@@ -34,7 +54,7 @@ local function without(what: string): boolean
 end
 
 local lane = CFrame.identity
-local riding: Wave.Wave? = nil
+local riding: Ride? = nil
 
 function Sea.now(): number
 	return workspace:GetServerTimeNow() % 3600
@@ -45,7 +65,7 @@ function Sea.lane(): CFrame
 end
 
 -- w: where and how big the wave is (SeaShape.Wave, and the tube's edges: see Sea/Wave). Its clock must be Sea.now().
-function Sea.ride(w: Wave.Wave?)
+function Sea.ride(w: Ride?)
 	riding = w
 end
 
@@ -136,7 +156,7 @@ local function sink()
 		local look = eye.LookVector * Vector3.new(1, 0, 1)
 		local p = eye.Position + (if look.Magnitude > 0.1 then look.Unit else look) * AHEAD
 		local middle = Vector3.new(p.X // BLOCK, 0, p.Z // BLOCK) * BLOCK
-		local now, left = os.clock(), 4
+		local now, left = os.clock(), if Sea.light then 2 else 4
 		local function visit(n: number)
 			local spot = middle + spots[n]
 			if now >= (due[spot] or 0) then
@@ -167,20 +187,87 @@ local function sink()
 	end
 end
 
+function Sea.save(level: number)
+	Sheet.saving = math.clamp(level, 0, 2)
+end
+
+local folder: Folder
+local building = true -- until the big wave is there, or cannot be made
+local jumped = false -- a new sheet is there: all its colours at once
+
+-- the first camera is taken high up: see Sheet.build
+local function makeCalm(now: any)
+	local p = workspace.CurrentCamera.CFrame.Position
+	now.fill(p * Vector3.new(1, 0, 1) + Vector3.new(0, 200, 0), Sea.now(), true)
+	now.build(folder)
+end
+local function makeWave()
+	building = true
+	local done, whyNot = pcall(function()
+		Wave.build(folder)
+	end)
+	Pictures.rest()
+	if not done then
+		building = false
+		warn("[sea] no big wave, the ride stays on flat water:", whyNot)
+		return
+	end
+	while Sea.busy do -- not in the middle of a catch: that one ends on the water it began with
+		task.wait(0.2)
+	end
+	Sea.puff = Wave.puff
+	Sea.ready = true
+	building = false
+end
+
+-- Takes a few seconds, and a catch that begins meanwhile is on flat water. The full sea's wave goes first, or a
+-- device that is short of memory would have to hold both.
+function Sea.lighter()
+	if Sea.light or not Calm then
+		return
+	end
+	Sea.light = true
+	task.spawn(function()
+		while building or Sea.busy or riding do
+			task.wait(0.2)
+		end
+		Sea.ready = false
+		Wave.free()
+		SeaShape.use(true)
+		local free = Pictures.lighten()
+		free(Calm.sheet.used)
+		local old, new = Calm, load("Calm")
+		new.sheet:show(false)
+		local ok, why = pcall(makeCalm, new)
+		if not ok then
+			new.free()
+			warn("[sea] no light sea, the old one stays:", why)
+			return
+		end
+		Calm = new
+		jumped = true
+		new.sheet:show(true)
+		old.free()
+		free()
+		Wave = load("Wave")
+		makeWave()
+	end)
+end
+
 -- Takes a few seconds, spread over many frames, and returns when the calm sea shows. The big wave is made after
 -- that: nobody needs it before the first fish is reeled in. Errors when Roblox has no memory or no permission for it.
-function Sea.start()
-	local folder = Instance.new("Folder")
+function Sea.start(light_: boolean?)
+	Sea.light = light_ == true
+	Pictures.light = Sea.light
+	SeaShape.use(Sea.light)
+	folder = Instance.new("Folder")
 	folder.Name = "Sea"
-	local camera = workspace.CurrentCamera
 	local ok, why = pcall(function()
-		Calm.fill(
-			camera.CFrame.Position * Vector3.new(1, 0, 1) + Vector3.new(0, 200, 0),
-			Sea.now(),
-			true
-		)
-		Calm.build(folder)
+		local calm = load("Calm")
+		Wave = load("Wave")
+		makeCalm(calm)
 		Sky.build()
+		Calm = calm
 	end)
 	if not ok then
 		folder:Destroy()
@@ -192,19 +279,13 @@ function Sea.start()
 	Sky.face(lane)
 	Pictures.BUSY = 0.008
 	task.spawn(function()
-		local done, whyNot = pcall(function()
-			Wave.build(folder)
-			Wake.build(folder)
-		end)
-		if not done then
+		local done, whyNot = pcall(Wake.build, folder)
+		if done then
+			makeWave()
+		else
+			building = false
 			warn("[sea] no big wave, the ride stays on flat water:", whyNot)
-			return
 		end
-		while Sea.busy do -- not in the middle of a catch: that one ends on the water it began with
-			task.wait(0.2)
-		end
-		Sea.puff = Wave.puff
-		Sea.ready = true
 	end)
 	local wasAt = Vector3.zero
 	local onWave = false
@@ -212,7 +293,8 @@ function Sea.start()
 		local view = workspace.CurrentCamera.CFrame
 		Sky.step(view)
 		-- after a jump of the camera every colour is done at once, or old glitter stays for two frames
-		local cut = (view.Position - wasAt).Magnitude > 30
+		local cut = jumped or (view.Position - wasAt).Magnitude > 30
+		jumped = false
 		wasAt = view.Position
 		local eye = lane:PointToObjectSpace(view.Position)
 		Sheet.look(lane:VectorToObjectSpace(view.LookVector))

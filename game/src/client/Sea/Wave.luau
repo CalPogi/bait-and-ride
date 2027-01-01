@@ -6,16 +6,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
-local WaveSkin = require(ReplicatedStorage.Shared.Data.WaveSkin)
 local Pictures = require(script.Parent.Pictures)
 local Sheet = require(script.Parent.Sheet)
 
-export type Wave = SeaShape.Wave & {
-	rider: number?, -- z of the rider, for the two below
-	tube: number?, -- 0 to 1: how far inside the tube they are
-	low: number?, -- the clear stretch of wall in the tube, as the ride counts it (0 the foot, 1 the lip):
-	high: number?, -- white water shows below `low` and a heavy curtain above `high`
-}
+export type Wave = Sheet.Ride
 
 local create = vector.create
 local sin, cos, sqrt, max, min, abs, exp, floor, clamp =
@@ -29,6 +23,8 @@ local function mix(a: number, b: number, u: number): number
 	return a + (b - a) * u
 end
 
+local WaveSkin = SeaShape.SKIN
+local LIGHT = WaveSkin.COLUMNS ~= nil -- the light sea's points
 local Q, K, FLAT, X, Y = WaveSkin.Q, WaveSkin.K, WaveSkin.FLAT, WaveSkin.X, WaveSkin.Y
 local FOAM, LABEL, LANDS = WaveSkin.FOAM, WaveSkin.LABEL, WaveSkin.LANDS
 local NQ, NK = #Q, #K
@@ -145,9 +141,14 @@ for j = 1, NQ do
 	local q = Q[j]
 	-- by the break the light comes through the upright face, whose edge is only half as high as the crest
 	local edge = 1
+	local high = WaveSkin.HIGH[j]
 	for i = FIRST, LAST do
-		if K[i] >= 8 and K[i] <= WaveSkin.HIGH[j] then
-			edge = clamp(0.92 * Y[(j - 1) * NK + i], 0.3, 1)
+		local n = (j - 1) * NK + i
+		if LIGHT and i < LAST and K[i] <= high and K[i + 1] > high then -- between two of its few columns
+			local u = (high - K[i]) / (K[i + 1] - K[i])
+			edge = clamp(0.92 * mix(Y[n], Y[n + 1], u), 0.3, 1)
+		elseif not LIGHT and K[i] >= 8 and K[i] <= high then
+			edge = clamp(0.92 * Y[n], 0.3, 1)
 		end
 	end
 	local by = ease(-70, -10, q) * (1 - ease(50, 90, q))
@@ -157,7 +158,8 @@ for j = 1, NQ do
 		local up = if FLAT[i] > 1e8 then max(0, Y[n]) else 0
 		local back = 1 - ease(7.2, 8.7, K[i])
 		-- light comes through where the wave is thin
-		local thin = min(1, up / edge) + 0.28 * math.noise(i * 0.34, q * 0.012, 3)
+		local thin = min(1, up / edge)
+			+ 0.28 * math.noise((if LIGHT then WaveSkin.COLUMNS[i] else i) * 0.34, q * 0.012, 3)
 		local g = max(ease(0.66 - 0.06 * by, 1.10, thin), ease(0.10, 0.42, thin) * back)
 			* ease(0.12, 0.42, up + (if up > 0 then 0.25 * back else 0))
 		local tube = if K[i] >= 8
@@ -184,11 +186,12 @@ end
 for n = 1, NQ * NK do
 	sheet.base[n] = own[n]
 end
+local BLUR = if LIGHT then 1 else 3
 for j = 1, NQ do
 	for i = 1, NK do
 		local sum, count = 0, 0
-		for b = max(1, j - 3), min(NQ, j + 3) do
-			for a = max(1, i - 4), min(NK, i + 4) do
+		for b = max(1, j - BLUR), min(NQ, j + BLUR) do
+			for a = max(1, i - BLUR - 1), min(NK, i + BLUR + 1) do
 				sum += green[(b - 1) * NK + a]
 				count += 1
 			end
@@ -485,6 +488,14 @@ function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
 	if deep == 0 then
 		sprays.mouth.emitter:Clear()
 	end
+end
+
+function Wave.free()
+	sheet:free()
+	for _, s in sprays do
+		s.part:Destroy()
+	end
+	table.clear(sprays)
 end
 
 function Wave.hide()

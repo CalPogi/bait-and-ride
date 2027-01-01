@@ -14,7 +14,7 @@ def tree(d,name):
         elif f.endswith('.luau'):kids+=item('ModuleScript',f[:-5],src(rd(p)))
     return item('ModuleScript',name,src(own),kids) if own else item('Folder',name,'',kids)
 S='game/src/shared/'
-shared=item('Folder','Shared','',item('ModuleScript','SeaShape',src(rd(S+'SeaShape.luau')))+item('Folder','Data','',item('ModuleScript','WaveSkin',src(rd(S+'Data/WaveSkin.luau')))))
+shared=item('Folder','Shared','',item('ModuleScript','SeaShape',src(rd(S+'SeaShape.luau')))+item('Folder','Data','',item('ModuleScript','WaveSkin',src(rd(S+'Data/WaveSkin.luau')))+item('ModuleScript','WaveLight',src(rd(S+'Data/WaveLight.luau')))))
 drive=item('LocalScript','Drive',src(rd('tools/studio-tests/sea_drive.client.luau')))
 out='<roblox version="4">'+item('Workspace','Workspace','<bool name="StreamingEnabled">false</bool>')+item('Players','Players','<bool name="CharacterAutoLoads">false</bool>')+item('Lighting','Lighting')+item('ReplicatedStorage','ReplicatedStorage','',shared)+item('StarterPlayer','StarterPlayer','',item('StarterPlayerScripts','StarterPlayerScripts','',tree('game/src/client/Sea','Sea')+drive))+'</roblox>'
 open(sys.argv[1],'w',encoding='utf8',newline='\n').write(out);print(len(out),'bytes')

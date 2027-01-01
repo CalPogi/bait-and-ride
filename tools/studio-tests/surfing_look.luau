@@ -24,6 +24,8 @@ local load = offline.load(
 	} }
 )
 local Fight, SeaShape, Surfing, Pilot = load("shared/Fight"), load("shared/SeaShape"), load("client/Ride/Surfing"), load("client/Ride/Pilot")
+local light = require("@lune/process").args[1] == "light" -- on the light sea's wave, whose points are further apart
+SeaShape.use(light)
 local Lip = load("client/Ride/Lip")
 local worst, jump, under = 0, 0, 0
 local lipBody, lipCamera, lipWet, lipLow = 0, 0, 0, 99
@@ -114,5 +116,5 @@ for n, level in { "easy", "medium", "hard", "hard" } do
 end
 print(string.format("largest move of the board between two frames %.1f studs, of the camera %.1f", worst, jump))
 print(`frames with the camera under water: {under}`)
-assert(worst < 9 and jump < 9 and under == 0)
+assert(worst < (if light then 10 else 9) and jump < 9 and under == 0)
 print(string.format("thrown over the lip: largest move in a frame, player %.1f, camera %.1f; nearest the fish comes %.1f; camera in the water %d", lipBody, lipCamera, lipLow, lipWet))

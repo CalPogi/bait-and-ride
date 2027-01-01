@@ -8,8 +8,10 @@
 -- Phones other than Android run it uncompiled.
 
 local AssetService = game:GetService("AssetService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Pictures = require(script.Parent.Pictures)
+local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
 local Sky = require(script.Parent.Sky)
 
 local create, dot, cross, unit = vector.create, vector.dot, vector.cross, vector.normalize
@@ -45,6 +47,14 @@ type Piece = {
 	looks: { [number]: SurfaceAppearance }?, -- only for Sheet.bare
 }
 
+-- What the ride tells the wave (Sea.ride).
+export type Ride = SeaShape.Wave & {
+	rider: number?, -- z of the rider, for the two below
+	tube: number?, -- 0 to 1: how far inside the tube they are
+	low: number?, -- the clear stretch of wall in the tube, as the ride counts it (0 the foot, 1 the lip):
+	high: number?, -- white water shows below `low` and a heavy curtain above `high`
+}
+
 local Sheet = {}
 Sheet.__index = Sheet
 
@@ -53,6 +63,7 @@ Sheet.WRAP = 160 -- where the sheets start counting again: a whole number of pic
 Sheet.AWAY = AWAY
 Sheet.normal = AWAY :: any
 Sheet.still = false -- only in tests: see Sea's TestSea
+Sheet.saving = 0 -- 0 to 2: how much a slow device leaves out (Sea.save)
 Sheet.ahead = 0 -- how much the camera looks out to sea, 1 straight out
 Sheet.drift = 0 -- studs the ripples have slid under the waves ridden so far
 
@@ -74,7 +85,11 @@ export type Sheet = typeof(setmetatable(
 		shown: boolean,
 		bald: number, -- the step of Sheet.bare
 		box: { number }, -- first and last row, first and last column of the near part
-		turn: number, -- which far part is worked out in this frame: 1 ahead, 2 behind, 3 left and right
+		turn: number, -- which far part is worked out in this frame: 1 ahead, 2 behind, 3 left and right, more: none
+		tints: number, -- the near colours are done in so many parts
+		tint: number, -- and this is the part for this frame, or -1
+		rest: boolean, -- the near part waits too
+		used: { [string]: boolean }, -- its pictures
 		whole: boolean, -- everything is
 		blind: number, -- the far part nobody can see now, 1 or 2, or 0
 		slow: boolean, -- the far colours change so slowly that half the rows a turn are enough
@@ -103,6 +118,10 @@ function Sheet.new(rows: number, across: number, level: (number, number) -> stri
 		bald = 0,
 		box = { 1, rows, 1, across },
 		turn = 1,
+		tints = 3,
+		tint = 0,
+		rest = false,
+		used = {} :: { [string]: boolean },
 		whole = true,
 		blind = 0,
 		slow = false,
@@ -117,13 +136,23 @@ function Sheet.near(self: Sheet, j0: number, j1: number, i0: number, i1: number)
 end
 -- At the start of each frame. all: everything now. blind: the far part (1 or 2) that nobody can see, or 0.
 function Sheet.begin(self: Sheet, all: boolean, blind: number)
-	self.phase = (self.phase + 1) % 3
+	local saving = Sheet.saving
+	local cycle = if saving > 0 then 6 else 3
+	self.phase = (self.phase + 1) % cycle
 	self.turn = self.phase + 1
+	-- the calm sea moves slowly: at the last level its near part can wait every second frame. The wave's never
+	local half = saving > 1 and self.slow
+	self.rest = half and self.phase % 2 == 1
+	self.tints = if half then 3 else cycle
 	if self.phase == 0 then
 		self.round = 1 - self.round
 	end
 	self.whole = all or self.blind ~= 0 and self.blind ~= blind
 	self.blind = blind
+	if self.whole then
+		self.rest = false
+	end
+	self.tint = if self.rest then -1 elseif half then self.phase // 2 else self.phase
 end
 -- The columns of row j that are worked out in this frame, first and last; 1, 0 for none.
 function Sheet.range(self: Sheet, j: number): (number, number)
@@ -136,6 +165,8 @@ function Sheet.range(self: Sheet, j: number): (number, number)
 		return 1, 0
 	elseif turn == 3 then
 		return 1, self.across
+	elseif self.rest then
+		return 1, 0
 	end
 	return box[3], box[4]
 end
@@ -185,7 +216,8 @@ end
 
 -- The colours of what is worked out in this frame; of the near part a third of the rows.
 function Sheet.light(self: Sheet, eye: any)
-	local box, phase = self.box, self.phase
+	local box, tints = self.box, self.tints
+	local phase = self.tint
 	local j0, j1, i0, i1 = box[1], box[2], box[3], box[4]
 	for j = 1, self.rows do
 		local from, to = self:range(j)
@@ -196,10 +228,10 @@ function Sheet.light(self: Sheet, eye: any)
 				row(self, eye, j, from, to)
 			end
 		else
-			if j % 3 == phase then
+			if j % tints == phase then
 				row(self, eye, j, i0, i1)
 			end
-			if from < i0 then
+			if from < i0 and to > 0 then
 				row(self, eye, j, from, i0 - 1)
 			end
 			if to > i1 then
@@ -236,10 +268,11 @@ function Sheet.send(self: Sheet, cf: CFrame)
 		return
 	end
 	local at, uv, color = self.at, self.uv, self.color
-	local whole, phase = self.whole, self.phase
+	local whole, tints = self.whole, self.tints
+	local phase = self.tint
 	local turn = if self.turn == self.blind then -1 else self.turn -- -1: no far piece
 	for i, p in self.pieces do
-		if not (whole or p.band == 0 or p.band == turn) then
+		if not (whole or p.band == 0 and not self.rest or p.band == turn) then
 			if p.band == 2 then
 				p.part.CFrame = cf * CFrame.new(p.mid) -- held back it would leave a gap behind the near part
 			end
@@ -253,7 +286,7 @@ function Sheet.send(self: Sheet, cf: CFrame)
 		mesh:BatchSetValues(p.vid, P)
 		mesh:BatchSetValues(p.uid, U)
 		p.part.CFrame = cf * CFrame.new(mid)
-		if whole or p.band > 0 or i % 3 == phase then
+		if whole or p.band > 0 or i % tints == phase then
 			local way, now = p.way, Sheet.normal
 			if not way[1] or dot(way[1], now) < 0.9998 then
 				for a = 1, #p.nid do
@@ -358,7 +391,7 @@ function Sheet.build(
 	end
 	for j = 1, self.rows - 1 do
 		for i = 1, across - 1 do
-			local level = self.level(j, i)
+			local level = Pictures.pick(self.level(j, i))
 			if not Pictures.THIN[level] then
 				local n = (j - 1) * across + i
 				top[n], top[n + 1], top[n + across], top[n + across + 1] = 1, 1, 1, 1
@@ -382,7 +415,8 @@ function Sheet.build(
 		if bare then
 			level = "0"
 		end
-		local look = Pictures.water(level)
+		self.used[level] = true
+		local look = Pictures.look(level)
 		local even = turned
 			or Pictures.THIN[level] ~= nil
 			or level ~= "T" and level ~= string.lower(level)
@@ -463,9 +497,11 @@ function Sheet.build(
 			p.looks = { [0] = look }
 			for step = 1, Pictures.CLEAN do
 				local letter = string.sub(Pictures.GREENS, step, step)
-				p.looks[step] = Pictures.water(
+				letter = Pictures.pick(
 					if turned and step == Pictures.CLEAN then string.upper(letter) else letter
 				)
+				self.used[letter] = true
+				p.looks[step] = Pictures.look(letter)
 			end
 		end
 		table.insert(self.pieces, p)
@@ -487,6 +523,18 @@ function Sheet.bare(self: Sheet, much: number)
 			end
 		end
 	end
+end
+
+-- Gives all its memory back.
+function Sheet.free(self: Sheet)
+	for _, p in self.pieces do
+		for _, look in p.looks or {} do
+			look:Destroy()
+		end
+		p.part:Destroy()
+		p.mesh:Destroy()
+	end
+	table.clear(self.pieces)
 end
 
 function Sheet.show(self: Sheet, on: boolean)

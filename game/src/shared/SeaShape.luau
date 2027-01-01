@@ -10,6 +10,7 @@
 --   SeaShape.face(w, q, s)     the same by the ride's own measure: s is 0 at the foot of the wall, 1 at the lip
 
 local WaveSkin = require("./Data/WaveSkin") -- by path, so plain luau can run the tests
+local WaveLight = require("./Data/WaveLight")
 
 local sin, cos, sqrt, exp, abs, floor, max, min, clamp =
 	math.sin, math.cos, math.sqrt, math.exp, math.abs, math.floor, math.max, math.min, math.clamp
@@ -140,16 +141,26 @@ function SeaShape.around(w: Wave, x: number, z: number): number
 		+ SeaShape.shore(r, x * far, z * far, w.t)
 end
 
-local Q, K, FLAT, SX, SY = WaveSkin.Q, WaveSkin.K, WaveSkin.FLAT, WaveSkin.X, WaveSkin.Y
-local NK = #K
-local first, last = NK, 1 -- the columns on the wave itself
-for i = 1, NK do
-	if FLAT[i] > 1e8 then
-		first, last = min(first, i), i
-	end
-end
-SeaShape.FIRST, SeaShape.LAST = first, last
-
+-- The wave's points by rows (Q) and columns (K): what client/Sea/Wave draws and where the board stands, so the two
+-- always agree. The light sea (SeaShape.use) keeps some of the rows and columns, for devices that are too slow.
+export type Skin = {
+	Q: { number },
+	K: { number },
+	FLAT: { number },
+	X: { number },
+	Y: { number },
+	FOAM: { number },
+	LABEL: { number },
+	LOW: { number },
+	HIGH: { number },
+	LANDS: number,
+	COLUMNS: { number }?, -- the light sea: which columns of all these are
+}
+local SKIN: Skin = WaveSkin :: any
+SeaShape.SKIN = SKIN
+SeaShape.FIRST, SeaShape.LAST = 1, 1 -- the columns on the wave itself
+local Q, K, SX, SY = SKIN.Q, SKIN.K, SKIN.X, SKIN.Y
+local NK, first, last = #K, 1, 1
 local function slot(list: { number }, v: number, from: number, to: number): (number, number)
 	v = clamp(v, list[from], list[to])
 	local a, b = from, to
@@ -167,20 +178,12 @@ end
 -- While the wave is small its clean outer columns stay as far apart as on the full one, so that they still carry
 -- the swell; only the white part is narrow. SPREAD: which columns. wide: how much, 0 from size 0.6 on.
 local SPREAD: { number } = {}
-for i = 1, NK do
-	SPREAD[i] = if K[i] <= 4 or K[i] > 15.2 then 1 else 0
-end
 SeaShape.SPREAD = SPREAD
 function SeaShape.wide(size: number): number
 	return 1 - ease(0.1, 0.6, size)
 end
 
 local middle = 1 -- the row at the break
-for j = 1, #Q do
-	if abs(Q[j]) < abs(Q[middle]) then
-		middle = j
-	end
-end
 -- One point of the grid that client/Sea/Wave draws: its x and y. There too the swell is taken at the middle row.
 -- Before it breaks a wave is a low, wide swell that only gets higher: there it has its full width at once.
 function SeaShape.swelling(size: number, q: number): number
@@ -188,10 +191,6 @@ function SeaShape.swelling(size: number, q: number): number
 end
 -- The lip falls unevenly: how far out it reaches here and now, more or less, in studs. LIP: how much by column.
 local LIP: { number } = {}
-for i = 1, NK do
-	local d = (K[i] - 7.6) / 1.2
-	LIP[i] = if i >= first and i <= last then exp(-d * d) else 0
-end
 SeaShape.LIP = LIP
 function SeaShape.lip(q: number, z: number, t: number): number
 	local much = ease(-20, 60, q) * (1 - ease(LANDS + 70, LANDS + 120, q))
@@ -208,13 +207,6 @@ function SeaShape.lip(q: number, z: number, t: number): number
 end
 -- White water behind the break churns. CHURN: how much at each point, in studs.
 local CHURN: { number } = {}
-for j = 1, #Q do
-	local much = ease(LANDS, LANDS + 60, Q[j]) * (1 - ease(LANDS + 150, LANDS + 400, Q[j]))
-	for i = 1, NK do
-		local n = (j - 1) * NK + i
-		CHURN[n] = if i > first and i < last then 2.6 * much * clamp(WaveSkin.FOAM[n], 0, 1) else 0
-	end
-end
 SeaShape.CHURN = CHURN
 function SeaShape.churn(x: number, z: number, t: number): number
 	return sin(x * 0.23 - t * 2.9 + 2 * sin(z * 0.11)) * sin(z * 0.21 + t * 2.1)
@@ -254,24 +246,98 @@ end
 -- Even steps of s are even steps along the water, whatever its shape: WALL has the k of s = 0, 1 / STEPS ... 1 by rows.
 local STEPS = 12
 local WALL: { number } = {}
-for j = 1, #Q do
-	local low, high = WaveSkin.LOW[j], WaveSkin.HIGH[j]
-	local long: { number } = { 0 }
-	local wasX, wasY = 0, 0
-	for a = 0, 60 do
-		local i, v = slot(K, mix(low, high, a / 60), first, last)
-		local n = (j - 1) * NK + i
-		local x, y = mix(SX[n], SX[n + 1], v), mix(SY[n], SY[n + 1], v)
-		if a > 0 then
-			long[a + 1] = long[a] + sqrt((x - wasX) ^ 2 + (y - wasY) ^ 2)
+
+local function thinned(): Skin
+	local rows, columns = WaveLight.ROWS, WaveLight.COLUMNS
+	local across = #WaveSkin.K
+	local function some(list: { number }, which: { number }): { number }
+		local out = {}
+		for a, n in which do
+			out[a] = list[n]
 		end
-		wasX, wasY = x, y
+		return out
 	end
-	for b = 0, STEPS do
-		local a, v = slot(long, long[61] * b / STEPS, 1, 61)
-		WALL[(j - 1) * (STEPS + 1) + b + 1] = mix(low, high, (a - 1 + v) / 60)
+	local function grid(list: { number }): { number }
+		local out = {}
+		for _, j in rows do
+			for _, i in columns do
+				table.insert(out, list[(j - 1) * across + i])
+			end
+		end
+		return out
+	end
+	return {
+		Q = some(WaveSkin.Q, rows),
+		K = some(WaveSkin.K, columns),
+		FLAT = some(WaveSkin.FLAT, columns),
+		X = grid(WaveSkin.X),
+		Y = grid(WaveSkin.Y),
+		FOAM = grid(WaveSkin.FOAM),
+		LABEL = grid(WaveSkin.LABEL),
+		LOW = some(WaveSkin.LOW, rows),
+		HIGH = some(WaveSkin.HIGH, rows),
+		LANDS = WaveSkin.LANDS,
+		COLUMNS = columns,
+	}
+end
+
+-- light: the few points or all of them. Never during a ride.
+function SeaShape.use(light: boolean)
+	SKIN = if light then thinned() else WaveSkin :: any
+	SeaShape.SKIN = SKIN
+	Q, K, SX, SY = SKIN.Q, SKIN.K, SKIN.X, SKIN.Y
+	NK = #K
+	first, last = NK, 1
+	for i = 1, NK do
+		if SKIN.FLAT[i] > 1e8 then
+			first, last = min(first, i), i
+		end
+	end
+	SeaShape.FIRST, SeaShape.LAST = first, last
+	middle = 1
+	for j = 1, #Q do
+		if abs(Q[j]) < abs(Q[middle]) then
+			middle = j
+		end
+	end
+	SPREAD, LIP, CHURN = {}, {}, {}
+	for i = 1, NK do
+		SPREAD[i] = if K[i] <= 4 or K[i] > 15.2 then 1 else 0
+	end
+	for i = 1, NK do
+		local d = (K[i] - 7.6) / 1.2
+		LIP[i] = if i >= first and i <= last then exp(-d * d) else 0
+	end
+	for j = 1, #Q do
+		local much = ease(LANDS, LANDS + 60, Q[j]) * (1 - ease(LANDS + 150, LANDS + 400, Q[j]))
+		for i = 1, NK do
+			local n = (j - 1) * NK + i
+			CHURN[n] = if i > first and i < last then 2.6 * much * clamp(SKIN.FOAM[n], 0, 1) else 0
+		end
+	end
+	SeaShape.SPREAD, SeaShape.LIP, SeaShape.CHURN = SPREAD, LIP, CHURN
+	table.clear(WALL)
+	for j = 1, #Q do
+		local low, high = SKIN.LOW[j], SKIN.HIGH[j]
+		local long: { number } = { 0 }
+		local wasX, wasY = 0, 0
+		for a = 0, 60 do
+			local i, v = slot(K, mix(low, high, a / 60), first, last)
+			local n = (j - 1) * NK + i
+			local x, y = mix(SX[n], SX[n + 1], v), mix(SY[n], SY[n + 1], v)
+			if a > 0 then
+				long[a + 1] = long[a] + sqrt((x - wasX) ^ 2 + (y - wasY) ^ 2)
+			end
+			wasX, wasY = x, y
+		end
+		for b = 0, STEPS do
+			local a, v = slot(long, long[61] * b / STEPS, 1, 61)
+			WALL[(j - 1) * (STEPS + 1) + b + 1] = mix(low, high, (a - 1 + v) / 60)
+		end
 	end
 end
+SeaShape.use(false)
+
 function SeaShape.toK(s: number, q: number): number
 	local j, u = slot(Q, q, 1, #Q)
 	local b = min(floor(s * STEPS), STEPS - 1)

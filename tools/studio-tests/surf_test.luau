@@ -26,30 +26,9 @@ local function bot(late, sloppy)
 	end
 end
 local players = {
-	{
-		"does nothing",
-		function()
-			return function()
-				return 0
-			end
-		end,
-	},
-	{
-		"holds left",
-		function()
-			return function()
-				return -1
-			end
-		end,
-	},
-	{
-		"holds right",
-		function()
-			return function()
-				return 1
-			end
-		end,
-	},
+	{ "does nothing", function() return function() return 0 end end },
+	{ "holds left", function() return function() return -1 end end },
+	{ "holds right", function() return function() return 1 end end },
 	{ "beginner", bot(0.42, 0.13) },
 	{ "average", bot(0.28, 0.08) },
 	{ "good", bot(0.16, 0.05) },
@@ -71,18 +50,7 @@ for _, who in players do
 			airs += f.airs
 			tubes += f.tubes
 		end
-		print(
-			string.format(
-				"%-14s%-7s caught %3d%%  %.1f s, %.1f hits, %.1f coins, %.1f airs, %.1f tubes",
-				who[1],
-				level,
-				won,
-				long / 100,
-				hits / 100,
-				got / 100,
-				airs / 100,
-				tubes / 100
-			)
-		)
+		print(string.format("%-14s%-7s caught %3d%%  %.1f s, %.1f hits, %.1f coins, %.1f airs, %.1f tubes",
+			who[1], level, won, long / 100, hits / 100, got / 100, airs / 100, tubes / 100))
 	end
 end

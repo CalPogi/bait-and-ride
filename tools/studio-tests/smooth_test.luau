@@ -11,43 +11,33 @@ local function device(cost: { number }, slowScreen: boolean?) -- seconds a frame
 		end,
 	}
 	local smooth = offline.load({
-		os = {
-			clock = function()
-				return now
-			end,
-		},
+		os = { clock = function()
+			return now
+		end },
 		workspace = {},
 		game = {
 			GetService = function(_, name)
 				if name == "Players" then
-					return { LocalPlayer = {
-						WaitForChild = function()
-							return gui
-						end,
-					} }
+					return { LocalPlayer = { WaitForChild = function()
+						return gui
+					end } }
 				elseif name == "UserInputService" then
 					return {
-						WindowFocusReleased = {
-							Connect = function(_, f)
-								lost = f
-							end,
-						},
-						WindowFocused = {
-							Connect = function(_, f)
-								back = f
-							end,
-						},
+						WindowFocusReleased = { Connect = function(_, f)
+							lost = f
+						end },
+						WindowFocused = { Connect = function(_, f)
+							back = f
+						end },
 					}
 				end
 				return {
 					IsStudio = function()
 						return false
 					end,
-					Heartbeat = {
-						Connect = function(_, f)
-							beat = f
-						end,
-					},
+					Heartbeat = { Connect = function(_, f)
+						beat = f
+					end },
 				}
 			end,
 		},
@@ -65,20 +55,15 @@ local function device(cost: { number }, slowScreen: boolean?) -- seconds a frame
 			changes += if smooth.level ~= before then 1 else 0
 		end
 	end
-	return smooth,
-		run,
-		function()
-			return changes
-		end,
-		function()
-			lost()
-		end,
-		function()
-			back()
-		end,
-		function()
-			done = true
-		end
+	return smooth, run, function()
+		return changes
+	end, function()
+		lost()
+	end, function()
+		back()
+	end, function()
+		done = true
+	end
 end
 
 local smooth, run = device({ 1 / 60, 1 / 60, 1 / 60 })

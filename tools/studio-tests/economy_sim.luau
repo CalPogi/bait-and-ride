@@ -26,7 +26,8 @@ end
 -- Rides measured by fight_test.luau: chance to catch, jumps and coins, on easy, medium and hard water.
 -- Seconds are a whole catch (Brain/Design/Ride and catch.md) plus the time to walk, sell and look around.
 local SECONDS = { 18 + 8, 31 + 8, 44 + 8 }
-local AVERAGE = { catch = { 1, 0.99, 0.96 }, jumps = { 0, 1.7, 2.8 }, coins = { 4.2, 8.9, 11.5 } }
+local AVERAGE =
+	{ catch = { 1, 0.99, 0.96 }, jumps = { 0, 1.7, 2.8 }, coins = { 4.2, 8.9, 11.5 } }
 local GOOD = { catch = { 1, 1, 0.99 }, jumps = { 0, 1.6, 2.7 }, coins = { 4.6, 9.1, 10.7 } }
 -- Minutes a day: the middle, top 25% and top 10% of Roblox players (Brain/Research/Playtime and pacing.md).
 local KINDS = {
@@ -65,7 +66,8 @@ local function play(kind: any, seed: number): any
 		tankSlots = Tanks.sizes[1].holds,
 	}
 	local rod, ride, bait, baitLeft = 1, 1, Gear.baits[1], 0
-	local log: any = { at = {}, casts = 0, caught = {}, earned = { fish = 0, ride = 0, tank = 0, gifts = 0 } }
+	local log: any =
+		{ at = {}, casts = 0, caught = {}, earned = { fish = 0, ride = 0, tank = 0, gifts = 0 } }
 	local day, recent, luckLeft = 1, 0, 0
 	local function mark(what: string)
 		log.at[what] = log.at[what] or day
@@ -160,7 +162,11 @@ local function play(kind: any, seed: number): any
 					pool[i] = 0
 					local b = Gear.baits[i + 1]
 					-- worth it when it costs less than about what its luck adds to a catch
-					if b.price < recent * b.luck * 0.6 and b.price * 10 < p.coins * 0.5 and b.luck > bait.luck then
+					if
+						b.price < recent * b.luck * 0.6
+						and b.price * 10 < p.coins * 0.5
+						and b.luck > bait.luck
+					then
 						bait = b
 					end
 					break

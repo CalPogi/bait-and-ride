@@ -130,8 +130,10 @@ local load = offline.load({
 	},
 })
 
-local Rebirth, Gear, Fish = load("shared/Data/Rebirth"), load("shared/Data/Gear"), load("shared/Data/Fish")
-local Economy, Tanks, Catch = load("shared/Economy"), load("shared/Data/Tanks"), load("shared/Catch")
+local Rebirth, Gear, Fish =
+	load("shared/Data/Rebirth"), load("shared/Data/Gear"), load("shared/Data/Fish")
+local Economy, Tanks, Catch =
+	load("shared/Economy"), load("shared/Data/Tanks"), load("shared/Catch")
 local PlayerData, Inventory = load("server/Systems/PlayerData"), load("server/Systems/Inventory")
 PlayerData.init()
 Inventory.init()
@@ -216,7 +218,10 @@ for n = 1, 10 do
 	same(p.pearls, 7 + n * Rebirth.PEARLS_PER_REBIRTH, "pearls")
 	assert(p.passes["2x-coins"] and p.spirits["spirit-bubble-wisp"], "passes and spirits")
 	local after = Economy.tankIncomeTotal(p) / Rebirth.coinMult(n)
-	assert(math.abs(after - before) < 1e-6 * before, "income grows by the rebirth bonus and nothing else")
+	assert(
+		math.abs(after - before) < 1e-6 * before,
+		"income grows by the rebirth bonus and nothing else"
+	)
 
 	rebirth() -- a second tap does nothing
 	same(p.rebirths, n, "double tap")

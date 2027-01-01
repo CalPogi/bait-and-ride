@@ -48,7 +48,11 @@ local function page(): (number, number)
 	local screens = gui:FindFirstChild("Screens")
 	local canvas = screens and screens:FindFirstChild("Canvas", true)
 	for _, inst in if canvas then canvas:GetDescendants() else {} do
-		if (inst:IsA("ImageLabel") or inst:IsA("ImageButton")) and inst.Image ~= "" and not hidden(inst) then
+		if
+			(inst:IsA("ImageLabel") or inst:IsA("ImageButton"))
+			and inst.Image ~= ""
+			and not hidden(inst)
+		then
 			all += 1
 			n += if inst.IsLoaded then 1 else 0
 		end

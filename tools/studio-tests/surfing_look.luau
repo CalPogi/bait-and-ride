@@ -5,88 +5,25 @@ local roblox = require("@lune/roblox")
 local offline = require("./offline")
 local now = 100
 local nothing = function() end
-local Sea = {
-	ready = true,
-	now = function()
-		return now
-	end,
-	ride = nothing,
-	lane = function()
-		return roblox.CFrame.new()
-	end,
-	wake = nothing,
-	Wake = { hide = nothing },
-}
-local part = setmetatable({}, {
-	__newindex = nothing,
-	__index = function()
-		return nil
-	end,
-})
-local Stage = {
-	puff = nothing,
-	splash = nothing,
-	move = nothing,
-	hide = nothing,
-	neon = function(c)
-		return c
-	end,
-	part = function()
-		return part
-	end,
-}
-Stage.begin, Stage.cf, Stage.folder = nothing, function(c)
-	return c
-end, nothing
-local Props = setmetatable({
-	STARS = 0,
-	rod = function(grip)
-		return grip
-	end,
-}, {
-	__index = function()
-		return nothing
-	end,
-})
-local service = {
-	GetService = function(_, name)
-		return if name == "ReplicatedStorage" then offline.node("") else {}
-	end,
-}
+local Sea = { ready = true, now = function() return now end, ride = nothing, lane = function() return roblox.CFrame.new() end, wake = nothing, Wake = { hide = nothing } }
+local part = setmetatable({}, { __newindex = nothing, __index = function() return nil end })
+local Stage = { puff = nothing, splash = nothing, move = nothing, hide = nothing, neon = function(c) return c end, part = function() return part end }
+Stage.begin, Stage.cf, Stage.folder = nothing, function(c) return c end, nothing
+local Props = setmetatable({ STARS = 0, rod = function(grip) return grip end }, { __index = function() return nothing end })
+local service = { GetService = function(_, name) return if name == "ReplicatedStorage" then offline.node("") else {} end }
 local load = offline.load(
-	{
-		game = service,
-		Vector3 = roblox.Vector3,
-		CFrame = roblox.CFrame,
-		Enum = setmetatable({}, {
-			__index = function()
-				return setmetatable({}, {
-					__index = function()
-						return 0
-					end,
-				})
-			end,
-		}),
-	},
-	{
-		["client/Sea"] = Sea,
-		["client/Ride/Stage"] = Stage,
-		["client/Ride/Props"] = Props,
-		["client/Ride/Boil"] = { KICKS = { 0.17, 0.42, 0.62 }, LAST = 0.78, ready = false, hide = nothing },
-		["client/Fish/FishModel"] = {},
-		["client/Ride/Doll"] = {
-			mix = function(a, b, t)
-				local q = {}
-				for k, v in a do
-					q[k] = if type(v) == "number" then v + (b[k] - v) * t else v:Lerp(b[k], t)
-				end
-				return q
-			end,
-		},
-	}
+	{ game = service, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Enum = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return 0 end }) end }) },
+	{ ["client/Sea"] = Sea, ["client/Ride/Stage"] = Stage, ["client/Ride/Props"] = Props, ["client/Ride/Boil"] = { KICKS = { 0.17, 0.42, 0.62 }, LAST = 0.78, ready = false, hide = nothing }, ["client/Fish/FishModel"] = {}, ["client/Ride/Doll"] = {
+		mix = function(a, b, t)
+			local q = {}
+			for k, v in a do
+				q[k] = if type(v) == "number" then v + (b[k] - v) * t else v:Lerp(b[k], t)
+			end
+			return q
+		end,
+	} }
 )
-local Fight, SeaShape, Surfing, Pilot =
-	load("shared/Fight"), load("shared/SeaShape"), load("client/Ride/Surfing"), load("client/Ride/Pilot")
+local Fight, SeaShape, Surfing, Pilot = load("shared/Fight"), load("shared/SeaShape"), load("client/Ride/Surfing"), load("client/Ride/Pilot")
 local light = require("@lune/process").args[1] == "light" -- on the light sea's wave, whose points are further apart
 SeaShape.use(light)
 local Lip = load("client/Ride/Lip")
@@ -114,9 +51,7 @@ for n, level in { "easy", "medium", "hard", "hard" } do
 		local view = Surfing.view(m, at, size, 4 / 120)
 		Surfing.pose(m, 4 / 120)
 		Surfing.fish(m, T, T, 0)
-		Surfing.draw(f, function(a)
-			return f.log[math.max(first, i - math.floor(a * 120))]
-		end, T, T, size)
+		Surfing.draw(f, function(a) return f.log[math.max(first, i - math.floor(a * 120))] end, T, T, size)
 		for _, v in { at.p, at.board.LookVector, at.me.UpVector, view.from, view.to, view.up } do
 			assert(v.X == v.X and v.Y == v.Y and v.Z == v.Z, "not a number")
 		end
@@ -144,11 +79,7 @@ for n, level in { "easy", "medium", "hard", "hard" } do
 	end
 	local doll = { k = 1, grip = on.p + roblox.Vector3.new(0, 3, 0), put = nothing }
 	Lip.begin(level, {
-		me = on.me,
-		board = on.board,
-		pose = Surfing.pose(m, 1),
-		fish = Surfing.fish(m, T, T, 0),
-		wave = Surfing.wave(),
+		me = on.me, board = on.board, pose = Surfing.pose(m, 1), fish = Surfing.fish(m, T, T, 0), wave = Surfing.wave(),
 		view = { from = view.from, to = view.to, up = view.up, fov = view.fov, tilt = 0 },
 	}, {})
 	local was, cam = on.me.Position, view.from
@@ -171,22 +102,7 @@ for n, level in { "easy", "medium", "hard", "hard" } do
 		lipLow = math.min(lipLow, (at - v.from).Magnitude)
 		was, cam = p, v.from
 		if n == 3 and i % 30 == 0 then
-			print(
-				string.format(
-					"%.1f s  player %4d %3d %5d  fish %4d %3d %5d  camera %4d %3d %5d  fov %d",
-					e,
-					p.X,
-					p.Y,
-					p.Z,
-					at.X,
-					at.Y,
-					at.Z,
-					v.from.X,
-					v.from.Y,
-					v.from.Z,
-					v.fov
-				)
-			)
+			print(string.format("%.1f s  player %4d %3d %5d  fish %4d %3d %5d  camera %4d %3d %5d  fov %d", e, p.X, p.Y, p.Z, at.X, at.Y, at.Z, v.from.X, v.from.Y, v.from.Z, v.fov))
 		end
 	end
 	local w, p = Surfing.wave(), Lip.at(Lip.finish) -- the wave's own skin there must be as high as the sea the board floats on
@@ -201,12 +117,4 @@ end
 print(string.format("largest move of the board between two frames %.1f studs, of the camera %.1f", worst, jump))
 print(`frames with the camera under water: {under}`)
 assert(worst < (if light then 10 else 9) and jump < 9 and under == 0)
-print(
-	string.format(
-		"thrown over the lip: largest move in a frame, player %.1f, camera %.1f; nearest the fish comes %.1f; camera in the water %d",
-		lipBody,
-		lipCamera,
-		lipLow,
-		lipWet
-	)
-)
+print(string.format("thrown over the lip: largest move in a frame, player %.1f, camera %.1f; nearest the fish comes %.1f; camera in the water %d", lipBody, lipCamera, lipLow, lipWet))

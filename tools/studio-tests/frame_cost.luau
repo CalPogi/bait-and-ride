@@ -22,7 +22,8 @@ if _G.cost then
 end
 
 local TURN, SETTLE = 1.0, 0.35 -- seconds each picture is shown, and how many of them do not count yet
-local FIELDS = { "RenderCPUFrameTime", "RenderGPUFrameTime", "SceneDrawcallCount", "SceneTriangleCount" }
+local FIELDS =
+	{ "RenderCPUFrameTime", "RenderGPUFrameTime", "SceneDrawcallCount", "SceneTriangleCount" }
 
 local function web(off: boolean)
 	local map = workspace:FindFirstChild("Web", true)

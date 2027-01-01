@@ -113,31 +113,15 @@ local globals = {
 	Instance = {
 		new = function()
 			local s, fire = signal()
-			return {
-				Event = s,
-				Fire = function(_, ...)
-					fire(...)
-				end,
-			}
+			return { Event = s, Fire = function(_, ...) fire(...) end }
 		end,
 	},
 }
 local load = offline.load(globals, {
-	["shared/Remotes"] = setmetatable({}, {
-		__index = function(_, k)
-			return k
-		end,
-	}),
-	["shared/TankCode"] = {
-		ATTRIBUTE = "Tank",
-		write = function()
-			return ""
-		end,
-	},
+	["shared/Remotes"] = setmetatable({}, { __index = function(_, k) return k end }),
+	["shared/TankCode"] = { ATTRIBUTE = "Tank", write = function() return "" end },
 	["server/Net"] = {
-		on = function(name, fn)
-			handlers[name] = fn
-		end,
+		on = function(name, fn) handlers[name] = fn end,
 		fire = function(_, name, p)
 			if name == "Profile" then
 				sent = p
@@ -145,24 +129,12 @@ local load = offline.load(globals, {
 		end,
 		notice = function() end,
 	},
-	["server/RateLimit"] = {
-		allow = function()
-			return true
-		end,
-	},
-	["server/Systems/Fishing"] = {
-		phase = function()
-			return phase
-		end,
-	},
+	["server/RateLimit"] = { allow = function() return true end },
+	["server/Systems/Fishing"] = { phase = function() return phase end },
 	["shared/Data/Store"] = (function()
 		local pass = { id = "vip", kind = "pass", name = "VIP", robux = 499, robloxId = 11 }
 		local product = {
-			id = "pearls",
-			kind = "product",
-			name = "Pearls",
-			robux = 80,
-			robloxId = 22,
+			id = "pearls", kind = "product", name = "Pearls", robux = 80, robloxId = 22,
 			grants = { { kind = "pearls", amount = 110 } },
 		}
 		return {
@@ -206,34 +178,20 @@ end
 -- One receipt sent again and again
 local a = join(1)
 settle()
-check(
-	"first receipt is granted",
-	(function()
-		local r = buy(1, "A")
-		settle()
-		return r.answer == "granted"
-	end)()
-)
-check(
-	"the same receipt again pays nothing",
-	(function()
-		local r = buy(1, "A")
-		settle()
-		return r.answer == "granted" and PlayerData.get(a).pearls == 110 and PlayerData.get(a).robuxSpent == 80
-	end)()
-)
-buy(1, "B")
-buy(1, "B")
+check("first receipt is granted", (function() local r = buy(1, "A") settle() return r.answer == "granted" end)())
+check("the same receipt again pays nothing", (function()
+	local r = buy(1, "A")
+	settle()
+	return r.answer == "granted" and PlayerData.get(a).pearls == 110 and PlayerData.get(a).robuxSpent == 80
+end)())
+buy(1, "B") buy(1, "B")
 settle()
 check("twice at once pays once", PlayerData.get(a).pearls == 220)
 check("it is on disk before Roblox hears granted", disk.u_1.pearls == 220 and #disk.u_1.receipts == 2)
 check("receipts are not sent to the client", sent.pearls == 220 and #sent.receipts == 0)
-leave(a)
-settle()
-a = join(1)
-settle()
-buy(1, "A")
-settle()
+leave(a) settle()
+a = join(1) settle()
+buy(1, "A") settle()
 check("nor after joining again", PlayerData.get(a).pearls == 220)
 
 -- The save fails
@@ -252,10 +210,8 @@ settle(1)
 check("left before it was saved: Roblox is told later", r.answer == "later" and disk.u_1.pearls == 330)
 broken = false
 disk.u_1.lock = nil -- the failed last save kept it; it runs out by itself
-a = join(1)
-settle()
-r = buy(1, "D")
-settle()
+a = join(1) settle()
+r = buy(1, "D") settle()
 check("and it is granted on the next join, once", r.answer == "granted" and PlayerData.get(a).pearls == 440)
 
 -- The receipt comes before the save has loaded
@@ -268,9 +224,7 @@ check("then grants", r.answer == "granted" and PlayerData.get(b).pearls == 110)
 before = 0
 
 -- Leaving and joining again during a slow last save
-PlayerData.update(b, function(p)
-	p.coins = 777
-end)
+PlayerData.update(b, function(p) p.coins = 777 end)
 after = 0.1
 leave(b)
 b = join(2)
@@ -295,44 +249,27 @@ PlayerData.update(a, function(p)
 end)
 before = 0
 settle(0.2)
-check(
-	"coins and lists are saved from the same moment",
-	disk.u_1.coins == 1000 and table.find(disk.u_1.receipts, "X") ~= nil
-)
+check("coins and lists are saved from the same moment", disk.u_1.coins == 1000 and table.find(disk.u_1.receipts, "X") ~= nil)
 
 -- Another server owns the save
 disk.u_3 = { lock = { jobId = "other", time = os.time() } }
 local c = join(3)
 settle(0.6)
-check(
-	"throwaway profile: no purchase is taken",
-	(function()
-		local x = buy(3, "F")
-		settle()
-		return x.answer == "later" and PlayerData.get(c).pearls == 0
-	end)()
-)
+check("throwaway profile: no purchase is taken", (function() local x = buy(3, "F") settle() return x.answer == "later" and PlayerData.get(c).pearls == 0 end)())
 
 -- Faked passes
-firePrompt(a, 11, true)
-settle()
+firePrompt(a, 11, true) settle()
 check("a faked pass purchase gives nothing", PlayerData.get(a).passes.vip == nil and asked > 0)
 local spent = PlayerData.get(a).robuxSpent
-firePrompt(a, 22, true)
-settle()
+firePrompt(a, 22, true) settle()
 check("nor does a product id", PlayerData.get(a).robuxSpent == spent)
 owned[11] = true
-firePrompt(a, 11, true)
-firePrompt(a, 11, true)
-settle()
-firePrompt(a, 11, true)
-settle()
+firePrompt(a, 11, true) firePrompt(a, 11, true) settle()
+firePrompt(a, 11, true) settle()
 check("a real pass counts once", PlayerData.get(a).passes.vip and PlayerData.get(a).robuxSpent == spent + 499)
 
 -- Spirits
-PlayerData.update(a, function(p)
-	p.spirits["spirit-foam-puff"] = true
-end)
+PlayerData.update(a, function(p) p.spirits["spirit-foam-puff"] = true end)
 phase = "Towing"
 handlers.EquipSpirit(a, "spirit-foam-puff")
 check("no spirit swap in the middle of a catch", #PlayerData.get(a).spiritsEquipped == 0)

@@ -10,11 +10,11 @@ sky=open(r+'game/src/client/Sea/Sky.luau').read()
 sun=re.search(r'Sky\.SUN\s*=\s*(.*)',sky)[1];print(sun)
 a=sh.index('-- The colours of a third');b=sh.index('function Sheet.send')
 con=re.search(r'local SHINE, GOLD =.*',sh)[0]; 
-pre='local create,dot,cross,unit=vector.create,vector.dot,vector.cross,vector.normalize local min,exp=math.min,math.exp local V=create(0.62,0.25,-1) local SUN=unit(V)\n'+con+'\nlocal Color3={new=function(a,b,c) return {a or 0,b or 0,c or 0} end}\n'
+pre='local create,dot,cross,unit=vector.create,vector.dot,vector.cross,vector.normalize local min,max,exp=math.min,math.max,math.exp local V=create(0.62,0.25,-1) local SUN=unit(V)\n'+con+'\nlocal Color3={new=function(a,b,c) return {a or 0,b or 0,c or 0} end}\n'
 extra=re.findall(r'^local (?:BODY|WARM|MIST)[^\n]*',sh,re.M);pre+='\n'.join(extra)+'\n'
-pre+='local Pictures={GREENS="abcdefghijklmn",CLEAN=5,FAR={x=128,y=32,z=4},far=function(a) return if a>750 then \'z\' elseif a>360 then \'y\' elseif a>200 then \'x\' else nil end}\n'
+pre+='local Pictures={GREENS="abcdefghijklmn",CLEAN=5,FAR={},far=function(a) return if a>900 then "z" elseif a>560 then "y" elseif a>360 then "w" elseif a>200 then "x" else nil end}\n'
 tile=re.search(r'Sheet.TILE = (\d+)',sh)[1]
-pre+='local Sheet:any={TILE=%s,WRAP=160,drift=0} Sheet.__index=Sheet\nfunction Sheet.new(a,b,l) local n=a*b return setmetatable({rows=a,across=b,at={},uv={},base=table.create(n,create(0.02,0.09,0.26)),shine=table.create(n,1),sky=table.create(n,1),color={},phase=0,level=l},Sheet) end\n'%tile
+pre+='local Sheet:any={TILE=%s,WRAP=160,drift=0} Sheet.__index=Sheet\nfunction Sheet.new(a,b,l) local n=a*b return setmetatable({rows=a,across=b,at={},uv={},base=table.create(n,create(0.02,0.09,0.26)),shine=table.create(n,1),sky=table.create(n,1),color={},top=table.create(n,4),phase=0,level=l},Sheet) end\n'%tile
 extra2=sh[sh.index('local HAZE, WARM'):sh.index('local WIDEST')]
 pre+=extra2+re.sub(r': Sheet\b','',sh[a:b]).replace('self: Sheet','self: any')
 s=s.replace('require(ReplicatedStorage.Shared.SeaShape)','require("../../game/src/shared/SeaShape")').replace('local Sheet = require(script.Parent.Sheet)',pre)

@@ -124,10 +124,14 @@ Kiel: "simulate a real wave bruh". Changed, and looked at from the side with `to
 - From the Studio pictures of ffe79b4: the sun's glitter is now a strip under the sun, and far water has no foam lace.
 - What looked like white lace with dark holes all over the wave was not foam: where lace had been thinned out, the bright base showed without its dark ripples. So the ripples are kept apart (`lookR`) and come out under the lace.
 - Steps a to n of the water's picture: a to e take the lace away, f to n go to green. In front of the big wave the lace goes in five steps while the wave grows (`Sheet.bare`); around the dock it lies close by and mostly to the left, as in the film.
-- All pictures now cover 80 studs. At 160 the water by the dock was blurred.
-- On the open wall the rider is 36 studs ahead of the break: nearer, the top of the real wave is flat, and the camera looks down from it.
+- All pictures now cover 40 studs. At 160 and 80 the water right in front of the camera was a blur, or a flat plane (the end of the catch).
+- On the open wall the rider is 3 studs behind the break (`OPEN` in `SeaShape.luau`), and `s` ends where the upright face tips over into the shelf under the crest. There the crest climbs the screen at 50 to 70 degrees low on the wall and about 25 high on it (film: 35 to 55). At 36 studs ahead the face is a slope of 35 degrees and the crest showed at 20.
 - From the Studio pictures of d8d4728: pictures made in a script have no smaller copies for the distance, so far water turns to grey grain. From 200 studs on we use pictures averaged beforehand (`Pictures.FAR`).
 - Ripples are dark water with few, fine, bright points. An evenly bright picture makes the face grey. On the wave they are turned to lie along the crest (upper case steps).
 - The green steps showed as straight edges on the face. Each point's colour now makes up for the difference between its picture's step and the green it should have (`Pictures.level`), so the average colour runs on smoothly. Nine steps are needed: with four the edges show again, in the ripples' strength.
+- The sun's path is as narrow as the sun at the horizon, and wider close by. The calm grid leans so that its finest columns run out below the sun, and the averaged far pictures are thin (`Pictures.THIN`), or they dim the path.
+- Not proven yet: the grey water close by (rise-series-fixed.jpg) is in no drawing of ours, only in Studio, and only where the meshes' normal points away from the camera. So it is probably Roblox's own sheen. The normal now turns with the camera (`Sheet.look`).
+- Close to the camera the water hardly shows the sky (`Sheet.light`), or it turns grey.
+- The calm sea shows first, the big wave is made after it. `Sea.ready` means that both are there.
 - Spray in the tube's mouth stays thin and short, and is cleared before the camera gets out, or the picture goes white.
 - `tools/studio-tests/water/draw.py` draws previews with the same pictures, and without smaller copies, as Studio does. Numbers by the dock against the film still need a Studio picture: the preview leaves out fog and Studio's light.

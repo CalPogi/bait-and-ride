@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Calm = require(script.Calm)
 local Pictures = require(script.Pictures)
+local Sheet = require(script.Sheet)
 local Sky = require(script.Sky)
 local Wake = require(script.Wake)
 local Wave = require(script.Wave)
@@ -19,7 +20,8 @@ local Wave = require(script.Wave)
 export type Ride = Wave.Wave
 
 local Sea = {}
-Sea.ready = false
+Sea.ready = false -- the big wave is there too; the calm sea shows some seconds earlier
+Sea.busy = false -- a catch is running (Ride/Show)
 Sea.puff = nil :: Content? -- a soft round puff of spray
 
 Sea.wake = Wake.draw -- the board's white trail: Sea.wake(Sea.lane(), points)
@@ -139,7 +141,8 @@ local function sink()
 	end
 end
 
--- Takes a few seconds, spread over many frames. Errors when Roblox has no memory or no permission for it.
+-- Takes a few seconds, spread over many frames, and returns when the calm sea shows. The big wave is made after
+-- that: nobody needs it before the first fish is reeled in. Errors when Roblox has no memory or no permission for it.
 function Sea.start()
 	local folder = Instance.new("Folder")
 	folder.Name = "Sea"
@@ -152,8 +155,6 @@ function Sea.start()
 		)
 		Calm.build(folder)
 		Sky.build()
-		Wave.build(folder)
-		Wake.build(folder)
 	end)
 	if not ok then
 		folder:Destroy()
@@ -163,8 +164,22 @@ function Sea.start()
 	task.spawn(sink)
 	folder.Parent = workspace
 	Sky.face(lane)
-	Sea.puff = Wave.puff
-	Sea.ready = true
+	Pictures.BUSY = 0.008
+	task.spawn(function()
+		local done, whyNot = pcall(function()
+			Wave.build(folder)
+			Wake.build(folder)
+		end)
+		if not done then
+			warn("[sea] no big wave, the ride stays on flat water:", whyNot)
+			return
+		end
+		while Sea.busy do -- not in the middle of a catch: that one ends on the water it began with
+			task.wait(0.2)
+		end
+		Sea.puff = Wave.puff
+		Sea.ready = true
+	end)
 	local wasAt = Vector3.zero
 	local onWave = false
 	RunService:BindToRenderStep("Sea", Enum.RenderPriority.Last.Value, function()
@@ -174,7 +189,8 @@ function Sea.start()
 		local cut = (view.Position - wasAt).Magnitude > 30
 		wasAt = view.Position
 		local eye = lane:PointToObjectSpace(view.Position)
-		local w = riding
+		Sheet.look(lane:VectorToObjectSpace(view.LookVector))
+		local w = if Sea.ready then riding else nil
 		if (w ~= nil) ~= onWave then
 			onWave = w ~= nil
 			cut = true

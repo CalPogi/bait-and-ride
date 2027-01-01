@@ -33,6 +33,7 @@ type Piece = {
 	vid: { number },
 	uid: { number },
 	cid: { number },
+	nid: number?, -- its one normal: see Sheet.look
 	at: { any },
 	uv: { any },
 	color: { any },
@@ -45,9 +46,10 @@ type Piece = {
 local Sheet = {}
 Sheet.__index = Sheet
 
-Sheet.TILE = 80 -- studs one picture covers
+Sheet.TILE = 40 -- studs one picture covers
 Sheet.WRAP = 160 -- where the sheets start counting again: a whole number of pictures
 Sheet.AWAY = AWAY
+Sheet.normal = AWAY :: any
 Sheet.drift = 0 -- studs the ripples have slid under the waves ridden so far
 
 export type Sheet = typeof(setmetatable(
@@ -61,6 +63,7 @@ export type Sheet = typeof(setmetatable(
 		sky: { number }, -- and how much of the sky
 		color: { any },
 		lit: { number }, -- how green each point's picture should be, 0 to 1
+		top: { number }, -- how bright each point's colour may get: see Pictures.THIN
 		level: (number, number) -> string, -- which picture lies on the cell at (row, across)
 		pieces: { Piece },
 		phase: number,
@@ -82,6 +85,7 @@ function Sheet.new(rows: number, across: number, level: (number, number) -> stri
 		sky = table.create(n, 1),
 		color = table.create(n, Color3.new() :: any),
 		lit = table.create(n, 0),
+		top = table.create(n, 1),
 		level = level,
 		pieces = {} :: { Piece },
 		phase = 0,
@@ -94,7 +98,7 @@ end
 function Sheet.light(self: Sheet, eye: any, all: boolean)
 	local rows, across = self.rows, self.across
 	local at, base, shine, sky = self.at, self.base, self.shine, self.sky
-	local color = self.color
+	local color, top = self.color, self.top
 	self.phase = (self.phase + 1) % 3
 	local phase = self.phase
 	for j = 1, rows do
@@ -116,13 +120,17 @@ function Sheet.light(self: Sheet, eye: any, all: boolean)
 			f = 1 - f
 			local c = base[n]
 			local glint = dot(up, unit(view + SUN))
-			c += (SHINE - c) * ((0.24 + 0.62 * f * f * f * f) * sky[n])
+			-- close by one looks between the ripples, not along them: dark water, hardly any sky
+			local near = min(1, far * 0.006)
+			c += (SHINE - c) * ((0.24 + 0.62 * f * f * f * f) * sky[n] * (0.35 + 0.65 * near))
 			if glint > 0.9 then
 				-- the sun's path: a strip under the sun, not the whole sea
 				local flat = math.sqrt(view.x * view.x + view.z * view.z)
 				local along = -dot(view, LOW) / (flat + 1e-6)
 				if along > 0.8 then
-					c += GOLD * (3.4 * glint ^ 48 * along ^ 26 * shine[n])
+					-- narrower further out, as wide as the sun at the horizon
+					local wide = along ^ (26 + min(260, far * 0.5))
+					c += GOLD * (3.4 * glint ^ 48 * wide * shine[n])
 				end
 			end
 			if far > 60 then
@@ -130,7 +138,8 @@ function Sheet.light(self: Sheet, eye: any, all: boolean)
 				to = if to > 0 then to * to * to * to else 0
 				c += (HAZE + (WARM - HAZE) * to - c) * (1 - exp((60 - far) * 0.0008))
 			end
-			color[n] = Color3.new(min(1, c.x), min(1, c.y), min(1, c.z))
+			local m = top[n]
+			color[n] = Color3.new(min(m, c.x), min(m, c.y), min(m, c.z))
 		end
 	end
 end
@@ -143,6 +152,17 @@ local function evened(c: Color3, gain: number, lift: any): Color3
 	)
 end
 
+-- Which way all the water faces for Roblox's own light: to the camera, but never to the sun. Facing away from the
+-- camera it got a grey sheen from Roblox's sky, and facing the sun a purple one. look: the camera's, in the sheet's space.
+function Sheet.look(look: any)
+	local n = create(-look.X, 0.6 - look.Y, -look.Z)
+	local sun = dot(n, SUN)
+	if sun > 0 then
+		n -= SUN * sun
+	end
+	Sheet.normal = unit(n)
+end
+
 function Sheet.send(self: Sheet, all: boolean)
 	local at, uv, color = self.at, self.uv, self.color
 	for i, p in self.pieces do
@@ -153,6 +173,9 @@ function Sheet.send(self: Sheet, all: boolean)
 		local mesh = p.mesh :: any
 		mesh:BatchSetValues(p.vid, P)
 		mesh:BatchSetValues(p.uid, U)
+		if p.nid then
+			mesh:SetNormal(p.nid, Sheet.normal)
+		end
 		if all or i % 3 == self.phase then
 			local C, gain, lift = p.color, p.gain, p.lift
 			if gain and lift then
@@ -245,9 +268,18 @@ function Sheet.build(
 	local at, uv, color = self.at, self.uv, self.color
 	local cutX, cutZ = cuts(across, x), cuts(self.rows, z)
 	local groups: { [string]: { number } } = {}
+	local top = self.top
+	for n = 1, self.rows * across do
+		top[n] = 4
+	end
 	for j = 1, self.rows - 1 do
 		for i = 1, across - 1 do
-			local key = `{self.level(j, i)} {cutX[i]} {cutZ[j]}`
+			local level = self.level(j, i)
+			if not Pictures.THIN[level] then
+				local n = (j - 1) * across + i
+				top[n], top[n + 1], top[n + across], top[n + across + 1] = 1, 1, 1, 1
+			end
+			local key = `{level} {cutX[i]} {cutZ[j]}`
 			local list = groups[key] or {}
 			groups[key] = list
 			table.insert(list, (j - 1) * across + i)
@@ -261,7 +293,9 @@ function Sheet.build(
 			level = "0"
 		end
 		local look = Pictures.water(level)
-		local even = turned or level ~= "T" and level ~= string.lower(level)
+		local even = turned
+			or Pictures.THIN[level] ~= nil
+			or level ~= "T" and level ~= string.lower(level)
 		local lo, hi = at[list[1]] :: Vector3, at[list[1]] :: Vector3
 		for _, n in list do
 			for _, c in { n, n + 1, n + across, n + across + 1 } do
@@ -330,6 +364,11 @@ function Sheet.build(
 		mesh:SetFaceUVs(f, { p.uid[1], p.uid[1], p.uid[1] })
 		mesh:SetFaceColors(f, { p.cid[1], p.cid[1], p.cid[1] })
 		p.mesh = Sheet.fixed(mesh, p.vid, p.uid, p.cid)
+		local normals = p.mesh:GetNormals()
+		p.nid = if #normals == 1 then normals[1] else nil
+		if not p.nid then
+			warn("[sea] a mesh with", #normals, "normals: its water keeps the grey sheen")
+		end
 		p.part = Sheet.part(p.mesh, look, name)
 		p.part.LocalTransparencyModifier = if self.shown then 0 else 1
 		p.part.Parent = folder

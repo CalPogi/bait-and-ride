@@ -72,8 +72,8 @@ for w in W:
     dx,dy=np.gradient(w[0]),np.gradient(w[1]);ang=np.degrees(np.arctan2(-dy,dx));f=ks>=8   # 0 flat, 90 upright, more: overhead
     ang[ang<-90]+=360
     j=[i for i in np.nonzero(f)[0] if ang[i]>=10];l=max(j) if j else len(ks)-6
-    u=l
-    while u-1>=0 and ks[u-1]>=8.3 and ang[u-1]<122 and ang[u-1]>18:u-=1
+    u=l;edge=18+48*ease(-70,-15,q);steep=False   # by the rider the wall ends where the face tips over into the shelf under the crest
+    while u-1>=0 and ks[u-1]>=8.3 and ang[u-1]<122 and ang[u-1]>(edge if steep else 18):u-=1;steep=steep or ang[u]>edge+8
     lo.append(ks[l]);hi.append(ks[u])
 sm=lambda a:np.convolve(np.pad(np.array(a),8,mode='edge'),np.hanning(19)[1:-1]/np.hanning(19).sum(),'valid')
 lo,hi=sm(lo),sm(hi)

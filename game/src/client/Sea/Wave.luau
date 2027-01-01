@@ -73,7 +73,7 @@ local function levelOf(j: number, i: number): string
 	local foam = (FOAM[n] + FOAM[n + 1] + FOAM[n + NK] + FOAM[n + NK + 1]) / 4
 	local q = (Q[j] + Q[j + 1]) / 2
 	local out = X[n] - X[(j - 1) * NK + feet[j]] -- past the foot of the wall
-	if K[i] >= 8.4 and (q <= 15 or out >= 0.5 and q < LANDS + 30) then
+	if K[i] >= 8.4 and (q <= 45 or out >= 0.5 and q < LANDS + 30) then
 		foam = 0 -- not broken yet, or the lip has not come down there: smooth
 	end
 	-- the tube's wall, and a good way out over the flat water, where the change of picture hardly shows
@@ -81,7 +81,7 @@ local function levelOf(j: number, i: number): string
 		K[i] >= 8.4
 		and FLAT[i] > 1e8
 		and out < 0.5
-		and q > 15
+		and q > 45
 		and q < LANDS + 75
 		and foam > 0.12
 		and foam < 0.9
@@ -109,16 +109,24 @@ local touched: { number } = {} -- the points whose colour the edges changed
 
 for j = 1, NQ do
 	local q = Q[j]
+	-- by the break the light comes through the upright face, whose edge is only half as high as the crest
+	local edge = 1
+	for i = FIRST, LAST do
+		if K[i] >= 8 and K[i] <= WaveSkin.HIGH[j] then
+			edge = clamp(1.15 * Y[(j - 1) * NK + i], 0.3, 1)
+		end
+	end
+	edge = mix(1, edge, ease(-70, -10, q) * (1 - ease(50, 90, q)))
 	for i = 1, NK do
 		local n = (j - 1) * NK + i
 		local up = if FLAT[i] > 1e8 then max(0, Y[n]) else 0
 		local back = 1 - ease(7.2, 8.7, K[i])
 		-- light comes through where the wave is thin
-		local thin = up + 0.28 * math.noise(i * 0.34, q * 0.012, 3)
+		local thin = min(1, up / edge) + 0.28 * math.noise(i * 0.34, q * 0.012, 3)
 		local g = max(ease(0.56, 0.90, thin), ease(0.10, 0.42, thin) * back)
 			* ease(0.12, 0.42, up + (if up > 0 then 0.25 * back else 0))
 		local tube = if K[i] >= 8
-			then ease(-40, 50, q) * (1 - ease(LANDS + 60, LANDS + 100, q))
+			then ease(20, 75, q) * (1 - ease(LANDS + 60, LANDS + 100, q))
 			else 0
 		local out = if FLAT[i] > 1e8 then X[n] - X[(j - 1) * NK + feet[j]] else 9 -- past the foot of the wall
 		tube *= 1 - ease(0.6, 2, out)

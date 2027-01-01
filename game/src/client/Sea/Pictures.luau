@@ -8,9 +8,10 @@ local AssetService = game:GetService("AssetService")
 local EncodingService = game:GetService("EncodingService")
 
 local DATA = script.Parent.Data
-local BUSY = 0.006 -- seconds of work in one frame
 
 local Pictures = {}
+
+Pictures.BUSY = 0.014 -- seconds of work in one frame; less once the sea can be seen (Sea.start)
 
 -- The water's colours are painted for bright shade (ambient light 236). The islands need less (Sea.light: 165),
 -- so the water adds the rest itself. Dimmer light there, more here: white foam should come out at about 235.
@@ -19,7 +20,7 @@ Pictures.GLOW = 0.47
 local since = 0
 -- Lets a frame through when this one has had its share of work.
 function Pictures.breathe()
-	if os.clock() - since > BUSY then
+	if os.clock() - since > Pictures.BUSY then
 		task.wait()
 		since = os.clock()
 	end
@@ -69,12 +70,15 @@ end
 -- The levels of water. 0: open water with foam lace. a to n: the same at half its size, in steps nobody sees: first
 -- the lace goes (a to e, CLEAN steps), then the ripples turn green and weaker where light comes through the wave.
 -- A to N: the same on the big wave, where the ripples' long streaks turn to lie along the crest.
--- x, y, z: clean water further and further out. Roblox does not smooth these pictures with distance, so far
+-- x, w, y, z: clean water further and further out. Roblox does not smooth these pictures with distance, so far
 -- ripples would flicker as grey grain: here they are averaged, z to one even colour.
 -- 1, 2, 3: more and more white water, T: the tube's wall.
 Pictures.GREENS = "abcdefghijklmn"
 Pictures.CLEAN = 5
-Pictures.FAR = { x = 128, y = 32, z = 4 }
+Pictures.FAR = { x = 128, w = 64, y = 32, z = 4 }
+-- Averaged ripples cover everything evenly and would dim the sun's path. So they are this much thinner there, and the
+-- points' own colours make up for it (Pictures.level).
+Pictures.THIN = { y = 0.3, z = 0.3 } :: { [string]: number }
 -- u: 0 navy to 1 green. Gives the dark ripple's colour and how strong the ripples are.
 local function tint(u: number): (number, number, number, number)
 	return 3 + u, 11 + 54 * u, 40 + 42 * u, 1 - 0.66 * u
@@ -94,7 +98,7 @@ local COVER = 0.685 -- how much of the picture the ripples cover on average (the
 function Pictures.level(level: string, u: number): (number, any)
 	local r, g, b, much = tint(u)
 	local r0, g0, b0, much0 = ripples(level)
-	much, much0 = much * COVER, much0 * COVER
+	much, much0 = much * COVER, much0 * COVER * (Pictures.THIN[level] or 1)
 	local rest = 255 * (1 - much0)
 	return (1 - much) / (1 - much0),
 		vector.create(
@@ -105,7 +109,12 @@ function Pictures.level(level: string, u: number): (number, any)
 end
 -- How far out which of them lies. away: studs from the camera's usual place.
 function Pictures.far(away: number): string?
-	return if away > 750 then "z" elseif away > 360 then "y" elseif away > 200 then "x" else nil
+	return if away > 900
+		then "z"
+		elseif away > 560 then "y"
+		elseif away > 360 then "w"
+		elseif away > 200 then "x"
+		else nil
 end
 local small: buffer? = nil
 local function halved(): buffer
@@ -172,7 +181,7 @@ function Pictures.water(level: string): SurfaceAppearance
 	local image
 	local size = Pictures.FAR[level]
 	if size then
-		local wide = 512 // size
+		local wide, thin = 512 // size, Pictures.THIN[level] or 1
 		image = draw(size, size, function(i)
 			local sum, from = 0, (i // size) * wide * 512 + (i % size) * wide
 			for y = 0, wide - 1, math.max(1, wide // 16) do
@@ -180,7 +189,15 @@ function Pictures.water(level: string): SurfaceAppearance
 					sum += buffer.readu8(under :: buffer, from + y * 512 + x)
 				end
 			end
-			return bit32.bor(color[0], bit32.lshift(sum // math.min(wide, 16) ^ 2, 24))
+			return bit32.bor(color[0], bit32.lshift(sum * thin // math.min(wide, 16) ^ 2, 24))
+		end)
+	elseif under and lace == 0 then -- most of them: only ripples
+		local low: { [number]: number } = {}
+		for a = 0, 255 do
+			low[a] = bit32.bor(color[0], bit32.lshift(a * much // 1, 24))
+		end
+		image = draw(n, n, function(i)
+			return low[buffer.readu8(under, if turned > 0 then (i % n) * n + i // n else i)]
 		end)
 	else
 		image = draw(n, n, function(i)

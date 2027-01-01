@@ -1,7 +1,7 @@
 -- Shows the game's own sea modules in an empty place (built by tools/sea/test-place.py). Not in the game.
 -- Workspace attributes: View = "dock", "swap" (the same with the ride's sheet, its wave 6 s away to the left), "back" (far out, the wave dies and the calm sea takes over),
 -- "out", "up", "ride", "film" (calm, the wave grows, a cut to the ride from second 4 on); Hold = seconds into the ride to stand still at (nil plays).
--- Results: SeaReady, SeaError, SeaMs (script time a frame of the sea).
+-- Results: SeaCalm and SeaReady (seconds until the calm sea shows, until the wave is there too), SeaError, SeaMs (script time a frame of the sea).
 local RunService, ReplicatedStorage, Workspace = game:GetService("RunService"), game:GetService("ReplicatedStorage"), game:GetService("Workspace")
 local Sea, SeaShape = require(script.Parent:WaitForChild("Sea")), require(ReplicatedStorage.Shared.SeaShape)
 local function part(size, cf, color, material) local p = Instance.new("Part") p.Anchored, p.Size, p.CFrame, p.Color, p.Material = true, size, cf, color, material or Enum.Material.SmoothPlastic p.Parent = Workspace return p end
@@ -11,9 +11,12 @@ for i = 0, 8 do part(Vector3.new(14, 0.8, 4.4), CFrame.new(0, 3.2, -222 - i * 4.
 part(Vector3.new(4, 16, 4), CFrame.new(-20, 9, -190), Color3.fromHex("8a5a30")) part(Vector3.new(18, 6, 18), CFrame.new(-20, 19, -190), Color3.fromHex("4fb84a"))
 part(Vector3.new(6, 5, 6), CFrame.new(18, 3, -200), Color3.fromHex("f0392f")) part(Vector3.new(6, 5, 6), CFrame.new(26, 3, -206), Color3.fromHex("fffaf0"))
 local rider, board = part(Vector3.new(2, 5, 1.4), CFrame.new(), Color3.fromRGB(38, 104, 214)), part(Vector3.new(2.3, 0.4, 6.4), CFrame.new(), Color3.fromRGB(16, 20, 29))
+local first = os.clock()
 local ok, why = pcall(Sea.start)
 if not ok then warn("[sea test]", why) Workspace:SetAttribute("SeaError", tostring(why)) return end
-Workspace:SetAttribute("SeaReady", true)
+Workspace:SetAttribute("SeaCalm", os.clock() - first)
+while not Sea.ready do task.wait() end
+Workspace:SetAttribute("SeaReady", os.clock() - first) -- seconds
 local cam = Workspace.CurrentCamera
 local function smooth(a, b, x) local u = math.clamp((x - a) / (b - a), 0, 1) return u * u * (3 - 2 * u) end
 -- a made-up ride: in from the dock's side, up and down the wall, 5 s in the tube, out again

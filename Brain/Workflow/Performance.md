@@ -57,7 +57,7 @@ Kiel's laptop, one player, median frame:
 - After building the map with an older `build.luau`: run `tools/forge/detail.luau` in Edit mode, then save.
 
 ## What the new sea costs (2027-01-01, Kiel's laptop, Studio)
-Measured with `tools/studio-tests/sea_cost.luau`: one thing left out at a time, two runs in Studio (two rides on the wave, then four). Middle frame time in ms.
+Measured with `tools/studio-tests/sea_cost.luau`: one thing left out at a time, two runs in Studio (two catches, one of them lost early, then three). Middle frame time in ms.
 
 | Left out | Calm, run 1 | Calm, run 2 | Wave, run 1 | Wave, run 2 |
 |---|---|---|---|---|

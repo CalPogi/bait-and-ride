@@ -57,3 +57,5 @@ The base of the plan works: a few uploaded meshes, moved by CFrame, height from 
 
 ## Needed from Kiel
 About **8 uploads**, under the experience owner's account: 4 meshes, 1 flow tile, 1 Beam strip, 1 foam/spray sprite, 1 test or spare. Plus 10 minutes with a real phone. No ID-gated API needed.
+
+Tested since, with corrections: [[Realistic water test in Studio]].

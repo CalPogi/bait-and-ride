@@ -31,3 +31,6 @@ Claude's numbers, not Kiel's: wave 60 studs high, 78 studs a second, fish about 
 In one folder: the files of `tools/mockup/surf/`, `three.min.js`, and from `tools/mockup/ride/` `fish-motion.js` and `world.js` (apply `world.patch`, then change `const coins =` to `var coins =`). Run `build.sh`, serve on port 8150. `cmp.js` draws one still per reference frame (`stills.json`), `side.sh` puts them next to the clip's frames (`ref/sNN.jpg`, board section "Wave reference, second by second"), `rec.js FROM TO` takes the film's frames at 30 a second. `kit/` packs the wave for other mockups.
 
 ![[surf-wave.jpg]]
+
+## How close Roblox gets (tested 2027-01-01)
+Film and Roblox side by side, and the speed: [[Realistic water test in Studio]]. At the highest graphics the wave, tube, sky and sun path come close. At low graphics the water goes flat and loses its glitter, and the ride ran at about 25 frames a second on the laptop, so this version is too heavy to put in the game. Proposed next: fewer wave points, and glitter painted into the water pictures so it does not depend on the graphics level. Phones are untested.

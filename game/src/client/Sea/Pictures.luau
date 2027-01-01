@@ -277,8 +277,10 @@ function Pictures.wake(blue: boolean?): SurfaceAppearance
 	local ACROSS, ALONG = if blue then 6 else 9, if blue then 12 else 27 -- holes in one picture
 	local dice = Random.new(7)
 	local spots: { Vector2 } = {}
+	local small: { number } = {} -- how much smaller than the others each hole is
 	for i = 1, ACROSS * ALONG do
 		spots[i] = Vector2.new(dice:NextNumber(), dice:NextNumber())
+		small[i] = 0.45 * dice:NextNumber() ^ 0.7
 	end
 	local thick = buffer.create(WIDE * LONG) -- how much foam lies there
 	local pale = buffer.create(WIDE * LONG) -- and how white it is
@@ -290,9 +292,10 @@ function Pictures.wake(blue: boolean?): SurfaceAppearance
 			local away = 9
 			for dj = -1, 1 do
 				for di = -1, 1 do
-					local spot = spots[((j + dj) % ALONG) * ACROSS + (i + di) % ACROSS + 1]
+					local n = ((j + dj) % ALONG) * ACROSS + (i + di) % ACROSS + 1
+					local spot = spots[n]
 					local dx, dy = i + di + spot.X - cx, j + dj + spot.Y - cy
-					away = math.min(away, math.sqrt(dx * dx + dy * dy))
+					away = math.min(away, math.sqrt(dx * dx + dy * dy) + small[n])
 				end
 			end
 			local side = math.clamp((1 - math.abs(u * 2 - 1)) / 0.75, 0, 1)
@@ -300,7 +303,7 @@ function Pictures.wake(blue: boolean?): SurfaceAppearance
 			-- periodic along the trail, so that the picture repeats without a seam
 			local patch = math.sin(v * 2 * math.pi + 1) * 0.5
 				+ math.sin(v * 6 * math.pi + u * 5) * 0.5
-			local k = if blue then 0.5 + 0.12 * patch else side * (0.72 + 0.13 * patch)
+			local k = if blue then 0.5 + 0.12 * patch else side * (0.66 + 0.14 * patch)
 			local over = k - (0.92 - away * 1.25)
 			local foam = math.clamp(over / 0.16, 0, 1)
 			foam = foam * foam * (3 - 2 * foam)

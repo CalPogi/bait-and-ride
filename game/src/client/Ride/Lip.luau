@@ -131,7 +131,8 @@ end
 local function floating(c: number): (Vector3, number, Sea.Ride)
 	local R = riderAt(c)
 	local w = waveAt(c, R.Z)
-	local wet = SeaShape.around(w, R.X, R.Z) * ease(1.9, DOWN, c)
+	-- on top of the water, whose sheet is coarser than the board
+	local wet = (SeaShape.around(w, R.X, R.Z) + 0.6) * ease(1.9, DOWN, c)
 	return R + V(0, wet, 0), wet, w
 end
 
@@ -177,7 +178,7 @@ local function bank(on: boolean, w: Sea.Ride)
 			NumberSequenceKeypoint.new(0.7, 0.55),
 			NumberSequenceKeypoint.new(1, 1),
 		})
-		e.Color, e.LightInfluence = ColorSequence.new(Color3.fromRGB(240, 242, 244)), 0.1
+		e.Color, e.LightInfluence = ColorSequence.new(Color3.fromRGB(205, 211, 220)), 0.1
 		e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-12, 12)
 		e.Enabled = false
 		e.Parent = part

@@ -62,6 +62,8 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - Do not teleport a character into a solid, such as a bench: it is thrown out sideways, even over a rope, and looks like a hole in the rail.
 - The plaza deck runs round a pool. From the plaza (0, 48) to the lookout: (31, 48), (31, -22), (62, -22.5), (65, -30), (64.5, -65), (62, -69), (44, -69), (40, -64), (16, -62), (0, -68).
 
+- `tools/studio-tests/loop_test.luau` is out of date: stand on your own island's line first, and the client gives up rides it did not start itself. (2027-01-01)
+
 ## Testing with the real save
 - Best: set the workspace attribute `TestSave` in Edit mode before Play. It plays as a new player and saves nothing. Check that coins and bag start at 0, and remove it before saving the place. (2026-12-27)
 - Without it Studio loads and saves the real profile. Before a test catch, copy the `Profile` remote's table; afterwards set the changed fields back with `ServerStorage.TestProfile:Invoke(field, value)` on the server, then compare. (2026-12-27)

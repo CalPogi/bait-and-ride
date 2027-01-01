@@ -52,7 +52,7 @@ local EVENTS: { [string]: (p: any) -> () } = {
 	snap = function()
 		Audio.play("snap")
 	end,
-	slack = function()
+	away = function()
 		Audio.play("away")
 	end,
 	hearts = function()
@@ -98,10 +98,10 @@ local function rideSounds()
 		speed = math.clamp(m.v / 60, 0.7, 1.35)
 		water = if m.part == "reel" then 0 elseif m.f then 0.12 else math.clamp(m.v / 60, 0.4, 1)
 		reel = if m.reel then 1 else 0
-		tight = math.clamp((m.T - m.high) / math.max(0.05, 1 - m.high), 0, 1)
+		tight = m.hot
 	end
 	Audio.loop("water-loop", water, speed)
-	Audio.loop("reel-loop", reel, 0.9 + 0.3 * (if m then m.T else 0))
+	Audio.loop("reel-loop", reel, 0.9 + 0.3 * (if m then m.pull else 0))
 	Audio.loop("tight-loop", tight, 0.95 + 0.25 * tight)
 	-- quiet while the fish stops fighting, so the burst out of the water lands
 	Audio.music(

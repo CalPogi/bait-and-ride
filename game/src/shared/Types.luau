@@ -119,6 +119,7 @@ export type PlayerProfile = {
 	nextUid: number,
 	heaviestKg: number,
 	robuxSpent: number,
+	receipts: { string }, -- PurchaseIds already handed out (server only, never sent to the client)
 	daily: { streak: number, lastDay: number },
 	bounties: { day: number, list: { Bounty }, chest: boolean },
 	codes: { [string]: boolean },

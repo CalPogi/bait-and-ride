@@ -40,16 +40,15 @@ The rarity sets how long a catch is and how hard it fights.
 ## The fight: reel, then the drag
 Kiel's idea (2026-12-28): "as the playing reel the fish from the island, then after the fish reaches the island, the fish will drag the player and it will be the A D mechanics". It replaced the first ride, where players steered and reeled at once; that one is in the git history before this date. It also answers "casting far away and sudenly it was near doesnt make sense": the player brings the fish in.
 
-1. **Reel, from the dock.** Only the line bar.
-   - Hold to reel and the tension climbs. Let go and it falls. In the gold the fish comes closest; above it slower, below it slowest. The card counts the metres to the island.
-   - On a Common the gold stays put (62% to 86%). From Rare up it slides to a new place every few seconds and is narrower.
-   - In a dash the fish swims out again and pulls on the line. Let go: that always slackens it. **Only what the player can see moves the line.**
-   - A line that stays full snaps: after 0.4 seconds on Common and Uncommon, 0.25 from Rare up. A white strip along the bottom of the bar drains to show the time left. A line that stays slack for 4 seconds loses the fish too.
-   - From Rare up a fish fights in one of three ways, picked at random for now: long runs, quick jerks, or calm and then all at once.
+1. **Reel, from the dock: a tug-of-war** (since 2027-01-01, from [[One whole catch]]). Steering is the only press.
+   - The fish swings round and runs to one side: hold the **other** side and it comes in. It thrashes on the spot: let go.
+   - Pulling with it, or pulling in a thrash, wears the line. Doing it right heals it slowly. Worn through, it snaps. No bar; the line turns red. Out past 84 studs the fish is gone.
+   - A change can be answered up to 0.3 seconds late without harm.
+   - Every fish has a random temper, whatever its rarity (Kiel: difficulty "should not be based on the rarity"): a wild one runs in shorter bursts, wears the line faster and fools you more often. Rarity only makes the fight longer.
 2. **The drag.** At the island it turns and pulls the player onto the board and out to sea. Only steering, no line bar.
    - Three hearts. A hit takes one, up to 4 picked-up coins and the combo, and slows the board. At zero the fish gets away.
    - A dash drags the board to its side. The words on the card say which way. **No arrows anywhere** (Kiel: "remove the arrow thingy everytime").
-   - It is worn out after a set distance: 130, 420 or 800 studs. Then the pulls and the catch.
+   - It is worn out after a set distance: 80, 367 or 747 studs, counted from where the pull off the dock ends (r = 315). Then the pulls and the catch.
    - Speed: 44, 55 and 66 studs a second, and up to 22% faster towards the end. Obstacles get closer together further out.
 
 | Obstacle | What it does | From |
@@ -69,10 +68,11 @@ Numbers are in `game/src/shared/Fight.luau`. `luau tools/studio-tests/fight_test
 
 | Player | Common, Uncommon | Rare, Epic | Legendary up |
 |---|---|---|---|
-| Only holds reel, or does nothing | 0% | 0% | 0% |
-| Beginner | 100%, 4 + 3 s | 94%, 8 + 7 s | 92%, 13 + 11 s |
-| Average | 100%, 3 + 3 s | 99%, 7 + 7 s | 96%, 11 + 11 s |
-| Good | 100%, 3 + 3 s | 100%, 6 + 7 s | 99%, 9 + 11 s |
+| Does nothing | 0% | 0% | 0% |
+| Always holds one side | 34% | 22% | 13% |
+| Beginner (0.45 s late, 22% wrong side at first) | 84%, 9 + 2 s | 79%, 12 + 6 s | 64%, 14 + 10 s |
+| Average | 100%, 7 + 2 s | 99%, 9 + 6 s | 99%, 11 + 10 s |
+| Good | 100%, 6 + 2 s | 100%, 7 + 6 s | 100%, 9 + 10 s |
 
 These are rules playing, not people. Real players decide the final numbers.
 

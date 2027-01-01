@@ -1,6 +1,6 @@
 # One whole catch
 
-**Proposal, 2027-01-01. Not in the game.** Film of the first part: `/mnt/project-files/fishing-on-a-phone/cast-and-reel-3.mp4`. Replaces [[Fishing on a phone]] after Kiel turned that one down.
+**Approved 2027-01-01, being built into the game.** Film of the first part: `/mnt/project-files/fishing-on-a-phone/cast-and-reel-3.mp4`. Replaces [[Fishing on a phone]] after Kiel turned that one down.
 
 | Part | Where it comes from |
 | --- | --- |
@@ -17,7 +17,7 @@ The same two presses as the ride: left half, right half.
 - It thrashes on the spot, seen from the water. Let go, or the line wears out. The line goes red and the edge of the screen with it. No bar.
 - Worn in, the line goes slack for a second, then it pulls the player off the dock.
 
-Numbers and rules: `tools/mockup/catch/duel.js`; `node test-duel.js` tries them. At middle difficulty it takes 9 to 13 s. Good players win nearly always, average ones 82%, slow ones 10%, which is **too hard for beginners**: tune before building. Holding one side, mashing or doing nothing never wins.
+Numbers and rules: `tools/mockup/catch/duel.js`; `node test-duel.js` tries them. At middle difficulty it takes 9 to 13 s. Good players win nearly always, average ones 82%, slow ones 10%, which is **too hard for beginners**: tune before building. Holding one side, mashing or doing nothing never wins. **The game has its own, softer numbers:** `Fight.DUEL` in `game/src/shared/Fight.luau`, results in [[Ride and catch]].
 
 ## The pull: nobody jumps
 The approved film's leap (crouch, somersault, board meets the feet) read as "the player jumped with the surf board". Every move must now follow the line.

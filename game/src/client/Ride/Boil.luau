@@ -123,7 +123,7 @@ function Boil.build()
 				if g % 2 == 0 then -9 else 9
 			)
 		end, function(g, j, i)
-			return Vector2.new(i - 1, (j - 1) / (LONG - 1) * 2.4 + g * 0.37)
+			return Vector2.new(i - 1, (j - 1) / (LONG - 1) * 1.3 + g * 0.37)
 		end, Sea.Pictures.wake(true), "Streams")
 		ball.part.Parent, streams.part.Parent = folder, folder
 		dark = Stage.part({

@@ -23,6 +23,7 @@ local AWAY = -Sky.SUN
 -- Water fades into the haze sooner than the islands do (Lighting's fog): cool, and warm towards the sun.
 local HAZE, WARM = create(0.47, 0.56, 0.69), create(0.84, 0.76, 0.66)
 local LOW = unit(create(SUN.x, 0, SUN.z))
+local ROOM = 120 -- studs the water may move out of the box its mesh was built with
 local WIDEST = 1950 -- studs one mesh may reach (Roblox stops at 2048)
 
 type Piece = {
@@ -198,8 +199,10 @@ function Sheet.fixed(
 		local c = if cid then copy:GetFaceColors(f) else nil
 		for i = 1, 3 do
 			local a = slot[v[i]]
-			uid[a] = u[i]
-			if cid and c then
+			if a then
+				uid[a] = u[i]
+			end
+			if a and cid and c then
 				cid[a] = c[i]
 			end
 		end
@@ -328,6 +331,22 @@ function Sheet.build(
 			end
 			Pictures.breathe()
 		end
+		-- Roblox hides a part by the box it is built with, and the water moves out of that: a triangle without area
+		-- makes the box wider on all sides, the middle stays
+		local size = hi - lo
+		local wide = create(
+			size.x / 2 + math.min(ROOM, (2040 - size.x) / 2),
+			size.y / 2 + math.min(ROOM, (2040 - size.y) / 2),
+			size.z / 2 + math.min(ROOM, (2040 - size.z) / 2)
+		)
+		local f = mesh:AddTriangle(
+			mesh:AddVertex(-wide :: any),
+			mesh:AddVertex(wide :: any),
+			mesh:AddVertex(Vector3.zero)
+		)
+		mesh:SetFaceNormals(f, { away, away, away })
+		mesh:SetFaceUVs(f, { p.uid[1], p.uid[1], p.uid[1] })
+		mesh:SetFaceColors(f, { p.cid[1], p.cid[1], p.cid[1] })
 		p.mesh = Sheet.fixed(mesh, p.vid, p.uid, p.cid)
 		p.part = Sheet.part(p.mesh, look, name)
 		p.part.LocalTransparencyModifier = if self.shown then 0 else 1

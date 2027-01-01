@@ -150,6 +150,7 @@ local function heldAt(R: Vector3, f: Catch, k: number, c: number, push: number):
 end
 
 -- The thick cloud of spray where the wave has broken, at the left of the picture while the player shows the fish.
+local BANK = 34 -- puffs a second
 local cloud: ParticleEmitter? = nil
 local function bank(on: boolean, w: Sea.Ride)
 	local puffs = Sea.puff
@@ -170,7 +171,7 @@ local function bank(on: boolean, w: Sea.Ride)
 		e.TextureContent = puffs
 		e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
 		e.EmissionDirection = Enum.NormalId.Top
-		e.Rate, e.Lifetime, e.Speed = 34, NumberRange.new(2.4, 3.6), NumberRange.new(2, 6)
+		e.Rate, e.Lifetime, e.Speed = BANK, NumberRange.new(2.4, 3.6), NumberRange.new(2, 6)
 		e.Size = NumberSequence.new(24, 40)
 		e.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
@@ -186,6 +187,7 @@ local function bank(on: boolean, w: Sea.Ride)
 	end
 	local e = c :: ParticleEmitter
 	Stage.move(e.Parent :: BasePart, CFrame.new(SeaShape.crestX(w) + 120, 24, riderZ(DOWN) + 150))
+	e.Rate = BANK * Stage.share
 	e.Enabled = true
 end
 

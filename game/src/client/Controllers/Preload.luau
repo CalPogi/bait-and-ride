@@ -6,7 +6,8 @@
 --   2. the map's texture sheets, which nearly every model shares
 --   3. the fish in the player's own tank
 --   4. art of the pages, then the item icons, a few at a time so the queue stays short: a page opened
---      meanwhile gets its own pictures next
+--      meanwhile gets its own pictures next. Not on phones and tablets: there each page gets its pictures
+--      when it is opened, which keeps the memory and the download small
 -- Steps 1 and 2, and the shapes of the map around the player, are what the loading screen waits for
 -- (src/first/Loading): how far they are goes into the PlayerGui attribute "LoadShare", 0 to 1.
 -- A picture that failed is asked for once more at the end.
@@ -17,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local TankCode = require(game:GetService("ReplicatedStorage").Shared.TankCode)
 local State = require(script.Parent.Parent.State)
+local Smooth = require(script.Parent.Smooth)
 local Icons = require(script.Parent.Parent.Ui.Icons)
 local Layers = require(script.Parent.Parent.Ui.Layers)
 local FishModel = require(script.Parent.Parent.Fish.FishModel)
@@ -208,19 +210,21 @@ function Preload.start()
 		FishModel.fetch(item.speciesId)
 	end
 
-	local pages, icons = {}, {}
-	for _, layer in Layers do
-		table.insert(if layer.icon then icons else pages, layer.id)
-	end
-	for name, id in Icons do
-		if not string.find(name, "^page%-ref") then -- boards for the Studio overlay
-			table.insert(icons, id)
+	if not Smooth.small then
+		local pages, icons = {}, {}
+		for _, layer in Layers do
+			table.insert(if layer.icon then icons else pages, layer.id)
 		end
+		for name, id in Icons do
+			if not string.find(name, "^page%-ref") then -- boards for the Studio overlay
+				table.insert(icons, id)
+			end
+		end
+		fetchSlowly(pages)
+		mark("pages")
+		fetchSlowly(icons)
+		mark("icons")
 	end
-	fetchSlowly(pages)
-	mark("pages")
-	fetchSlowly(icons)
-	mark("icons")
 
 	if #failed > 0 then
 		warn(`[Preload] {#failed} pictures failed, asking again`)

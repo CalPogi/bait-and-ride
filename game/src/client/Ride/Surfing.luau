@@ -338,6 +338,7 @@ end
 -- ---------- water off the board, the trail, the coins ----------
 -- Soft spray behind the board and round the fish, as in the film (ride2.js, ride-kit.js). The film's drops fall
 -- back at about half the ride's speed, so they fly along with the other half.
+local CREST = 130 -- puffs a second off the top of the wave
 local clouds: {
 	board: ParticleEmitter,
 	rail: ParticleEmitter,
@@ -394,8 +395,10 @@ local function mist(m: Moment, t: number, T: number, dying: number)
 	local hard = 1 + min(1, abs(m.climb)) + (if m.fell < 0.5 then 1 else 0)
 	c.board.Enabled, c.fish.Enabled = not m.air, true
 	c.rail.Enabled = not m.air and abs(m.climb) > 0.25 -- fine drops off the edge, only in a turn
-	c.rail.Rate = 200 * min(1, abs(m.climb))
-	c.board.Rate, c.fish.Rate = 90 * hard, if m.dashRun then 260 else 160
+	local share = Stage.share
+	c.rail.Rate = 200 * min(1, abs(m.climb)) * share
+	c.board.Rate, c.fish.Rate = 90 * hard * share, (if m.dashRun then 260 else 160) * share
+	c.crest.Rate = CREST * share
 	local behind = CFrame.new(p + face * 0.8 + V(0, 0, 3.5))
 	Stage.move(c.board.Parent :: BasePart, behind)
 	Stage.move(c.rail.Parent :: BasePart, behind)
@@ -481,7 +484,7 @@ function Surfing.build()
 			crest = cloud(
 				puff,
 				V(5, 3, 64),
-				130,
+				CREST,
 				NumberRange.new(0.5, 0.9),
 				grow(0.5, 1.8, 0.6),
 				NumberRange.new(34, 50), -- slower than the ride, so it drifts back past the player

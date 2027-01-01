@@ -148,7 +148,7 @@ local function fall(e: number, d: Doll.Doll): View
 	)
 
 	splash(start.me.Position - V(0, 0, gone(e) * 0.6), e, 3.2, 11, 60)
-	local near = ease(0.15, 0.9, e)
+	local near = ease(0.45, 0.95, e) -- not before the throw has been seen
 	for i = 1, 60 do -- white water closes in from all sides
 		local a, h = rand(i * 3) * 6.28 + e * 3, rand(i * 7)
 		local far = mix(15, 2.5, near) * (0.6 + 0.8 * rand(i * 11))
@@ -159,7 +159,7 @@ local function fall(e: number, d: Doll.Doll): View
 			(0.25 + 0.7 * rand(i * 5)) * near
 		)
 	end
-	foam(e > 0.2, mid + V(0, 1, -2))
+	foam(e > 0.6, mid + V(0, 1, -2))
 
 	local view = start.view
 	local along = V(0, 0, -gone(e))

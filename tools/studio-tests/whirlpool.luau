@@ -41,7 +41,7 @@ local load = offline.load({
 	game = { GetService = function() return { CreateEditableMesh = mesh } end },
 	Vector3 = V, Vector2 = roblox.Vector2, CFrame = roblox.CFrame, Color3 = roblox.Color3,
 }, {
-	["client/Sea"] = { ready = true, Pictures = { water = nothing, wake = nothing } },
+	["client/Sea"] = { ready = true, Pictures = { water = nothing, column = nothing } },
 	["client/Sea/Sheet"] = {
 		fixed = function(m) return m end,
 		part = function(m, _, name) meshes[name] = m return {} end,

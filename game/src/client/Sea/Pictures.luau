@@ -558,6 +558,28 @@ function Pictures.foam(blue: boolean?): (buffer, buffer, number, number)
 	return thick, pale, WIDE, LONG
 end
 
+-- The torn water of the whirlpool: white blots, long in the way the water runs. It repeats
+-- both ways, so it goes right round the column without a seam. How much foam, and how white it is, 0 to 255.
+local SQUARE = 256
+function Pictures.torrent(): (buffer, buffer, number)
+	local dice = Random.new(33)
+	local large, fine = clouds(dice, 20, 9), clouds(dice, 29, 13)
+	local thick, pale = buffer.create(SQUARE * SQUARE), buffer.create(SQUARE * SQUARE)
+	for y = 0, SQUARE - 1 do
+		for x = 0, SQUARE - 1 do
+			local u, v = x / SQUARE, y / SQUARE
+			local a, b = thickness(large, u, v), thickness(fine, u, v)
+			local sum = 0.62 * a + 0.38 * b
+			buffer.writeu8(thick, y * SQUARE + x, math.round(255 * smooth(0.41, 0.46, sum)))
+			buffer.writeu8(pale, y * SQUARE + x, math.round(255 * smooth(0.43, 0.52, sum)))
+		end
+		if y % 2 == 1 then
+			Pictures.breathe()
+		end
+	end
+	return thick, pale, SQUARE
+end
+
 -- blue: for the streams of the "?", half green blue water, half white.
 function Pictures.wake(blue: boolean?): SurfaceAppearance
 	local thick, pale = Pictures.foam(blue)
@@ -584,6 +606,24 @@ function Pictures.wake(blue: boolean?): SurfaceAppearance
 		end)),
 	})
 	look.EmissiveStrength = Pictures.GLOW
+	look.AlphaMode = Enum.AlphaMode.Transparency
+	return look
+end
+
+-- The torrent on a mesh; see-through between the blots.
+function Pictures.column(): SurfaceAppearance
+	local thick, pale, n = Pictures.torrent()
+	local look = (AssetService :: any):CreateSurfaceAppearanceAsync({
+		ColorMap = Content.fromObject(draw(n, n, function(i)
+			local v = buffer.readu8(pale, i) / 255
+			return bit32.bor(
+				math.round(96 + 159 * v),
+				bit32.lshift(math.round(176 + 79 * v), 8),
+				bit32.lshift(math.round(204 + 51 * v), 16),
+				bit32.lshift(buffer.readu8(thick, i), 24)
+			)
+		end)),
+	})
 	look.AlphaMode = Enum.AlphaMode.Transparency
 	return look
 end

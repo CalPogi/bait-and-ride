@@ -125,7 +125,7 @@ Four catches in Studio, each about 3 s into the ride.
 Kiel, on the ribbons that hung off the ball's left side: "the whirlpool couldve been better, center it".
 - **Second try (2027-01-02).** Kiel on the first funnel (place version 315): "whirlpool animation looks shi". Its foam was four even stripes that turned as one stiff piece, like a screw or a barber pole, on a wide flat disc. Now it moves as in the approved film: a thick column of torn white water that shoots up into the ball, straight under it.
 - Rules for its movement: nothing turns as one piece. The inner foam climbs at 24 studs/s and turns 2.6 rad/s, the outer layer at 0.72 and 0.58 of that. The outline is lumps that travel up with the water. The column swings like a hose with both ends under the ball. Foam is measured in studs, so it never stretches when the column shrinks.
-- The foam picture is torn at both sides. Side by side that showed as a dark stripe, so only its middle is used, there and back, and shifted by one height per turn so that it doesn't look mirrored.
+- **Third pass, the foam.** In Studio (version 326) the second try was still a flat white paper cone with a clean cut under the ball. Now it has its own picture (`Sea.Pictures.column`): blots of the film's size, twice as long as wide, repeating both ways, so there is no seam, stripe or mirror. The foam runs on past the blue water, outside the ball and up around its lower side, and ends in tongues, so no edge shows there.
 - Every kick adds speed and sends a swell up; drops tear off its side and fall back, spray circles its foot; at the end the ball drinks it up. The camera stays close, as in the film.
 - Learned from: [tornado effect](https://80.lv/articles/creating-a-tornado-in-unity/) (inner layers faster than outer, outline pushed by moving noise), [water effects](https://80.lv/articles/making-layered-water-vfx-inspired-by-avatar-the-last-airbender) (foam where water meets air, layers out of step), [waterspouts](https://education.nationalgeographic.org/resource/waterspout/) (spray ring at the foot).
 - The film above, the game's shape below (drawn outside Studio, 15 pictures a second): ![[whirlpool-film-above-game-below.jpg]]
@@ -138,7 +138,7 @@ Kiel, on the ribbons that hung off the ball's left side: "the whirlpool couldve 
 
 ## Losing the ride: a wipeout (2027-01-02)
 Kiel, on the stiff rider on a suddenly flat sea: "wtf is this animation in this state". Now (`client/Ride/Spill.luau`, 4.7 s):
-- 0 to 1 s: thrown off the board, a turn and a half down the wall, the board shoots away, the lip comes down and white water closes in until the picture is white.
+- 0 to 1 s: thrown off the board, a turn and a half down the wall, the board shoots away, the lip comes down and, from 0.45 s on, when the throw has been seen, white water closes in until the picture is white.
 - Behind the white the wave is gone and the calm sea is back, so the wave never shrinks on screen; that shrinking gave the hard straight edge between two waters.
 - 1.5 s: the head comes up beside the floating board; shakes the water off; the fish swims out to sea and jumps twice; "It got away!" at 1.9 s; the head drops.
 - In Studio at 10 pictures a second: full sea ![[wipeout-full-sea.jpg]] light sea ![[wipeout-light-sea.jpg]]

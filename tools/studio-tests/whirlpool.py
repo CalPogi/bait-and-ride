@@ -2,8 +2,8 @@
 import sys, numpy as np
 from PIL import Image
 out = sys.argv[1]; W, H = 300, 300
-raw = np.fromfile(f"{out}/foam-white.bin", np.uint8)
-thick, pale = raw[:512*256].reshape(512, 256)/255, raw[512*256:].reshape(512, 256)/255
+raw = np.fromfile(f"{out}/foam-column.bin", np.uint8)
+thick, pale = raw[:65536].reshape(256, 256)/255, raw[65536:].reshape(256, 256)/255
 eye = np.array([14.3, 27.6, -14]); to = np.array([0, 28., 0])
 f = to-eye; f /= np.linalg.norm(f); r = np.cross(f, [0, 1, 0]); r /= np.linalg.norm(r); up = np.cross(r, f)
 S = H/2/np.tan(np.radians(27))
@@ -30,10 +30,10 @@ for shot in range(1, 11):
         if not m.any(): continue
         q = b0[m][:, None]*a[0]+b1[m][:, None]*a[1]+b2[m][:, None]*a[2]
         if name == "Whirlpool":
-            i, j = (q[:, 4] % 1*512).astype(int) % 512, (q[:, 3] % 1*256).astype(int) % 256
+            i, j = (q[:, 4] % 1*256).astype(int) % 256, (q[:, 3] % 1*256).astype(int) % 256
             al = thick[i, j]*q[:, 8]; v = pale[i, j][:, None]
-            tex = np.array([150, 166, 186])/255+np.array([96, 75, 44])/255*v
-            col = tex*q[:, 5:8]*1.1
+            tex = np.array([96, 176, 204])/255+np.array([159, 79, 51])/255*v
+            col = tex*q[:, 5:8]*1.6
         else:
             al = (.8 if name == "Ball" else .85)*q[:, 8]; col = q[:, 5:8]*(.8+.2*np.sin(q[:, 3:4]*40)*np.sin(q[:, 4:5]*30))
         img[Y[m], X[m]] = img[Y[m], X[m]]*(1-al[:, None])+np.clip(col, 0, 1)*al[:, None]

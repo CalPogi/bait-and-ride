@@ -36,6 +36,7 @@ export type Guest = {
 export type Lane = {
 	guest: number, -- which of the guests
 	loop: Loop,
+	long: number,
 	scale: number,
 	height: number,
 	ahead: number,
@@ -334,6 +335,7 @@ function TankLanes.shifts(water: Vector3, guests: { Guest }): { { Lane } }
 				table.insert(lanes, {
 					guest = i,
 					loop = loop,
+					long = g.long,
 					scale = g.scale,
 					height = z + tall / 2 - g.middle,
 					ahead = g.ahead,

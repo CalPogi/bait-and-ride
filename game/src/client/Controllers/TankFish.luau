@@ -3,6 +3,7 @@
 -- The fish everyone has placed swim in their own island's tank, for everybody to see. The server tells
 -- what is in each tank (attribute "TankFish", Shared/TankCode), the map where it is: the part "Water" in
 -- workspace.Map.Plot<n>, whose size is the room inside the glass, so a bigger tank needs no change here.
+-- Every fish has the size its weight gives it. When they don't all fit, they take turns (TURN).
 -- Fish/TankLanes says where each fish swims, Fish/FishModel moves it. All on the client, by the server's
 -- clock, so every player sees a fish in the same place and nothing is sent while they swim.
 --
@@ -29,7 +30,9 @@ local TINY = 2 -- pixels from the middle to the end of the smallest fish drawn i
 local KEEP = 15 -- studs further before a tank drops a level, so it doesn't flicker at the edge
 local SLOW = 1 / 8 -- seconds between two poses of a far fish
 local CENSUS = 0.4 -- seconds between two looks at who is near
-local GLIDE = 1.5 -- seconds a fish takes to its new lane when the tank changes
+local GLIDE = 3 -- seconds a fish takes to its new lane when the tank changes
+local TURN = 45 -- seconds before the next ones swim, in a tank that can't hold all of its fish at once
+local FADE = 0.8 -- seconds in which they come and go
 
 type Swimmer = {
 	shown: TankCode.Shown,
@@ -43,13 +46,17 @@ type Swimmer = {
 	at: CFrame?,
 	from: CFrame?, -- where it was when its lane changed
 	since: number,
+	born: number?, -- when it began to appear
 }
 type Tank = {
 	water: BasePart,
 	size: Vector3,
 	code: string,
-	loop: TankLanes.Loop,
+	kinds: { TankCode.Shown },
+	turns: { { TankLanes.Lane } }, -- who swims together
+	turn: number, -- which of them swim now
 	fish: { Swimmer },
+	leaving: { Swimmer }, -- fading out; `since` is when that began
 	near: boolean,
 	seen: boolean, -- in front of the camera
 	away: number,
@@ -64,6 +71,12 @@ local holder: Folder
 local TankFish = {}
 
 local function empty(tank: Tank)
+	for _, s in tank.leaving do
+		if s.model then
+			s.model:destroy()
+		end
+	end
+	table.clear(tank.leaving)
 	for _, s in tank.fish do
 		if s.model then
 			s.model:destroy()
@@ -100,9 +113,8 @@ local function hidePictures(water: BasePart)
 	end
 end
 
--- Gives every fish its lane. Fish that were there before keep their model and glide over.
-local function settle(tank: Tank, now: number)
-	local old = tank.fish
+-- Plans the lanes of every fish, for each turn.
+local function settle(tank: Tank)
 	local kinds: { TankCode.Shown } = {}
 	local guests: { TankLanes.Guest } = {}
 	for _, item in TankCode.read(tank.code) do
@@ -120,14 +132,25 @@ local function settle(tank: Tank, now: number)
 				middle = (a[3] + b[3]) / 2 * k,
 				scale = k,
 				cruise = rig.move.cruise * k,
-				studs = FishSize.studs(species, item.weightKg),
 			})
 		end
 	end
+	tank.kinds, tank.turns = kinds, TankLanes.shifts(tank.size, guests)
+end
+
+-- Whose turn is it? By the server's clock, so it is the same for everybody.
+local function turnOf(tank: Tank): number
+	return math.floor(workspace:GetServerTimeNow() / TURN) % math.max(#tank.turns, 1) + 1
+end
+
+-- Lets the fish of this turn in. Those that were there before keep their model and glide over.
+local function change(tank: Tank, now: number)
+	tank.turn = turnOf(tank)
+	local old = tank.fish
 	local fish: { Swimmer } = {}
-	tank.loop = TankLanes.loop(tank.size, #guests)
-	for i, lane in TankLanes.plan(tank.size, tank.loop, guests) do
-		local item = kinds[i]
+	for _, lane in tank.turns[tank.turn] or {} do
+		local i = lane.guest
+		local item = tank.kinds[i]
 		local s: Swimmer = {
 			shown = item,
 			lane = lane,
@@ -157,7 +180,13 @@ local function settle(tank: Tank, now: number)
 		end
 		table.insert(fish, s)
 	end
-	empty(tank) -- the ones nobody took over
+	for _, s in old do -- the ones nobody took over
+		if s.model then
+			s.model:glow(false)
+			s.since = now
+			table.insert(tank.leaving, s)
+		end
+	end
 	tank.fish = fish
 end
 
@@ -188,8 +217,11 @@ local function census(eye: Vector3, pixels: number, now: number)
 				water = water,
 				size = water.Size,
 				code = "",
-				loop = TankLanes.loop(water.Size, 0),
+				kinds = {},
+				turns = {},
+				turn = 0,
 				fish = {},
+				leaving = {},
 				near = false,
 				seen = true,
 				away = away,
@@ -199,7 +231,10 @@ local function census(eye: Vector3, pixels: number, now: number)
 		tank.away = away
 		if tank.code ~= code then
 			tank.code = code
-			settle(tank, now)
+			settle(tank)
+			change(tank, now)
+		elseif tank.turn ~= turnOf(tank) then
+			change(tank, now)
 		end
 		hidePictures(water)
 		table.insert(shown, tank)
@@ -231,7 +266,7 @@ local function census(eye: Vector3, pixels: number, now: number)
 					and reach * pixels / math.max(tank.away, 1)
 						< TINY * (if s.tiny then 1 else 0.9)
 				if tiny ~= s.tiny then
-					s.tiny = tiny
+					s.tiny, s.born = tiny, nil
 					part.LocalTransparencyModifier = if tiny then 1 else 0
 				end
 			end
@@ -246,7 +281,8 @@ local function swim(
 	t: number,
 	now: number
 ): (CFrame, number, number, number)
-	local lane, loop = s.lane, tank.loop
+	local lane = s.lane
+	local loop = lane.loop
 	local model = s.model :: FishModel.FishModel
 	local gone, burst = TankLanes.swim(t)
 	local w, way, pace = TankLanes.find(loop, lane.speed * gone + lane.from * loop.lap)
@@ -256,7 +292,7 @@ local function swim(
 	local sway = t * 0.7 + lane.from * 2 * math.pi
 	local at = tank.water.CFrame
 		* (CFrame.fromOrientation(
-			-0.1 * math.sin(sway + 2),
+			-0.1 * math.min(1, 8 / lane.long) * math.sin(sway + 2),
 			math.atan2(b * cw, -a * sw) - math.pi / 2,
 			bend * 0.9
 		) + Vector3.new(a * cw, lane.height + 0.3 * math.sin(sway), -b * sw))
@@ -274,6 +310,34 @@ local function swim(
 	return at, way / model.cruise, pace * lane.speed * burst / model.cruise, bend
 end
 
+-- New ones appear and old ones vanish softly.
+local function fade(tank: Tank, t: number, now: number)
+	for _, s in tank.fish do
+		local model, born = s.model, s.born
+		if model and born then
+			local k = (now - born) / FADE
+			model.part.LocalTransparencyModifier = math.clamp(1 - k, 0, 1)
+			if k >= 1 then
+				s.born = nil
+			end
+		end
+	end
+	for i = #tank.leaving, 1, -1 do
+		local s = tank.leaving[i]
+		local model = s.model :: FishModel.FishModel
+		local k = (now - s.since) / FADE
+		if k >= 1 then
+			model:destroy()
+			table.remove(tank.leaving, i)
+		else
+			model.part.LocalTransparencyModifier = math.max(k, if s.tiny then 1 else 0)
+			if not s.from then
+				model:place((swim(tank, s, t, now)))
+			end
+		end
+	end
+end
+
 -- Cloning and scaling a model takes a moment, so one fish joins a frame, once its picture is here: all of
 -- them are asked for at once, and whichever arrives first swims first.
 local function hatch()
@@ -287,6 +351,8 @@ local function hatch()
 					model:glow(tank.near)
 					model.model.Parent = holder
 					s.model, s.due = model, 0
+					model.part.LocalTransparencyModifier = 1
+					s.born = os.clock()
 				end
 				return
 			end
@@ -302,8 +368,9 @@ local function step(camera: Camera, now: number)
 	local total = 0
 	for _, tank in shown do
 		local off = tank.water.Position - view.Position
-		tank.seen = off.Magnitude < 30 or off.Unit:Dot(view.LookVector) > 0.3
+		tank.seen = off.Magnitude < tank.size.Magnitude * 0.7 or off.Unit:Dot(view.LookVector) > 0.3
 		total += #tank.fish
+		fade(tank, t, now)
 	end
 
 	-- bones, in turns, until this frame's share is used up

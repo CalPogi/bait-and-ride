@@ -780,7 +780,7 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 		from = to + (from - to) * 0.72 - V(0, 0.5 * g, 0)
 		to -= V(0, (0.9 + 1.3 * z) * g, 0)
 	else -- a tall fish overhead: step back until its top is under the words, the board stays at the foot
-		local far = math.clamp((5.2 + fishRest + fishTop + 1.1) / 10.5, 1, 2.4)
+		local far = math.clamp((5.2 + fishRest + fishTop + 1.1) / 10.5, 1, 3.4)
 		local more = 1 + (far - 1) * z
 		from = to + (from - to) * more
 		local rise = V(0, 6.4 * (more - 1), 0)

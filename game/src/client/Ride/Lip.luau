@@ -271,9 +271,10 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 	-- ---- the camera: swings from behind the player to the side, closer with every kick, then the fish
 	local middle = R + V(0, 3, 0)
 	local near = if f.small then 0.62 else 1
-	local close = math.clamp(f.long / 11, math.min(0.85, near), near) -- near enough for the fish to be large, with the player still in view
+	-- near enough for the fish to be large, with the player still in view; a giant needs more room
+	local close = math.clamp(f.long / 11, math.min(0.85, near), math.max(near, f.long / 14))
 	-- a large fish overhead: step back until all of it is under the words
-	local far = if f.small then 1 else math.clamp((7.1 + f.below + f.above) / 10.5, 1, 2.4)
+	local far = if f.small then 1 else math.clamp((7.1 + f.below + f.above) / 10.5, 1, 3.4)
 	local from, to, fov, tilt, big
 	local upward = UP
 	if e < Lip.open then
@@ -437,13 +438,16 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 			0.04 + 0.08 * kick + 0.08 * ease(0.84, 1, u)
 		)
 	else
-		local size = (if f.small then 9 else 15) * g * (1 + 0.05 * sin(e * 6))
+		local size = (if f.small then 9 else 15 * math.max(1, f.long / 11))
+			* g
+			* (1 + 0.05 * sin(e * 6))
 		Props.rays(if hero then seen + (seen - from).Unit * 5 else nil, size, GOLD, 0.45 * g, e)
 	end
 	for i = 1, Props.STARS do
 		local a = ((e + rand(i) * 1.1) % 1.1) / 1.1
 		local v = rand(i * 3) * 6.28 + i
-		local r = (3.6 + 4 * a * rand(i * 5 + 1)) * (if f.small then 0.4 else 1)
+		local r = (3.6 + 4 * a * rand(i * 5 + 1))
+			* (if f.small then 0.4 else math.max(1, f.long / 11))
 		Props.star(
 			i,
 			if hero then seen + V(0.6, sin(v) * r - a * 1.2, cos(v) * r) else nil,

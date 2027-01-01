@@ -88,8 +88,10 @@ end
 function Surfing.wave(): SeaShape.Wave?
 	return wave
 end
+local stopClouds: () -> ()
 function Surfing.clear()
 	wave = nil
+	stopClouds()
 	if Sea.ready then
 		Sea.ride(nil)
 		Sea.Wake.hide()
@@ -282,6 +284,61 @@ function Surfing.view(m: Moment, at: Place, size: number, dt: number): View
 end
 
 -- ---------- water off the board, the trail, the coins ----------
+-- Soft spray behind the board and round the fish, as in the film (ride2.js, ride-kit.js). The film's drops fall
+-- back at about half the ride's speed, so they fly along with the other half.
+local clouds: { board: ParticleEmitter, fish: ParticleEmitter }? = nil
+local function cloud(
+	puff: Content,
+	box: Vector3,
+	rate: number,
+	life: NumberRange,
+	size: NumberSequence,
+	along: NumberRange,
+	spread: number
+): ParticleEmitter
+	local part = Stage.part({ Name = "Cloud", Size = box, Transparency = 1 })
+	local e = Instance.new("ParticleEmitter") :: any
+	e.TextureContent = puff
+	e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
+	e.EmissionDirection = Enum.NormalId.Front
+	e.Rate, e.Lifetime, e.Speed = rate, life, along
+	e.SpreadAngle = Vector2.new(spread, spread)
+	e.Acceleration = V(0, -12, 0)
+	e.Size = size
+	e.Transparency = NumberSequence.new(0.2, 1)
+	e.Color, e.LightInfluence = ColorSequence.new(Color3.fromRGB(238, 244, 250)), 0
+	e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-60, 60)
+	e.Enabled = false
+	e.Parent = part
+	return e
+end
+local function grow(a: number, b: number, more: number): NumberSequence
+	return NumberSequence.new({
+		NumberSequenceKeypoint.new(0, a, a * more),
+		NumberSequenceKeypoint.new(1, b, b * more),
+	})
+end
+local function still()
+	local c = clouds
+	if c then
+		c.board.Enabled, c.fish.Enabled = false, false
+	end
+end
+stopClouds = still
+local function mist(m: Moment, t: number, T: number, dying: number)
+	local c = clouds
+	if not c then
+		return
+	end
+	local p, face = wall(-m.r, m.s)
+	local hard = 1 + min(1, abs(m.climb)) + (if m.fell < 0.5 then 1 else 0)
+	c.board.Enabled, c.fish.Enabled = not m.air, true
+	c.board.Rate, c.fish.Rate = 95 * hard, if m.dashRun then 200 else 120
+	Stage.move(c.board.Parent :: BasePart, CFrame.new(p + face * 0.8 + V(0, 0, 3.5)))
+	local q, n = Surfing.fish(m, t, T, dying)
+	Stage.move(c.fish.Parent :: BasePart, CFrame.new(q + n))
+end
+
 local function spray(moment: (number) -> Moment, T: number, t: number)
 	for i = 0, 59 do -- off the rail, thrown down the wall
 		local life = 0.6
@@ -321,6 +378,29 @@ type Gold = { gold: BasePart, rim: BasePart }
 local gold: { Gold } = {}
 local COINS = 26
 function Surfing.build()
+	local puff = Sea.puff
+	if puff and not (clouds and clouds.board.Parent and clouds.board:IsDescendantOf(workspace)) then
+		clouds = {
+			board = cloud(
+				puff,
+				V(2.5, 1, 2),
+				95,
+				NumberRange.new(0.5, 1),
+				grow(0.7, 1.9, 0.7),
+				NumberRange.new(34, 50),
+				14
+			),
+			fish = cloud(
+				puff,
+				V(4.5, 1.5, 7),
+				120,
+				NumberRange.new(0.4, 0.75),
+				grow(0.9, 2.6, 0.5),
+				NumberRange.new(40, 56),
+				20
+			),
+		}
+	end
 	for i = 1, COINS do
 		if not gold[i] or not gold[i].gold.Parent then
 			gold[i] = {
@@ -376,13 +456,18 @@ function Surfing.draw(
 )
 	local m = moment(0)
 	coins(f.surf, m.r, t, if T > Surfing.LOCK then size else 0)
+	if T < Surfing.LOCK * 0.5 or size < 0.3 or m.part ~= "wave" then
+		still()
+	end
 	if T < 0 or size < 0.3 then
 		if Sea.ready then
 			Sea.Wake.hide()
 		end
 		return
 	end
-	if T > Surfing.LOCK then
+	if T > Surfing.LOCK * 0.5 and clouds then
+		mist(m, t, T, 0)
+	elseif T > Surfing.LOCK then
 		spray(moment, T, t)
 	end
 	if Sea.ready then
@@ -432,5 +517,7 @@ function Surfing.draw(
 		end
 	end
 end
+
+Surfing.calm = still -- no more spray: the board has left the water
 
 return Surfing

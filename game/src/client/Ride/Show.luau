@@ -1164,6 +1164,7 @@ end
 local function drawLip(d: Doll.Doll, dt: number): (Rider, Vector3)
 	if not lipOn then
 		lipOn = true
+		Surfing.calm()
 		local e = moment(LIP) :: Fight.Moment
 		Surfing.set(e, LIP - ON, 1)
 		local R = rider(LIP)

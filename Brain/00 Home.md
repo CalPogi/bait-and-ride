@@ -6,6 +6,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Bait & Ride]]: what the game is, where everything lives, current status
 - [[Decisions]]: what was chosen and why, newest first
 - [[Open questions]]: what's still undecided
+- [[Security]]: what cheaters could do, what is fixed, what is accepted
 - [[What the game needs]]: everything missing before launch, checked against the code
 - [[Playtest with friends]]: what to do before friends play, and what was fixed for it
 
@@ -30,9 +31,14 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Update plan]]: two years of monthly updates from February 2027
 - [[Design rules]]: rules the user has set (shops, Bag, rarities, numbers)
 - [[Stall keepers]]: the NPC at each hub stall you talk to, and how to add one
+- [[Fishing on a phone]]: proposal of 2026-12-31 for casting, reeling, the tow and difficulty, waiting for Kiel
+- [[One whole catch]]: the catch from throw to landing, tug-of-war reeling (proposal, replaces the phone version)
 - [[Ride and catch]], [[Gameplay in the game]]: the line tension fight, the board jump and the build-up to a catch
+- [[Surf wave]]: the big curling wave the hooked fish drags you along (proposal, waiting for Kiel)
+- [[Boss chase]]: the lobby surfs after a storm boss, and the bigger pier (draft, set aside)
 
 ## Research
+- [[Surf wave in Roblox]]: how the curling wave can be built, limits and what to test first
 - [[Fishing fight references]]: how other games keep a fishing fight tense
 - [[Playtime and pacing]]: how long Roblox players play, and how another fishing game paces it
 - [[HUD references]]: HUDs from Roblox hits and games outside Roblox

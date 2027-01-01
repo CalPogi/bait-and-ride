@@ -403,8 +403,9 @@ function Props.wake(i: number, at: Vector3?, half: number?, across: Vector3?, co
 	end
 end
 
+-- n: which way the water faces there, if it is not level.
 -- A dark shape under the water: it tells the size and the way it swims, never the kind.
-function Props.smudge(at: Vector3?, yaw: number, size: number, dark: number, t: number)
+function Props.smudge(at: Vector3?, yaw: number, size: number, dark: number, t: number, n: Vector3?)
 	for i, p in smudge do
 		if not at or dark <= 0.02 then
 			p.Transparency = 1
@@ -418,7 +419,11 @@ function Props.smudge(at: Vector3?, yaw: number, size: number, dark: number, t: 
 		p.Transparency = 1 - dark * mix(0.62, 0.45, u)
 		Stage.move(
 			p,
-			CFrame.new(at.X, 0.10 + i * 0.012, at.Z)
+			(
+				if n
+					then CFrame.fromMatrix(at + n * (i * 0.05), n:Cross(Vector3.zAxis).Unit, n)
+					else CFrame.new(at.X, 0.10 + i * 0.012, at.Z)
+			)
 				* CFrame.Angles(0, yaw, 0)
 				* CFrame.new(sway, 0, (u - 0.35) * size * 1.5)
 		)
@@ -559,14 +564,23 @@ function Props.orb(at: Vector3?, u: number, tint: Color3, eye: Vector3, t: numbe
 end
 
 -- ---- light behind the catch ----
-function Props.rays(at: Vector3?, size: number, tint: Color3, shown: number, t: number)
+-- beams: how much of the rays is seen, if not as much as of the glow.
+function Props.rays(
+	at: Vector3?,
+	size: number,
+	tint: Color3,
+	shown: number,
+	t: number,
+	beams: number?
+)
 	for name, q in rayGui do
 		q.board.Enabled = at ~= nil and shown > 0.01
 		if at then
 			local s = if name == "fx-rays" then size * 1.7 else size
 			q.board.Size = UDim2.fromScale(s, s)
 			q.image.ImageColor3 = WHITE:Lerp(tint, 0.45)
-			q.image.ImageTransparency = 1 - shown * (if name == "fx-rays" then 0.6 else 0.8)
+			q.image.ImageTransparency = 1
+				- (if name == "fx-rays" then beams or shown * 0.6 else shown * 0.8)
 			q.image.Rotation = if name == "fx-rays" then t * 14 else 0
 		end
 	end

@@ -31,9 +31,6 @@ local function win()
 end
 
 local EVENTS: { [string]: (p: any) -> () } = {
-	ramp = function()
-		Audio.play("ramp")
-	end,
 	jump = function()
 		Audio.play("jump")
 	end,
@@ -43,8 +40,8 @@ local EVENTS: { [string]: (p: any) -> () } = {
 	dash = function()
 		Audio.play("dash")
 	end,
-	smash = function()
-		Audio.play("smash")
+	out = function()
+		Audio.play("coins")
 	end,
 	bump = function()
 		Audio.play("bump")
@@ -52,7 +49,7 @@ local EVENTS: { [string]: (p: any) -> () } = {
 	snap = function()
 		Audio.play("snap")
 	end,
-	slack = function()
+	away = function()
 		Audio.play("away")
 	end,
 	hearts = function()
@@ -95,13 +92,13 @@ local function rideSounds()
 	end
 	local water, reel, tight, speed = 0, 0, 0, 1
 	if m and not Show.hold then
-		speed = math.clamp(m.v / 60, 0.7, 1.35)
-		water = if m.part == "reel" then 0 elseif m.f then 0.12 else math.clamp(m.v / 60, 0.4, 1)
+		speed = if m.part == "reel" then 1 else 1.15 + 0.2 * math.clamp(m.deep / 36, 0, 1)
+		water = if m.part == "reel" then 0 elseif m.air then 0.12 else 1
 		reel = if m.reel then 1 else 0
-		tight = math.clamp((m.T - m.high) / math.max(0.05, 1 - m.high), 0, 1)
+		tight = m.hot
 	end
 	Audio.loop("water-loop", water, speed)
-	Audio.loop("reel-loop", reel, 0.9 + 0.3 * (if m then m.T else 0))
+	Audio.loop("reel-loop", reel, 0.9 + 0.3 * (if m then m.pull else 0))
 	Audio.loop("tight-loop", tight, 0.95 + 0.25 * tight)
 	-- quiet while the fish stops fighting, so the burst out of the water lands
 	Audio.music(

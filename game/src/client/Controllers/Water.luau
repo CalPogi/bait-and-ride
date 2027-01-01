@@ -1,13 +1,21 @@
 --!strict
 --!native
--- The sea as in the approved mockup: clean flat blue with a soft web of light that drifts.
+-- The sea of the approved film (Sea/), and below it the flat one from before, for a place where that cannot
+-- run: it needs "Allow Mesh / Image APIs" in the experience's settings. FILM = false goes back to it.
+--
+-- The flat one, as in the first approved mockup: clean flat blue with a soft web of light that drifts.
 -- Local to each player and laid just over the terrain's water, which stays for swimming. The web is drawn
 -- as curves (Path2D) on one square of screen that lies on the sea and follows the camera, so nothing is
 -- uploaded and no permission is needed. It was an EditableImage first (2026-12-27): with "Mesh / Image
 -- APIs" off in the Creator Dashboard Roblox hands out a picture that shows as a magenta checkerboard.
 
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local CastZone = require(ReplicatedStorage.Shared.CastZone)
+local Sea = require(script.Parent.Parent.Sea)
 local Smooth = require(script.Parent.Smooth)
 
 -- Just above the terrain's water. Not higher: the ride lays its pools, fish shadow and wakes from 0.10 up,
@@ -28,6 +36,8 @@ local REACH = 10 -- studs a curve may stick out of its block
 -- calls instead of about 1800. Empty: drawn with curves.
 local PICTURE = "rbxassetid://73614315394630"
 local PICTURE_SIZE, PARTS = 1024, 4 -- pixels across; each tile is laid in this many pieces across, to fade
+
+local FILM = true
 
 local Water = {}
 
@@ -217,7 +227,47 @@ local function lay(gui: SurfaceGui, wide: number)
 	end
 end
 
+-- Out to sea from the player's own dock, so that the sun stands where the film has it.
+local function ownLane()
+	local player = Players.LocalPlayer :: Player
+	local plot = player:GetAttribute("Plot")
+	for _, zone in CollectionService:GetTagged(CastZone.TAG) do
+		if plot and zone:IsA("BasePart") and zone:GetAttribute("Index") == plot then
+			Sea.setLane(CFrame.lookAt(Vector3.zero, zone.Position * Vector3.new(1, 0, 1)))
+		end
+	end
+end
+
+-- The sea saves work as soon as this device is slow, and turns into the light one when that was not enough.
+local function follow()
+	while true do
+		Sea.save(Smooth.level)
+		if Smooth.level == 2 then
+			Sea.lighter()
+		end
+		task.wait(1)
+	end
+end
+
+local flat: () -> ()
+
 function Water.start()
+	if FILM then
+		local ok, why = pcall(Sea.start, Smooth.small) -- phones and tablets get the light sea at once
+		if ok then
+			task.spawn(follow)
+			ownLane()
+			local player = Players.LocalPlayer :: Player
+			player:GetAttributeChangedSignal("Plot"):Connect(ownLane)
+			CollectionService:GetInstanceAddedSignal(CastZone.TAG):Connect(ownLane)
+			return
+		end
+		warn("[sea] the film's sea cannot run here, using the flat one:", why)
+	end
+	flat()
+end
+
+function flat()
 	local folder = Instance.new("Folder")
 	folder.Name = "SeaSurface"
 	for x = -FAR + PLATE / 2, FAR - PLATE / 2, PLATE do

@@ -20,6 +20,6 @@ Roblox fishing simulator. Cast far → rarer fish. Bait boosts luck. Fish go in 
 ## Not set up yet
 - Roblox group id (`Config.GROUP_ID`), Robux pass and product ids (`Store.luau`, all 0)
 - World map: plots, shop stalls, leaderboard boards (parts tagged `OpensScreen`)
-- Auto-collect pass behaviour; receipt de-duplication in ProcessReceipt
+- Auto-collect pass behaviour
 
 Related: [[Design rules]], [[Decisions]]

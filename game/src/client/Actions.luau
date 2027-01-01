@@ -9,6 +9,7 @@ local CastZone = require(ReplicatedStorage.Shared.CastZone)
 local Catch = require(ReplicatedStorage.Shared.Catch)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
+local Router = require(script.Parent.Ui.Router)
 
 local began, threw, hooked =
 	Instance.new("BindableEvent"), Instance.new("BindableEvent"), Instance.new("BindableEvent")
@@ -41,6 +42,7 @@ function Actions.press()
 	if
 		phase == "Idle"
 		and not State.showing
+		and not Router.isOpen() -- the fish card stayed on top of the whole next catch
 		and not charging
 		and CastZone.playerNear(Players.LocalPlayer :: Player)
 	then

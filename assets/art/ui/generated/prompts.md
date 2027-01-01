@@ -20,3 +20,11 @@ Same game, same style: the Robux Store (big VIP banner, then 2x Coins, Lucky Cha
 ## Next: play screen again (Kiel's notes of 2027-01-02)
 Attach `5-rope-buttons.png` (row A and the book).
 Edit the last play screen. Keep everything the same, change only two things. 1) "Shop", "Tank" and "Sell" hang from the top edge of the screen on two thick golden braided ropes each, tied with a knot at the button's top edge, like hanging signs. Wide rounded glossy buttons as in row A of the attached picture: red, green, yellow, dark bottom edge, bright shine, a big icon at the left overlapping the edge (striped market stall, fish tank with a clownfish, stack of gold coins), large white letters. 2) The cover of the blue "Index" book shows one simple flat white fish, seen from the side, with a round body, a clear forked tail, a top fin and an eye, as on the book in the attached picture. Not a candy, not a realistic fish.
+
+## What was done on 2027-01-02 (Kiel's own account, chat "Roblox Fishing Image Edit")
+- A new chat with only the last play screen and `6-icon-sheet.png` attached. In the chat that held my code-drawn buttons, ChatGPT kept copying their white sticker edge.
+- Words that must appear go in quotes: without quotes "VIP" became "Gold".
+- Always add: "No white border around icons. No other text." and the side icon names (Index, Daily, Rewards, Pets, Rebirth, Store), or they get scrambled.
+- One coin in the whole game (Kiel): `11-coin.png`, the gold coin with one star. Say "every coin is the star coin from the coin sheet".
+- Fish symbol: "a round head with an eye at the left and ONE forked tail at the right", or it turns into a wrapped candy.
+- Newest pictures: 1-play-screen-v5, 2-rebirth-v2, 3-shop-v3, 7-store, 8-daily, 9-fish-index, 10-catch, 11-coin, 12-settings, 6-icon-sheet (its coins are outdated: crown and anchor).

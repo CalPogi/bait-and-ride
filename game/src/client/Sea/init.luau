@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local Pictures = require(script.Pictures)
 local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
 local Sheet = require(script.Sheet)
+local Sink = require(script.Sink)
 local Sky = require(script.Sky)
 local Wake = require(script.Wake)
 
@@ -94,126 +95,11 @@ local function light()
 	terrain.WaterColor = Color3.fromRGB(5, 23, 66)
 end
 
--- The map's own water lies flat at 0, and would cover every trough of the swell. So it is lowered, on this
--- player's screen only: a little by the islands, where people swim and the swell stays above -0.7, and to
--- -16 further out, below the trough in front of the big wave (about -13). The map streams in, and its water with
--- it, so the blocks round the camera, and a little ahead of it, are looked at again and again: soon when there was
--- no water yet, after AGAIN seconds when it was low already. Reading blocks costs time, so a few a frame at most.
--- Water that streams out and in again is back at its old height, and a ride does that to dozens of blocks. So one
--- point of many more blocks is looked at every frame (`risen`), and a block whose water is back is lowered at once:
--- a turn in the queue can take a minute, behind all the blocks that have no water. Water never came back beyond PEEK.
-local BLOCK, NEAR, FAR, AHEAD, SWIM, AGAIN, PEEK = 64, 576, 1728, 192, 300, 25, 1152
-local CHANNELS = { "SolidMaterial", "SolidOccupancy", "LiquidOccupancy" }
--- Whether the water in the middle of a block stands higher than it should. Cheap: one point.
-local function risen(x: number, z: number): boolean
-	local at = Vector3.new(x + BLOCK / 2, -4, z + BLOCK / 2)
-	local cell = (workspace.Terrain :: any):ReadVoxelChannels(
-		Region3.new(at, at + Vector3.new(4, 4, 4)),
-		4,
-		{ "LiquidOccupancy" }
-	)
-	local most = if Vector3.new(at.X + 2, 0, at.Z + 2).Magnitude < SWIM then 0.8 else 0
-	return cell.LiquidOccupancy[1][1][1] > most + 0.02
-end
--- Returns whether there was any water.
-local function lower(x: number, z: number): boolean
-	local terrain = workspace.Terrain :: any
-	local region = Region3.new(Vector3.new(x, -20, z), Vector3.new(x + BLOCK, 0, z + BLOCK))
-	local water = terrain:ReadVoxelChannels(region, 4, { "LiquidOccupancy" }).LiquidOccupancy
-	local found, changed = false, false
-	for i, slab in water do
-		for j, row in slab do
-			for k, w in row do
-				if w > 0.02 then
-					found = true
-					local near = Vector3.new(x + i * 4 - 2, 0, z + k * 4 - 2).Magnitude < SWIM
-					local most = if near then (if j == 5 then 0.8 else 1) elseif j == 1 then 1 else 0
-					if w > most + 0.02 then
-						row[k], changed = most, true
-					end
-				end
-			end
-		end
-	end
-	if changed then
-		local cells = terrain:ReadVoxelChannels(region, 4, CHANNELS)
-		terrain:WriteVoxelChannels(region, 4, {
-			SolidMaterial = cells.SolidMaterial,
-			SolidOccupancy = cells.SolidOccupancy,
-			LiquidOccupancy = water,
-		})
-	end
-	return found
-end
+-- Keeps the map's own water below the swell: see Sink.
 local function sink()
-	local spots: { Vector3 } = {} -- blocks round the camera, the nearest first
-	local most = FAR // BLOCK
-	for x = -most, most do
-		for z = -most, most do
-			local spot = Vector3.new(x, 0, z) * BLOCK
-			if spot.Magnitude <= FAR then
-				table.insert(spots, spot)
-			end
-		end
-	end
-	table.sort(spots, function(a, b)
-		return a.Magnitude < b.Magnitude
-	end)
-	local close = 1
-	while close < #spots and spots[close].Magnitude <= NEAR do
-		close += 1
-	end
-	local seen = close
-	while seen < #spots and spots[seen].Magnitude <= PEEK do
-		seen += 1
-	end
-	local due: { [Vector3]: number } = {} -- when to look at a block again
-	local outer = close
-	local peekNear, peekFar = 1, close
 	while true do
-		local eye = workspace.CurrentCamera.CFrame
-		local look = eye.LookVector * Vector3.new(1, 0, 1)
-		local p = eye.Position + (if look.Magnitude > 0.1 then look.Unit else look) * AHEAD
-		local middle = Vector3.new(p.X // BLOCK, 0, p.Z // BLOCK) * BLOCK
-		local now, left = os.clock(), if Sea.light then 2 else 4
-		local function visit(n: number)
-			local spot = middle + spots[n]
-			if now >= (due[spot] or 0) then
-				left -= 1
-				local low, by = lower(spot.X, spot.Z), n < close
-				due[spot] = now
-					+ if low then (if by then AGAIN else 4 * AGAIN) elseif by then 2 else 6
-			end
-		end
-		local function peek(n: number)
-			local spot = middle + spots[n]
-			if left > 0 and risen(spot.X, spot.Z) then
-				due[spot] = nil
-				visit(n)
-			end
-		end
 		debug.profilebegin("Sink")
-		for _ = 1, 24 do -- all the near ones in about half a second
-			peek(peekNear)
-			peekNear = if peekNear >= close - 1 then 1 else peekNear + 1
-		end
-		for _ = 1, 16 do
-			peek(peekFar)
-			peekFar = if peekFar >= seen then close else peekFar + 1
-		end
-		for n = 1, close - 1 do
-			if left <= 1 then -- one is kept for those further out
-				break
-			end
-			visit(n)
-		end
-		for _ = 1, 150 do
-			if left <= 0 then
-				break
-			end
-			visit(outer)
-			outer = if outer >= #spots then close else outer + 1
-		end
+		Sink.step(workspace.CurrentCamera.CFrame, if Sea.light then 2 else 4)
 		debug.profileend()
 		repeat
 			task.wait()

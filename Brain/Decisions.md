@@ -433,3 +433,6 @@ Newest first. Each one has a date and a **Why**.
   **Why:** Kiel said the first, cartoon wave was "not even remotely close with the reference bro".
 - **2027-01-01: The whole catch is built straight into the game, without another film.** Five pulls off the dock at random, one camera behind the player until the fish stops, the distance and a landing ring on a cast, and the fish's weight. See [[Ride and catch]] and [[One whole catch]].
   **Why:** Kiel: "dont make the video, just straight up build it and put it in the game", "maybe remove the sudden camera change while the player is in the ocean before the fish stops moving", "it lacks info on where and how far is the hook is going", "also put info on how heavy that fish is".
+
+- **2027-01-01: The game's sea becomes the film's sea: `client/Sea` with its shape in `shared/SeaShape`.** One calm sea for the whole game with small weak waves at the islands, the big wave only in the ride, the film's sky over each player's own lane. Pictures and meshes are made on the device, so the experience needs "Allow Mesh / Image APIs".
+  **Why:** Kiel: "I love the sea", "a mixed style of realistic water and cartoonish other things", "just straight up build it and put it in the game". The flat sea stays as the fallback.

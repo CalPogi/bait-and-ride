@@ -393,7 +393,8 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 	local g = ease(0, 0.25, out)
 	local seen = at
 	if hero and not held then -- it jumps at the camera
-		local lunge = (if f.small then 0.2 else 0.4)
+		-- as near as it takes to fill half the picture
+		local lunge = math.clamp(1 - 0.85 * f.long / (from - at).Magnitude, 0.2, 0.62)
 			* ease(0, 0.13, out)
 			* (1 - ease(0.16, 0.95, out))
 		seen = at:Lerp(from, lunge)

@@ -388,7 +388,7 @@ local function mist(m: Moment, t: number, T: number, dying: number)
 	c.board.Enabled, c.fish.Enabled = not m.air, true
 	c.rail.Enabled = not m.air and abs(m.climb) > 0.25 -- fine drops off the edge, only in a turn
 	c.rail.Rate = 200 * min(1, abs(m.climb))
-	c.board.Rate, c.fish.Rate = 80 * hard, if m.dashRun then 190 else 115
+	c.board.Rate, c.fish.Rate = 150 * hard, if m.dashRun then 260 else 160
 	local behind = CFrame.new(p + face * 0.8 + V(0, 0, 3.5))
 	Stage.move(c.board.Parent :: BasePart, behind)
 	Stage.move(c.rail.Parent :: BasePart, behind)
@@ -441,9 +441,9 @@ function Surfing.build()
 			board = cloud(
 				puff,
 				V(2.5, 1, 2),
-				170,
-				NumberRange.new(0.35, 0.7),
-				grow(0.3, 0.9, 0.5),
+				300,
+				NumberRange.new(0.25, 0.5),
+				grow(0.2, 0.55, 0.5),
 				NumberRange.new(44, 54), -- gone before it reaches the camera
 				16,
 				0.62
@@ -461,9 +461,9 @@ function Surfing.build()
 			fish = cloud(
 				puff,
 				V(4.5, 1.5, 7),
-				210,
-				NumberRange.new(0.4, 0.75),
-				grow(0.35, 1, 0.4),
+				280,
+				NumberRange.new(0.3, 0.6),
+				grow(0.25, 0.7, 0.4),
 				NumberRange.new(40, 56),
 				26,
 				0.55

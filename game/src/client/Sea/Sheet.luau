@@ -36,6 +36,8 @@ type Piece = {
 	uv: { any },
 	color: { any },
 	mid: any,
+	gain: { number }?, -- with lift: see Pictures.level
+	lift: { any }?,
 	looks: { [number]: SurfaceAppearance }?, -- only for Sheet.bare
 }
 
@@ -57,6 +59,7 @@ export type Sheet = typeof(setmetatable(
 		shine: { number }, -- how much of the sun it shows
 		sky: { number }, -- and how much of the sky
 		color: { any },
+		lit: { number }, -- how green each point's picture should be, 0 to 1
 		level: (number, number) -> string, -- which picture lies on the cell at (row, across)
 		pieces: { Piece },
 		phase: number,
@@ -77,6 +80,7 @@ function Sheet.new(rows: number, across: number, level: (number, number) -> stri
 		shine = table.create(n, 1),
 		sky = table.create(n, 1),
 		color = table.create(n, Color3.new() :: any),
+		lit = table.create(n, 0),
 		level = level,
 		pieces = {} :: { Piece },
 		phase = 0,
@@ -130,6 +134,14 @@ function Sheet.light(self: Sheet, eye: any, all: boolean)
 	end
 end
 
+local function evened(c: Color3, gain: number, lift: any): Color3
+	return Color3.new(
+		math.clamp(c.R * gain + lift.x, 0, 1),
+		math.clamp(c.G * gain + lift.y, 0, 1),
+		math.clamp(c.B * gain + lift.z, 0, 1)
+	)
+end
+
 function Sheet.send(self: Sheet, all: boolean)
 	local at, uv, color = self.at, self.uv, self.color
 	for i, p in self.pieces do
@@ -141,9 +153,15 @@ function Sheet.send(self: Sheet, all: boolean)
 		mesh:BatchSetValues(p.vid, P)
 		mesh:BatchSetValues(p.uid, U)
 		if all or i % 3 == self.phase then
-			local C = p.color
-			for a, n in index do
-				C[a] = color[n]
+			local C, gain, lift = p.color, p.gain, p.lift
+			if gain and lift then
+				for a, n in index do
+					C[a] = evened(color[n], gain[a], lift[a])
+				end
+			else
+				for a, n in index do
+					C[a] = color[n]
+				end
 			end
 			mesh:BatchSetValues(p.cid, C)
 		end
@@ -240,6 +258,7 @@ function Sheet.build(
 			level = "0"
 		end
 		local look = Pictures.water(level)
+		local even = turned or level ~= "T" and level ~= string.lower(level)
 		local lo, hi = at[list[1]] :: Vector3, at[list[1]] :: Vector3
 		for _, n in list do
 			for _, c in { n, n + 1, n + across, n + across + 1 } do
@@ -259,6 +278,8 @@ function Sheet.build(
 			uv = {},
 			color = {},
 			mid = mid,
+			gain = if even then {} else nil,
+			lift = if even then {} else nil,
 		} :: any
 		local known: { [number]: number } = {}
 		local function point(n: number): number
@@ -269,7 +290,13 @@ function Sheet.build(
 				known[n] = a
 				p.vid[a] = mesh:AddVertex(at[n] - mid)
 				p.uid[a] = mesh:AddUV(uv[n])
-				p.cid[a] = mesh:AddColor(color[n], 1)
+				local c = color[n]
+				if even then
+					p.gain[a], p.lift[a] =
+						Pictures.level(if turned then "E" else level, self.lit[n])
+					c = evened(c, p.gain[a], p.lift[a])
+				end
+				p.cid[a] = mesh:AddColor(c, 1)
 			end
 			return a
 		end

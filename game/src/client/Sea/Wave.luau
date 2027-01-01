@@ -47,6 +47,7 @@ for j = 1, NQ do
 	end
 end
 local green: { number } = table.create(NQ * NK, 0)
+local lit: { number } = {} -- the same over a wider patch: which picture lies there, 0 navy to 1 green
 
 local rim: { number } = table.create(NQ * NK, 0) -- see Calm
 for j = 1, NQ do
@@ -87,19 +88,9 @@ local function levelOf(j: number, i: number): string
 	then
 		return "T"
 	end
-	-- taken from a wider patch than the colours, so that neighbours are never more than a step or two apart
-	local lit, count = 0, 0
-	for b = max(1, j - 3), min(NQ, j + 4) do
-		for a = max(1, i - 4), min(NK, i + 5) do
-			lit += green[(b - 1) * NK + a]
-			count += 1
-		end
-	end
-	lit /= count
-	if foam < 0.27 and lit > 0.03 then
-		local most = #Pictures.GREENS
-		local more = (most - Pictures.CLEAN) * clamp((lit - 0.03) / 0.6, 0, 1)
-		local step = Pictures.CLEAN + more // 1
+	local u = (lit[n] + lit[n + 1] + lit[n + NK] + lit[n + NK + 1]) / 4
+	if foam < 0.27 and u > 0 then
+		local step = Pictures.CLEAN + (#Pictures.GREENS - Pictures.CLEAN) * u // 1
 		return string.upper(string.sub(Pictures.GREENS, step, step))
 	end
 	local far = Pictures.far(max(if FLAT[i] < 1e8 then abs(FLAT[i]) else 0, abs(q) - 200))
@@ -150,6 +141,19 @@ end
 for n = 1, NQ * NK do
 	sheet.base[n] = own[n]
 end
+for j = 1, NQ do
+	for i = 1, NK do
+		local sum, count = 0, 0
+		for b = max(1, j - 3), min(NQ, j + 3) do
+			for a = max(1, i - 4), min(NK, i + 4) do
+				sum += green[(b - 1) * NK + a]
+				count += 1
+			end
+		end
+		lit[(j - 1) * NK + i] = clamp((sum / count - 0.03) / 0.6, 0, 1)
+	end
+end
+sheet.lit = lit
 local ownShine, ownSky = table.clone(sheet.shine), table.clone(sheet.sky)
 
 local Wave = {}

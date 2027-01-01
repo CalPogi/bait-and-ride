@@ -75,12 +75,33 @@ end
 Pictures.GREENS = "abcdefghijklmn"
 Pictures.CLEAN = 5
 Pictures.FAR = { x = 128, y = 32, z = 4 }
+-- u: 0 navy to 1 green. Gives the dark ripple's colour and how strong the ripples are.
+local function tint(u: number): (number, number, number, number)
+	return 3 + u, 11 + 54 * u, 40 + 42 * u, 1 - 0.66 * u
+end
 local function ripples(level: string): (number, number, number, number, number)
 	local step = if Pictures.FAR[level]
 		then Pictures.CLEAN
 		else string.find(Pictures.GREENS, string.lower(level), 1, true) or 0
 	local u = math.max(0, step - Pictures.CLEAN) / (#Pictures.GREENS - Pictures.CLEAN)
-	return 3 + u, 11 + 54 * u, 40 + 42 * u, 1 - 0.66 * u, 1 - math.min(1, step / Pictures.CLEAN)
+	local r, g, b, much = tint(u)
+	return r, g, b, much, 1 - math.min(1, step / Pictures.CLEAN)
+end
+-- The pictures go green in steps, and the steps showed as straight edges on the face. So each point's own colour
+-- makes up for the rest: colour * the number + the vector, and the water is on average what a picture made for
+-- exactly this u would give.
+local COVER = 0.685 -- how much of the picture the ripples cover on average (the mean of lookR.png)
+function Pictures.level(level: string, u: number): (number, any)
+	local r, g, b, much = tint(u)
+	local r0, g0, b0, much0 = ripples(level)
+	much, much0 = much * COVER, much0 * COVER
+	local rest = 255 * (1 - much0)
+	return (1 - much) / (1 - much0),
+		vector.create(
+			(r * much - r0 * much0) / rest,
+			(g * much - g0 * much0) / rest,
+			(b * much - b0 * much0) / rest
+		)
 end
 -- How far out which of them lies. away: studs from the camera's usual place.
 function Pictures.far(away: number): string?

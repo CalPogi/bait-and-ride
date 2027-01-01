@@ -226,7 +226,7 @@ function Surf.step(self: Surf, steer: number)
 		end
 	else
 		local want = if down
-			then 0
+			then -steer * W.climb * 0.5 -- knocked over, but A and D still work (Kiel, 2027-01-01)
 			else -steer * W.climb
 				- (if steer == 0 then W.sink else 0)
 				+ self.dash * W.tug * (0.7 + 0.6 * self.hard)

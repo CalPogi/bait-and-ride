@@ -150,12 +150,12 @@ Kiel: "I want it to be able to play at low end phones and laptops or pcs". The a
 | Points, calm / wave | 57 x 57 / 98 x 50 | 31 x 31 / 37 x 27 |
 | Meshes | 203 | about 120 |
 | Editable pictures | 36 MB | about 6 MB |
-| Script a frame, not compiled, calm / wave | 1.4 / 2.5 ms | 0.43 / 0.67 ms |
-| Values handed to Roblox a frame, calm / wave | 4,264 / 8,485 | 1,215 / 2,174 |
+| Script a frame, not compiled, calm / wave | 1.4 / 2.5 ms 0
+| Values handed to Roblox a frame, calm / wave | 4,264 / 8,485 | 1,251 / 2,289 |
 
 - `Sea.start(true)` makes it. `Sea.lighter()` swaps to it while playing: it waits for a running catch, gives the big wave and its pictures back first, then makes the light calm sea, then the light wave. A catch that begins meanwhile is on flat water.
 - `Sea.save(0 to 2)`: needs no rebuild. From 1 on the far parts and the near colours come half as often, at 2 the near water of the calm sea moves every second frame. The wave by the rider always moves every frame.
 - The light wave keeps some rows and columns of the same calculated wave (`tools/sea/light.py` picks them, `shared/Data/WaveLight.luau`). `SeaShape.use` takes the same ones, so the board stands on what is drawn.
 - Its pictures are half as wide, and one stands for two or three of the full ones (`Pictures.pick`). The far pictures, the sky and the board's trail are the same.
 - Checks: `sea_light_test.luau` (the swap, and that the old meshes and pictures are gone), `sea_bench.luau` (time), `surfing_look.luau light` (the ride). `SEA_LIGHT=1` in front of `preview-*.py` draws it.
-- Kiel's idea (2027-01-01): hardly any wave where the mist hides it. Behind the landing the light wave keeps 6 rows of points where it had 11 and the full one has about 30, and no foam further out. Its mist there has 32 instead of 55 puffs a second, larger and denser. The full sea is as before.
+- Kiel's idea (2027-01-01): hardly any wave where the mist hides it. Behind the landing the light wave keeps 6 rows of points, the full one 32, and no foam further out. Its mist there has 32 instead of 55 puffs a second, larger and denser. The full sea is as before.

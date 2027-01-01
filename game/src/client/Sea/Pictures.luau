@@ -240,8 +240,8 @@ function Pictures.water(level: string): SurfaceAppearance
 		end)
 	elseif under and lace == 0 then -- most of them: only ripples
 		-- the brightest places between the ripples catch the sun, more in some patches than in others
-		local u = 1 - (1 - much) / 0.66
-		local sunny = Pictures.SUNNY[level] or (if turned > 0 then 0.03 + 0.06 * u else 0)
+		local u = (1 - much) / 0.66 -- how green
+		local sunny = Pictures.SUNNY[level] or (if turned > 0 then 0.03 + 0.06 * (1 - u) else 0)
 		local SHARP = 24 -- steps of patchiness
 		local low: { [number]: number } = {}
 		local shine: { [number]: number } = {}

@@ -106,11 +106,18 @@ Left to right, top to bottom: reeling and the catch at 4 pictures a second, the 
 ## A and D everywhere in the run (Kiel, 2027-01-01)
 "I should be able to move A D during the run." **Why:** dead keys feel broken. So they steer from the moment the player is in the water, while the wave comes in, and at half strength while knocked over.
 
-## Played in Studio next to the film (2027-01-01, place version 295, code 5e3f4a7)
+## Played in Studio next to the film (2027-01-02, place version 305, full sea)
 ![[side-by-side.jpg]]
 Film left, game right, 19 moments; single pictures are in `_attachments/game-vs-film/`. This replaces the "not played in Studio yet" notes above.
 - **Foam of the trail:** round holes of many sizes, fading at both ends. Foam positions wrap for the whole trail at once (`Sea/Wake.luau`), never point by point, or it squeezes into dots for a moment.
 - **Foam behind the dragged player** leans with the water (`Show.luau`, `foam`): lying flat, one half went under on a swell.
 - **Water normals** turn with the camera for every normal the fixed mesh has (`Sea/Sheet.luau`); fixed copies keep one per point, and the ones left behind turned near water grey.
 - **Camera after a jump** never lets the player get further than 0.38 radians from the middle (`Surfing.view`).
-- **Known differences:** the throw shows the metres and the water's tag (Kiel asked for them), fewer islands on the horizon, denser streams under the "?", about 16 to 28 frames per second on Kiel's laptop.
+- **Known differences** (all 19 pictures are from one catch at `TestSmooth` 0, the full sea):
+  - the throw shows the metres and the water's tag, which Kiel asked for; hearts, coin texts, the Skip button and Roblox's own buttons are on screen too
+  - fewer islands and ships on the horizon, and other ones
+  - less spray on the wave's face and along its crest (27, 28.5, 34.5, 40.5), and the wall behind the rider is darker more often
+  - the sun's path on the water is weaker in the ride, the foam is whiter
+  - hardly any white water round the posts when the player is dragged (19.5)
+  - the "?" ball is rounder and bluer, with more glow
+  - 21 to 32 frames per second on Kiel's laptop, and there the light sea takes over by itself after a while: see [[Performance]]

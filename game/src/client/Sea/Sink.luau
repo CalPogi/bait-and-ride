@@ -3,9 +3,11 @@
 -- player's screen only: a little by the islands, where people swim and the swell stays above -0.7, and to
 -- -16 further out, below the trough in front of the big wave (about -13).
 -- The map streams in and out, and its water comes back at its old height. So two lines through the top layer of the
--- water are read every frame, each one cell wide and as long as the whole area: one of those near the camera, one
--- of all of them. Only a block where a line finds water that stands too high is read whole, and lowered.
-local BLOCK, CELL, NEAR, FAR, AHEAD, SWIM = 64, 4, 576, 1728, 192, 300
+-- water are read in turn, one a frame, each one cell wide and as long as the whole area: one of those near the camera,
+-- one of all of them. Only a block where a line finds water that stands too high is read whole, and lowered.
+-- In Studio any read takes about 1 ms on average, however short: now and then it has to wait. So few reads count,
+-- not small ones. Beyond FAR the map has not streamed in.
+local BLOCK, CELL, NEAR, FAR, AHEAD, SWIM = 64, 4, 576, 1152, 192, 300
 local REST = 2 -- seconds before a block is lowered again
 local TOP = { "LiquidOccupancy" }
 local ALL = { "SolidMaterial", "SolidOccupancy", "LiquidOccupancy" }
@@ -16,6 +18,7 @@ local Sink = {}
 
 local todo: { [Vector3]: boolean } = {} -- blocks with water to lower, by their corner
 local done: { [Vector3]: number } = {}
+local frame = 0
 type Lines = { reach: number, x: number, round: number }
 local near: Lines = { reach = NEAR, x = -NEAR, round = 1 }
 local wide: Lines = { reach = FAR, x = -FAR, round = 1 }
@@ -71,13 +74,18 @@ local function look(lines: Lines, middle: Vector3)
 	end
 end
 
--- Once a frame. most: how many blocks may be lowered now.
-function Sink.step(eye: CFrame, most: number)
+-- Once a frame. most: how many blocks may be lowered now. light: for weak devices, a line every second frame.
+function Sink.step(eye: CFrame, most: number, light: boolean?)
 	local ahead = eye.LookVector * Vector3.new(1, 0, 1)
 	local p = eye.Position + (if ahead.Magnitude > 0.1 then ahead.Unit else ahead) * AHEAD
 	local middle = Vector3.new(p.X // BLOCK, 0, p.Z // BLOCK) * BLOCK
-	look(near, middle)
-	look(wide, middle)
+	frame += 1
+	local turn = if light then frame / 2 else frame
+	if turn % 2 == 0 then
+		look(near, middle)
+	elseif turn % 2 == 1 then
+		look(wide, middle)
+	end
 	local now = os.clock()
 	for _ = 1, most do
 		local best: Vector3?, least = nil, math.huge

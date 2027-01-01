@@ -99,7 +99,7 @@ end
 local function sink()
 	while true do
 		debug.profilebegin("Sink")
-		Sink.step(workspace.CurrentCamera.CFrame, if Sea.light then 2 else 4)
+		Sink.step(workspace.CurrentCamera.CFrame, if Sea.light then 2 else 4, Sea.light)
 		debug.profileend()
 		repeat
 			task.wait()

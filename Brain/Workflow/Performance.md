@@ -114,4 +114,20 @@ Two faults found in it, both repaired:
 - **A thin gap in the far water on the wave.** Far pieces stay put until their turn, and the ones ahead and at the sides had different turns, so one frame of travel opened between them. On the wave those two now go together (`Sheet.joined`): they never differ.
 - **The map's flat water showing through the far swell.** It streams out and in again during a ride, back at its old height, and waited up to a minute for its turn to be lowered. Now one point of each block is looked at all the time and a raised block is lowered at once (`risen` in `Sea/init.luau`). Blocks still high between 320 and 640 studs in the ride: at most 9, was 50. None within 320 in the ride. Right after the ride, back at the dock, about 50 blocks stand high for some 5 seconds, was more than 14.
 
-**Finding raised water with lines** (`Sea/Sink.luau`, replaces the single points and the rounds of whole blocks; not in Studio yet): two lines through the top layer are read each frame, one cell wide and as long as the area. At rest that is 2 reads and about 1,200 cells a frame, against 40 single reads plus up to 4 whole blocks of 1,280 cells. A block is read whole only when a line found high water in it. Checked with `tools/studio-tests/sea_sink_test.luau` on a made-up map that streams in and out.
+**Finding raised water with lines** (`Sea/Sink.luau`, replaces the single points and the rounds of whole blocks): two lines through the top layer are read each frame, one cell wide and as long as the area. At rest that is 2 reads and about 1,200 cells a frame, against 40 single reads plus up to 4 whole blocks of 1,280 cells. A block is read whole only when a line found high water in it. Checked with `tools/studio-tests/sea_sink_test.luau` on a made-up map that streams in and out.
+
+## The light sea in Studio (2027-01-02, Kiel's laptop, window behind the browser)
+- **Switching while playing** (`TestSmooth` 0 to 2): ready again within 5 s, 203 meshes become 61, one frame of 118 ms, no errors.
+- **Frames per second** at the dock, in the ride, at the "?" and at the card: full sea 39 / 28 / 27 / 28, light sea 35 to 40 / 33 / 37 / 31 to 40. It helps in the ride and the reveal, not on the dock.
+- **Our own memory is small**: 14 to 25 MB of Lua on the client, measured by a script inside the game. The 925 MB of LuaHeap that the statistics show belong to Studio. Pictures take about 25 MB less with the light sea.
+- **Kiel's laptop goes to the light sea by itself** within the first minute or two. So pictures taken at `TestSmooth` 0 show more than this laptop shows in play.
+- **Phone** (emulator, Galaxy A06): starts at level 1 with the light sea, pages show their pictures, a whole catch runs. The emulator still runs on the laptop's processor, so it says nothing about a real phone's speed.
+- **Clicking in the emulator through the MCP**: x counts from the left of the whole screen, y starts below the top bar (57 px on the A06). Buttons in the top bar need a negative y.
+
+## Reading the map's water is slow to start, not slow per cell (2027-01-02)
+One `ReadVoxelChannels` took about 1 ms on average, for 1,216 studs as for 3,520: the middle one takes 0.1 to 0.4 ms, but one in ten waits 3 ms or more. Two lines a frame cost 3.9 ms on the dock, more than the whole rest of the sea's sums. So count the reads, not the cells. `Sea/Sink.luau` now reads one line a frame, and one every second frame on the light sea. On the dock that is 1.6 ms instead of 3.9. In the ride at most 17 blocks between 320 and 640 studs stand high for a moment, none within 320; after the ride they are down within about 3 s.
+
+Version 305 (full sea, five catches, average ms a frame): dock 32, ride 41, the "?" 45, card 39. Version 295: 37, 45, 48, 43.
+
+## Roblox drops far water when its graphics level falls (2027-01-02)
+With the automatic graphics level and few frames per second, Roblox stops drawing far meshes, ours and the islands. Seen from high up (75 studs) the sea raised to the horizon (`rise` in `Sea/Calm.luau`) then shows hills and valleys; with a fixed level 10 it is clean. Larger pieces or a shorter sea at low levels would help. Open.

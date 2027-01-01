@@ -46,6 +46,13 @@ local function player(name)
 			return true
 		end,
 	}
+	p.CharacterAdded = {
+		Connect = function(_, fn)
+			p.respawn = function()
+				fn(p.Character)
+			end
+		end,
+	}
 	function p.Character:PivotTo()
 		p.moved += 1
 	end
@@ -100,6 +107,10 @@ end
 assert(not all[9]:GetAttribute("Plot"), "a ninth player waits")
 left(all[3])
 assert(all[9]:GetAttribute("Plot") == 3 and all[9].moved == 0, "the first who waited gets it, unmoved")
+all[9].respawn()
+assert(all[9].moved == 1, "after dying a player starts on their island")
+all[10].respawn()
+assert(all[10].moved == 0, "without an island a player stays at the hub")
 left(all[10]) -- leaves while waiting
 left(all[5])
 local back = player("p5")

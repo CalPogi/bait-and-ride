@@ -23,10 +23,10 @@ local function plotPart(index: number): BasePart?
 	return nil
 end
 
--- Moves a player who just joined to their island, once Roblox has put the character at the spawn.
-local function moveHome(player: Player, index: number)
-	local part = plotPart(index)
-	local character = player.Character or player.CharacterAdded:Wait()
+-- Every new character starts on its player's island, once Roblox has put it at the spawn.
+local function moveHome(player: Player, character: Model)
+	local index = player:GetAttribute("Plot")
+	local part = if typeof(index) == "number" then plotPart(index) else nil
 	if not part or not character:WaitForChild("HumanoidRootPart", 10) then
 		return
 	end
@@ -55,13 +55,15 @@ local function give(player: Player): boolean
 end
 
 local function onJoin(player: Player)
-	if not give(player) then
-		if not table.find(waiting, player) then
-			table.insert(waiting, player)
-		end
-		return
+	if not give(player) and not table.find(waiting, player) then
+		table.insert(waiting, player)
 	end
-	moveHome(player, player:GetAttribute("Plot") :: number)
+	player.CharacterAdded:Connect(function(character)
+		moveHome(player, character)
+	end)
+	if player.Character then
+		moveHome(player, player.Character)
+	end
 end
 
 local function onLeave(player: Player)

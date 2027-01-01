@@ -431,11 +431,7 @@ function Wave.build(folder: Instance)
 	local w: Wave = { z = -900, t = 30, lock = 0, size = 1 }
 	Wave.fill(w, Vector3.new(60, 200, -860), true)
 	sheet:show(false)
-	sheet:build(folder, "Wave", function(i)
-		return sheet.at[(middle - 1) * NK + i].x
-	end, function(j)
-		return Q[j]
-	end)
+	sheet:build(folder, "Wave")
 	local puff = Pictures.puff()
 	Wave.puff = puff
 	sprays.crash = spray(

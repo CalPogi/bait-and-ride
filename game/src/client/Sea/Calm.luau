@@ -10,9 +10,10 @@ local Pictures = require(script.Parent.Pictures)
 local Sheet = require(script.Parent.Sheet)
 
 -- studs between points at the camera, how fast that grows, how far
-local FINE, GROW, REACH = 7, 1.17, 2900
+-- (all is plain haze from 1600 on: Sky)
+local FINE, GROW, REACH = 7, 1.17, 1850
 if Pictures.light then
-	FINE, GROW, REACH = 13, 1.34, 1850
+	FINE, GROW = 13, 1.34
 end
 local SNAP = 20 -- the grid moves in steps, or the water would seem to crawl
 
@@ -45,9 +46,9 @@ local rise: { number } = table.create(N * N, 0)
 for j = 1, N do
 	for i = 1, N do
 		local n = (j - 1) * N + i
-		rim[n] = SeaShape.rim(line[i] + lean[j], line[j])
-		rise[n] = (1 - rim[n])
-			* SeaShape.ease(900, 1600, sqrt((line[i] + lean[j]) ^ 2 + line[j] ^ 2))
+		local away = sqrt((line[i] + lean[j]) ^ 2 + line[j] ^ 2)
+		rim[n] = SeaShape.ease(1600, 1850, away)
+		rise[n] = (1 - rim[n]) * SeaShape.ease(900, 1600, away)
 	end
 end
 
@@ -163,11 +164,7 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 end
 
 function Calm.build(folder: Instance)
-	sheet:build(folder, "Sea", function(i)
-		return line[i] * 1.35 -- shorter pieces, as they also lean
-	end, function(j)
-		return line[j]
-	end)
+	sheet:build(folder, "Sea")
 end
 
 function Calm.step(lane: CFrame, eye: Vector3, t: number, all: boolean)

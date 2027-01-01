@@ -472,6 +472,9 @@ Newest first. Each one has a date and a **Why**.
 - **2026-12-27: A jump pays 15% of the fish's base value (times combo, up to 3), a coin on the water 1%.** Claude's numbers, not Kiel's; tune after playtests.
   **Why:** a ride now has two to four jumps and many coins, so each must be worth less than the fish.
 
+- **2026-12-31: Every player island is big from the start, 2.2 times the first sand, and does not grow.** Kiel: "Big by default" (passed on), over islands that grow at rebirths 1, 3 and 5. See [[Bigger islands]].
+  **Why:** Kiel wanted more room per player; one size also keeps every plot identical and the build simple.
+
 - **2027-01-01: The wave follows Kiel's clip in look, not the game's cartoon water.** Realistic navy sea, green crest, low sun; waiting for Kiel's okay. See [[Surf wave]].
   **Why:** Kiel said the first, cartoon wave was "not even remotely close with the reference bro".
 - **2027-01-01: The whole catch is built straight into the game, without another film.** Five pulls off the dock at random, one camera behind the player until the fish stops, the distance and a landing ring on a cast, and the fish's weight. See [[Ride and catch]] and [[One whole catch]].

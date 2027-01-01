@@ -55,8 +55,11 @@ local wasReeling = false
 local pilot: any = nil
 local fingers: { InputObject } = {} -- on the screen, the last one last
 
--- The lane straight out from the throwing line the player stands at: -Z out to sea, zero in the middle of
--- the map.
+-- How far from the lane's zero the middle of a throwing line lies. Ride/Show and shared/Fight count from there.
+local LINE_AT = 249
+
+-- The lane straight out from the throwing line the player stands at: -Z out to sea. An island may reach
+-- farther out than another: its lane starts with its dock, and the sea stays the same length for everyone.
 local function laneOf(pos: Vector3): CFrame
 	local best, distance = nil :: BasePart?, math.huge
 	for _, zone in game:GetService("CollectionService"):GetTagged(CastZone.TAG) do
@@ -69,8 +72,9 @@ local function laneOf(pos: Vector3): CFrame
 	end
 	local out = if best then best.Position else pos
 	local flat = Vector3.new(out.X, 0, out.Z)
-	flat = if flat.Magnitude > 1 then flat.Unit else -Vector3.zAxis
-	return CFrame.lookAt(Vector3.zero, flat)
+	local way = if flat.Magnitude > 1 then flat.Unit else -Vector3.zAxis
+	local zero = if best then way * (flat.Magnitude - LINE_AT) else Vector3.zero
+	return CFrame.lookAt(zero, zero + way)
 end
 
 -- -1 left to 1 right: the keys, the half of the screen that is pressed (the last finger wins), or the

@@ -74,12 +74,12 @@ function ground(N,S,n,sol){ const sh=shape(n), o=OUTL[n], r=rng(n*91+5), {ISX,IS
   // collision: rows of flat boxes across the flat zone (3 studs tall rows, so spits and bays are followed), then radial strips down into the sea
   const edge=(y,sg)=>{ let x=0; while(x<70&&sh.S(sg*(x+.5),y)<=IFLAT-.02) x+=.5; return x; };
   for(let y0=-42;y0<42;y0+=3){ const xr=Math.min(edge(y0,1),edge(y0+1.5,1),edge(y0+3,1))-.3, xl=Math.min(edge(y0,-1),edge(y0+1.5,-1),edge(y0+3,-1))-.3; if(xr+xl<6) continue; sol.push({at:[(xr-xl)/2,y0+1.5,-1],size:[xr+xl,3.3,4]}); }
-  const ts=[]; for(let k=0;k<12;k++) ts.push(k/12*TAU+.2); for(const [d,h] of o.bump) if(h>=.3) ts.push(d*PI/180-.17,d*PI/180,d*PI/180+.17);
-  for(const t of ts){ const p0=mpos(t,.74), p1=mpos(t,1), p2=mpos(t,1.34), pf0=mpos(t,.45), pf1=mpos(t,.8); sol.push({a:[pf0[0],pf0[1],3],b:[pf1[0],pf1[1],2.9],w:22,th:1.5},{a:[p0[0],p0[1],3],b:[p1[0],p1[1],0],w:26,th:1.5},{a:[p1[0],p1[1],0],b:[p2[0],p2[1],-12],w:30,th:1.5}); }
+  // the slope follows the four steps of moundV, in 24 strips all round, so nobody sinks into the stretched islands (tools/world/checks/ground.py)
+  const steps=[[.45,3],[IFLAT,2.88],[IFLAT+.12,1.8],[1,0],[1.34,-12]]; for(let k=0;k<24;k++){ const t=k/24*TAU+.1; for(let i=0;i<4;i++){ const [a,b]=[steps[i],steps[i+1]].map(([q,z])=>[...mpos(t,q),z]); sol.push({a,b,w:i<3?12.5:17,th:1.5}); } }
   // dressing: boulders at the water line (never on the dock lane), flat stones, shells, tufts
   const nb=o.boulders??8;
   for(let i=0;i<nb;i++){ const t=i/nb*TAU+r()*.4+.3; if(Math.abs(Math.sin(t)+1)<.22&&Math.cos(t)<.5&&Math.cos(t)>-.5) continue; const p=mpos(t,.98+r()*.1); if(p[0]>5&&p[1]>16&&p[0]<22) continue; if(Math.abs(p[0])<15&&p[1]<-14) continue; if(nearZ(p[0],p[1],-2)) continue;
-    rock(N,{size:[3.6+r()*3,3.2+r()*2.4,2.6+r()*2.2],seed:n*50+i,at:[p[0],p[1],-1.8],rot:r()*3,cuts:4,bevel:.3}); }
+    const size=[3.6+r()*3,3.2+r()*2.4,2.6+r()*2.2], rot=r()*3; rock(N,{size,seed:n*50+i,at:[p[0],p[1],-1.8],rot,cuts:4,bevel:.3}); sol.push({at:[p[0],p[1],-1.8],size:size.map(q=>q*.9),rot}); }
   for(let i=0,c=0;c<5&&i<60;i++){ const x=(r()-.5)*54,y=(r()-.5)*54; if(sh.S(x,y)>.78||!FREE(x,y)||nearZ(x,y,2)||(x<-3&&y>5&&x>-27&&y<30)) continue; c++; r(); r(); r(); r(); } // flat grey stones on the sand removed (they read as litter); their draws are kept
   for(let i=0,c=0;c<4&&i<60;i++){ const t=r()*PI*2, s=.88+r()*.08, p=mpos(t,s); if(!FREE(p[0],p[1])||nearZ(p[0],p[1])||Math.abs(p[0])<9&&p[1]<0) continue; c++; shell(S,[p[0],p[1],(s<.94?2.88-(s-.82)*9:1.8-(s-.94)*30)-.15],n*30+c); } // shells lie on the slope of the mound
   for(let i=0,c=0;c<7&&i<80;i++){ const x=(r()-.5)*58,y=(r()-.5)*58; if(sh.S(x,y)>.74||!FREE(x,y)||nearZ(x,y)) continue; c++; if(n!==9) tuft(N,{at:[x,y,2.9],n:4,len:2+r()*1.3,seed:n*11+c,band:c%3?'leaf':'palm',lift:.5}); }

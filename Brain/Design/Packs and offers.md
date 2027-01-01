@@ -1,4 +1,4 @@
-# Packs and offers (proposal 2027-01-02, waiting for Kiel)
+# Packs and offers (packs okayed by Kiel 2027-01-02)
 
 Reasons and sources: [[Monetization]]. Picture: `assets/art/ui/generated/14-packs.png`, board 15.21. None of this is in `Store.luau` yet; the board and skin items do not exist as models yet.
 
@@ -12,4 +12,5 @@ Reasons and sources: [[Monetization]]. Picture: `assets/art/ui/generated/14-pack
 - Store tabs: Packs, Passes, Boosts, Pearls, Coins.
 - Offers: Starter Pack once after the third catch, Bigger Bag when the bag is full, 2x Luck when a Legendary is up, coins when a rod is too expensive. No other pop-ups.
 - Later: gifting, server luck 99 (Update 1), season pass (Update 2 or later).
-- Open: 25M starter coins buy the Carbon Rod at once and skip four rods; Claude recommends 5M.
+- Starter coins stay at 25M (Kiel). They buy the Carbon Rod at once: check the early game with real players.
+- The offer moments and the "Later" list are still proposals.

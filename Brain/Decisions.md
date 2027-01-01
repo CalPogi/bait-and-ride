@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-02: Three packs in the Store: Starter 99, Kraken 499, Lucky 199.** The Starter Pack keeps 25M coins. See [[Packs and offers]].
+  **Why:** Kiel: "I need a much better starter pack and other packs as well", then picked "Yes, keep 25M coins" over Claude's 5M. 25M buys the Carbon Rod at once, so watch the early game.
+
 - **2027-01-02: UI art is made in layers.** Every button, panel, card, icon, fish and background is its own picture; words and numbers stay real text. Cut with `tools/key_layers.py`. See [[Screens v2]].
   **Why:** Kiel: "make sure to generate them in layers".
 

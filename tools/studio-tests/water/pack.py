@@ -1,9 +1,10 @@
-# pack.py OUT.rbxlx : an empty place with the water test inside. Nothing in it needs an upload.
-import zstandard,json,struct,base64,sys,numpy as np
+# python pack.py OUT.rbxlx (needs numpy, pillow, zstandard; reads data/) : an empty place with the water test inside. Nothing in it needs an upload.
+import zstandard,gzip,os,json,struct,base64,sys,numpy as np
 from PIL import Image
 from xml.sax.saxutils import escape
-A=json.load(open('probe.json'));D={}
-S=json.load(open('sheets.json'))
+out=os.path.abspath(sys.argv[1]);here=os.path.dirname(os.path.abspath(__file__));src=open(os.path.join(here,'water.client.luau'),encoding='utf8').read();os.chdir(os.path.join(here,'data'))
+A=json.load(gzip.open('probe.json.gz','rt'));D={}
+S=json.load(gzip.open('sheets.json.gz','rt'))
 for n,s in S.items():
     v=np.array(s['V'],dtype='f4');D['sheet'+n]=np.concatenate([np.array([len(s['QS']),len(s['KS'])],'f4'),np.array(s['QS'],'f4'),np.array([k[0] for k in s['KS']],'f4'),np.array([1e9 if k[1] is None else k[1] for k in s['KS']],'f4'),v[:,0],v[:,1],v[:,2]]).tobytes()
 g=lambda n,sz=None:np.asarray(Image.open(n).resize((sz,sz),Image.LANCZOS) if sz else Image.open(n))
@@ -36,10 +37,9 @@ st=lambda n,v:f'<string name="{n}">{escape(v)}</string>'
 fold=''
 for k,v in D.items():
     b=base64.b64encode(zstandard.ZstdCompressor(level=19).compress(v)).decode();fold+=item('Folder',st('Name',k),''.join(item('StringValue',st('Name',str(i+1))+st('Value',b[j:j+190000])) for i,j in enumerate(range(0,len(b),190000))))
-src=open('water.client.luau').read()
 o.append(item('Workspace','<bool name="StreamingEnabled">false</bool>'+st('Name','Workspace')))
 o.append(item('Players','<bool name="CharacterAutoLoads">false</bool>'+st('Name','Players')))
 o.append(item('Lighting',st('Name','Lighting')))
 o.append(item('ReplicatedStorage',st('Name','ReplicatedStorage'),item('Folder',st('Name','WaterData'),fold)))
 o.append(item('StarterPlayer',st('Name','StarterPlayer'),item('StarterPlayerScripts',st('Name','StarterPlayerScripts'),item('LocalScript',st('Name','WaterTest')+f'<ProtectedString name="Source"><![CDATA[{src}]]></ProtectedString>'))))
-o.append('</roblox>');open(sys.argv[1],'w').write('\n'.join(o));print({k:len(v) for k,v in D.items()})
+o.append('</roblox>');open(out,'w',encoding='utf8',newline='\n').write('\n'.join(o));print({k:len(v) for k,v in D.items()})

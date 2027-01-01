@@ -179,7 +179,7 @@ return function(root: string, compiled: boolean?)
 		GetAttribute = nothing,
 		Terrain = {
 			ReadVoxelChannels = function()
-				return { LiquidOccupancy = {} }
+				return { LiquidOccupancy = { { {} } } }
 			end,
 		},
 	}

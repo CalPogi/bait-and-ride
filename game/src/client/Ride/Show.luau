@@ -881,7 +881,8 @@ local function drawWater(R: Rider, F: Swimmer)
 		local p = chargeIn(t - since)
 		local wild = e.mood == "thrash"
 		splash(V(p.X, 0, p.Z), since, if wild then 2.6 else 2, 61, 80)
-		for _, o in if Sea.ready then {} else { 0, 0.33, 0.66 } do -- the real sea has foam there
+		local rings: { number } = if Sea.ready then {} else { 0, 0.33, 0.66 }
+		for _, o in rings do -- the real sea has foam there
 			local a = (t * 1.5 + o) % 1
 			ring(
 				V(F.p.X, 0, F.p.Z),

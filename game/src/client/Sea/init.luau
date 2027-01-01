@@ -67,8 +67,8 @@ end
 
 -- The map's own water lies flat at 0, and would cover every trough of the swell. So it is lowered, on this
 -- player's screen only: a little by the islands, where people swim and the swell stays above -0.7, and to
--- -6 further out. Never done: the map streams in, and its water with it.
-local BLOCK, EDGE, SWIM = 64, 1024, 350
+-- -16 further out, below the trough in front of the big wave (about -13). Never done: the map streams in, and its water with it.
+local BLOCK, EDGE, SWIM = 64, 1024, 300
 local CHANNELS = { "SolidMaterial", "SolidOccupancy", "LiquidOccupancy" }
 local function sink()
 	local terrain = workspace.Terrain :: any
@@ -77,7 +77,7 @@ local function sink()
 		for x = -EDGE, EDGE - BLOCK, BLOCK do
 			for z = -EDGE, EDGE - BLOCK, BLOCK do
 				local region =
-					Region3.new(Vector3.new(x, -8, z), Vector3.new(x + BLOCK, 0, z + BLOCK))
+					Region3.new(Vector3.new(x, -20, z), Vector3.new(x + BLOCK, 0, z + BLOCK))
 				local cells = terrain:ReadVoxelChannels(region, 4, CHANNELS)
 				local water, changed = cells.LiquidOccupancy, false
 				for i, slab in water do
@@ -85,7 +85,10 @@ local function sink()
 						for k, w in row do
 							local near = Vector3.new(x + i * 4 - 2, 0, z + k * 4 - 2).Magnitude
 								< SWIM
-							local most = if near then (if j == 2 then 0.8 else 1) else 1 - j / 2
+							local most = if near
+								then (if j == 5 then 0.8 else 1)
+								elseif j == 1 then 1
+								else 0
 							if w > most + 0.02 then
 								row[k], changed = most, true
 							end

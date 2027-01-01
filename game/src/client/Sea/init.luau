@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Calm = require(script.Calm)
 local Pictures = require(script.Pictures)
+local Sheet = require(script.Sheet)
 local Sky = require(script.Sky)
 local Wake = require(script.Wake)
 local Wave = require(script.Wave)
@@ -184,6 +185,7 @@ function Sea.start()
 		local cut = (view.Position - wasAt).Magnitude > 30
 		wasAt = view.Position
 		local eye = lane:PointToObjectSpace(view.Position)
+		Sheet.look(lane:VectorToObjectSpace(view.LookVector))
 		local w = if Sea.ready then riding else nil
 		if (w ~= nil) ~= onWave then
 			onWave = w ~= nil

@@ -3,11 +3,11 @@
 # Roblox's they are not smoothed with distance, so grain shows here too.
 import base64,io,json,os,subprocess,tempfile,numpy as np
 from PIL import Image
-D=os.path.dirname(os.path.abspath(__file__));G='abcdefghijklmn';CLEAN=5;FAR=dict(x=128,y=32,z=4)
+D=os.path.dirname(os.path.abspath(__file__));G='abcdefghijklmn';CLEAN=5;FAR=dict(x=128,w=64,y=32,z=4)
 def pictures(tx):
     L=lambda n:np.asarray(Image.open(f'{tx}/look{n}.png')).astype(float)
     half=np.asarray(Image.open(f'{tx}/look0.png').resize((512,512),Image.BOX)).astype(float);R=L('R');out={}
-    for l in '0123T'+G+G.upper()+'xyz':
+    for l in '0123T'+G+G.upper()+'xwyz':
         st=CLEAN if l in FAR else G.find(l.lower())+1;u=max(0,st-CLEAN)/(len(G)-CLEAN);much=1-.66*u;lace=1-min(1,st/CLEAN);dark=np.array([3+u,11+54*u,40+42*u])
         if l in FAR:
             n=FAR[l];w=512//n;sh=np.zeros((n,n));al=R.reshape(n,w,n,w).mean((1,3))*(.3 if l in 'yz' else 1)

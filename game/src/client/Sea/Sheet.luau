@@ -13,7 +13,7 @@ local Pictures = require(script.Parent.Pictures)
 local Sky = require(script.Parent.Sky)
 
 local create, dot, cross, unit = vector.create, vector.dot, vector.cross, vector.normalize
-local min, max, exp = math.min, math.max, math.exp
+local min, exp = math.min, math.exp
 
 local SUN = Sky.SUN :: any
 local SHINE, GOLD = create(0.50, 0.60, 0.74), create(1, 0.90, 0.74)
@@ -33,6 +33,7 @@ type Piece = {
 	vid: { number },
 	uid: { number },
 	cid: { number },
+	nid: number?, -- its one normal: see Sheet.look
 	at: { any },
 	uv: { any },
 	color: { any },
@@ -48,6 +49,7 @@ Sheet.__index = Sheet
 Sheet.TILE = 40 -- studs one picture covers
 Sheet.WRAP = 160 -- where the sheets start counting again: a whole number of pictures
 Sheet.AWAY = AWAY
+Sheet.normal = AWAY :: any
 Sheet.drift = 0 -- studs the ripples have slid under the waves ridden so far
 
 export type Sheet = typeof(setmetatable(
@@ -150,6 +152,17 @@ local function evened(c: Color3, gain: number, lift: any): Color3
 	)
 end
 
+-- Which way all the water faces for Roblox's own light: to the camera, but never to the sun. Facing away from the
+-- camera it got a grey sheen from Roblox's sky, and facing the sun a purple one. look: the camera's, in the sheet's space.
+function Sheet.look(look: any)
+	local n = create(-look.X, 0.6 - look.Y, -look.Z)
+	local sun = dot(n, SUN)
+	if sun > 0 then
+		n -= SUN * sun
+	end
+	Sheet.normal = unit(n)
+end
+
 function Sheet.send(self: Sheet, all: boolean)
 	local at, uv, color = self.at, self.uv, self.color
 	for i, p in self.pieces do
@@ -160,6 +173,9 @@ function Sheet.send(self: Sheet, all: boolean)
 		local mesh = p.mesh :: any
 		mesh:BatchSetValues(p.vid, P)
 		mesh:BatchSetValues(p.uid, U)
+		if p.nid then
+			mesh:SetNormal(p.nid, Sheet.normal)
+		end
 		if all or i % 3 == self.phase then
 			local C, gain, lift = p.color, p.gain, p.lift
 			if gain and lift then
@@ -348,6 +364,11 @@ function Sheet.build(
 		mesh:SetFaceUVs(f, { p.uid[1], p.uid[1], p.uid[1] })
 		mesh:SetFaceColors(f, { p.cid[1], p.cid[1], p.cid[1] })
 		p.mesh = Sheet.fixed(mesh, p.vid, p.uid, p.cid)
+		local normals = p.mesh:GetNormals()
+		p.nid = if #normals == 1 then normals[1] else nil
+		if not p.nid then
+			warn("[sea] a mesh with", #normals, "normals: its water keeps the grey sheen")
+		end
 		p.part = Sheet.part(p.mesh, look, name)
 		p.part.LocalTransparencyModifier = if self.shown then 0 else 1
 		p.part.Parent = folder

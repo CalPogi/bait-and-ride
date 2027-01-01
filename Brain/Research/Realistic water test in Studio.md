@@ -130,6 +130,7 @@ Kiel: "simulate a real wave bruh". Changed, and looked at from the side with `to
 - Ripples are dark water with few, fine, bright points. An evenly bright picture makes the face grey. On the wave they are turned to lie along the crest (upper case steps).
 - The green steps showed as straight edges on the face. Each point's colour now makes up for the difference between its picture's step and the green it should have (`Pictures.level`), so the average colour runs on smoothly. Nine steps are needed: with four the edges show again, in the ripples' strength.
 - The sun's path is as narrow as the sun at the horizon, and wider close by. The calm grid leans so that its finest columns run out below the sun, and the averaged far pictures are thin (`Pictures.THIN`), or they dim the path.
+- Not proven yet: the grey water close by (rise-series-fixed.jpg) is in no drawing of ours, only in Studio, and only where the meshes' normal points away from the camera. So it is probably Roblox's own sheen. The normal now turns with the camera (`Sheet.look`).
 - Close to the camera the water hardly shows the sky (`Sheet.light`), or it turns grey.
 - The calm sea shows first, the big wave is made after it. `Sea.ready` means that both are there.
 - Spray in the tube's mouth stays thin and short, and is cleared before the camera gets out, or the picture goes white.

@@ -70,12 +70,12 @@ end
 -- The levels of water. 0: open water with foam lace. a to n: the same at half its size, in steps nobody sees: first
 -- the lace goes (a to e, CLEAN steps), then the ripples turn green and weaker where light comes through the wave.
 -- A to N: the same on the big wave, where the ripples' long streaks turn to lie along the crest.
--- x, y, z: clean water further and further out. Roblox does not smooth these pictures with distance, so far
+-- x, w, y, z: clean water further and further out. Roblox does not smooth these pictures with distance, so far
 -- ripples would flicker as grey grain: here they are averaged, z to one even colour.
 -- 1, 2, 3: more and more white water, T: the tube's wall.
 Pictures.GREENS = "abcdefghijklmn"
 Pictures.CLEAN = 5
-Pictures.FAR = { x = 128, y = 32, z = 4 }
+Pictures.FAR = { x = 128, w = 64, y = 32, z = 4 }
 -- Averaged ripples cover everything evenly and would dim the sun's path. So they are this much thinner there, and the
 -- points' own colours make up for it (Pictures.level).
 Pictures.THIN = { y = 0.3, z = 0.3 } :: { [string]: number }
@@ -109,7 +109,12 @@ function Pictures.level(level: string, u: number): (number, any)
 end
 -- How far out which of them lies. away: studs from the camera's usual place.
 function Pictures.far(away: number): string?
-	return if away > 750 then "z" elseif away > 360 then "y" elseif away > 200 then "x" else nil
+	return if away > 900
+		then "z"
+		elseif away > 560 then "y"
+		elseif away > 360 then "w"
+		elseif away > 200 then "x"
+		else nil
 end
 local small: buffer? = nil
 local function halved(): buffer

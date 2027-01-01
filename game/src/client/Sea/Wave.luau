@@ -142,8 +142,19 @@ local flatX: { number } = table.create(NK, 0) -- where each column is, and how m
 local hush: { number } = table.create(NK, 0)
 
 -- White water below the clear stretch of the tube's wall and a pale curtain above it, near the rider.
+local NAVY, STILL = create(0.02, 0.09, 0.26), create(0.016, 0.066, 0.21) -- STILL: where no ripples are drawn
 local WHITE, CURTAIN = create(0.93, 0.95, 0.96), create(0.76, 0.89, 0.94)
+local faded = 0
 local function edges(w: Wave)
+	-- a small wave has the calm sea's colour, so that it can take over from it unseen
+	local fade = 1 - ease(0.1, 0.7, w.size)
+	if fade ~= faded then
+		faded = fade
+		for n = 1, NQ * NK do
+			sheet.base[n] = own[n] + ((if sheet.calm[n] then STILL else NAVY) - own[n]) * fade
+		end
+		table.clear(touched)
+	end
 	for _, n in touched do
 		sheet.base[n] = own[n]
 	end
@@ -185,9 +196,12 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 	local t, size = w.t, clamp(w.size, 0, 1)
 	local crestX, slide = SeaShape.crestX(w), SeaShape.slide(w)
 	local h0, x0 = SeaShape.crest(w, Q[middle])
+	local H, SPREAD, wide = SeaShape.H, SeaShape.SPREAD, SeaShape.wide(w.size)
 	for i = 1, NK do
 		-- on the wave itself the swell is taken at the middle row's place: it is long and low there
-		local x = if FLAT[i] > 1e8 then x0 + X[(middle - 1) * NK + i] * h0 else column[i] + crestX
+		local x = if FLAT[i] > 1e8
+			then x0 + X[(middle - 1) * NK + i] * (h0 + (H - h0) * wide * SPREAD[i])
+			else column[i] + crestX
 		flatX[i] = x
 		hush[i] = SeaShape.hush(w, x - crestX)
 		for a, q in T do
@@ -223,8 +237,9 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 		local rightH = 30 * out * (0.62 + 0.38 * sin(z * 0.0075 + 6.3))
 		local v = v0 + q / TILE
 		local base = (j - 1) * NK
-		local foot = cx + X[base + LAST] * h
-		local head = cx + X[base + FIRST] * h - along[base + FIRST] * h
+		local more = (H - h) * wide
+		local foot = cx + X[base + LAST] * (h + more)
+		local head = cx + X[base + FIRST] * (h + more) - along[base + FIRST] * h
 		local near = abs(z) < 700
 		for i = 1, NK do
 			local n = base + i
@@ -245,8 +260,10 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 				y = y * shelter(r) + shore(r, x * far, z * far, t)
 			end
 			if i >= FIRST and i <= LAST then
-				at[n] = create(cx + X[n] * h, y + max(0, Y[n]) * h, q)
-				uv[n] = Vector2.new(u0 + along[n] * h / TILE, v)
+				x = cx + X[n] * (h + more * SPREAD[i])
+				at[n] = create(x, y + max(0, Y[n]) * h, q)
+				-- a small wave's ripples lie where the calm sea's do
+				uv[n] = Vector2.new(u0 + mix(along[n] * h, x - crestX, wide) / TILE, v)
 			else
 				if leftH > 0.05 or rightH > 0.05 then
 					local d = (x - leftX) / 120
@@ -259,7 +276,10 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 					end
 				end
 				at[n] = create(x, y + rim[n] * height, q)
-				uv[n] = Vector2.new(u0 + (x - (if i < FIRST then head else foot)) / TILE, v)
+				uv[n] = Vector2.new(
+					u0 + (x - mix(if i < FIRST then head else foot, crestX, wide)) / TILE,
+					v
+				)
 			end
 		end
 	end

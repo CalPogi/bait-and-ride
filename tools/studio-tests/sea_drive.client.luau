@@ -19,11 +19,10 @@ local function smooth(a, b, x) local u = math.clamp((x - a) / (b - a), 0, 1) ret
 local function at(T, t0)
 	local r = 315 + 78 * T
 	local pull = 36 * smooth(7, 8.5, T) * (1 - smooth(13.5, 15, T))
-	-- on the open wall from foot to lip; in the tube low on it, as in the film: there the wall stands upright at
-	-- about 0.23 and is the ceiling from about 0.45 on
+	-- from the foot to the lip; less up and down in the tube
 	local deep = pull / 36
-	local s = (0.45 + 0.3 * math.sin(T * 1.3)) * (1 - deep) + (0.2 + 0.05 * math.sin(T * 1.3)) * deep
-	local w = { z = SeaShape.breakAt(-r, pull), t = t0 + T, lock = t0 + 1.5, size = smooth(-1, 0.3, T) * (1 - smooth(18, 20, T)), rider = -r, tube = smooth(12, 30, pull), low = 0.1 + 0.03 * math.sin(T), high = 0.33 + 0.03 * math.sin(T) }
+	local s = 0.45 + 0.3 * math.sin(T * 1.3) * (1 - 0.5 * deep)
+	local w = { z = SeaShape.breakAt(-r, pull), t = t0 + T, lock = t0 + 1.5, size = smooth(-1, 0.3, T) * (1 - smooth(18, 20, T)), rider = -r, tube = smooth(12, 30, pull), low = 0.22 + 0.05 * math.sin(T), high = 0.75 + 0.05 * math.sin(T) }
 	local x, y, z, nx, ny, nz = SeaShape.face(w, -r - w.z, s)
 	return w, Vector3.new(x, y, z), Vector3.new(nx, ny, nz), s
 end
@@ -60,7 +59,7 @@ RunService:BindToRenderStep("Drive", Enum.RenderPriority.Camera.Value + 1, funct
 		end
 		Sea.wake(lane, trail)
 	else
-		Sea.ride(if view == "swap" then { z = -900, t = Sea.now(), lock = Sea.now() + 6, size = 1 } else nil)
+		Sea.ride(if view == "swap" then { z = -900, t = Sea.now(), lock = began + 3.4, size = smooth(0, 2.6, clock) } else nil)
 		cam.FieldOfView = 62
 		cam.CFrame = lane * (({
 			swap = CFrame.lookAt(Vector3.new(6, 11, -226), Vector3.new(0, 3, -330)),

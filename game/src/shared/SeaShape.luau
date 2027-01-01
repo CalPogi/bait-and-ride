@@ -108,7 +108,9 @@ function SeaShape.crest(w: Wave, q: number): (number, number)
 	local a = 1 - ease(-70, 120, abs(q - 60) - 190)
 	local h = mix(0.96 + 0.26 * sin(q * 0.0125 + 1) + 0.07 * sin(q * 0.029), 1, a)
 	local out = ease(-DOCK - 5, -DOCK - 130, q + w.z) * clamp(w.size, 0, 1)
-	return H * (1 + (h - 1) * 0.3) * mix(0.03, 1, out),
+	-- it grows out of nothing, so that taking over from the calm sea does not show
+	local least = mix(0.001, 0.03, ease(0, 0.1, w.size))
+	return H * (1 + (h - 1) * 0.3) * mix(least, 1, out),
 		SeaShape.crestX(w) + 0.4 * mix(26 * sin(q * 0.0062 + 0.6), 0, a)
 end
 -- What the wave leaves of the swell around it, by x from the crest.
@@ -150,15 +152,27 @@ local function slot(list: { number }, v: number, from: number, to: number): (num
 	return a, (v - list[a]) / max(1e-6, list[b] - list[a])
 end
 
+-- While the wave is small its clean outer columns stay as far apart as on the full one, so that they still carry
+-- the swell; only the white part is narrow. SPREAD: which columns. wide: how much, 0 from size 0.6 on.
+local SPREAD: { number } = {}
+for i = 1, NK do
+	SPREAD[i] = if K[i] <= 4 or K[i] > 15.2 then 1 else 0
+end
+SeaShape.SPREAD = SPREAD
+function SeaShape.wide(size: number): number
+	return 1 - ease(0.1, 0.6, size)
+end
+
 -- k: 0 to 8 up the back, 8 to 16 from the lip down the open face.
 function SeaShape.skin(w: Wave, q: number, k: number): (number, number, number)
 	local j, u = slot(Q, q, 1, #Q)
 	local i, v = slot(K, k, first, last)
 	local a, b = (j - 1) * NK + i, j * NK + i
-	local x = mix(mix(SX[a], SX[a + 1], v), mix(SX[b], SX[b + 1], v), u)
 	local y = mix(mix(SY[a], SY[a + 1], v), mix(SY[b], SY[b + 1], v), u)
 	local h, cx = SeaShape.crest(w, q)
-	x = cx + x * h
+	local more = (H - h) * SeaShape.wide(w.size)
+	local h0, h1 = h + more * SPREAD[i], h + more * SPREAD[i + 1]
+	local x = cx + mix(mix(SX[a], SX[b], u) * h0, mix(SX[a + 1], SX[b + 1], u) * h1, v)
 	return x, max(0, y) * h + SeaShape.around(w, x, w.z + q), w.z + q
 end
 

@@ -268,6 +268,34 @@ local function setSlotIcon(slot: { [string]: any }, id: string)
 	end
 end
 
+-- Where Roblox's own buttons (menu, chat, microphone) end, in canvas px. Their number differs by player.
+local function robloxEnds(): number
+	local ok, rect = pcall(function()
+		return (GuiService :: any).TopbarInset
+	end)
+	return if ok and typeof(rect) == "Rect"
+		then math.max(0, (rect.Min.X - gui.AbsolutePosition.X) / scale)
+		else 0
+end
+
+-- The signs hang a little left of the middle, but never under Roblox's buttons or over the money: they move
+-- between the two, and get smaller when that gap is too narrow.
+local function placeSigns(k: number)
+	local fit = ui.travelScale
+	local wide = ui.travel.AbsoluteSize.X / scale / fit.Scale
+	local from = robloxEnds() + 14
+	local to = (ui.status.AbsolutePosition.X - gui.AbsolutePosition.X) / scale - 16
+	if wide <= 0 or to <= from then
+		return
+	end
+	fit.Scale = math.clamp((to - from) / wide, 0.5, 1)
+	wide *= fit.Scale
+	local middle = canvas.Size.X.Offset * 0.406
+	local x = math.max(from, math.min(middle - wide / 2, to - wide))
+	ui.travel.AnchorPoint = Vector2.zero
+	ui.travel.Position = UDim2.fromOffset(x, 46 * k * fit.Scale)
+end
+
 -- Build --------------------------------------------------------------------------
 
 local function build()
@@ -294,6 +322,7 @@ local function build()
 		end)
 	end
 	ui.travel = travel
+	ui.travelScale = Kit.make("UIScale", { Parent = travel })
 
 	-- Menu: three buttons down each side, above the thumbstick and the jump button.
 	ui.menuDots = {}
@@ -349,6 +378,12 @@ local function build()
 		Router.open("Settings")
 	end)
 	ui.status = status
+	-- the money grows with its number, and the signs make room
+	status:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if ui.status == status then
+			placeSigns(k)
+		end
+	end)
 	ui.cardK = if phone then 0.84 else 1
 
 	-- Hotbar (bottom centre): a row of see-through slots with the Bag at its end. Desktop scales the mock's
@@ -506,12 +541,9 @@ end
 local function position()
 	local below = insetTop + 12 -- first row under Roblox's top bar
 
-	-- The signs are left of the middle: the money and the weather need the room on the right. Their ropes run up
-	-- past the top edge.
 	local k = if phone then 0.74 else 1
-	ui.travel.AnchorPoint = Vector2.new(0.5, 0)
-	ui.travel.Position = UDim2.new(0.406, 0, 0, 46 * k)
 	place(ui.status, 1, 0, -12, 14 * k)
+	placeSigns(k)
 	local side = if phone then 138 else 210
 	place(ui.menu, 0, 0, 14, math.max(side, below))
 	place(ui.menuRight, 1, 0, -14, math.max(side, below))
@@ -869,6 +901,9 @@ end
 function Hud.start()
 	State.listen()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	pcall(function() -- the chat or the microphone button comes and goes
+		GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(layout)
+	end)
 	layout()
 	State.ProfileChanged:Connect(renderProfile);
 	(Players.LocalPlayer :: Player)

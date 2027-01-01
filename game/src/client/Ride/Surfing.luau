@@ -338,7 +338,13 @@ end
 -- ---------- water off the board, the trail, the coins ----------
 -- Soft spray behind the board and round the fish, as in the film (ride2.js, ride-kit.js). The film's drops fall
 -- back at about half the ride's speed, so they fly along with the other half.
-local clouds: { board: ParticleEmitter, rail: ParticleEmitter, fish: ParticleEmitter }? = nil
+local clouds: {
+	board: ParticleEmitter,
+	rail: ParticleEmitter,
+	fish: ParticleEmitter,
+	crest: ParticleEmitter,
+}? =
+	nil
 local function cloud(
 	puff: Content,
 	box: Vector3,
@@ -374,7 +380,8 @@ end
 local function still()
 	local c = clouds
 	if c then
-		c.board.Enabled, c.rail.Enabled, c.fish.Enabled = false, false, false
+		c.board.Enabled, c.rail.Enabled, c.fish.Enabled, c.crest.Enabled =
+			false, false, false, false
 	end
 end
 stopClouds = still
@@ -388,10 +395,13 @@ local function mist(m: Moment, t: number, T: number, dying: number)
 	c.board.Enabled, c.fish.Enabled = not m.air, true
 	c.rail.Enabled = not m.air and abs(m.climb) > 0.25 -- fine drops off the edge, only in a turn
 	c.rail.Rate = 200 * min(1, abs(m.climb))
-	c.board.Rate, c.fish.Rate = 150 * hard, if m.dashRun then 260 else 160
+	c.board.Rate, c.fish.Rate = 90 * hard, if m.dashRun then 260 else 160
 	local behind = CFrame.new(p + face * 0.8 + V(0, 0, 3.5))
 	Stage.move(c.board.Parent :: BasePart, behind)
 	Stage.move(c.rail.Parent :: BasePart, behind)
+	c.crest.Enabled = T > Surfing.LOCK and m.deep < 4 -- blown off the top of the open wall, not in the tube
+	local top = wall(-m.r - 34, 0.97)
+	Stage.move(c.crest.Parent :: BasePart, CFrame.new(top + UP))
 	local q, n = Surfing.fish(m, t, T, dying)
 	Stage.move(c.fish.Parent :: BasePart, CFrame.new(q + n))
 end
@@ -467,6 +477,16 @@ function Surfing.build()
 				NumberRange.new(40, 56),
 				26,
 				0.55
+			),
+			crest = cloud(
+				puff,
+				V(3, 1.5, 54),
+				42,
+				NumberRange.new(0.5, 0.9),
+				grow(0.6, 2, 0.5),
+				NumberRange.new(34, 50), -- slower than the ride, so it drifts back past the player
+				18,
+				0.3
 			),
 		}
 	end
@@ -557,7 +577,7 @@ function Surfing.draw(
 				up = n,
 				wide = 0.6 + 3.6 * (i / 20) ^ 0.6,
 				age = i / 20,
-				far = q.r * 2.4, -- so short that the holes in the foam stay round
+				far = q.r * 1.6, -- so that the holes in the foam come out a little long, as the film's
 			})
 		end
 		Sea.wake(Sea.lane(), trail)

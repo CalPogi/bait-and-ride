@@ -365,78 +365,142 @@ function Pictures.puff(): Content
 	end))
 end
 
--- The film's foam (tools/mockup/ride/world.js, foamMat): a net of white round holes of many sizes, hardly any in
--- the middle of the trail, ever wider ones towards its edges until only threads are left.
--- blue: for the streams of the "?", green blue water shows in the holes.
-function Pictures.wake(blue: boolean?): SurfaceAppearance
-	local WIDE, LONG = 256, 512
-	local ACROSS, ALONG = if blue then 6 else 9, if blue then 12 else 27 -- holes in one picture
-	local dice = Random.new(7)
-	local spots: { Vector2 } = {}
-	local small: { number } = {} -- how much smaller than the others each hole is
-	for i = 1, ACROSS * ALONG do
-		spots[i] = Vector2.new(dice:NextNumber(), dice:NextNumber())
-		small[i] = 0.45 * dice:NextNumber() ^ 0.7
+-- The film's foam (tools/mockup/surf/ocean.js, Wake; catch/burst.js, the streams), painted from noise that
+-- repeats along the trail, so that the picture has no seam. Pictures.foam
+-- needs nothing of Roblox but Random: tools/studio-tests/foam_picture.luau draws it outside Studio.
+local WIDE, LONG = 256, 512
+local function smooth(a: number, b: number, x: number): number
+	local u = math.clamp((x - a) / (b - a), 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
+type Grid = { number }
+type Octave = { across: number, along: number, weight: number, grid: Grid }
+local function clouds(dice: Random, across: number, along: number): { Octave }
+	local list = {}
+	for k, weight in { 0.48, 0.26, 0.16, 0.10 } do
+		local w, l = across * 2 ^ (k - 1), along * 2 ^ (k - 1)
+		local grid = table.create(w * l, 0)
+		for i = 1, w * l do
+			grid[i] = dice:NextNumber()
+		end
+		list[k] = { across = w, along = l, weight = weight, grid = grid }
 	end
-	local thick = buffer.create(WIDE * LONG) -- how much foam lies there
-	local pale = buffer.create(WIDE * LONG) -- and how white it is
+	return list
+end
+local function thickness(list: { Octave }, u: number, v: number): number
+	local sum = 0
+	for _, o in list do
+		local w, l, grid = o.across, o.along, o.grid
+		local x, y = u * w, v * l
+		local i, j = x // 1, y // 1
+		local a, b = x - i, y - j
+		a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+		local i0, i1, j0, j1 = i % w + 1, (i + 1) % w + 1, j % l * w, (j + 1) % l * w
+		local near = grid[j0 + i0] * (1 - a) + grid[j0 + i1] * a
+		local far = grid[j1 + i0] * (1 - a) + grid[j1 + i1] * a
+		sum += (near * (1 - b) + far * b) * o.weight
+	end
+	return sum
+end
+
+type Holes = { across: number, along: number, x: Grid, y: Grid, size: Grid }
+local function punched(
+	dice: Random,
+	across: number,
+	along: number,
+	keep: number,
+	big: number
+): Holes
+	local h: Holes = { across = across, along = along, x = {}, y = {}, size = {} }
+	for i = 1, across * along do
+		h.x[i], h.y[i] = 0.2 + 0.6 * dice:NextNumber(), 0.2 + 0.6 * dice:NextNumber()
+		local size = big * (0.35 + 0.65 * dice:NextNumber())
+		h.size[i] = if dice:NextNumber() < keep then size else -1
+	end
+	return h
+end
+-- Over 0 inside a hole.
+local function open(h: Holes, u: number, v: number): number
+	local x, y = u * h.across, v * h.along
+	local i, j = x // 1, y // 1
+	local best = -9
+	for dj = -1, 1 do
+		local row = (j + dj) % h.along * h.across
+		for di = -1, 1 do
+			local n = row + (i + di) % h.across + 1
+			if h.size[n] > 0 then
+				local dx, dy = i + di + h.x[n] - x, j + dj + h.y[n] - y
+				best = math.max(best, h.size[n] - math.sqrt(dx * dx + dy * dy))
+			end
+		end
+	end
+	return best
+end
+
+-- How thick the foam lies at each dot, and how white it is, 0 to 255.
+function Pictures.foam(blue: boolean?): (buffer, buffer, number, number)
+	local dice = Random.new(if blue then 21 else 7)
+	local large = if blue then clouds(dice, 7, 5) else clouds(dice, 4, 12)
+	local fine = if blue then clouds(dice, 14, 12) else clouds(dice, 8, 24)
+	local gaps, pores = punched(dice, 3, 9, 0.3, 0.42), punched(dice, 8, 22, 0.45, 0.42)
+	local thick, pale = buffer.create(WIDE * LONG), buffer.create(WIDE * LONG)
 	for y = 0, LONG - 1 do
 		for x = 0, WIDE - 1 do
 			local u, v = x / WIDE, y / LONG
-			local cx, cy = u * ACROSS, v * ALONG
-			local i, j = cx // 1, cy // 1
-			local away = 9
-			for dj = -1, 1 do
-				for di = -1, 1 do
-					local n = ((j + dj) % ALONG) * ACROSS + (i + di) % ACROSS + 1
-					local spot = spots[n]
-					local dx, dy = i + di + spot.X - cx, j + dj + spot.Y - cy
-					away = math.min(away, math.sqrt(dx * dx + dy * dy) + small[n])
+			local side = math.abs(u * 2 - 1)
+			local a, b = thickness(large, u, v), thickness(fine, u, v)
+			local foam, tone
+			if blue then
+				foam = smooth(0, 0.25, (1 - side) * 1.5 - 0.9 * b + 0.15)
+				tone = smooth(0.44, 0.6, 0.6 * a + 0.4 * b + 0.06 * (0.5 - side))
+			else
+				foam = smooth(0, 0.16, 1.12 - side - 0.75 * b)
+				tone = 0
+				if foam > 0 then
+					local p, q = u + 0.1 * (a - 0.5), v + 0.05 * (b - 0.5)
+					local hole =
+						math.max(open(gaps, p, q), 0.45 * open(pores, p + 0.05 * (b - 0.5), q))
+					foam *= 1 - smooth(-0.02, 0.05, hole + 0.12 * (b - 0.5))
+					tone = math.clamp(
+						0.35 + 1.5 * (a - 0.3) + 0.9 * (b - 0.45) - 0.5 * smooth(-0.12, 0, hole),
+						0,
+						1
+					)
 				end
-			end
-			local side = math.clamp((1 - math.abs(u * 2 - 1)) / 0.75, 0, 1)
-			side = side * side * (3 - 2 * side)
-			-- periodic along the trail, so that the picture repeats without a seam
-			local patch = math.sin(v * 2 * math.pi + 1) * 0.5
-				+ math.sin(v * 6 * math.pi + u * 5) * 0.5
-			local k = if blue
-				then math.min(1, side * 1.6) * (0.5 + 0.12 * patch)
-				else side * (0.66 + 0.14 * patch)
-			local over = k - (0.92 - away * 1.25)
-			local foam = math.clamp(over / (if blue then 0.3 else 0.16), 0, 1)
-			foam = foam * foam * (3 - 2 * foam)
-			if not blue then
-				foam *= math.clamp(side * 3.5, 0, 1)
 			end
 			buffer.writeu8(thick, y * WIDE + x, math.round(foam * 255))
-			buffer.writeu8(pale, y * WIDE + x, math.round(math.clamp(over / 0.5, 0, 1) * 255))
+			buffer.writeu8(pale, y * WIDE + x, math.round(tone * 255))
 		end
-		Pictures.breathe()
+		if y % 2 == 1 then
+			Pictures.breathe()
+		end
 	end
+	return thick, pale, WIDE, LONG
+end
+
+-- blue: for the streams of the "?", half green blue water, half white.
+function Pictures.wake(blue: boolean?): SurfaceAppearance
+	local thick, pale = Pictures.foam(blue)
 	local look = (AssetService :: any):CreateSurfaceAppearanceAsync({
 		ColorMap = Content.fromObject(draw(WIDE, LONG, function(i)
-			local v, alpha = buffer.readu8(pale, i) / 255, buffer.readu8(thick, i)
+			local v = buffer.readu8(pale, i) / 255
 			-- blue grey where it is thin, warm white where it is thick
-			local r, g, b = 128 + 119 * v, 153 + 92 * v, 184 + 53 * v
+			local r, g, b = 150 + 96 * v, 166 + 75 * v, 186 + 44 * v
 			if blue then
-				local k = alpha / 255 * (0.35 + 0.65 * v)
-				r, g, b = 16 + (r - 16) * k, 118 + (g - 118) * k, 146 + (b - 146) * k
-				if i % WIDE > 40 and i % WIDE < 216 then
-					alpha = math.max(alpha, 110)
-				end
+				r, g, b = 22 + 222 * v, 120 + 129 * v, 140 + 112 * v
 			end
 			return bit32.bor(
 				math.round(r),
 				bit32.lshift(math.round(g), 8),
 				bit32.lshift(math.round(b), 16),
-				bit32.lshift(alpha, 24)
+				bit32.lshift(buffer.readu8(thick, i), 24)
 			)
 		end)),
 		EmissiveMask = Content.fromObject(draw(WIDE, LONG, function(i)
-			local m = 30 + 80 * buffer.readu8(pale, i) // 255 -- thin foam glows less, or all of it turns flat white
-			if blue then
-				m = m * buffer.readu8(thick, i) // 255
-			end
+			-- thin foam glows less, or all of it turns flat white
+			local m = (if blue then 12 else 18)
+				+ (if blue then 80 else 52) * buffer.readu8(pale, i) // 255
 			return bit32.bor(m, bit32.lshift(m, 8), bit32.lshift(m, 16), 0xff000000)
 		end)),
 	})

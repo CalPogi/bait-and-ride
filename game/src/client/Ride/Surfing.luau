@@ -70,7 +70,7 @@ function Surfing.set(m: Moment, T: number, size: number)
 	local z = -m.r
 	local inside = m.deep > Surf.RULES.inside - 12
 	local w = {
-		z = SeaShape.breakAt(z, m.deep),
+		z = SeaShape.breakAt(z, m.deep, now - lockAt),
 		t = now,
 		lock = lockAt,
 		size = size,

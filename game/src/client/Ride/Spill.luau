@@ -96,7 +96,8 @@ end
 
 -- How white the whole screen is.
 function Spill.white(e: number): number
-	return ease(WHITE - 0.3, WHITE - 0.06, e) * (1 - ease(WHITE + 0.12, WHITE + 0.75, e))
+	-- from 0.56 s on: after that the camera sees the straight edge between two waters behind the broken wave
+	return ease(WHITE - 0.44, WHITE - 0.16, e) * (1 - ease(WHITE + 0.12, WHITE + 0.75, e))
 end
 
 -- Without the swell: the middle of the body while it falls, then where the feet are in the water.

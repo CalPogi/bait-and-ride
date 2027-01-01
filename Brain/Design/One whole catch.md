@@ -82,3 +82,9 @@ Kiel: "maybe remove the sudden camera change while the player is in the ocean be
 - From the drag until the fish hangs still in the "?" ball there is no cut. The camera stays behind the player for the whole ride, jumps and tube included.
 - At the last jump it swings round to the side in 1.7 s, at the speed of the jump, and is there when the fish stops.
 - The only jump left after that is the burst that shows the fish. Use the same rule in the game.
+
+## Building it (2027-01-01)
+Kiel: "it lacks info on where and how far is the hook is going", "also put info on how heavy that fish is", then "dont make the video, just straight up build it and put it in the game". So: no more films, this goes into the game. Not a yes to uploads or publishing.
+- **Throw:** from the release until the bite, metres counting up at the top, under it a tag with the water the hook is over in that water's colour, popping at each buoy line. A ring with soft light waits on the water where it lands (Claude's idea). Nothing but the bar while charging. Drawn in `show.js` (`hud`, `landing_mark`).
+- **Weight:** exact kilos count up when the fish lands in the arms, rounded and short when it is hooked, so the kind stays a secret.
+- **Order:** reeling, pulls, camera, throw, weight; then the sea and the wave ride, when the Roblox water test is done. Until then the ride after the pull is the one in the game now.

@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-01: The new catch goes into the game now, no more films first.** With the hook's distance and landing spot on the throw and the fish's weight. Not published, nothing uploaded. See [[One whole catch]].
+  **Why:** Kiel: "dont make the video, just straight up build it and put it in the game"; "it lacks info on where and how far is the hook is going"; "also put info on how heavy that fish is".
+
 - **2027-01-01: No camera cuts on the sea until the fish stops.** One camera behind the player through the whole ride, then a smooth swing to the side. See [[One whole catch]].
   **Why:** Kiel: "maybe remove the sudden camera change while the player is in the ocean before the fish stops moving".
 

@@ -330,6 +330,9 @@ const finger = () => { // where the thumb is: -1..1 across, or null
 function hud() {
   const p = S.part, f = S.film, e = S.t, x = finger(), side = p === 'duel' || p === 'ride'; vis('dot', x === null ? 0 : 1); if (x !== null) { el('dot').style.left = `${50 + 50 * x}%`; el('dot').style.top = '72%'; } vis('eL', side && x < 0 && x !== null ? 1 : 0); vis('eR', side && x > 0 ? 1 : 0);
   const pw = p === 'cast' ? power_at(f) : 0; vis('bar', p === 'cast' ? ease(CHARGE - .05, CHARGE + .1, f) * (1 - ease(LETGO + .1, LETGO + .25, f)) : 0); el('fill').style.width = `${pw * 100}%`;
+  { // the throw: how far the hook is, counting up, and whose water it is over; it stays until the bite
+    const on = p === 'cast' ? ease(FLY, FLY + .12, f) * (1 - ease(BITE - .25, BITE - .05, f)) : 0, k = f > PLOP ? 1 + .16 * Math.exp((PLOP - f) * 7) : 1; vis('far', on, `translateX(-50%) scale(${k})`);
+    if (on) { const out = -flyAt(Math.min(f, PLOP)).z, z = zone_at(out); el('km').textContent = `${Math.round(Math.max(0, out - DOCK - 8) * 10).toLocaleString('en-US')} m`; el('band').textContent = `${z[1]} water`; el('band').style.background = z[2]; el('band').style.transform = `scale(${z[0] ? .55 + .45 * pop(f - cross_at(z[0]), .2) : 1})`; } }
   vis('bang', p === 'cast' && f > BITE && f < HOOK + .1 ? 1 : 0, `translate(-50%,-50%) rotate(${Math.sin(f * 30) * 5}deg) scale(${pop(f - BITE)})`);
   vis('red', p === 'duel' ? clamp((1 - duel.line) * 1.3 - .25) * .8 * (.75 + .25 * Math.sin(S.s * 22)) : 0);
   const n = p === 'ride' ? S.now : null, end = n && n.lastTube > 1 && n.phase === 'open'; vis('tube', n && (n.tube > .15 || end) ? 1 : 0, 'translateX(-50%)'); if (n) { el('tube').textContent = (end ? n.lastTube : n.tube).toFixed(1) + ' s'; el('tube').style.color = end ? '#ffd23a' : '#fff8e4'; }
@@ -341,6 +344,10 @@ function hud() {
   if (window.__pulls) { vis('pull', 1); el('pull').textContent = `${(S.n ?? 0) + 1}. ${PULL.name}`; }
   vis('fade', window.__pulls ? Math.max(1 - ease(0, .12, S.e), ease(DRAGGED + .3, DRAGGED + .45, S.e)) : Math.max(1 - ease(0, .3, S.s), c ? ease(KEY.end - .3, KEY.end, e) : 0));
 }
+// where the hook will come down: rings on the water in that water's colour, waiting for it
+const SPOT = [0, 1].map((n) => { const m = new T3.Mesh(new T3.RingGeometry(n ? .86 : .76, 1, 64).rotateX(-Math.PI / 2), new T3.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, side: T3.DoubleSide })); m.renderOrder = 4; m.visible = false; scene.add(m); return m; });
+const SHINE = new T3.Mesh(new T3.CylinderGeometry(.9, .9, 1, 40, 8, true).translate(0, .5, 0), new T3.ShaderMaterial({ uniforms: { c: { value: new T3.Color() }, a: { value: 0 } }, transparent: true, depthWrite: false, side: T3.DoubleSide, vertexShader: 'varying float h;void main(){h=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c;uniform float a;varying float h;void main(){gl_FragColor=vec4(c,a*.5*(1.-h)*(1.-h));\n#include <colorspace_fragment>\n}' })); SHINE.visible = false; scene.add(SHINE); // soft light standing on the spot, so it can be seen from far away
+function landing_mark() { const f = S.film, a = S.part === 'cast' ? ease(FLY + .2, FLY + .5, f) * (1 - ease(PLOP - .08, PLOP + .08, f)) : 0, at = flyAt(PLOP), far = cam.position.distanceTo(at), size = Math.max(3.2, far * .07), c = zone_at(-at.z)[2]; SPOT.forEach((m, i) => { const u = i ? (f * 1.6) % 1 : 0; m.visible = a > .01; m.position.set(at.x, .7, at.z); m.scale.setScalar(size * (i ? 1 - .75 * u : 1)); m.material.color.set(c); m.material.opacity = a * (i ? .9 * Math.sin(u * Math.PI) : .95); }); SHINE.visible = a > .01; SHINE.position.copy(SPOT[0].position); SHINE.scale.set(size, size * 2.6, size); SHINE.material.uniforms.c.value.set(c); SHINE.material.uniforms.a.value = a * ease(15, 110, far); }
 function show() {
   if (S.part === 'cast') { world.visible = true; draw(R3, cam, S.film); } else if (S.part === 'duel') draw_duel(); else if (S.part === 'lull') draw_lull(); else if (S.part === 'drag') draw_drag(); else if (S.part === 'ride') draw_ride(); else draw_catch(); hud();
 }

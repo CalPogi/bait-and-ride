@@ -8,5 +8,5 @@ sed -i 's/wave.set(sim.t < 2 ? -26 \* (1 - rise) : 0,/wave.set(-26 * (1 - rise),
 
 
 # the approved cast, in the same water
-sed -i "s/renderer.setClearColor('#bfe6f7', 1); renderer.render(scene, cam);/REAL.flat(S.s); REAL.soften(); puffs.count = 0; &/" "$1"/film.js; grep -q 'REAL.flat' "$1"/film.js
+sed -i "s/renderer.setClearColor('#bfe6f7', 1); renderer.render(scene, cam);/REAL.flat(S.s); REAL.soften(); puffs.count = 0; landing_mark(); &/" "$1"/film.js; grep -q 'REAL.flat' "$1"/film.js
 python3 "$H"/patch-kit.py "$1"/wave-ride.js

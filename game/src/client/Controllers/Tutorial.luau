@@ -1,5 +1,5 @@
 --!strict
--- A new player's first catch, one card at a time: claim the island, walk to the line, cast, hook, ride,
+-- A new player's first catch, one card at a time: walk to the line, cast, hook, ride,
 -- place the fish. Every step is finished by doing it. During the first ride the clock stops while a card
 -- explains something, and runs on as soon as the player does it. "Skip" ends it for good; the server keeps
 -- that it was seen (profile.seen.tutorial). No arrows: a ring of light marks the spot to walk to.
@@ -285,10 +285,7 @@ local function onDock()
 		return
 	end
 	if not player:GetAttribute("Plot") then
-		say("Welcome to Bait & Ride!", "First you need an island. It is free.", "Pick my island")
-		onButton = function()
-			Router.open("Claim")
-		end
+		say(nil) -- the server hands it out on joining
 		mark(nil)
 		return
 	end

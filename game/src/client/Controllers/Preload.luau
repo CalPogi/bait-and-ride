@@ -2,7 +2,7 @@
 -- Downloads the game's pictures in the order a player meets them. Roblox fetches whatever is on screen by
 -- itself, but from the same queue: asking for everything at once on joining made the HUD, the map and the
 -- tanks wait behind hundreds of pictures of pages nobody had opened. So:
---   1. the island picker, which opens on every visit, and the HUD
+--   1. the play screen's icons, then the rest of the HUD
 --   2. the map's texture sheets, which nearly every model shares
 --   3. the fish in the player's own tank
 --   4. art of the pages, then the item icons, a few at a time so the queue stays short: a page opened
@@ -29,7 +29,7 @@ local PROFILE_WAIT = 10 -- seconds for the server to send the profile, which fil
 local Preload = {}
 
 -- What the loading screen waits for, and how much of the bar each part is.
-local PARTS = { picker = 0.25, interface = 0.25, sheets = 0.15, near = 0.35 }
+local PARTS = { icons = 0.25, interface = 0.25, sheets = 0.15, near = 0.35 }
 local NEAR = 200 -- studs around the player whose shapes come first
 local share = 0
 
@@ -148,26 +148,23 @@ local function fetchNear()
 	end
 end
 
--- The island picker's own art ("cl-") and the shared pieces Screens/Claim draws.
-local function picker(): { string }
+-- The play screen's own pictures: the glossy icons.
+local function first(): { string }
 	local ids = {}
 	for name, layer in Layers do
-		if string.find(name, "^cl%-") then
+		if string.find(name, "^v3%-") then
 			table.insert(ids, layer.id)
 		end
-	end
-	for _, name in { "fx-glow", "fx-rays", "fx-glint", "close-button", "title-wave" } do
-		table.insert(ids, Layers[name].id)
 	end
 	return ids
 end
 
--- Before any controller starts: the picker opens as soon as the profile is here, so its art gets a head
+-- Before any controller starts: the play screen shows as soon as the profile is here, so its icons get a head
 -- start on everything else.
 function Preload.init()
 	task.spawn(function()
-		fetch(picker())
-		done(PARTS.picker)
+		fetch(first())
+		done(PARTS.icons)
 	end)
 	-- the fish card opens some seconds after the server names the fish: enough to have its picture ready
 	State.Caught:Connect(function(item)
@@ -189,7 +186,7 @@ function Preload.start()
 	while not State.profile and os.clock() - began < PROFILE_WAIT do
 		task.wait(0.1)
 	end
-	task.wait() -- drawn from the profile: gear, bait, the island picker
+	task.wait() -- drawn from the profile: gear, bait
 	fetch(interface())
 	done(PARTS.interface)
 	mark("interface")

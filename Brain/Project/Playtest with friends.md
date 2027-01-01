@@ -11,7 +11,7 @@ Readiness check for Kiel's first playtest with friends, 2026-12-27. Read from th
 ## Fixed for it (needs a look in Studio)
 - One "403" error from Roblox turned saving off for the whole server. Now only Studio gives up (`PlayerData.isPermanent`).
 - After a crash a player could not load their save for 30 minutes. Now 5.
-- Closing the "Your Plot" page left a returning player with no island and no way to fish. It opens again after 12 seconds while an island is free. `PlotsFree` now counts.
+- Closing the "Your Plot" page left a returning player with no island. The page is gone: everyone gets an island on joining (2027-01-02).
 - A cast the server refused (full Bag, too quick) could leave the player stuck on the cast camera.
 - A character reset while waiting for a bite could lock fishing for up to 4 minutes.
 

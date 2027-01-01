@@ -2,7 +2,7 @@
 
 New play screen, shops and menus, drawn with [[Icons v2]]. What they were learned from: [[Roblox menu references]].
 
-**Newest: version 3, generated with ChatGPT, is the look to follow (Kiel: "I love the rest"). Ten screens are done and on the board: play screen, bait shop, Store, Daily gifts, Fish Index, Rebirth, weather card, catch, Settings, loading. Pictures and prompts: `assets/art/ui/generated/` (`all-screens.png` shows them together). Shop, Tank and Sell hang on ropes; icons have one dark outline and no white edge; the Index book shows a simple white fish; one star coin everywhere (`11-coin.png`). Still version 2: rods and boards tabs, pearls tab, bounties, rod and bait swap panels, claim, the other weathers. Waiting for Kiel's okay.**
+**Newest: version 3, generated with ChatGPT, is the look to follow (Kiel: "I love the rest"). Ten screens are done and on the board: play screen, bait shop, Store, Daily gifts, Fish Index, Rebirth, weather card, catch, Settings, loading. Pictures and prompts: `assets/art/ui/generated/` (`all-screens.png` shows them together). Shop, Tank and Sell hang on ropes; icons have one dark outline and no white edge; the Index book shows a simple white fish; one star coin everywhere (`11-coin.png`). Still version 2: rods and boards tabs, pearls tab, bounties, rod and bait swap panels, the other weathers. Waiting for Kiel's okay.**
 
 **Status 2027-01-02 (Manila): version 2 is on the design board, section 15, waiting for Kiel's okay. Nothing in the game or Studio, nothing uploaded.** Checked as pictures at 800 x 360 points, never on a real phone or in Roblox. Version 1 (cream pages, brown wood) was turned down: "looks redicoulous", "same with the other panels".
 
@@ -18,7 +18,7 @@ Screens
 - Shop and Store: one scrolling column. Bait restocks on a timer.
 - Rebirth: what you get, what you need, a cash bar, one button, one line about what you lose.
 - Catch: Put in tank or Keep. No Sell (Kiel: "remove sell"). The new-player guide must follow this.
-- Claim a plot: shown once. Loading: sharp clownfish on the bar.
+- Claim a plot: removed, everyone gets an island on joining. Loading: sharp clownfish on the bar.
 
 ## In the code (2027-01-02)
 Play screen, weather card, Shop (rods, bait, boards), Store, Rebirth, Daily with bounties, Fish Index, Settings, catch card and loading screen. `Ui/Glossy` draws the pieces, `Ui/HudParts` the play screen's. A piece is its own picture once a layer named `v3-<piece>` is in `Ui/Layers`, and plain frames in the same place and colours until then, so new art needs no code. The words are always real text. Look at them with `PAGE=store`, `menus` or `play` in [[Preview UI without Studio]]. Seen in Studio: below.

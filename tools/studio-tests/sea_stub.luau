@@ -179,7 +179,7 @@ return function(root: string, compiled: boolean?)
 		GetAttribute = nothing,
 		Terrain = {
 			ReadVoxelChannels = function()
-				return { LiquidOccupancy = { { {} } } }
+				return { LiquidOccupancy = {} }
 			end,
 		},
 	}
@@ -259,7 +259,7 @@ return function(root: string, compiled: boolean?)
 	local PLANES = { lookR = 1, puff = 1 }
 	local loaded: { [string]: any } = {}
 	local parent: any = { Data = { WaveSkin = "shared/Data/WaveSkin" } }
-	for _, name in { "Pictures", "Sheet", "Sky", "Calm", "Wave", "Wake" } do
+	for _, name in { "Pictures", "Sheet", "Sky", "Calm", "Wave", "Wake", "Sink" } do
 		parent[name] = "client/Sea/" .. name
 	end
 	parent.FindFirstChild = function(_, name)

@@ -1,4 +1,4 @@
-// SITE=built-folder node shoot.js plan | stills OUT 1,2.5,9 | film OUT PART OF (FRAMES=n) : steps the whole catch; frames 30 a second. SHORT=1: ends as the ride starts, before the wave
+// SITE=built-folder node shoot.js plan | stills OUT 1,2.5,9 | film OUT PART OF (FRAMES=n, FIRST=n to redo only the end) : steps the whole catch; frames 30 a second. SHORT=1: ends as the ride starts, before the wave
 const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
 (async () => {
   const [, , what, out, a, of] = process.argv, SITE = process.env.SITE, T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -12,6 +12,6 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
     await p.evaluate((s) => { window.__short = s; window.n = 0; window.tick = (off) => { window.off = off; reseed(++window.n * 7919); __show.step(); reseed(window.n * 104729); __show.draw(); }; }, !!process.env.SHORT);
     if (what === 'plan') console.log(JSON.stringify(await p.evaluate(() => { const L = []; let was = ''; for (let i = 0; i < 3000; i++) { tick(true); const S = __show.S; if (S.part !== was) { L.push([S.part, +(i / 30).toFixed(2)]); was = S.part; } if (S.part === 'catch' && S.t >= 8.6) { L.push(['end', i]); break; } } const S = __show.S; return { L, over: S.over, near: S.near, air1: S.air1, tube0: S.tube0, jumps: S.jumps, p0: S.p0, ev: __show.duel.events.map((e) => e.n[1] + e.t.toFixed(1)).join(' '), last: __show.ride.sim.last }; })));
     else if (what === 'stills') { fs.mkdirSync(out, { recursive: true }); for (const t of a.split(',')) { await p.evaluate((n) => { while (window.n < n - 1) tick(true); tick(false); }, Math.round(t * 30)); await p.screenshot({ path: `${out}/${(+t).toFixed(2).padStart(6, '0')}.jpg`, type: 'jpeg', quality: 88 }); } }
-    else { fs.mkdirSync(out, { recursive: true }); const N = +process.env.FRAMES; for (let i = 0; i < N; i++) { const mine = i % of == a; await p.evaluate((m) => tick(!m), mine); if (mine) await p.screenshot({ path: `${out}/f-${String(i).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93 }); } console.log('done', a); }
+    else { fs.mkdirSync(out, { recursive: true }); const N = +process.env.FRAMES; for (let i = 0; i < N; i++) { const mine = i % of == a && i >= +(process.env.FIRST || 0); await p.evaluate((m) => tick(!m), mine); if (mine) await p.screenshot({ path: `${out}/f-${String(i).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93 }); } console.log('done', a); }
   } finally { await b.close(); srv.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });

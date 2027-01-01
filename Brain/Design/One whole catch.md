@@ -1,6 +1,6 @@
 # One whole catch
 
-**Proposal, 2027-01-01. Not in the game.** Film of the first part: `/mnt/project-files/fishing-on-a-phone/cast-and-reel-2.mp4`. Replaces [[Fishing on a phone]] after Kiel turned that one down.
+**Proposal, 2027-01-01. Not in the game.** Film of the first part: `/mnt/project-files/fishing-on-a-phone/cast-and-reel-3.mp4`. Replaces [[Fishing on a phone]] after Kiel turned that one down.
 
 | Part | Where it comes from |
 | --- | --- |
@@ -23,12 +23,13 @@ Numbers and rules: `tools/mockup/catch/duel.js`; `node test-duel.js` tries them.
 The approved film's leap (crouch, somersault, board meets the feet) read as "the player jumped with the surf board". Every move must now follow the line.
 1. The line goes dead: the player falls back, arms flailing, finds their feet, creeps forward and peers. The dock shakes. (Kiel sent the old standing shot back: "fix this part as well".)
 2. The fish bolts and the line snaps tight. Arms and rod go first, the body a beat later.
-3. Heels skid down the planks in three tugs, leaning back, leaving marks.
-4. Feet stop at the edge, the body tips over it and flies low and flat, no flip.
+3. Heels plough down 7 studs of planks in three tugs: leaning far back, feet scrambling, rod bent double, line red, scrape marks, wood chips and dust. No water on dry planks.
+4. Off the edge, one hand catches the corner post. Stretched between post and fish, the hand slips twice, then goes (Claude's idea, 2027-01-01). Flies low and flat, no flip.
 5. Chest on the water, one skip, dragged through spray onto the board that lies off the dock.
 6. The pull itself brings them up to their feet. They stand for the ride.
+7. No cut into the ride (Kiel: "the transition from this to this isnt smooth"): one camera move, the same wake fading, the fish swinging over to its place, coins rising out of the sea.
 
-Times and paths: `show.js`, from `LULL` to `draw_drag`. About 2 s quiet and 4.4 s of pull.
+Times and paths: `show.js`, from `LULL` to `draw_drag`. About 2 s quiet and 5.4 s of pull.
 
 ## Rebuild the film
-`sh tools/mockup/catch/kit.sh OUT WAVE_KIT BUILT`, then `SITE=OUT node tools/mockup/catch/shoot.js film FRAMES_DIR PART PARTS` with `FRAMES=699 SHORT=1` for the first part; ffmpeg joins them at 30 a second.
+`sh tools/mockup/catch/kit.sh OUT WAVE_KIT BUILT`, then `SITE=OUT node tools/mockup/catch/shoot.js film FRAMES_DIR PART PARTS` with `FRAMES=790 SHORT=1` for the first part; ffmpeg joins them at 30 a second.

@@ -141,8 +141,9 @@ local function sink()
 			local spot = middle + spots[n]
 			if now >= (due[spot] or 0) then
 				left -= 1
+				local low, by = lower(spot.X, spot.Z), n < close
 				due[spot] = now
-					+ (if lower(spot.X, spot.Z) then AGAIN elseif n < close then 2 else 6)
+					+ if low then (if by then AGAIN else 4 * AGAIN) elseif by then 2 else 6
 			end
 		end
 		debug.profilebegin("Sink")

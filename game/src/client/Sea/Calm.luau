@@ -60,6 +60,17 @@ local sheet = Sheet.new(N, N, function(j, i)
 	return if step < 1 then "0" else string.sub(Pictures.GREENS, step, step)
 end)
 Calm.sheet = sheet
+do
+	local first, last = 1, N
+	while line[first] < -170 do
+		first += 1
+	end
+	while line[last] > 170 do
+		last -= 1
+	end
+	sheet:near(first, last, first, last)
+	sheet.slow = true
+end
 
 local NAVY, GREEN = create(0.045, 0.085, 0.20), create(0.05, 0.46, 0.45)
 local C, S = { {}, {}, {}, {} } :: { { number } }, { {}, {}, {}, {} } :: { { number } } -- each train, by column
@@ -70,6 +81,8 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 	local cx, cz = floor(eye.X / SNAP + 0.5) * SNAP, floor(eye.Z / SNAP + 0.5) * SNAP
 	all = all or cx ~= midX or cz ~= midZ
 	midX, midZ = cx, cz
+	local ahead = Sheet.ahead
+	sheet:begin(all, if ahead > 0.85 then 2 elseif ahead < -0.85 then 1 else 0)
 	local T = SeaShape.TRAINS
 	local T1, T2, T3, T4 = T[1], T[2], T[3], T[4]
 	for a, q in T do
@@ -88,8 +101,12 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 	-- the ripples drift slowly with the long swell
 	local u0 = (cx - floor(cx / wrap) * wrap - (t * 2.2 - Sheet.drift) % wrap) / tile
 	local v0 = (cz - floor(cz / wrap) * wrap + (t * 0.7) % wrap) / tile
-	local n, height = 0, max(0, eye.Y)
+	local height = max(0, eye.Y)
 	for j = 1, N do
+		local first, last = sheet:range(j)
+		if last == 0 then
+			continue
+		end
 		local z, over = cz + line[j], lean[j]
 		local p = T1.kx * over + T1.kz * z - T1.w * t + T1.ph
 		local r1, i1 = cos(p), sin(p)
@@ -100,8 +117,8 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 		p = T4.kx * over + T4.kz * z - T4.w * t + T4.ph
 		local r4, i4 = cos(p), sin(p)
 		local v = v0 + line[j] / tile
-		for i = 1, N do
-			n += 1
+		for i = first, last do
+			local n = (j - 1) * N + i
 			local out = line[i] + over
 			local x = cx + out
 			local w1, w2 = c1[i] * r1 - s1[i] * i1, c2[i] * r2 - s2[i] * i2
@@ -131,7 +148,7 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 			uv[n] = Vector2.new(u0 + out / tile, v)
 		end
 	end
-	sheet:light(create(eye.X - cx, eye.Y, eye.Z - cz), all)
+	sheet:light(create(eye.X - cx, eye.Y, eye.Z - cz))
 end
 
 function Calm.build(folder: Instance)
@@ -144,8 +161,7 @@ end
 
 function Calm.step(lane: CFrame, eye: Vector3, t: number, all: boolean)
 	Calm.fill(eye, t, all)
-	sheet:send(all)
-	sheet:place(lane * CFrame.new(midX, 0, midZ))
+	sheet:send(lane * CFrame.new(midX, 0, midZ))
 end
 
 return Calm

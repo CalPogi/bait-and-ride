@@ -2,8 +2,8 @@
 import re,subprocess,json,sys,os
 r='/home/user/bait-and-ride/';o=sys.argv[1];tx=sys.argv[2];Ts=sys.argv[3]
 s=open(r+'game/src/client/Sea/Wave.luau').read();s=s[:s.index('-- ---------- spray')]
-sh=open(r+'game/src/client/Sea/Sheet.luau').read();a=sh.index('-- The colours of a third');b=sh.index('function Sheet.send')
-pre='local Pictures:any={GREENS="abcdefghijklmn",CLEAN=5}\nlocal cross,unit,dot=vector.cross,vector.normalize,vector.dot local SUN=unit(vector.create(0.62,0.25,-1)) local min,max,exp=math.min,math.max,math.exp\n'+re.search(r'local SHINE, GOLD =.*',sh)[0]+'\nlocal Color3={new=function(a,b,c) return {a,b,c} end}\nlocal Sheet:any={TILE=40,WRAP=160,drift=0} Sheet.__index=Sheet\nfunction Sheet.new(a,b,l) local n=a*b return setmetatable({rows=a,across=b,at={},uv={},base=table.create(n,vector.zero),shine=table.create(n,1),sky=table.create(n,1),color={},top=table.create(n,4),lit={},phase=0,level=l},Sheet) end\n'
+sh=open(r+'game/src/client/Sea/Sheet.luau').read();a=sh.index('-- The near part of the sheet');b=sh.index('function Sheet.send')
+pre='local Pictures:any={GREENS="abcdefghijklmn",CLEAN=5}\nlocal cross,unit,dot=vector.cross,vector.normalize,vector.dot local SUN=unit(vector.create(0.62,0.25,-1)) local min,max,exp=math.min,math.max,math.exp\n'+re.search(r'local SHINE, GOLD =.*',sh)[0]+'\nlocal Color3={new=function(a,b,c) return {a,b,c} end}\nlocal Sheet:any={TILE=40,WRAP=160,drift=0,ahead=0} Sheet.__index=Sheet\nfunction Sheet.new(a,b,l) local n=a*b return setmetatable({rows=a,across=b,box={1,a,1,b},turn=1,whole=true,blind=0,slow=false,round=0,at={},uv={},base=table.create(n,vector.zero),shine=table.create(n,1),sky=table.create(n,1),color={},top=table.create(n,4),lit={},phase=0,level=l},Sheet) end\n'
 px=open(r+'game/src/client/Sea/Pictures.luau').read();pre+=px[px.index('local SUNWARD'):px.index('local small: buffer')]
 extra2=sh[sh.index('local HAZE, WARM'):sh.index('local WIDEST')]
 pre+=extra2+sh[a:b].replace('self: Sheet','self: any')

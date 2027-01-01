@@ -39,6 +39,7 @@ type Piece = {
 	uv: { any },
 	color: { any },
 	mid: any,
+	band: number, -- which part of the sheet it lies in: see Sheet.near
 	gain: { number }?, -- with lift: see Pictures.level
 	lift: { any }?,
 	looks: { [number]: SurfaceAppearance }?, -- only for Sheet.bare
@@ -52,6 +53,7 @@ Sheet.WRAP = 160 -- where the sheets start counting again: a whole number of pic
 Sheet.AWAY = AWAY
 Sheet.normal = AWAY :: any
 Sheet.still = false -- only in tests: see Sea's TestSea
+Sheet.ahead = 0 -- how much the camera looks out to sea, 1 straight out
 Sheet.drift = 0 -- studs the ripples have slid under the waves ridden so far
 
 export type Sheet = typeof(setmetatable(
@@ -71,6 +73,12 @@ export type Sheet = typeof(setmetatable(
 		phase: number,
 		shown: boolean,
 		bald: number, -- the step of Sheet.bare
+		box: { number }, -- first and last row, first and last column of the near part
+		turn: number, -- which far part is worked out in this frame: 1 ahead, 2 behind, 3 left and right
+		whole: boolean, -- everything is
+		blind: number, -- the far part nobody can see now, 1 or 2, or 0
+		slow: boolean, -- the far colours change so slowly that half the rows a turn are enough
+		round: number,
 	},
 	Sheet
 ))
@@ -93,55 +101,110 @@ function Sheet.new(rows: number, across: number, level: (number, number) -> stri
 		phase = 0,
 		shown = true,
 		bald = 0,
+		box = { 1, rows, 1, across },
+		turn = 1,
+		whole = true,
+		blind = 0,
+		slow = false,
+		round = 0,
 	}, Sheet)
 end
 
--- The colours of a third of the rows (`all`: of every row). eye: the camera in the sheet's space.
-function Sheet.light(self: Sheet, eye: any, all: boolean)
-	local rows, across = self.rows, self.across
+-- The near part of the sheet is worked out every frame, the far part in three parts in turn: a third of the work, and
+-- two frames more or less cannot be seen there. Rows j0 to j1 and columns i0 to i1 are near.
+function Sheet.near(self: Sheet, j0: number, j1: number, i0: number, i1: number)
+	self.box = { j0, j1, i0, i1 }
+end
+-- At the start of each frame. all: everything now. blind: the far part (1 or 2) that nobody can see, or 0.
+function Sheet.begin(self: Sheet, all: boolean, blind: number)
+	self.phase = (self.phase + 1) % 3
+	self.turn = self.phase + 1
+	if self.phase == 0 then
+		self.round = 1 - self.round
+	end
+	self.whole = all or self.blind ~= 0 and self.blind ~= blind
+	self.blind = blind
+end
+-- The columns of row j that are worked out in this frame, first and last; 1, 0 for none.
+function Sheet.range(self: Sheet, j: number): (number, number)
+	local box, turn = self.box, self.turn
+	local j0, j1 = box[1], box[2]
+	local ahead, behind = turn == 1 and self.blind ~= 1, turn == 2 and self.blind ~= 2
+	if self.whole or ahead and j <= j0 or behind and j >= j1 then
+		return 1, self.across
+	elseif j < j0 or j > j1 then
+		return 1, 0
+	elseif turn == 3 then
+		return 1, self.across
+	end
+	return box[3], box[4]
+end
+
+-- The colours of row j from column first to last. eye: the camera in the sheet's space.
+local function row(self: Sheet, eye: any, j: number, first: number, last: number)
+	local across = self.across
 	local at, base, shine, sky = self.at, self.base, self.shine, self.sky
 	local color, top = self.color, self.top
-	self.phase = (self.phase + 1) % 3
-	local phase = self.phase
-	for j = 1, rows do
-		if not all and j % 3 ~= phase then
-			continue
+	local a, b = if j > 1 then -across else 0, if j < self.rows then across else 0
+	local from, to = (j - 1) * across + 1, j * across
+	for n = from + first - 1, from + last - 1 do
+		local l, r = if n > from then n - 1 else n, if n < to then n + 1 else n
+		local up = unit(cross(at[n + b] - at[n + a], at[r] - at[l]))
+		local away = eye - at[n]
+		local far = vector.magnitude(away)
+		local view = away / far
+		local f = dot(up, view)
+		if f < 0 then
+			up, f = -up, -f
 		end
-		local a, b = if j > 1 then -across else 0, if j < rows then across else 0
-		local from, to = (j - 1) * across + 1, j * across
-		for n = from, to do
-			local l, r = if n > from then n - 1 else n, if n < to then n + 1 else n
-			local up = unit(cross(at[n + b] - at[n + a], at[r] - at[l]))
-			local away = eye - at[n]
-			local far = vector.magnitude(away)
-			local view = away / far
-			local f = dot(up, view)
-			if f < 0 then
-				up, f = -up, -f
+		f = 1 - f
+		local c = base[n]
+		local glint = dot(up, unit(view + SUN))
+		-- close by one looks between the ripples, not along them: dark water, hardly any sky
+		local near = min(1, far * 0.006)
+		c += (SHINE - c) * ((0.24 + 0.62 * f * f * f * f) * sky[n] * (0.35 + 0.65 * near))
+		if glint > 0.9 then
+			-- the sun's path: a strip under the sun, not the whole sea
+			local flat = math.sqrt(view.x * view.x + view.z * view.z)
+			local along = -dot(view, LOW) / (flat + 1e-6)
+			if along > 0.8 then
+				-- narrower further out, as wide as the sun at the horizon
+				local wide = along ^ (26 + min(260, far * 0.5))
+				c += GOLD * (3.4 * glint ^ 48 * wide * shine[n])
 			end
-			f = 1 - f
-			local c = base[n]
-			local glint = dot(up, unit(view + SUN))
-			-- close by one looks between the ripples, not along them: dark water, hardly any sky
-			local near = min(1, far * 0.006)
-			c += (SHINE - c) * ((0.24 + 0.62 * f * f * f * f) * sky[n] * (0.35 + 0.65 * near))
-			if glint > 0.9 then
-				-- the sun's path: a strip under the sun, not the whole sea
-				local flat = math.sqrt(view.x * view.x + view.z * view.z)
-				local along = -dot(view, LOW) / (flat + 1e-6)
-				if along > 0.8 then
-					-- narrower further out, as wide as the sun at the horizon
-					local wide = along ^ (26 + min(260, far * 0.5))
-					c += GOLD * (3.4 * glint ^ 48 * wide * shine[n])
-				end
+		end
+		if far > 60 then
+			local to = -dot(view, LOW)
+			to = if to > 0 then to * to * to * to else 0
+			c += (HAZE + (WARM - HAZE) * to - c) * (1 - exp((60 - far) * 0.0008))
+		end
+		local m = top[n]
+		color[n] = Color3.new(min(m, c.x), min(m, c.y), min(m, c.z))
+	end
+end
+
+-- The colours of what is worked out in this frame; of the near part a third of the rows.
+function Sheet.light(self: Sheet, eye: any)
+	local box, phase = self.box, self.phase
+	local j0, j1, i0, i1 = box[1], box[2], box[3], box[4]
+	for j = 1, self.rows do
+		local from, to = self:range(j)
+		if self.whole then
+			row(self, eye, j, from, to)
+		elseif j < j0 or j > j1 then
+			if not self.slow or j % 2 == self.round then
+				row(self, eye, j, from, to)
 			end
-			if far > 60 then
-				local to = -dot(view, LOW)
-				to = if to > 0 then to * to * to * to else 0
-				c += (HAZE + (WARM - HAZE) * to - c) * (1 - exp((60 - far) * 0.0008))
+		else
+			if j % 3 == phase then
+				row(self, eye, j, i0, i1)
 			end
-			local m = top[n]
-			color[n] = Color3.new(min(m, c.x), min(m, c.y), min(m, c.z))
+			if from < i0 then
+				row(self, eye, j, from, i0 - 1)
+			end
+			if to > i1 then
+				row(self, eye, j, i1 + 1, to)
+			end
 		end
 	end
 end
@@ -157,6 +220,7 @@ end
 -- Which way all the water faces for Roblox's own light: to the camera, but never to the sun. Facing away from the
 -- camera it got a grey sheen from Roblox's sky, and facing the sun a purple one. look: the camera's, in the sheet's space.
 function Sheet.look(look: any)
+	Sheet.ahead = -look.Z
 	local n = create(-look.X, 0.6 - look.Y, -look.Z)
 	local sun = dot(n, SUN)
 	if sun > 0 then
@@ -165,12 +229,22 @@ function Sheet.look(look: any)
 	Sheet.normal = unit(n)
 end
 
-function Sheet.send(self: Sheet, all: boolean)
+-- Hands this frame's part of the sheet to Roblox. cf: where the sheet is. A far piece stays where it was until its
+-- next turn: its water is right for that place, and would slide to and fro if it went along.
+function Sheet.send(self: Sheet, cf: CFrame)
 	if Sheet.still then
 		return
 	end
 	local at, uv, color = self.at, self.uv, self.color
+	local whole, phase = self.whole, self.phase
+	local turn = if self.turn == self.blind then -1 else self.turn -- -1: no far piece
 	for i, p in self.pieces do
+		if not (whole or p.band == 0 or p.band == turn) then
+			if p.band == 2 then
+				p.part.CFrame = cf * CFrame.new(p.mid) -- held back it would leave a gap behind the near part
+			end
+			continue
+		end
 		local index, P, U, mid = p.index, p.at, p.uv, p.mid
 		for a, n in index do
 			P[a], U[a] = at[n] - mid, uv[n]
@@ -178,7 +252,8 @@ function Sheet.send(self: Sheet, all: boolean)
 		local mesh = p.mesh :: any
 		mesh:BatchSetValues(p.vid, P)
 		mesh:BatchSetValues(p.uid, U)
-		if all or i % 3 == self.phase then
+		p.part.CFrame = cf * CFrame.new(mid)
+		if whole or p.band > 0 or i % 3 == phase then
 			local way, now = p.way, Sheet.normal
 			if not way[1] or dot(way[1], now) < 0.9998 then
 				for a = 1, #p.nid do
@@ -186,8 +261,6 @@ function Sheet.send(self: Sheet, all: boolean)
 				end
 				mesh:BatchSetValues(p.nid, way)
 			end
-		end
-		if all or i % 3 == self.phase then
 			local C, gain, lift = p.color, p.gain, p.lift
 			if gain and lift then
 				for a, n in index do
@@ -279,7 +352,7 @@ function Sheet.build(
 	local at, uv, color = self.at, self.uv, self.color
 	local cutX, cutZ = cuts(across, x), cuts(self.rows, z)
 	local groups: { [string]: { number } } = {}
-	local top = self.top
+	local top, box = self.top, self.box
 	for n = 1, self.rows * across do
 		top[n] = 4
 	end
@@ -290,7 +363,12 @@ function Sheet.build(
 				local n = (j - 1) * across + i
 				top[n], top[n + 1], top[n + across], top[n + across + 1] = 1, 1, 1, 1
 			end
-			local key = `{level} {cutX[i]} {cutZ[j]}`
+			local band = if j < box[1]
+				then 1
+				elseif j >= box[2] then 2
+				elseif i < box[3] or i >= box[4] then 3
+				else 0
+			local key = `{level} {band} {cutX[i]} {cutZ[j]}`
 			local list = groups[key] or {}
 			groups[key] = list
 			table.insert(list, (j - 1) * across + i)
@@ -298,6 +376,7 @@ function Sheet.build(
 	end
 	for key, list in groups do
 		local level = string.sub(key, 1, 1)
+		local band = tonumber(string.sub(key, 3, 3)) :: number
 		local turned = level == "O" -- on the wave its ripples turn to lie along the crest
 		local bare = turned or level == "o" -- open water that loses its foam lace little by little: see Sheet.bare
 		if bare then
@@ -326,6 +405,7 @@ function Sheet.build(
 			uv = {},
 			color = {},
 			mid = mid,
+			band = band,
 			gain = if even then {} else nil,
 			lift = if even then {} else nil,
 		} :: any
@@ -389,12 +469,6 @@ function Sheet.build(
 			end
 		end
 		table.insert(self.pieces, p)
-	end
-end
-
-function Sheet.place(self: Sheet, cf: CFrame)
-	for _, p in self.pieces do
-		p.part.CFrame = cf * CFrame.new(p.mid)
 	end
 end
 

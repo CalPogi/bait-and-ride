@@ -124,6 +124,20 @@ local function levelOf(j: number, i: number): string
 end
 
 local sheet = Sheet.new(NQ, NK, levelOf)
+local BACK = 1 -- the last near row
+do
+	local front, right = 1, LAST
+	while Q[front] < -250 do
+		front += 1
+	end
+	while Q[BACK] < 170 do
+		BACK += 1
+	end
+	while FLAT[right] > 1e8 or FLAT[right] < 300 do
+		right += 1
+	end
+	sheet:near(front, BACK, FIRST, right)
+end
 local own: { any } = table.create(NQ * NK) -- each point's colour without the ride's edges
 local touched: { number } = {} -- the points whose colour the edges changed
 
@@ -246,6 +260,8 @@ end
 -- eye: the camera in the lane's space
 function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 	edges(w)
+	-- in the ride the camera looks ahead, along the wave
+	sheet:begin(all, if Sheet.ahead > 0.85 and eye.Z - w.z < Q[BACK] - 20 then 2 else 0)
 	local T = SeaShape.TRAINS
 	local T1, T2, T3, T4 = T[1], T[2], T[3], T[4]
 	local a1, a2, a3, a4, b1, b2, b3, b4 = T1.a, T2.a, T3.a, T4.a, T1.b, T2.b, T3.b, T4.b
@@ -283,6 +299,10 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 	local LIP, CHURN, churn = SeaShape.LIP, SeaShape.CHURN, SeaShape.churn
 	local height = max(0, eye.Y)
 	for j = 1, NQ do
+		local first, last = sheet:range(j)
+		if last == 0 then
+			continue
+		end
 		local q = Q[j]
 		local z = w.z + q
 		local h, cx = SeaShape.crest(w, q)
@@ -312,7 +332,7 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 			- LABEL[base + FIRST] * broad
 		local lip = SeaShape.lip(q, z, t) * h / H
 		local near = abs(z) < 700
-		for i = 1, NK do
+		for i = first, last do
 			local n = base + i
 			local x = flatX[i]
 			local w1, w2 = c1[i] * r1 - s1[i] * i1, c2[i] * r2 - s2[i] * i2
@@ -358,7 +378,7 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 			end
 		end
 	end
-	sheet:light(create(eye.X, eye.Y, eye.Z - w.z), all)
+	sheet:light(create(eye.X, eye.Y, eye.Z - w.z))
 end
 
 -- ---------- spray ----------
@@ -454,9 +474,8 @@ end
 
 function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
 	Wave.fill(w, eye, all)
-	sheet:send(all)
+	sheet:send(lane * CFrame.new(0, 0, w.z))
 	sheet:bare(ease(0.05, 0.9, w.size)) -- there is no foam lace in front of the big wave
-	sheet:place(lane * CFrame.new(0, 0, w.z))
 	local x = SeaShape.crestX(w)
 	stand(sprays.crash, lane * CFrame.new(x + 62, 20, w.z + LANDS + 70), w.size)
 	stand(sprays.lip, lane * CFrame.new(x + 40, 56, w.z + LANDS / 2), w.size)

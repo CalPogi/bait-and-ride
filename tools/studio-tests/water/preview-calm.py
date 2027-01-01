@@ -8,14 +8,14 @@ s=re.sub(r'local ReplicatedStorage.*?\n','',s,count=1)
 sh=open(r+'game/src/client/Sea/Sheet.luau').read()
 sky=open(r+'game/src/client/Sea/Sky.luau').read()
 sun=re.search(r'Sky\.SUN\s*=\s*(.*)',sky)[1];print(sun)
-a=sh.index('-- The colours of a third');b=sh.index('function Sheet.send')
+a=sh.index('-- The near part of the sheet');b=sh.index('function Sheet.send')
 con=re.search(r'local SHINE, GOLD =.*',sh)[0]; 
 pre='local create,dot,cross,unit=vector.create,vector.dot,vector.cross,vector.normalize local min,max,exp=math.min,math.max,math.exp local V=create(0.62,0.25,-1) local SUN=unit(V)\n'+con+'\nlocal Color3={new=function(a,b,c) return {a or 0,b or 0,c or 0} end}\n'
 extra=re.findall(r'^local (?:BODY|WARM|MIST)[^\n]*',sh,re.M);pre+='\n'.join(extra)+'\n'
 pre+='local Pictures:any={GREENS="abcdefghijklmn",CLEAN=5}\n'
 px=open(r+'game/src/client/Sea/Pictures.luau').read();pre+=px[px.index('local SUNWARD'):px.index('local small: buffer')]
 tile=re.search(r'Sheet.TILE = (\d+)',sh)[1]
-pre+='local Sheet:any={TILE=%s,WRAP=160,drift=0} Sheet.__index=Sheet\nfunction Sheet.new(a,b,l) local n=a*b return setmetatable({rows=a,across=b,at={},uv={},base=table.create(n,create(0.02,0.09,0.26)),shine=table.create(n,1),sky=table.create(n,1),color={},top=table.create(n,4),phase=0,level=l},Sheet) end\n'%tile
+pre+='local Sheet:any={TILE=%s,WRAP=160,drift=0,ahead=0} Sheet.__index=Sheet\nfunction Sheet.new(a,b,l) local n=a*b return setmetatable({rows=a,across=b,box={1,a,1,b},turn=1,whole=true,blind=0,slow=false,round=0,at={},uv={},base=table.create(n,create(0.02,0.09,0.26)),shine=table.create(n,1),sky=table.create(n,1),color={},top=table.create(n,4),phase=0,level=l},Sheet) end\n'%tile
 extra2=sh[sh.index('local HAZE, WARM'):sh.index('local WIDEST')]
 pre+=extra2+re.sub(r': Sheet\b','',sh[a:b]).replace('self: Sheet','self: any')
 s=s.replace('require(ReplicatedStorage.Shared.SeaShape)','require("../../game/src/shared/SeaShape")').replace('local Sheet = require(script.Parent.Sheet)',pre)

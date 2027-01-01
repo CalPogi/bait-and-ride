@@ -75,3 +75,10 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - Lint does not see a wrong field or a removed one: play one catch after every change to the ride and read the console. (2027-01-01)
 - Freezes of 1 to 3 seconds in a playtest: check free memory first. With two Studio windows open the laptop had 89 MB left. (2027-01-01)
 - On a phone with a notch, `ViewportSize` leaves the notch out. `GuiService:GetInsetArea(Enum.ScreenInsets.None)` gives the whole glass. (2027-01-01)
+
+## Comparing with the film (2027-01-01)
+- The film is code: `tools/mockup/catch/show.js`, `realwater.js`, `patch-kit.py` and `tools/mockup/surf/ride-kit.js`. Read its numbers there instead of judging from pictures. Real film frames: `tools/studio-tests/water/film/`.
+- `patch-kit.py` changes the ride's camera after the kit: horizon tilt 0.22, not 0.6 and 0.32. The film draws 30 pictures a second, so its "0.14 a picture" is `exp(-4.5 * dt)`.
+- Throw, flight, bite, reeling, pull and ending have the film's camera formulas. The ride got them on this date ([[One whole catch]]).
+- The film's spray sizes are half widths; a Roblox particle's or billboard's size is the whole width.
+- A `require` from the Studio tool loads its own copy of a module, so `Sea.ready` reads false there. Look for `workspace.Sea` instead.

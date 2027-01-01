@@ -126,3 +126,7 @@ Kiel: "simulate a real wave bruh". Changed, and looked at from the side with `to
 - Steps a to n of the water's picture: a to e take the lace away, f to n go to green. In front of the big wave the lace goes in five steps while the wave grows (`Sheet.bare`); around the dock it lies close by and mostly to the left, as in the film.
 - All pictures now cover 80 studs. At 160 the water by the dock was blurred.
 - On the open wall the rider is 36 studs ahead of the break: nearer, the top of the real wave is flat, and the camera looks down from it.
+- From the Studio pictures of d8d4728: pictures made in a script have no smaller copies for the distance, so far water turns to grey grain. From 200 studs on we use pictures averaged beforehand (`Pictures.FAR`).
+- Ripples are dark water with few, fine, bright points. An evenly bright picture makes the face grey. On the wave they are turned to lie along the crest (upper case steps).
+- Spray in the tube's mouth stays thin and short, and is cleared before the camera gets out, or the picture goes white.
+- `tools/studio-tests/water/draw.py` draws previews with the same pictures, and without smaller copies, as Studio does. Numbers by the dock against the film still need a Studio picture: the preview leaves out fog and Studio's light.

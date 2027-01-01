@@ -45,7 +45,12 @@ local function ease(a: number, b: number, x: number): number
 end
 local sheet = Sheet.new(N, N, function(j, i)
 	local x, z = (line[i] + line[i + 1]) / 2, (line[j] + line[j + 1]) / 2
-	local bare = max(ease(110, 420, sqrt(x * x + z * z)), ease(-45, 40, x))
+	local away = sqrt(x * x + z * z)
+	local far = Pictures.far(away)
+	if far then
+		return far
+	end
+	local bare = max(ease(60, 200, away), ease(-45, 40, x))
 	local step = floor(Pictures.CLEAN * bare + 0.5)
 	return if step < 1 then "0" else string.sub(Pictures.GREENS, step, step)
 end)

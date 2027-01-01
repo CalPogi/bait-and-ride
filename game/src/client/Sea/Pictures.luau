@@ -66,19 +66,25 @@ local function still(image: EditableImage): Content
 	return content
 end
 
--- The dark ripples: their colour and how much of them is drawn, and how much of the foam lace. a to n are the open
--- water's picture at half its size, in steps nobody sees: first the lace goes (a to e, CLEAN steps: the wave's face
--- is smooth navy), then the ripples turn green and weaker where light comes through the wave.
+-- The levels of water. 0: open water with foam lace. a to n: the same at half its size, in steps nobody sees: first
+-- the lace goes (a to e, CLEAN steps), then the ripples turn green and weaker where light comes through the wave.
+-- A to N: the same on the big wave, where the ripples' long streaks turn to lie along the crest.
+-- x, y, z: clean water further and further out. Roblox does not smooth these pictures with distance, so far
+-- ripples would flicker as grey grain: here they are averaged, z to one even colour.
+-- 1, 2, 3: more and more white water, T: the tube's wall.
 Pictures.GREENS = "abcdefghijklmn"
 Pictures.CLEAN = 5
+Pictures.FAR = { x = 128, y = 32, z = 4 }
 local function ripples(level: string): (number, number, number, number, number)
-	local step = string.find(Pictures.GREENS, level, 1, true) or 0
+	local step = if Pictures.FAR[level]
+		then Pictures.CLEAN
+		else string.find(Pictures.GREENS, string.lower(level), 1, true) or 0
 	local u = math.max(0, step - Pictures.CLEAN) / (#Pictures.GREENS - Pictures.CLEAN)
-	return 3 + u,
-		11 + 54 * u,
-		40 + 42 * u,
-		1 - 0.15 * math.min(1, step / Pictures.CLEAN) - 0.35 * u,
-		1 - math.min(1, step / Pictures.CLEAN)
+	return 3 + u, 11 + 54 * u, 40 + 42 * u, 1 - 0.66 * u, 1 - math.min(1, step / Pictures.CLEAN)
+end
+-- How far out which of them lies. away: studs from the camera's usual place.
+function Pictures.far(away: number): string?
+	return if away > 750 then "z" elseif away > 360 then "y" elseif away > 200 then "x" else nil
 end
 local small: buffer? = nil
 local function halved(): buffer
@@ -141,17 +147,37 @@ function Pictures.water(level: string): SurfaceAppearance
 	end
 	-- where there is less lace, the ripples under it show: laid over each other here, lace on ripples
 	local under = if lace < 1 then ripple() else nil
-	local image = draw(n, n, function(i)
-		local shade, alpha = buffer.readu8(b, i), buffer.readu8(b, all + i)
-		if under then
-			local low = buffer.readu8(under, i) * much
-			local over = if shade < 60 then 0 else alpha * lace
-			alpha = over + low * (1 - over / 255)
-			shade = if alpha > 1 then (shade * over / alpha) // 1 else 0
-			alpha = alpha // 1
-		end
-		return bit32.bor(color[shade], bit32.lshift(alpha, 24))
-	end)
+	local turned = if level ~= string.lower(level) and level ~= "T" then 1 - lace else 0
+	local image
+	local size = Pictures.FAR[level]
+	if size then
+		local wide = 512 // size
+		image = draw(size, size, function(i)
+			local sum, from = 0, (i // size) * wide * 512 + (i % size) * wide
+			for y = 0, wide - 1, math.max(1, wide // 16) do
+				for x = 0, wide - 1, math.max(1, wide // 16) do
+					sum += buffer.readu8(under :: buffer, from + y * 512 + x)
+				end
+			end
+			return bit32.bor(color[0], bit32.lshift(sum // math.min(wide, 16) ^ 2, 24))
+		end)
+	else
+		image = draw(n, n, function(i)
+			local shade, alpha = buffer.readu8(b, i), buffer.readu8(b, all + i)
+			if under then
+				local low = buffer.readu8(under, i)
+				if turned > 0 then
+					low += (buffer.readu8(under, (i % n) * n + i // n) - low) * turned
+				end
+				low *= much
+				local over = if shade < 60 then 0 else alpha * lace
+				alpha = over + low * (1 - over / 255)
+				shade = if alpha > 1 then (shade * over / alpha) // 1 else 0
+				alpha = alpha // 1
+			end
+			return bit32.bor(color[shade], bit32.lshift(alpha, 24))
+		end)
+	end
 	local matte = draw(4, 4, function()
 		return 0xffffffff
 	end)

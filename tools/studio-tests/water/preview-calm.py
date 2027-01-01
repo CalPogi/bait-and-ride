@@ -1,4 +1,4 @@
-# python preview-calm.py OUTPREFIX TEXDIR : Calm as the code draws it, from the dock view of sea_drive. Run preview-ride.py first: it writes the /tmp/ride.js this uses.
+# python preview-calm.py OUTPREFIX TEXDIR : Calm as the code draws it, from the dock view of sea_drive.
 import re,subprocess,json,sys
 r='/home/user/bait-and-ride/';o=sys.argv[1];look=sys.argv[2] if len(sys.argv)>2 else r+'tools/studio-tests/water/data/look0.png'
 cam=json.loads(sys.argv[3]) if len(sys.argv)>3 else [6,11,-226,0,3,-330,62]
@@ -12,7 +12,7 @@ a=sh.index('-- The colours of a third');b=sh.index('function Sheet.send')
 con=re.search(r'local SHINE, GOLD =.*',sh)[0]; 
 pre='local create,dot,cross,unit=vector.create,vector.dot,vector.cross,vector.normalize local min,exp=math.min,math.exp local V=create(0.62,0.25,-1) local SUN=unit(V)\n'+con+'\nlocal Color3={new=function(a,b,c) return {a or 0,b or 0,c or 0} end}\n'
 extra=re.findall(r'^local (?:BODY|WARM|MIST)[^\n]*',sh,re.M);pre+='\n'.join(extra)+'\n'
-pre+='local Pictures={GREENS="abcdefghijklmn",CLEAN=5}\n'
+pre+='local Pictures={GREENS="abcdefghijklmn",CLEAN=5,FAR={x=128,y=32,z=4},far=function(a) return if a>750 then \'z\' elseif a>360 then \'y\' elseif a>200 then \'x\' else nil end}\n'
 tile=re.search(r'Sheet.TILE = (\d+)',sh)[1]
 pre+='local Sheet:any={TILE=%s,WRAP=160,drift=0} Sheet.__index=Sheet\nfunction Sheet.new(a,b,l) local n=a*b return setmetatable({rows=a,across=b,at={},uv={},base=table.create(n,create(0.02,0.09,0.26)),shine=table.create(n,1),sky=table.create(n,1),color={},phase=0,level=l},Sheet) end\n'%tile
 extra2=sh[sh.index('local HAZE, WARM'):sh.index('local WIDEST')]
@@ -28,5 +28,4 @@ p=r+'tools/studio-tests/_c.luau';open(p,'w').write(s)
 q=subprocess.run(['/tmp/luau/luau',p],capture_output=True,text=True);import os;os.remove(p)
 if '|' not in q.stdout:sys.exit(q.stdout[-600:]+q.stderr[-1500:])
 n,v,l=q.stdout.strip().split('\n')[-1].split('|')
-json.dump([dict(nk=int(n),v=[float(x) for x in v.split(',')],lev=l,cam=cam)],open('/tmp/ride.json','w'))
-q=subprocess.run(['node','/tmp/ride.js',o,sys.argv[2]],capture_output=True,text=True);print(q.stdout[-500:],q.stderr[-500:])
+sys.path.insert(0,r+'tools/studio-tests/water');from draw import draw;draw([dict(nk=int(n),v=[float(x) for x in v.split(',')],lev=l,cam=cam)],o,sys.argv[2])

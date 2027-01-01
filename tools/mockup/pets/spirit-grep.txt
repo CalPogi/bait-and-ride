@@ -1,0 +1,172 @@
+game/src/shared/Remotes.luau:33:Remotes.EquipSpirit = "EquipSpirit" -- (spiritId: string), toggles
+game/src/shared/Remotes.luau:67:	"EquipSpirit",
+game/src/shared/Types.luau:127:	spirits: { [string]: boolean }, -- owned spirit ids
+game/src/shared/Types.luau:128:	spiritsEquipped: { string },
+game/src/shared/Types.luau:135:	kind: "coins" | "bait" | "fish" | "boost" | "pearls" | "spirit" | "rod" | "ride",
+game/src/shared/Types.luau:136:	id: string?, -- bait, fish species, boost, spirit, rod or ride id
+game/src/shared/Economy.luau:11:local Spirits = require(script.Parent.Data.Spirits)
+game/src/shared/Economy.luau:40:			* (1 + Spirits.perk(profile, "sellValue"))
+game/src/shared/Economy.luau:52:		* (1 + Spirits.perk(profile, "tankIncome"))
+game/src/shared/Economy.luau:102:			* (1 + Spirits.perk(profile, "rampCoins"))
+game/src/shared/Fight.luau:418:-- tire: how much faster the fish tires (a pass and a spirit give this). keep: remember every step.
+game/src/shared/Data/Npcs.luau:152:			"The sea spirits follow those who catch with care.",
+game/src/shared/Data/Spirits.luau:2:-- Spirits (board section 5, Brain/Design/Spirits.md): seven sea-spirit companions, one small perk
+game/src/shared/Data/Spirits.luau:14:export type Spirit = {
+game/src/shared/Data/Spirits.luau:23:local list: { Spirit } = {
+game/src/shared/Data/Spirits.luau:25:		id = "spirit-bubble-wisp",
+game/src/shared/Data/Spirits.luau:33:		id = "spirit-driftwood-sprite",
+game/src/shared/Data/Spirits.luau:41:		id = "spirit-foam-puff",
+game/src/shared/Data/Spirits.luau:49:		id = "spirit-pebble-pal",
+game/src/shared/Data/Spirits.luau:57:		id = "spirit-sand-swirl",
+game/src/shared/Data/Spirits.luau:65:		id = "spirit-coral-flame",
+game/src/shared/Data/Spirits.luau:73:		id = "spirit-fog-ghostlight",
+game/src/shared/Data/Spirits.luau:82:local byId: { [string]: Spirit } = {}
+game/src/shared/Data/Spirits.luau:87:local Spirits = {}
+game/src/shared/Data/Spirits.luau:88:Spirits.list = list
+game/src/shared/Data/Spirits.luau:89:Spirits.byId = byId
+game/src/shared/Data/Spirits.luau:90:Spirits.SECOND_SLOT_REBIRTH = 3
+game/src/shared/Data/Spirits.luau:92:function Spirits.slots(rebirths: number): number
+game/src/shared/Data/Spirits.luau:93:	return if rebirths >= Spirits.SECOND_SLOT_REBIRTH then 2 else 1
+game/src/shared/Data/Spirits.luau:96:-- Sum of one perk across the equipped spirits (0 when none). Works on any profile table that has
+game/src/shared/Data/Spirits.luau:97:-- `spiritsEquipped` (older saves may not have it yet).
+game/src/shared/Data/Spirits.luau:98:function Spirits.perk(profile: any, kind: PerkKind): number
+game/src/shared/Data/Spirits.luau:100:	for _, id in profile.spiritsEquipped or {} do
+game/src/shared/Data/Spirits.luau:109:return table.freeze(Spirits)
+game/src/shared/Data/Draws.luau:7:local Spirits = require(script.Parent.Spirits)
+game/src/shared/Data/Draws.luau:35:local spiritPrizes: { Prize } = {}
+game/src/shared/Data/Draws.luau:36:for _, s in Spirits.list do
+game/src/shared/Data/Draws.luau:37:	table.insert(spiritPrizes, {
+game/src/shared/Data/Draws.luau:38:		kind = "spirit",
+game/src/shared/Data/Draws.luau:51:		id = "spirits",
+game/src/shared/Data/Draws.luau:52:		name = "Spirits",
+game/src/shared/Data/Draws.luau:53:		tagline = "Sea-spirit companions",
+game/src/shared/Data/Draws.luau:54:		icon = "spirit-bubble-wisp",
+game/src/shared/Data/Draws.luau:57:		prizes = spiritPrizes,
+game/src/shared/Data/Draws.luau:207:	if prize.kind == "spirit" then
+game/src/shared/Data/Draws.luau:208:		return profile.spirits[prize.id] == true
+game/src/shared/Data/Draws.luau:219:	if prize.kind == "spirit" or prize.kind == "rod" or prize.kind == "ride" then
+game/src/shared/Data/Rebirth.luau:28:	KEEPS = table.freeze({ "tank fish", "index", "passes", "skins", "pearls", "spirits" }),
+game/src/shared/Data/Odds.luau:35:-- Luck from the rod, bait, spirit, pass and boost adds up. Up to this much counts in full, and what is over
+game/src/server/Grant.luau:50:	elseif reward.kind == "spirit" and reward.id then
+game/src/server/Grant.luau:51:		profile.spirits[reward.id] = true
+game/src/server/Systems/Inventory.luau:264:		-- Keeps: tank fish, index, passes, pearls, spirits, tank slots and limited gear from Draws
+game/src/server/Systems/DrawSystem.luau:11:local Spirits = require(ReplicatedStorage.Shared.Data.Spirits)
+game/src/server/Systems/DrawSystem.luau:97:				new = prize.kind == "spirit" or prize.kind == "rod" or prize.kind == "ride"
+game/src/server/Systems/DrawSystem.luau:99:				-- A new spirit fills an empty slot straight away.
+game/src/server/Systems/DrawSystem.luau:100:				if prize.kind == "spirit" and #p.spiritsEquipped < Spirits.slots(p.rebirths) then
+game/src/server/Systems/DrawSystem.luau:101:					table.insert(p.spiritsEquipped, prize.id :: string)
+game/src/server/Systems/DrawSystem.luau:113:	if banner.id == "spirits" then
+game/src/server/Systems/DrawSystem.luau:116:			"Spirits",
+game/src/server/Systems/DrawSystem.luau:117:			if fresh then table.concat(fresh.spiritsEquipped, ",") else ""
+game/src/server/Systems/PlayerData.luau:94:		spirits = {},
+game/src/server/Systems/PlayerData.luau:95:		spiritsEquipped = {},
+game/src/server/Systems/Fishing.luau:16:local Spirits = require(ReplicatedStorage.Shared.Data.Spirits)
+game/src/server/Systems/Fishing.luau:200:	local keepBait = rng:NextNumber() < Spirits.perk(profile, "baitSave")
+game/src/server/Systems/Fishing.luau:217:		+ Spirits.perk(profile, "luck")
+game/src/server/Systems/Fishing.luau:220:		+ Spirits.perk(profile, "weight")
+game/src/server/Systems/Fishing.luau:271:	-- The Fast Reel pass and the Foam Puff spirit tire the fish faster.
+game/src/server/Systems/Fishing.luau:277:		tire /= 1 - math.min(0.5, Spirits.perk(profile, "towTime"))
+game/src/server/Systems/SpiritSystem.luau:2:-- Spirits (Brain/Design/Spirits.md): equip / unequip (they are won in Draws). Perks are read from the
+game/src/server/Systems/SpiritSystem.luau:3:-- profile by Economy and Fishing through Spirits.perk, so nothing else needs to listen here.
+game/src/server/Systems/SpiritSystem.luau:7:local Spirits = require(ReplicatedStorage.Shared.Data.Spirits)
+game/src/server/Systems/SpiritSystem.luau:14:local SpiritSystem = {}
+game/src/server/Systems/SpiritSystem.luau:16:-- Everyone's clients draw the floating spirits from this attribute ("id,id").
+game/src/server/Systems/SpiritSystem.luau:20:		"Spirits",
+game/src/server/Systems/SpiritSystem.luau:21:		if profile then table.concat(profile.spiritsEquipped, ",") else ""
+game/src/server/Systems/SpiritSystem.luau:27:	if not RateLimit.allow(player, "spiritEquip", 0.25) then
+game/src/server/Systems/SpiritSystem.luau:32:	if not id or not Spirits.byId[id] or not profile or not profile.spirits[id] then
+game/src/server/Systems/SpiritSystem.luau:36:		local at = table.find(p.spiritsEquipped, id)
+game/src/server/Systems/SpiritSystem.luau:38:			table.remove(p.spiritsEquipped, at)
+game/src/server/Systems/SpiritSystem.luau:41:		if #p.spiritsEquipped >= Spirits.slots(p.rebirths) then
+game/src/server/Systems/SpiritSystem.luau:42:			table.remove(p.spiritsEquipped, 1)
+game/src/server/Systems/SpiritSystem.luau:44:		table.insert(p.spiritsEquipped, id)
+game/src/server/Systems/SpiritSystem.luau:49:function SpiritSystem.init()
+game/src/server/Systems/SpiritSystem.luau:50:	Net.on(Remotes.EquipSpirit, onEquip)
+game/src/server/Systems/SpiritSystem.luau:56:return SpiritSystem
+game/src/client/Controllers/SpiritFollow.luau:2:-- Draws each player's equipped spirits as stickers floating by their shoulder (everyone sees
+game/src/client/Controllers/SpiritFollow.luau:3:-- everyone's). Reads the "Spirits" player attribute the server publishes ("id,id").
+game/src/client/Controllers/SpiritFollow.luau:4:-- One BillboardGui per spirit, bobbing on RenderStepped; rebuilt when the attribute or the
+game/src/client/Controllers/SpiritFollow.luau:12:local SpiritFollow = {}
+game/src/client/Controllers/SpiritFollow.luau:28:	local raw = player:GetAttribute("Spirits")
+game/src/client/Controllers/SpiritFollow.luau:37:			board.Name = "Spirit_" .. id
+game/src/client/Controllers/SpiritFollow.luau:59:	player:GetAttributeChangedSignal("Spirits"):Connect(function()
+game/src/client/Controllers/SpiritFollow.luau:71:function SpiritFollow.start()
+game/src/client/Controllers/SpiritFollow.luau:89:return SpiritFollow
+game/src/client/Screens/Draws.luau:2:-- Draws (Brain/Design/Draws.md): three Pearl banners, Spirits, Limited Rods and Limited Boards, each a
+game/src/client/Screens/Draws.luau:58:	spirits = {
+game/src/client/Screens/Draws.luau:59:		tab = "Spirits",
+game/src/client/Screens/Draws.luau:60:		scene = "bg-spirits",
+game/src/client/Screens/Draws.luau:61:		icon = "spirit-coral-flame",
+game/src/client/Screens/Draws.luau:62:		bag = "Spirits",
+game/src/client/Screens/Draws.luau:68:			{ "spirit-bubble-wisp", 700, 34, 148, true },
+game/src/client/Screens/Draws.luau:69:			{ "spirit-pebble-pal", 1424, 36, 148, true },
+game/src/client/Screens/Draws.luau:70:			{ "spirit-driftwood-sprite", 886, 30, 156, true },
+game/src/client/Screens/Draws.luau:71:			{ "spirit-foam-puff", 1238, 30, 156, true },
+game/src/client/Screens/Draws.luau:72:			{ "spirit-sand-swirl", 780, 190, 208 },
+game/src/client/Screens/Draws.luau:73:			{ "spirit-fog-ghostlight", 1344, 190, 208 },
+game/src/client/Screens/Draws.luau:74:			{ "spirit-coral-flame", 1062, 92, 306 },
+game/src/client/Screens/Draws.luau:108:local ORDER = { "spirits", "rods", "boards" }
+game/src/client/Screens/Draws.luau:424:	local bannerId = "spirits"
+game/src/client/Screens/Draws.luau:624:			local tall = h[4] * (if id == "spirits" then 1 else 0.92)
+game/src/client/Screens/Draws.luau:642:	local start = "spirits"
+game/src/client/Screens/Bag.luau:2:-- Bag (board 4.2 fish, 4.3 bulk sell, 4.4 gear). Tabs: Fish | Rods | Bait | Rides | Spirits.
+game/src/client/Screens/Bag.luau:6:-- Spirits: owned spirits, Equip / Unequip. All equipping happens here; shops only sell.
+game/src/client/Screens/Bag.luau:16:local Spirits = require(ReplicatedStorage.Shared.Data.Spirits)
+game/src/client/Screens/Bag.luau:42:	{ "Spirits", "tab-spirits" },
+game/src/client/Screens/Bag.luau:691:	-- Spirits ------------------------------------------------------------------------------------
+game/src/client/Screens/Bag.luau:693:	local function renderSpirits(p: Profile, d: Surface)
+game/src/client/Screens/Bag.luau:694:		local slots = Spirits.slots(p.rebirths)
+game/src/client/Screens/Bag.luau:695:		local equipped = p.spiritsEquipped or {}
+game/src/client/Screens/Bag.luau:697:		for _, sp in Spirits.list do
+game/src/client/Screens/Bag.luau:698:			if p.spirits[sp.id] then
+game/src/client/Screens/Bag.luau:703:			Canvas.text(d, "No spirits yet. Win them in Draws!", 600, 550, 36, "4a2110", nil, 880)
+game/src/client/Screens/Bag.luau:706:		if not selected or not p.spirits[selected] then
+game/src/client/Screens/Bag.luau:726:		local sel = Spirits.byId[selected :: string]
+game/src/client/Screens/Bag.luau:735:			`{string.upper(sel.rarity)} · SPIRIT`,
+game/src/client/Screens/Bag.luau:742:				`2nd slot opens at Rebirth {Spirits.SECOND_SLOT_REBIRTH}`,
+game/src/client/Screens/Bag.luau:759:				Actions.send(Remotes.EquipSpirit, sel.id)
+game/src/client/Screens/Bag.luau:782:		elseif tab == "Spirits" then
+game/src/client/Screens/Bag.luau:785:				ctx.open("Draws", { tab = "Spirits" })
+game/src/client/Screens/Bag.luau:812:		elseif tab == "Spirits" then
+game/src/client/Screens/Bag.luau:813:			renderSpirits(p, d)
+game/src/client/Screens/Rebirth.luau:12:local Spirits = require(ReplicatedStorage.Shared.Data.Spirits)
+game/src/client/Screens/Rebirth.luau:265:				"For spirits & draws",
+game/src/client/Screens/Rebirth.luau:270:				"2nd spirit slot",
+game/src/client/Screens/Rebirth.luau:271:				"spirit-bubble-wisp",
+game/src/client/Screens/Rebirth.luau:272:				if nextRb == Spirits.SECOND_SLOT_REBIRTH
+game/src/client/Screens/Rebirth.luau:275:						nextRb < Spirits.SECOND_SLOT_REBIRTH
+game/src/client/Screens/Rebirth.luau:276:					then `At Rebirth {Spirits.SECOND_SLOT_REBIRTH}`
+game/src/client/Ui/Widgets.luau:239:	Spirits = "spirit-bubble-wisp",
+game/src/client/Ui/Icons.luau:178:	-- Boardwalk kit, pearl and spirits (2026-12-07)
+game/src/client/Ui/Icons.luau:187:	["spirit-bubble-wisp"] = "rbxassetid://78673314330025",
+game/src/client/Ui/Icons.luau:188:	["spirit-coral-flame"] = "rbxassetid://98860381211404",
+game/src/client/Ui/Icons.luau:189:	["spirit-driftwood-sprite"] = "rbxassetid://138646198121072",
+game/src/client/Ui/Icons.luau:190:	["spirit-foam-puff"] = "rbxassetid://128609850935974",
+game/src/client/Ui/Icons.luau:191:	["spirit-fog-ghostlight"] = "rbxassetid://134997550249211",
+game/src/client/Ui/Icons.luau:192:	["spirit-pebble-pal"] = "rbxassetid://79527343472405",
+game/src/client/Ui/Icons.luau:193:	["spirit-sand-swirl"] = "rbxassetid://102653952343851",
+game/src/client/Ui/Layers.luau:138:	["bg-spirits"] = {
+game/src/client/Ui/Layers.luau:1340:	["tab-spirits"] = {
+game/src/client/Ui/Layers.luau:2210:	["spirit-bubble-wisp"] = {
+game/src/client/Ui/Layers.luau:2217:	["spirit-coral-flame"] = {
+game/src/client/Ui/Layers.luau:2224:	["spirit-driftwood-sprite"] = {
+game/src/client/Ui/Layers.luau:2231:	["spirit-foam-puff"] = {
+game/src/client/Ui/Layers.luau:2238:	["spirit-fog-ghostlight"] = {
+game/src/client/Ui/Layers.luau:2245:	["spirit-pebble-pal"] = {
+game/src/client/Ui/Layers.luau:2252:	["spirit-sand-swirl"] = {
+tools/studio-tests/rebirth_test.luau:163:p.spirits["spirit-bubble-wisp"] = true
+tools/studio-tests/rebirth_test.luau:164:p.spiritsEquipped = { "spirit-bubble-wisp" }
+tools/studio-tests/rebirth_test.luau:219:	assert(p.passes["2x-coins"] and p.spirits["spirit-bubble-wisp"], "passes and spirits")
+tools/studio-tests/economy_sim.luau:63:		spiritsEquipped = {},
+tools/studio-tests/capture-screens.ps1:8:  "bag-fish" = '"Bag", { tab = "Fish" }'; "bag-bulk" = '"Bag", { tab = "Fish", bulk = true }'; "bag-rods" = '"Bag", { tab = "Rods
+assets/art/icon-asset-ids.json:237:    "spirit-bubble-wisp":  "78673314330025",
+assets/art/icon-asset-ids.json:244:    "spirit-foam-puff":  "128609850935974",
+assets/art/icon-asset-ids.json:255:    "spirit-coral-flame":  "98860381211404",
+assets/art/icon-asset-ids.json:262:    "spirit-driftwood-sprite":  "138646198121072",
+assets/art/icon-asset-ids.json:269:    "spirit-sand-swirl":  "102653952343851",
+assets/art/icon-asset-ids.json:270:    "spirit-pebble-pal":  "79527343472405",
+assets/art/icon-asset-ids.json:274:    "spirit-fog-ghostlight":  "134997550249211",
+tools/ui-preview/draws.luau:4:local prof={pearls=5000,drawPity={rods=41,boards=12},spirits={["spirit-bubble-wisp"]=true},ownedRods={["rod-sakura"]=true},ownedRides={}}
+tools/ui-preview/draws.luau:8:for _,t in {"Spirits","Rods","Boards"} do local b=page(t) advance(clock+3) shot(t,b) if t=="Spirits" then click(b,"All odds") shot("odds7",b
+tools/ui-preview/run.py:10:mods={'client/Audio','client/Sounds','client/Screens/Draws','client/Ui/Canvas','client/Ui/DrawArt','client/Ui/DrawReveal','client/Ui/Kit','clie
+tools/ui-preview/run.py:21:        for n in ['bg-spirits','bg-rods','bg-boards','bg-sky','rope-frame','fx-draws']:

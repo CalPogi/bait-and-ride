@@ -4,13 +4,14 @@ local Surf = require("../../game/src/shared/Surf") :: any
 local Fight = require("../../game/src/shared/Fight") :: any
 local SPEED, CLIMB = Surf.RULES.speed, Surf.RULES.climb
 for _, level in { "easy", "medium", "hard" } do
-	local orders, different, count, tight = {}, 0, {}, 9
+	local orders, different, count, tight, dry = {}, 0, {}, 9, 0
 	local shortest, longest = 999, 0
 	for i = 1, 400 do
 		local luck = Fight.luck(i * 77 + 5)
 		local hard = luck()
 		local plan = Surf.plan(level, hard, luck, 315)
 		local key = table.concat(plan.kinds, " ")
+		dry += if #plan.foams == 0 then 1 else 0
 		different += if orders[key] then 0 else 1
 		orders[key] = true
 		for _, k in plan.kinds do
@@ -51,7 +52,7 @@ for _, level in { "easy", "medium", "hard" } do
 		table.insert(parts, string.format("%s %.1f", k, n / 400))
 	end
 	table.sort(parts)
-	print(string.format("%-7s %d different orders in 400 rides; a ride has %s; %.0f to %.0f s at the first speed; least spare time %.2f s",
-		level, different, table.concat(parts, ", "), shortest, longest, tight))
+	print(string.format("%-7s %d different orders in 400 rides; a ride has %s; %.0f to %.0f s at the first speed; least spare time %.2f s; %d without white water",
+		level, different, table.concat(parts, ", "), shortest, longest, tight, dry))
 	print(`        lost by doing nothing, holding left, holding right: {table.concat(lost, ", ")}`)
 end

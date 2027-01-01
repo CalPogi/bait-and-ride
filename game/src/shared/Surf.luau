@@ -37,9 +37,9 @@ Surf.STEP = 1 / 120
 -- rest: seconds of open wall between the hard parts; mix: how often each kind of section comes
 -- stylua: ignore
 local LEVELS: { [Level]: Info } = {
-	easy = { long = 13, rush = 0.08, tube = { 1.4, 2.3 }, wide = 0.56, drift = 0.24, gap = 0.56, beat = 1.6, rest = { 1.0, 1.8 }, foam = { 2, 3 }, mix = { tube = 3, foam = 3, squeeze = 1, pull = 1 } },
-	medium = { long = 20, rush = 0.16, tube = { 1.6, 3.6 }, wide = 0.56, drift = 0.3, gap = 0.55, beat = 1.5, rest = { 0.8, 1.7 }, foam = { 2, 4 }, mix = { tube = 3, foam = 3, squeeze = 2, pull = 1.5 } },
-	hard = { long = 28, rush = 0.25, tube = { 1.8, 4.2 }, wide = 0.53, drift = 0.36, gap = 0.52, beat = 1.4, rest = { 0.6, 1.6 }, foam = { 2, 5 }, mix = { tube = 3, foam = 3, squeeze = 2.5, pull = 2 } },
+	easy = { long = 14.5, rush = 0.12, tube = { 1.4, 2.3 }, wide = 0.56, drift = 0.24, gap = 0.56, beat = 1.6, rest = { 1.0, 1.8 }, foam = { 2, 3 }, mix = { tube = 3, foam = 3, squeeze = 1, pull = 1 } },
+	medium = { long = 20, rush = 0.26, tube = { 1.6, 3.6 }, wide = 0.56, drift = 0.3, gap = 0.55, beat = 1.5, rest = { 0.8, 1.7 }, foam = { 2, 4 }, mix = { tube = 3, foam = 3, squeeze = 2, pull = 1.5 } },
+	hard = { long = 28, rush = 0.38, tube = { 1.8, 4.2 }, wide = 0.53, drift = 0.36, gap = 0.52, beat = 1.4, rest = { 0.6, 1.6 }, foam = { 2, 5 }, mix = { tube = 3, foam = 3, squeeze = 2.5, pull = 2 } },
 }
 Surf.LEVELS = LEVELS
 local W = {
@@ -168,11 +168,11 @@ function Surf.plan(level: Level, hard: number, rnd: () -> number, from: number):
 	end
 
 	local function foam(count: number)
-		local beat = go(L.beat * (1.12 - 0.24 * hard) * (1.1 - 0.2 * heat))
+		local beat = go(L.beat * (1.12 - 0.24 * hard) * (1.1 - 0.28 * heat))
 		local kind = floor(rnd() * 4)
 		local way = if last > 0.5 then -1 else 1
 		for i = 1, count do
-			local gap = L.gap * (1.1 - 0.16 * hard - 0.1 * heat)
+			local gap = L.gap * (1.12 - 0.16 * hard - 0.2 * heat)
 			local long = within(14, 34)
 			if kind == 3 and i % 2 == 0 then -- an island: past it above or below
 				local half = within(0.1, 0.15)
@@ -215,7 +215,7 @@ function Surf.plan(level: Level, hard: number, rnd: () -> number, from: number):
 	end
 
 	local function squeeze()
-		local gap = L.gap * (1.15 - 0.14 * hard - 0.1 * heat)
+		local gap = L.gap * (1.15 - 0.14 * hard - 0.18 * heat)
 		local low, high = gap / 2, 1 - gap / 2
 		local mid = clamp(last, low, high)
 		for _ = 1, 2 + floor(rnd() * 3) do
@@ -300,7 +300,11 @@ function Surf.plan(level: Level, hard: number, rnd: () -> number, from: number):
 		local size: { [string]: number } =
 			{ tube = W.warn + L.tube[1] + 1, foam = L.beat * 2, squeeze = 3, pull = 1.8 }
 		for _, k in kinds do
-			if k == before or size[k] > left then
+			-- every ride has some white water: nothing else may take up the last room for it
+			local dry = #plan.foams == 0
+				and (k == "tube" or k == "pull")
+				and left - size[k] - 1.5 < L.beat * 2
+			if k == before or size[k] > left or dry then
 				size[k] = 0
 			else
 				size[k] = L.mix[k]

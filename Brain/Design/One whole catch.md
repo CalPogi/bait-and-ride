@@ -115,7 +115,7 @@ Kiel, after playing version 305: "the run is too easy and the wave are too consi
 | Average | 100% | 93% | 80% |
 | Good | 100% | 100% | 100% |
 
-- Each ride also carries `form` (height, steepness, wildness, seed) for the wave's shape: [[Surf wave]].
+- Each ride has its own wave too: `form` holds its height (45 to 80 studs), steepness, wildness and where its peaks come. It is drawn more often far from the middle, so two waves look different. See [[Surf wave]].
 
 ## Pictures of the approved film, to compare the game with
 Left to right, top to bottom: reeling and the catch at 4 pictures a second, the five pulls at 5.

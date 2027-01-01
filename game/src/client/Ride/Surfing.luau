@@ -71,7 +71,7 @@ function Surfing.set(m: Moment, T: number, size: number)
 	local z = -m.r
 	local inside = m.deep > Surf.RULES.inside - 12
 	local w = {
-		z = SeaShape.breakAt(z, m.deep, now - lockAt),
+		z = SeaShape.breakAt(z, m.deep, now - lockAt, Surfing.form),
 		t = now,
 		lock = lockAt,
 		size = size,
@@ -152,7 +152,7 @@ end
 function Surfing.place(m: Moment, T: number, dying: number): Place
 	local z, air = -m.r, m.air
 	local u = if air then clamp01(air / Surf.RULES.air) else 0
-	local s = if air then mix(0.97, 0.55, ease(0.1, 1, u)) else m.s
+	local s = if air then mix(mix(m.s, 0.97, ease(0, 0.15, u)), 0.55, ease(0.1, 1, u)) else m.s
 	local p, n = wall(z, s)
 	if Sea.ready and T < Surfing.LOCK then
 		local goal = p.X + SeaShape.SPEED * max(0, Surfing.LOCK - T)

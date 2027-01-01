@@ -20,6 +20,15 @@ for s = 0, 1, 0.1 do
 	if s == 0 or s > 0.95 or math.abs(s - 0.5) < 0.01 then print("s", s, "at", x, y, "facing", nx, ny, nz) end
 end
 assert(was > 40 and was < 75)
+for _, pull in { 0, 18, 36 } do -- the wall never turns into a roof under the board
+	local v = { z = SeaShape.breakAt(-900, pull), t = 30, lock = 25, size = 1 }
+	for s = 0, 1, 0.1 do
+		local _, y, _, nx, ny = SeaShape.face(v, -900 - v.z, s)
+		if s % 0.5 < 0.01 then print("pull", pull, "s", s, "y", y, "facing", nx, ny) end
+		assert(nx > 0 or s < 0.1)
+		assert(ny > -0.87, "a roof at s " .. s)
+	end
+end
 local _, flat = SeaShape.skin({ z = -900, t = 30, lock = 25, size = 0 }, 0, 9)
 assert(math.abs(flat) < 8, "no wave at size 0")
 local q = { z = -900, t = 10, lock = 1e9, size = 0 }

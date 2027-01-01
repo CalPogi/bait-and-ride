@@ -39,9 +39,15 @@ for j = 1, N do
 	lean[j] = 0.62 * math.clamp(-line[j], 0, 700)
 end
 local rim: { number } = table.create(N * N, 0)
+-- From high places (the lookout) the haze is complete (1600 studs: Sky) well below the horizon, and a plain strip would
+-- lie between the water and the sky. So from there the water rises earlier, still beyond all the islands.
+local rise: { number } = table.create(N * N, 0)
 for j = 1, N do
 	for i = 1, N do
-		rim[(j - 1) * N + i] = SeaShape.rim(line[i] + lean[j], line[j])
+		local n = (j - 1) * N + i
+		rim[n] = SeaShape.rim(line[i] + lean[j], line[j])
+		rise[n] = (1 - rim[n])
+			* SeaShape.ease(900, 1600, sqrt((line[i] + lean[j]) ^ 2 + line[j] ^ 2))
 	end
 end
 
@@ -106,6 +112,7 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 	local u0 = (cx - floor(cx / wrap) * wrap - (t * 2.2 - Sheet.drift) % wrap) / tile
 	local v0 = (cz - floor(cz / wrap) * wrap + (t * 0.7) % wrap) / tile
 	local height = max(0, eye.Y)
+	local high = height * SeaShape.ease(25, 45, height) -- never in a ride: the wave's sheet does not do this
 	for j = 1, N do
 		local first, last = sheet:range(j)
 		if last == 0 then
@@ -148,7 +155,7 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 			else
 				base[n] = NAVY
 			end
-			at[n] = create(out, y + rim[n] * height, line[j])
+			at[n] = create(out, y + rim[n] * height + rise[n] * high, line[j])
 			uv[n] = Vector2.new(u0 + out / tile, v)
 		end
 	end

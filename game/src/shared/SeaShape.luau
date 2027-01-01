@@ -83,6 +83,7 @@ function SeaShape.shore(r: number, ix: number, iz: number, t: number): number
 	return 2.6 * y * (0.62 + 0.38 * sin(2.3 * n + 5 * ix - 3 * iz))
 end
 
+SeaShape.ease = ease
 -- How far the sea's sheet is raised to the camera's height, by studs from the camera: all in the haze.
 local EDGE = { 2250, 2800 }
 function SeaShape.rim(x: number, z: number): number

@@ -27,12 +27,14 @@ local WAYS = { V(0.55, 0.25, -0.8).Unit, V(0.75, -0.15, 0.65).Unit, V(0.62, 0.72
 local ROWS, ROUND = 18, 26 -- of the ball
 local LAYERS, LONG, TURNS = 1, 24, 31 -- of the funnel: blue water, and the torn foam that rushes up around it. One layer
 -- of foam: two of them cover each other's holes, and the column turns into a white tube
-local TWIST, PATCH = 0.7, 16 -- how often the water winds round on its way up; how many studs of height one picture covers
+local TWIST, PATCH = 0.7, 8.5 -- how often the water winds round on its way up; how many studs of height one picture covers
 local CLIMB = 24 -- studs a second the water goes up
 local DEEP, CLEAR, SKY =
 	Color3.new(0.02, 0.15, 0.30), Color3.new(0.06, 0.56, 0.60), Color3.new(0.50, 0.76, 0.90)
 local WHITE = Color3.new(1, 1, 1)
-local SHADE, FOAM = Color3.new(0.14, 0.33, 0.45), Color3.new(0.62, 0.68, 0.72) -- of the foam: brighter and it is flat white
+-- Tint of the foam's picture. The light out there is so strong that anything much brighter is flat white. It has to be
+-- on the picture: with a see-through one Roblox ignores the colours and the fading of a mesh's points (seen 2027-01-02)
+local FOAM = Color3.new(0.66, 0.69, 0.71)
 
 type Mesh = {
 	part: MeshPart,
@@ -125,12 +127,14 @@ function Boil.build()
 		end, function(_, j, i)
 			return Vector2.new((i - 1) / (ROUND - 1) * 2, (j - 1) / (ROWS - 1))
 		end, Sea.Pictures.water("j"), "Ball")
+		local foam = Sea.Pictures.column()
+		foam.Color = FOAM
 		funnel = weave(LAYERS, LONG, TURNS, function(g, j, i)
 			local w = (i - 1) / (TURNS - 1) * 2 * PI
 			return V(cos(w) * 13, mix(-32, 6, (j - 1) / (LONG - 1)), sin(w) * 13)
 		end, function(g, j, i)
-			return Vector2.new((i - 1) / (TURNS - 1), g * 0.31)
-		end, Sea.Pictures.column(), "Whirlpool")
+			return Vector2.new((i - 1) / (TURNS - 1) * 2, g * 0.31) -- the picture goes round twice: small blots
+		end, foam, "Whirlpool")
 		core = weave(1, LONG, TURNS, function(_, j, i)
 			local w = (i - 1) / (TURNS - 1) * 2 * PI
 			return V(cos(w) * 13, mix(-32, 6, (j - 1) / (LONG - 1)), sin(w) * 13)
@@ -278,14 +282,10 @@ function Boil.draw(
 		local turn = run * (if g == 2 then 1.5 else 2.6)
 		for j = 0, LONG - 1 do
 			local v = j / (LONG - 1)
-			-- the foam goes on past the blue water, outside the ball and up around its lower side
-			local y = mix(foot, if g == 0 then top else mix(-0.38 * tall * size, top, gone), v)
-			local round = if g == 0
-				then 0
-				else 1.07 * size * thin * sqrt(max(0, 1 - (y / (tall * size)) ^ 2))
+			local level = mix(foot, top, v)
 			-- it opens towards the sea, and closes a little where it goes into the ball
 			local r = wide
-					* (1 + 0.55 * (1 - v) ^ 1.5 - (if g == 0 then 0.5 * ease(0.78, 1, v) else 0))
+					* (1 + 0.55 * (1 - v) ^ 1.5 - (if g == 0 then 0.42 * ease(0.84, 1, v) else 0))
 				+ (1 - gone) * 4.5 * exp(-v * 11)
 			for i, k in KICKS do -- each kick sends a swell up
 				local a = (u - k) * 2
@@ -293,10 +293,7 @@ function Boil.draw(
 					r += 0.55 * (0.4 + 0.3 * i) * exp(-((v - 0.35 - a * 2.4) * 5) ^ 2)
 				end
 			end
-			r += if g == 0 then -0.35 elseif g == 1 then 0 else 0.22
-			if v > 0.5 then
-				r = max(r, round * (1 - gone))
-			end
+			r += if g == 0 then -0.15 elseif g == 1 then 0 else 0.22
 			-- it swings like a hose, but both ends stay under the ball's middle
 			local sway = sin(PI * v) * (1 - gone)
 			local cx = sway * (0.75 * sin(t * 3.1 - v * 4) + 0.3 * sin(t * 5.3 + v * 7))
@@ -306,8 +303,22 @@ function Boil.draw(
 				local w = i / (TURNS - 1) * 2 * PI
 				local a = w + turn + TWIST * 2 * PI * v -- the water itself goes round
 				local x, z = cos(a), sin(a)
+				local y, hug = level, 0
+				if g > 0 then
+					-- the foam goes on past the blue water, outside the ball, and ends in tongues that lick up its
+					-- lower side
+					local tongue = 0.11 * sin(3 * w + 0.4 * up) + 0.07 * sin(7 * w - 0.7 * up)
+					y = mix(foot, mix((tongue - 0.82) * tall * size, top, gone), v)
+					if v > 0.5 then
+						hug = 1.04
+							* size
+							* thin
+							* sqrt(max(0, 1 - (y / (tall * size)) ^ 2))
+							* (1 - gone)
+					end
+				end
 				local lump = lumps(w, y - up * fast)
-				local q = max(0.05, r) * (1 + lump * (if r == round then 0.3 else 1))
+				local q = max(max(0.05, r) * (1 + lump), hug * (1 + 0.3 * lump))
 				-- the blue water dips under the sea at its rim, so that no edge shows
 				local low = if g == 0 then 1.5 * exp(-v * 12) else 0
 				m.at[n] = V(cx + x * q, y - low, cz + z * q)
@@ -316,18 +327,6 @@ function Boil.draw(
 					local c = DEEP:Lerp(CLEAR, clamp01(0.55 + 0.4 * max(0, front) + 1.2 * lump))
 					c = c:Lerp(hot, clamp01(glow * 0.35))
 					m.color[n] = c:Lerp(SKY, 0.5 * (1 - math.abs(front)) ^ 3)
-				else
-					-- lumps that stand out catch the light; the sides are in shade
-					local c = SHADE:Lerp(FOAM, clamp01(0.4 + 0.6 * front + 2.5 * lump))
-					-- no edge: it thins out into the sea, and ends in tongues that lick up the ball
-					local tongue = 0.10 * sin(3 * w + 0.4 * up) + 0.06 * sin(7 * w - 0.7 * up)
-					m.mesh:SetColorAlpha(
-						m.cid[n],
-						ease(0, 0.12, v)
-							* (1 - ease(-0.8, -0.5, y / (tall * size) + tongue))
-							* (1 - gone ^ 4)
-					)
-					m.color[n] = c:Lerp(hot, clamp01(glow * 0.16))
 				end
 				local rest = m.rest[n]
 				-- by height, not by row: the picture must not stretch when the column does

@@ -570,8 +570,8 @@ function Pictures.torrent(): (buffer, buffer, number)
 			local u, v = x / SQUARE, y / SQUARE
 			local a, b = thickness(large, u, v), thickness(fine, u, v)
 			local sum = 0.62 * a + 0.38 * b
-			buffer.writeu8(thick, y * SQUARE + x, math.round(255 * smooth(0.41, 0.46, sum)))
-			buffer.writeu8(pale, y * SQUARE + x, math.round(255 * smooth(0.43, 0.52, sum)))
+			buffer.writeu8(thick, y * SQUARE + x, math.round(255 * smooth(0.42, 0.48, sum)))
+			buffer.writeu8(pale, y * SQUARE + x, math.round(255 * smooth(0.44, 0.54, sum)))
 		end
 		if y % 2 == 1 then
 			Pictures.breathe()

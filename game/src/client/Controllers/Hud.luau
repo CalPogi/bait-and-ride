@@ -324,7 +324,7 @@ local function build()
 	ui.travel = travel
 	ui.travelScale = Kit.make("UIScale", { Parent = travel })
 
-	-- Menu: three buttons down each side, above the thumbstick and the jump button.
+	-- Menu: two columns of three (see position for where they stand).
 	ui.menuDots = {}
 	local function menu(items: { { string } }): Frame
 		local side = column(0, { Parent = canvas })
@@ -535,6 +535,12 @@ local function build()
 	ui.power = power
 end
 
+-- Thumbs need both sides of the screen; with a mouse or a gamepad all six menu buttons stand together at the
+-- left (Kiel, 2027-01-02).
+local function thumbs(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+
 -- Positions ----------------------------------------------------------------------------
 -- Everything anchored to screen edges; vertical offsets derive from the top bar and hotbar.
 
@@ -546,7 +552,12 @@ local function position()
 	placeSigns(k)
 	local side = if phone then 138 else 210
 	place(ui.menu, 0, 0, 14, math.max(side, below))
-	place(ui.menuRight, 1, 0, -14, math.max(side, below))
+	if thumbs() then
+		place(ui.menuRight, 1, 0, -14, math.max(side, below))
+	else
+		local wide = HudParts.SIDE.X * if phone then 0.68 else 0.95
+		place(ui.menuRight, 0, 0, 14 + wide, math.max(side, below))
+	end
 	if ui.card then
 		place(ui.card, 1, 0, -14, 14 * k + 136 * k)
 	end
@@ -584,7 +595,8 @@ local function renderWeather()
 			ui.card:Destroy()
 			ui.card = nil
 		end
-		ui.menuRight.Visible = key == "" and ui.menu.Visible -- the card lies where they are
+		-- at the right the card lies where they are
+		ui.menuRight.Visible = ui.menu.Visible and (key == "" or not thumbs())
 		if key ~= "" then
 			local fish = {}
 			for _, one in string.split(if typeof(up) == "string" then up else "", ",") do
@@ -753,7 +765,7 @@ local function renderPhase()
 	ui.travel.Visible, ui.menu.Visible = idle, idle
 	ui.hotbar.Visible = idle and not atLine
 	ui.status.Visible = idle
-	ui.menuRight.Visible = idle and not ui.card
+	ui.menuRight.Visible = idle and (not ui.card or not thumbs())
 	ui.power.Visible = charging
 	-- from the throw on, Ride/RideHud says what happens
 	ui.cast.Visible = charging or phase == "Waiting" or (idle and atLine)
@@ -914,7 +926,12 @@ function Hud.start()
 			end
 		end)
 	State.PhaseChanged:Connect(renderPhase)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(renderPhase)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		if ui.travel then
+			position()
+			renderPhase()
+		end
+	end)
 	-- Walking up to or away from the throwing line swaps the hotbar and the Cast button.
 	task.spawn(function()
 		local player = Players.LocalPlayer :: Player

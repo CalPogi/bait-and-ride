@@ -1,7 +1,7 @@
 --!strict
--- Running: hold Shift on a keyboard; tap the Run button (touch, mouse) or press the left stick
--- (gamepad) to switch it on and off. Jump is the same round button: on a touch screen it is drawn over
--- Roblox's own, elsewhere it is a button of its own beside Run. Walking is a little quicker than Roblox's default too.
+-- Running: hold Shift on a keyboard; tap the Run button (touch) or press the left stick (gamepad) to switch
+-- it on and off. The round Run and Jump buttons are for touch screens only (Kiel, 2027-01-02); Jump is drawn
+-- over Roblox's own button. Walking is a little quicker than Roblox's default too.
 -- The character belongs to its player, so the speed is set here; nothing in the game pays for distance.
 
 local Players = game:GetService("Players")
@@ -54,18 +54,17 @@ end
 function Run.start()
 	local player = Players.LocalPlayer :: Player
 	local hud = player:WaitForChild("PlayerGui"):WaitForChild("Hud") :: ScreenGui
-	local function round(name: string): TextButton
-		return Kit.make("TextButton", {
-			Name = name,
-			Text = "",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundTransparency = 1,
-			AutoButtonColor = false,
-			Parent = hud,
-		})
+	button = Kit.make("TextButton", {
+		Name = "Run",
+		Text = "",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Parent = hud,
+	})
+	local function touch(): boolean
+		return UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	end
-	button = round("Run")
-	local jump = round("Jump")
 	local function draw(on: GuiObject, d: number, icon: string, wide: number)
 		for _, child in on:GetChildren() do
 			if child:IsA("ImageLabel") then
@@ -84,20 +83,18 @@ function Run.start()
 		end
 	end
 	local function placeButton()
+		button.Visible = touch() and not State.showing
+		if not touch() and toggled then
+			toggle() -- its button is gone, so it could not be switched off
+		end
 		local size = hud.AbsoluteSize
-		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		local small = math.min(size.X, size.Y) <= 500 -- Roblox's jump button is 70 px there, else 120
-		local d = if touch then (if small then 56 else 100) else math.clamp(size.Y * 0.11, 64, 130)
+		local d = if small then 56 else 100
 		button.Size = UDim2.fromOffset(d, d)
-		button.Position = if not touch
-			then UDim2.new(1, -d * 1.72, 1, -d * 0.62)
-			elseif small then UDim2.new(1, -112, 1, -107) -- up and left of it: beside it is the Bag
+		button.Position = if small
+			then UDim2.new(1, -112, 1, -107) -- up and left of it: beside it is the Bag
 			else UDim2.new(1, -240, 1, -150)
 		draw(button, d, "v3-run", 0.74)
-		jump.Visible = not touch and not State.showing
-		jump.Size = UDim2.fromOffset(d, d)
-		jump.Position = UDim2.new(1, -d * 0.62, 1, -d * 0.62)
-		draw(jump, d, "v3-jump", 0.6)
 	end
 	-- Roblox makes its jump button again after every respawn
 	local function dress(roblox: Instance)
@@ -123,12 +120,6 @@ function Run.start()
 	hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeButton)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(placeButton)
 	Kit.pressable(button, toggle)
-	Kit.pressable(jump, function()
-		local hum = humanoid()
-		if hum then
-			hum.Jump = true
-		end
-	end)
 
 	local context = Kit.make("InputContext", { Name = "RunContext" })
 	local hold = action(context, "RunHold", Enum.KeyCode.LeftShift)
@@ -146,8 +137,7 @@ function Run.start()
 
 	-- the catch fills the screen
 	State.ShowChanged:Connect(function(on)
-		button.Visible = not on
-		jump.Visible = not on and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+		button.Visible = touch() and not on
 	end)
 
 	player.CharacterAdded:Connect(function(char)

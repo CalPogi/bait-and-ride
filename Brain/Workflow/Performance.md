@@ -44,7 +44,7 @@ Kiel's laptop, one player, median frame:
 Kiel, 2027-01-01: "I want it to be able to play at low end phones and laptops or pcs". About 60% of Roblox's Android players have 2 to 4 GB of memory ([Roblox docs](https://create.roblox.com/docs/performance-optimization/test-on-hardware)), and too much memory closes the game ([docs](https://create.roblox.com/docs/performance-optimization/design)), so frame rate alone is not enough.
 - Phones and tablets start at level 1 and go up when they keep up (`Smooth.small`). A frame over 1/20 s goes straight to level 2. Spray follows the level (`Stage.share`).
 - Level 0 is the approved look and stays as it is.
-- A light sea (coarser, fewer pictures) for weak devices is being made: see `client/Sea`.
+- The light sea (`Sea.start(true)`): a third of the points, 6 instead of 36 MB of pictures, about a third of the script time in the offline bench (0.44 / 0.69 ms calm / wave against 1.4 / 2.5). Phones and tablets start with it; any other device gets it once it falls to level 2 (`Controllers/Water`, follow).
 - Studio's device emulator says nothing about memory (same docs), so this needs a real phone.
 
 ### Plan (2027-01-01)

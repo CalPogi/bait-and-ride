@@ -427,7 +427,7 @@ local function zoneAt(r: number): (number, Types.RarityId)
 end
 
 -- After the fight the board glides to a stop and the fish sinks under it, or swims off if it got away.
-local function glide()
+local function glide(at: number)
 	local p = log[#log]
 	local dt = Fight.STEP
 	local lost = FAIL < NEVER
@@ -487,7 +487,7 @@ local function advance(steer: number, reel: boolean)
 	while began + #log * Fight.STEP < min(t, LEAP, LIP) do
 		local at = began + #log * Fight.STEP
 		if r.over then
-			glide()
+			glide(at)
 			continue
 		end
 		if code ~= lastCode then

@@ -9,7 +9,7 @@ Checked against the code on 2026-12-17. Done and working: the server fishing loo
 - **The ride.** Today it is a timer and a stamina bar; the player never moves. Needs tow movement, steering, real ramps, coins, the ride camera and the trip home. Animated mockup: [[Gameplay film]].
 - **3D models:** rods in hand, rides, six tank sizes, and fish. Start with the 64 base fish.
 - **Animations:** cast, reel, ride stance, jump, holding up a catch.
-- **Sound and music.** There is none.
+- **Sound and music.** In, see [[Sound]].
 - **Effects:** splash, wake, catch burst by rarity, weather you can see.
 - **First five minutes:** a guided claim, cast, catch, tank.
 

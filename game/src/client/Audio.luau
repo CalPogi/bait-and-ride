@@ -163,8 +163,30 @@ function Audio.place(name: string, at: Instance, near: number, far: number)
 	s:Play()
 end
 
--- Which music is on; nil for none. Each kind goes on where it stopped.
-function Audio.music(name: string?)
+-- In the tube everything that is not the tube sounds as if behind a wall. 0 to 1.
+local dull: { EqualizerSoundEffect } = {}
+local dulled = 0
+function Audio.muffle(level: number)
+	if level == dulled then
+		return
+	end
+	dulled = level
+	if #dull == 0 then
+		for _, name in { "Music", "Ambience" } do
+			local e = Instance.new("EqualizerSoundEffect")
+			e.LowGain = 0
+			e.Parent = group(name)
+			table.insert(dull, e)
+		end
+	end
+	for _, e in dull do
+		e.Enabled = level > 0.01
+		e.HighGain, e.MidGain = -26 * level, -9 * level
+	end
+end
+
+-- Which music is on; nil for none. Each kind goes on where it stopped. fade: seconds to come and go.
+function Audio.music(name: string?, fade: number?)
 	if playing == name then
 		return
 	end
@@ -180,6 +202,7 @@ function Audio.music(name: string?)
 	end
 	for key, l in tracks do
 		l.want = if key == name then 1 else 0
+		l.swell = fade or FADE
 	end
 end
 

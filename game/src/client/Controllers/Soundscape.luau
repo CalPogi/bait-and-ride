@@ -9,6 +9,7 @@ local Audio = require(script.Parent.Parent.Audio)
 local Fight = require(game:GetService("ReplicatedStorage").Shared.Fight)
 local Fish = require(game:GetService("ReplicatedStorage").Shared.Data.Fish)
 local Rarities = require(game:GetService("ReplicatedStorage").Shared.Data.Rarities)
+local Surf = require(game:GetService("ReplicatedStorage").Shared.Surf)
 local Show = require(script.Parent.Parent.Ride.Show)
 local State = require(script.Parent.Parent.State)
 
@@ -22,6 +23,8 @@ local Soundscape = {}
 local heard = 0 -- events of this ride already played
 local ride: Fight.Fight? = nil
 local streak, coinAt = 0, 0
+local turned = 0 -- which way the board was steered last
+local beforeFoam = 30 -- studs before white water at which it is heard
 local rarity: string? = nil
 local drewAt = -DREW
 
@@ -33,18 +36,29 @@ end
 local EVENTS: { [string]: (p: any) -> () } = {
 	jump = function()
 		Audio.play("jump")
+		Audio.play("launch")
 	end,
 	land = function()
-		Audio.play("slam")
+		Audio.play("land")
+	end,
+	thrash = function()
+		Audio.play("thrash")
+	end,
+	tube = function()
+		Audio.play("lip-crash")
+	end,
+	heart = function()
+		Audio.play("heart")
 	end,
 	dash = function()
 		Audio.play("dash")
 	end,
 	out = function()
+		Audio.play("spit")
 		Audio.play("coins")
 	end,
 	bump = function()
-		Audio.play("bump")
+		Audio.play("tumble")
 	end,
 	snap = function()
 		Audio.play("snap")
@@ -62,6 +76,19 @@ local EVENTS: { [string]: (p: any) -> () } = {
 		Audio.play("coin", 2 ^ (streak / 24)) -- half a semitone up each time
 	end,
 }
+
+-- How close white water is: 0 far off, 1 right beside the board.
+local function foamNear(w: Surf.Surf): number
+	for i = w.foam, #w.foams do
+		local f = w.foams[i]
+		if f.r - beforeFoam > w.r then
+			return 0
+		elseif w.r < f.r + f.long then
+			return math.clamp(1 - (f.r - w.r) / beforeFoam, 0, 1)
+		end
+	end
+	return 0
+end
 
 local CUES: { [string]: () -> () } = {
 	burst = function()
@@ -87,27 +114,59 @@ local function rideSounds()
 	end
 
 	local now, m = "", nil :: Fight.Moment?
+	local h = if State.showing then Show.heard() else nil
 	if State.showing then
 		now, m = Show.now()
 	end
-	local water, reel, tight, speed = 0, 0, 0, 1
-	if m and not Show.hold then
-		speed = if m.part == "reel" then 1 else 1.15 + 0.2 * math.clamp(m.deep / 36, 0, 1)
-		water = if m.part == "reel" then 0 elseif m.air then 0.12 else 1
-		reel = if m.reel then 1 else 0
-		tight = m.hot
+	local reel, tight, speed, tube, foam, heart = 0, 0, 1, 0, 0, 0
+	local surf = if f then f.surf else nil
+	if m and f and not f.over and not Show.hold then
+		if m.part == "reel" then
+			reel, tight = if m.reel then 1 else 0, m.hot
+			if m.wrong then
+				Audio.play("strain", 0.95 + 0.25 * m.T)
+			end
+		elseif surf then
+			speed = 1.1 * surf:pace() + 0.2 * math.clamp(m.deep / 36, 0, 1)
+			tube = math.clamp((m.deep - 4) / 20, 0, 1)
+			foam = if m.air then 0 else foamNear(surf)
+			heart = if m.hearts == 1 then 1 else 0
+			local way = if math.abs(m.steer) < 0.3 then 0 else math.sign(m.steer)
+			if way ~= turned and way ~= 0 and not m.air and now == "ride" then
+				Audio.play("carve", 1, 0.5 + 0.5 * math.min(1, math.abs(m.climb)))
+			end
+			turned = way
+		end
 	end
-	Audio.loop("water-loop", water, speed)
+	local wave = if h then h.wave else 0
+	local big = if surf then surf.form.big else 0.5
+	Audio.loop("water-loop", if h then h.board else 0, speed)
 	Audio.loop("reel-loop", reel, 0.9 + 0.3 * (if m then m.pull else 0))
+	Audio.loop("line-out", if h then h.line else 0, if now == "wait" then 1.3 else 1)
 	Audio.loop("tight-loop", tight, 0.95 + 0.25 * tight)
-	-- quiet while the fish stops fighting, so the burst out of the water lands
+	Audio.loop("scrape-loop", if h then h.scrape else 0)
+	-- a bigger wave is deeper and louder; inside the tube its own sound takes over
+	Audio.loop("wave-loop", wave * (0.7 + 0.3 * big) * (1 - 0.5 * tube), 1.12 - 0.24 * big)
+	Audio.loop("tube-loop", tube)
+	Audio.loop("hollow-loop", tube)
+	Audio.loop("foam-loop", foam)
+	Audio.loop("heart-loop", heart)
+	Audio.loop("wind-loop", if h then h.air else 0, if h and h.boil > 0 then 0.7 else 1)
+	Audio.loop("boil-loop", if h then h.boil else 0)
+	Audio.muffle(math.floor(tube * 20 + 0.5) / 20)
+	-- quiet when the line goes dead, and while the fish stops fighting, so that what follows lands
+	local quiet = h ~= nil and h.quiet
 	Audio.music(
-		if now == "chase" or now == "ride"
-			then "music-ride"
-			elseif now == "pull" or now == "catch" then nil
-			else "music-calm"
+		if quiet
+				or now == "pull"
+				or now == "catch"
+				or now == "lost"
+			then nil
+			elseif now == "chase" or now == "ride" then "music-ride"
+			else "music-calm",
+		if quiet or now == "chase" then 0.35 elseif now == "catch" then 0.6 else nil
 	)
-	Audio.loop("sea", if now == "ride" then 0.4 else 1)
+	Audio.loop("sea", 1 - 0.7 * wave)
 end
 
 -- What changed in the player's things since the last time.
@@ -143,12 +202,12 @@ end
 
 function Soundscape.start()
 	State.listen()
-	Show.onCue = function(name)
+	Show.onCue = function(name, loud)
 		local cue = CUES[name]
 		if cue then
 			cue()
 		else
-			Audio.play(name)
+			Audio.play(name, 1, loud)
 		end
 	end
 	State.Caught:Connect(function(item)

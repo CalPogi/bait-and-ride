@@ -67,6 +67,7 @@ local LENGTHS = {
 local start: Start
 local glows: { Color3 } = { WHITE }
 Lip.open, Lip.hands, Lip.down, Lip.up, Lip.finish = 3, 4.8, 5.4, 6, 7.7
+Lip.hush = HUSH -- the "?" begins
 Lip.asks = true -- there is a "?"
 local CLOCK: { { number } } = {}
 local SINCE: { { number } } = {}

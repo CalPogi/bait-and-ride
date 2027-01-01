@@ -156,7 +156,7 @@ Show.onSeen = function(_: string) end
 Show.onRideEnd = function(_: buffer) end
 Show.onCard = function() end -- the fish is held up: open the card
 Show.onLost = function() end
-Show.onCue = function(_: string) end -- something worth hearing (Controllers/Soundscape)
+Show.onCue = function(_: string, _: number?) end -- something worth hearing (Controllers/Soundscape)
 Show.hold = false -- stops the clock (the tutorial explains something)
 
 local t = 0
@@ -199,6 +199,7 @@ local isRecord = false -- this one is the heaviest yet
 local cardShown, lostShown = false, false
 local nowIn: string? = nil
 local cued: { [string]: boolean } = {} -- the cues given in this catch
+local hits: { Pulls.Hit } = {} -- what the pull off the dock sounds like
 local pulling = false -- chips and drops of the pull are about
 local gone = 0 -- how far the caught fish has swum in the air
 
@@ -476,6 +477,7 @@ local function pullOut(turn: number)
 	lastPull = n
 	local long, leave, board = Pulls.set(n, if d then d.k else 1)
 	TURN, LEAVE, SLAM, ON = turn, turn + leave, turn + board, turn + long
+	hits = Pulls.hits()
 end
 
 local function advance(steer: number, reel: boolean)
@@ -1772,6 +1774,9 @@ function Show.letgo(power: number, distanceM: number, perfect: boolean)
 	LAND = DOCK + 8 + distanceM / 10
 	PLOP = LETGO + Catch.flight(distanceM)
 	RideHud.text("perfect", if perfect then "Perfect cast!" else "")
+	if perfect then
+		Show.onCue("perfect")
+	end
 end
 function Show.landed(distanceM: number, perfect: boolean)
 	if LETGO == NEVER then
@@ -1903,12 +1908,21 @@ function Show.fight(): Fight.Fight?
 end
 
 -- Gives each cue once, when its moment comes. A moment that was skipped over stays silent.
-local function cue(name: string, key: string, at: number)
+local function cue(name: string, key: string, at: number, loud: number?)
 	if t >= at and not cued[key] then
 		cued[key] = true
 		if t - at < 0.5 then
-			Show.onCue(name)
+			Show.onCue(name, loud)
 		end
+	end
+end
+local TICKS = 9
+local function weighing(from: number, long: number) -- the kilos: quick ticks that slow down
+	for i = 1, TICKS do
+		cue("tick", "tick" .. i, from + long * (i / TICKS) ^ 1.6)
+	end
+	if isRecord then
+		cue("perfect", "record", from + long)
 	end
 end
 local function cues()
@@ -1916,18 +1930,83 @@ local function cues()
 	cue("plop", "plop", PLOP)
 	cue("bite", "bite", BITE)
 	cue("hook", "hook", HOOK)
-	cue("hook", "taut", TURN + Pulls.LULL + 0.36)
-	cue("leap", "leap", LEAVE)
-	cue("slam", "slam", SLAM)
+	if TURN < NEVER then
+		for i, h in hits do
+			cue(h.name, "hit" .. i, TURN + h.at, h.loud)
+		end
+		cue("slam", "slam", SLAM)
+	end
 	for i, h in HEAVES do
 		cue("pull", "pull" .. i, h)
 	end
-	cue("leapout", "leapout", LEAP)
-	cue("burst", "burst", LEAP + FREEZE[2])
-	cue("leapout", "lip", LIP)
-	if lipOn then
-		cue("burst", "lipburst", LIP + Lip.open)
+	if LEAP < NEVER then
+		cue("leapout", "leapout", LEAP)
+		cue("burst", "burst", LEAP + FREEZE[2])
+		cue("flap", "flap", LEAP + HELD)
+		weighing(LEAP + HELD, COUNT)
 	end
+	if t >= LIP and LIP < NEVER then
+		cue("jump", "lip", LIP)
+		cue("launch", "lipwater", LIP)
+		cue("leapout", "lipfish", LIP + 0.4)
+	end
+	if lipOn then
+		local hush, open = LIP + Lip.hush, LIP + Lip.open
+		if Lip.asks then
+			for i, k in Boil.KICKS do
+				cue("boil-kick", "kick" .. i, mix(hush, open, k), 0.6 + 0.2 * i)
+			end
+			cue("suck-in", "suck", open - 0.7)
+		end
+		cue("burst", "lipburst", open)
+		cue("flap", "lipflap", LIP + Lip.hands)
+		cue("splashdown", "lipdown", LIP + Lip.down)
+		cue("flap", "lipup", LIP + Lip.up, 0.7)
+		weighing(LIP + Lip.down, (Lip.up - Lip.down) * COUNT / (HOIST - HELD))
+	end
+	cue("lost", "lost", FAIL + 0.35)
+end
+
+-- What goes on and on right now, for Controllers/Soundscape. Everything from 0 to 1.
+export type Heard = {
+	quiet: boolean, -- the line went dead: no music
+	line: number, -- running off the reel
+	scrape: number,
+	board: number, -- on the water
+	wave: number,
+	air: number,
+	boil: number,
+}
+function Show.heard(): Heard
+	local h: Heard = { quiet = false, line = 0, scrape = 0, board = 0, wave = 0, air = 0, boil = 0 }
+	if not doll or Show.hold then
+		return h
+	end
+	local e, s = moment(t), t - TURN
+	h.line = if t > FLY and t < PLOP then 1 - 0.6 * clamp01((t - FLY) / (PLOP - FLY)) else 0
+	if t >= TURN and t < ON then
+		h.quiet = not Pulls.tight(s)
+		h.scrape = if Pulls.scrapes(s) then 1 else 0
+		h.board = if t > SLAM then 0.8 else 0
+	elseif e and reeling(t) and t < FAIL then
+		h.line = if e.mood ~= "turn" and not e.reel then 0.7 else 0
+	end
+	if TURN < NEVER then
+		h.wave = if t < LIP then waveSize(t) else mix(1, 0.3, ease(0.3, Lip.down, t - LIP)) -- it breaks on without the player
+	end
+	if t >= LIP then
+		local x = t - LIP
+		h.air = if x < Lip.down then (if x > Lip.hush and x < Lip.open then 0.25 else 0.8) else 0
+		h.boil = if Lip.asks and x > Lip.hush - 0.3 and x < Lip.open then 1 else 0
+	elseif t > ON and e and t < ENDED then
+		h.board = if e.air then 0 else 1
+		h.air = if e.air then 1 else 0.15
+	elseif t >= ENDED and TURN < NEVER then
+		h.board = 1 - dying(t)
+	elseif t > LEAP + FREEZE[1] and t < LEAP + FREEZE[2] then
+		h.boil = if C.still > 0 then 1 else 0
+	end
+	return h
 end
 
 -- One frame. pressed: the reel button went down just now.

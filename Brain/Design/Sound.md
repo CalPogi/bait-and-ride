@@ -8,10 +8,30 @@ What the game sounds like and where it lives. In code since 2026-12-27 with a fi
 - **The player:** `client/Audio.luau`: `play`, `loop`, `place` (in the world) and `music`. Three groups: Music, Ambience, Effects.
 - **When:** `Controllers/Soundscape.luau` decides. The catch gives its moments through `Show.onCue`, the ride through the fight's own events. Buttons and pages play theirs in `Ui/Kit`, `Ui/Canvas` and `Ui/Router`, the draw in `Ui/DrawReveal`.
 
+## What the catch sounds like (2027-01-02, in code, not in Studio yet)
+Kiel: "sfx could be improve as well". The new catch had no sound for the big wave, the tube, white water, most of the pull off the dock, or the splash at the end, and a fall still sounded like a crash into wood. Now:
+
+| Moment | Heard |
+|---|---|
+| Throw | line running off the reel until the hook lands; a small chime for a perfect cast |
+| Reeling | the reel when it comes in, line running out when the fish takes it, thrashing, the rod creaking when the player pulls the wrong way |
+| Line goes dead | music stops, two creaks of the dock |
+| Pull off the dock | the line cracks tight and the music is back; then what that pull does: heels scraping, a hand on the post, a body on the planks, running steps, skips over the water |
+| Wave | a constant roar, deeper and louder for a bigger wave; the board; spray in the turns; fizzing when white water comes close; a tumble in a fall; a heartbeat on the last heart, a chime when one comes back |
+| Tube | the lip crashes over, deep hollow water, music and sea dulled as if behind a wall; a blast of spray on the way out |
+| Jump | whoosh, water and wind, then a flat slap |
+| "?" | everything hushed: wind, churning water, a thump for each of the fish's three kicks, air sucked in, then the burst |
+| Catch | the fish flaps, a deep splash down, ticks while the kilos count up, a chime for a record |
+| Got away | a short clarinet phrase |
+
+- Times of the pulls: `Pulls.hits()` and `Pulls.scrapes()`. What goes on and on: `Show.heard()`. One-offs: `cues()` in `Ride/Show` and the events of the fight.
+- `lune run tools/studio-tests/sound_test.luau all` plays whole catches outside Studio and lists what is heard when.
+- **Chosen by name and description only.** Volumes of the new ones are guesses until measured in Studio. Weakest finds: the tube (a flood and a hollow rumble), heels on wood (a log dragged over wood), running steps (thuds on wood), the fish in the "?".
+
 ## Music follows the moment
 1. Calm on the islands, in menus and while waiting for a bite.
-2. Ride music from the hook until the fish gives up.
-3. None during the pulls and the catch, so the burst out of the water and the win sound stand alone.
+2. Ride music from the hook on, with a gap while the line is dead.
+3. None during the "?" and the catch, so the burst out of the water and the win sound stand alone.
 
 ## Rules
 - Coins picked up in a row climb half a semitone each.
@@ -33,6 +53,6 @@ What the game sounds like and where it lives. In code since 2026-12-27 with a fi
 - `PreloadAsync` alone is not enough: a recording that no live Sound holds is let go, and its next play starts about 0.5 s late. `Audio.fetch` keeps one voice per effect.
 - `Play()` on a playing Sound restarts it but does not fire `Played`, so a log of `Played` misses repeats.
 - The sound work costs about 0.02 ms a frame.
-- Not heard in a test yet: `smash`, `bump`, `away`, and `win-medium` after a Rare or Epic catch.
+- Not heard in Studio yet: `away`, `win-medium`, and everything new of 2027-01-02.
 
 Related: [[UI motion]], [[Gameplay in the game]], [[Ride and catch]]

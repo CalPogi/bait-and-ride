@@ -728,6 +728,62 @@ function Pulls.set(n: number, size: number): (number, number, number)
 	table.clear(bits)
 	return LULL + RIDE, LULL + RIP, LULL + SCOOP
 end
+-- What is heard on the way and when, in seconds since the fish was at the island (Show's cues).
+export type Hit = { at: number, name: string, loud: number }
+function Pulls.hits(): { Hit }
+	local list: { Hit } = {}
+	local function hit(e: number, name: string, loud: number?)
+		table.insert(list, { at = LULL + e, name = name, loud = loud or 1 })
+	end
+	hit(0.5 - LULL, "creak", 0.7)
+	hit(1.4 - LULL, "creak")
+	hit(TAUT, "taut")
+	hit(TAUT + 0.03, "tug")
+	for i, x in now.tugs do
+		if i > 1 then
+			hit(x, "tug", 0.8)
+			if x < RIP then
+				hit(x, "strain", 0.8)
+			end
+		end
+	end
+	if now.post then
+		hit(CATCH, "grab")
+		hit(CATCH + 0.1, "strain")
+		hit(3.17, "grab", 0.6) -- the last finger
+	elseif now.name == "Belly slide" then
+		hit(TAUT + 0.26, "body-wood")
+	elseif now.name == "Whipped side to side" then
+		hit(1.34, "body-wood", 0.8)
+		hit(1.64, "body-wood", 0.6)
+	elseif now.wet.run then
+		for _, q in FALLS do
+			if q.t > 0 and q.t < 1.4 then
+				hit(q.t, "step-wood")
+			end
+		end
+	end
+	hit(WET, "water-hit")
+	for i = 1, now.wet.n - 1 do
+		hit(WET + (SCOOP - WET) * i / now.wet.n, "skip", if now.wet.run then 0.45 else 0.9)
+	end
+	return list
+end
+-- Whether heels or a belly drag over the planks at s.
+function Pulls.scrapes(s: number): boolean
+	local e = s - LULL
+	if now.post then
+		return e > TAUT and e < OFF
+	elseif now.name == "Belly slide" then
+		return e > TAUT + 0.26 and e < 1.45
+	elseif now.name == "Whipped side to side" then
+		return (e > TAUT and e < 1) or (e > 1.24 and e < 1.6)
+	end
+	return now.wet.run == true and e > 0.78 and e < 0.98
+end
+function Pulls.tight(s: number): boolean -- the quiet moment is over
+	return s > LULL + TAUT
+end
 function Pulls.name(): string
 	return now.name
 end

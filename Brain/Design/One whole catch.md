@@ -31,5 +31,11 @@ The approved film's leap (crouch, somersault, board meets the feet) read as "the
 
 Times and paths: `show.js`, from `LULL` to `draw_drag`. About 2 s quiet and 5.4 s of pull.
 
+### Five ways off the dock
+Kiel, 2027-01-01: "do multiple variant of that animation where the fish pulls the player". Shown in `/mnt/project-files/fishing-on-a-phone/five-pulls.mp4`, waiting for Kiel's pick; Claude proposes one at random per catch.
+1. Grabs the post (the steps above). 2. Ripped off at once: no warning, flat flight, four skips. 3. Belly slide: flat on the chest down the planks. 4. Over the rope: the fish cuts sideways, cartwheel over the side rope. 5. Runs for it: off the end, on through the air, across the water.
+
+All share the bolt, the line snapping tight, the board in the water and the pull up to standing. Each is one entry in `PULLS` in `show.js` (path of the hips, tilt, pose, camera); `PULLS=1` films them one after another.
+
 ## Rebuild the film
-`sh tools/mockup/catch/kit.sh OUT WAVE_KIT BUILT`, then `SITE=OUT node tools/mockup/catch/shoot.js film FRAMES_DIR PART PARTS` with `FRAMES=790 SHORT=1` for the first part; ffmpeg joins them at 30 a second.
+`sh tools/mockup/catch/kit.sh OUT WAVE_KIT BUILT`, then `SITE=OUT node tools/mockup/catch/shoot.js film FRAMES_DIR PART PARTS` ffmpeg joins them at 30 a second.

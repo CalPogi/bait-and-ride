@@ -24,6 +24,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local FishModel = require(script.Parent.Parent.Fish.FishModel)
 local Sea = require(script.Parent.Parent.Sea)
 local Doll = require(script.Parent.Doll)
+local Lip = require(script.Parent.Lip)
 local Num = require(script.Parent.Num)
 local POSES = require(script.Parent.Poses)
 local Props = require(script.Parent.Props)
@@ -179,6 +180,8 @@ local log: { Fight.Moment } = {}
 local steps: { number } = {} -- the presses, for the server
 local lastCode = -1
 -- First reeling from the dock first (from RUSH until TURN), then the drag (from ON).
+local LIP = NEVER -- a won ride on the big wave: thrown over the lip (Lip draws from here on, until CARD)
+local lipOn = false
 local ENDED = NEVER -- the ride is over; the wave dies down until DONE or FAIL
 local speed = 0 -- of the board after that
 local reeled = 0 -- how many steps of the log are the reeling
@@ -430,11 +433,17 @@ local function glide(at: number)
 	local lost = FAIL < NEVER
 	local q = table.clone(p)
 	if p.part == "wave" then
-		speed = mix(speed, if lost then 4 else 1.2, dt * (if lost then 1.2 else 2.4))
+		if lost or LIP == NEVER then
+			speed = mix(speed, if lost then 4 else 1.2, dt * (if lost then 1.2 else 2.4))
+		end
 		q.r = p.r + speed * dt
 		q.climb = p.climb * 0.97
 		q.deep = p.deep * 0.97
 		q.air = nil
+		if LIP < NEVER then -- won: it shoots up the wall, to be thrown over the lip
+			q.s = p.s + (0.96 - p.s) * min(1, 2 * dt / max(dt, LIP - at))
+			q.climb = p.climb + (1 - p.climb) * min(1, 9 * dt)
+		end
 	end
 	q.lean = p.lean * 0.97
 	q.fell = p.fell + dt
@@ -475,7 +484,7 @@ local function advance(steer: number, reel: boolean)
 	local began = if reeling(t) then RUSH else ON - reeled * Fight.STEP
 	local code = Fight.code(steer, reel)
 	local s, held = Fight.decode(code)
-	while began + #log * Fight.STEP < min(t, LEAP) do
+	while began + #log * Fight.STEP < min(t, LEAP, LIP) do
 		local at = began + #log * Fight.STEP
 		if r.over then
 			glide(at)
@@ -488,11 +497,14 @@ local function advance(steer: number, reel: boolean)
 		end
 		r:step(s, held)
 		if r.over then
-			ENDED, speed = at, Fight.SPEED
-			if r.over == "tired" then
-				DONE = at + Surfing.SINK
+			speed = Fight.SPEED
+			if r.over == "tired" and Sea.ready and r.part == "wave" then
+				LIP = at + Lip.RISE
+				CARD = NEVER -- known once Lip has begun
+			elseif r.over == "tired" then
+				ENDED, DONE = at, at + Surfing.SINK
 			else
-				FAIL, whyLost = at, r.over :: string
+				ENDED, FAIL, whyLost = at, at, r.over :: string
 			end
 			Show.onRideEnd(Fight.pack(steps))
 		elseif TURN == NEVER and r.part == "wave" then -- it reached the island
@@ -1128,9 +1140,68 @@ local function swellAt(): number
 	return 0
 end
 
+-- Gives the camera what was worked out for this frame.
+local function film()
+	local camera = workspace.CurrentCamera
+	if camera then
+		local view = Stage.cf(CFrame.lookAt(from, to, upward) * CFrame.Angles(0, 0, tilt))
+		local glideIn = ease(0, 0.45, clock)
+		local before = fromView
+		if before and glideIn < 1 then
+			view = before:Lerp(view, glideIn)
+			fov = mix(fromFov, fov, glideIn)
+		end
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = view
+		camera.Focus = Stage.cf(CFrame.new(to))
+		camera.FieldOfView = fov
+	end
+end
+
+-- From the moment the player is thrown over the lip of the big wave.
+local function drawLip(d: Doll.Doll, dt: number): (Rider, Vector3)
+	if not lipOn then
+		lipOn = true
+		local e = moment(LIP) :: Fight.Moment
+		Surfing.set(e, LIP - ON, 1)
+		local R = rider(LIP)
+		local on = R.on :: Surfing.Place
+		local view = Surfing.view(e, on, 1, 0)
+		Lip.begin(
+			if C == TIERS.easy then "easy" elseif C == TIERS.medium then "medium" else "hard",
+			{
+				me = on.me,
+				board = on.board,
+				pose = poseAt(LIP),
+				fish = pull(LIP).p,
+				wave = Surfing.wave() :: any,
+				view = { from = view.from, to = view.to, up = view.up, fov = view.fov, tilt = 0 },
+			},
+			glows
+		)
+		CARD = LIP + Lip.finish
+	end
+	Stage.frame = Show.lane
+	Stage.base().CFrame = Stage.frame
+	local view, p, seen = Lip.draw(t - LIP, dt, d, {
+		model = fish,
+		small = fishSmall,
+		hold = fishHold,
+		below = fishRest,
+		above = fishTop,
+	})
+	from, to, upward, fov, tilt = view.from, view.to, view.up, view.fov, view.tilt
+	Stage.finish()
+	film()
+	return { p = p, r = -p.Z, yaw = 0, pitch = 0, roll = 0, head = 0, on = nil, e = nil }, seen
+end
+
 local function draw(dt: number)
 	local d = doll :: Doll.Doll
 	passed = dt
+	if t >= LIP then
+		return drawLip(d, dt)
+	end
 	local start = if t > LEAVE and #log > 0 then moment(max(t, ON)) else nil
 	if start and t < LEAP + FREEZE[1] then -- the flash of the burst hides the change back to the calm sea
 		Surfing.set(start, t - ON, waveSize(t))
@@ -1388,21 +1459,7 @@ local function draw(dt: number)
 	drawCatch(R, lampAt, leapP, sit, tint, dt)
 	Stage.finish()
 
-	-- the camera
-	local camera = workspace.CurrentCamera
-	if camera then
-		local view = Stage.cf(CFrame.lookAt(from, to, upward) * CFrame.Angles(0, 0, tilt))
-		local glideIn = ease(0, 0.45, clock)
-		local before = fromView
-		if before and glideIn < 1 then
-			view = before:Lerp(view, glideIn)
-			fov = mix(fromFov, fov, glideIn)
-		end
-		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = view
-		camera.Focus = Stage.cf(CFrame.new(to))
-		camera.FieldOfView = fov
-	end
+	film()
 	return R, leapP
 end
 
@@ -1410,7 +1467,9 @@ end
 local function words(R: Rider, leapP: Vector3)
 	local put, text = RideHud.put, RideHud.text
 	local touch = RideHud.touch()
-	local since = t - LEAP
+	local lip = t >= LIP
+	local since = if lip then Lip.since(t - LIP) else t - LEAP
+	local asks = if lip then Lip.asks else C.still > 0
 	local r = run
 	-- the cast
 	put("perfect", t > LETGO and t < LETGO + 1.1, pop(t - LETGO), -4)
@@ -1490,7 +1549,7 @@ local function words(R: Rider, leapP: Vector3)
 	put("pullRing", asking, 1 + 1.1 * max(0, 1 - ask / 0.42))
 	-- the ball of water
 	local stop = clamp01((since - FREEZE[1]) / (FREEZE[2] - FREEZE[1]))
-	local frozen = C.still > 0 and since > FREEZE[1] and since < FREEZE[2] and stop > 0.1
+	local frozen = asks and since > FREEZE[1] and since < FREEZE[2] and stop > 0.1
 	if frozen then
 		local camera = workspace.CurrentCamera
 		if camera then
@@ -1508,8 +1567,8 @@ local function words(R: Rider, leapP: Vector3)
 	)
 	local flash = 0
 	if since > 0 and t < CARD then
-		flash = (if C.still > 0 then 1 else 0.5) * (1 - ease(0, 0.16, since))
-		if C.still > 0 and since > FREEZE[2] then
+		flash = if lip then 0 else (if asks then 1 else 0.5) * (1 - ease(0, 0.16, since))
+		if (asks or lip) and since > FREEZE[2] then
 			flash = max(flash, 0.9 * (1 - ease(FREEZE[2], FREEZE[2] + 0.16, since)))
 		end
 	end
@@ -1573,7 +1632,7 @@ local function scene(): (string?, number)
 	then
 		return "build-up", askAt() - 0.3
 	end
-	if t > LEAP + 0.15 and t < CARD - 0.4 then
+	if t > (if LIP < NEVER then LIP + Lip.open + 0.2 else LEAP + 0.15) and t < CARD - 0.4 then
 		return "reveal", CARD
 	end
 	return nil, 0
@@ -1612,6 +1671,7 @@ function Show.begin(character: Model, stand: Vector3): boolean
 	LETGO, FLY, PLOP, BITE, HOOK = NEVER, NEVER, NEVER, NEVER, NEVER
 	RUSH, TURN, LEAVE, SLAM, ON = NEVER, NEVER, NEVER, NEVER, NEVER
 	DONE, FAIL, LEAP, CARD, ENDED = NEVER, NEVER, NEVER, NEVER, NEVER
+	LIP, lipOn = NEVER, false
 	heavy, isRecord = false, false
 	HEAVES, log, steps, lastCode = {}, {}, {}, -1
 	run, caughtItem, fish, fishSmall, fishRest = nil, nil, nil, false, 1
@@ -1726,6 +1786,9 @@ function Show.lost(why: string)
 		if run and (t > ON or reeling(t)) then
 			FAIL, whyLost = t, why
 			DONE, LEAP, CARD, HEAVES = NEVER, NEVER, NEVER, {}
+			if LIP < NEVER then
+				LIP, lipOn, ENDED = NEVER, false, t
+			end
 		else
 			lostShown = true
 			Show.onLost()
@@ -1750,6 +1813,9 @@ function Show.where(): CFrame?
 	if t < LEAVE or LEAVE == NEVER then
 		return nil
 	end
+	if lipOn then
+		return Stage.cf(CFrame.new(Lip.at(t - LIP) + V(0, 3, 0)))
+	end
 	local R = rider(min(t, LEAP + 3))
 	return Stage.cf(CFrame.new(R.p + V(0, 3, 0)) * CFrame.Angles(0, R.head, 0))
 end
@@ -1768,6 +1834,8 @@ function Show.now(): (string, Fight.Moment?, number)
 		return "ride", moment(t), t - RUSH
 	elseif t < ON then
 		return "chase", nil, t - HOOK
+	elseif t >= LIP then
+		return "catch", nil, t - LIP
 	elseif t < DONE then
 		return "ride", moment(t), t - ON
 	elseif t < LEAP then
@@ -1801,6 +1869,10 @@ local function cues()
 	end
 	cue("leapout", "leapout", LEAP)
 	cue("burst", "burst", LEAP + FREEZE[2])
+	cue("leapout", "lip", LIP)
+	if lipOn then
+		cue("burst", "lipburst", LIP + Lip.open)
+	end
 end
 
 -- One frame. pressed: the reel button went down just now.
@@ -1822,6 +1894,9 @@ function Show.step(dt: number, steer: number, reel: boolean, pressed: boolean)
 		end
 		if LEAP < NEVER and not caughtItem then
 			t = min(t, LEAP - 0.01)
+		end
+		if lipOn and not caughtItem then -- it stays in its ball of water until the server has answered
+			t = min(t, LIP + Lip.open - 0.03)
 		end
 		local name = scene()
 		if nowIn and name ~= nowIn and not Show.seen[nowIn] then

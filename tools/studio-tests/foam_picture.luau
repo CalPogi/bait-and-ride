@@ -18,10 +18,15 @@ local Random = { new = function(seed)
 	end }
 end }
 ]]
-local make = luau.load(head .. code:sub(from, to - 1) .. "\nreturn Pictures.foam")()
+local load = luau.load(head .. code:sub(from, to - 1) .. "\nreturn Pictures.foam, Pictures.torrent")
+local make, torrent = load()
 for name, blue in { white = false, blue = true } do
 	local t = os.clock()
 	local thick, pale = make(blue)
 	print(name, `{math.round((os.clock() - t) * 1000)} ms`)
 	fs.writeFile(process.args[1] .. "-" .. name .. ".bin", buffer.tostring(thick) .. buffer.tostring(pale))
+end
+do
+	local thick, pale = torrent()
+	fs.writeFile(process.args[1] .. "-column.bin", buffer.tostring(thick) .. buffer.tostring(pale)) -- 256 x 256
 end

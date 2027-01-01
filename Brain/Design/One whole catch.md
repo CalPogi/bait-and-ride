@@ -125,24 +125,27 @@ Four catches in Studio, each about 3 s into the ride.
 Kiel, on the ribbons that hung off the ball's left side: "the whirlpool couldve been better, center it".
 - **Second try (2027-01-02).** Kiel on the first funnel (place version 315): "whirlpool animation looks shi". Its foam was four even stripes that turned as one stiff piece, like a screw or a barber pole, on a wide flat disc. Now it moves as in the approved film: a thick column of torn white water that shoots up into the ball, straight under it.
 - Rules for its movement: nothing turns as one piece. The inner foam climbs at 24 studs/s and turns 2.6 rad/s, the outer layer at 0.72 and 0.58 of that. The outline is lumps that travel up with the water. The column swings like a hose with both ends under the ball. Foam is measured in studs, so it never stretches when the column shrinks.
-- The foam picture is torn at both sides. Side by side that showed as a dark stripe, so only its middle is used, there and back, and shifted by one height per turn so that it doesn't look mirrored.
+- **Third pass, the foam.** In Studio (version 326) the second try was still a flat white paper cone with a clean cut under the ball. Now it has its own picture (`Sea.Pictures.column`): blots of the film's size, twice as long as wide, repeating both ways, so there is no seam, stripe or mirror. The foam runs on past the blue water, outside the ball and up around its lower side, and ends in tongues, so no edge shows there.
 - Every kick adds speed and sends a swell up; drops tear off its side and fall back, spray circles its foot; at the end the ball drinks it up. The camera stays close, as in the film.
 - Learned from: [tornado effect](https://80.lv/articles/creating-a-tornado-in-unity/) (inner layers faster than outer, outline pushed by moving noise), [water effects](https://80.lv/articles/making-layered-water-vfx-inspired-by-avatar-the-last-airbender) (foam where water meets air, layers out of step), [waterspouts](https://education.nationalgeographic.org/resource/waterspout/) (spray ring at the foot).
 - The film above, the game's shape below (drawn outside Studio, 15 pictures a second): ![[whirlpool-film-above-game-below.jpg]]
 - **Tuned in Studio (2027-01-02).** Two layers of foam covered each other's holes and the column became a white paper tube. So now there is one layer, over the blue water inside. Large gaps are torn into it (`hole`) and travel up with the water. The foam glows at a fifth of the wake's strength and its colour is a light grey: brighter than that, all of it turns flat white. At the end the column thins out to a thread (`wide`) instead of leaving a stump, and spray hides where it enters the ball.
 - Film on top, place version 315 in the middle, now at the bottom: ![[whirlpool-film-315-now.jpg]]
-- The whole "?" at 12 pictures a second: ![[whirlpool-in-studio-12-a-second.jpg]]
-- Still different from the film: the foam is flatter white with smaller gaps, the ball is smoother and bluer, and the column's foot is below the picture (also in the film).
-- Cost: `Boil.draw` 1.9 ms a frame on Kiel's laptop while the "?" shows, full and light sea, measured just before the last light and spray changes.
+- **Third pass tuned in Studio (place version 338).** The foam's colour and the fading at its ends did nothing: Roblox ignores the colours and alpha of a mesh's points under a see-through SurfaceAppearance (tested with five strips in Edit). So the tint is now on the picture (`FOAM`), and the foam's upper edge itself is cut into tongues (`tongue`, 0.64 to 1 of the ball's half height below its middle). The picture goes round twice and covers 8.5 studs of height, which gives blots of the film's size. The blue water stays as wide as the foam, or rags hang beside the ball.
+- Film on top, place version 326 in the middle, 338 at the bottom: ![[whirlpool-film-326-now.jpg]]
+- The whole "?" at 12 pictures a second: full sea ![[whirlpool-in-studio-12-a-second.jpg]] light sea ![[whirlpool-light-sea-12-a-second.jpg]]
+- Still different from the film: the blots are more streaky and the blue between them lighter, the ball is smoother and bluer without the foam net inside, at the strongest kick the foam's corners stand out a little beside the ball.
+- Cost in version 338: `Boil.draw` 1.65 ms a frame at 28.6 fps on the full sea, 1.74 ms at 33.2 fps on the light sea, on Kiel's laptop while the "?" shows. Drawing the foam's picture takes 0.12 to 0.19 s spread over 5 to 7 frames, the slowest 33 ms.
 - Look at it without Studio: `tools/studio-tests/whirlpool.luau` and `whirlpool.py`.
 
 ## Losing the ride: a wipeout (2027-01-02)
 Kiel, on the stiff rider on a suddenly flat sea: "wtf is this animation in this state". Now (`client/Ride/Spill.luau`, 4.7 s):
-- 0 to 1 s: thrown off the board, a turn and a half down the wall, the board shoots away, the lip comes down and white water closes in until the picture is white.
+- 0 to 1 s: thrown off the board, a turn and a half down the wall, the board shoots away, the lip comes down and, from 0.45 s on, when the throw has been seen, white water closes in until the picture is white.
 - Behind the white the wave is gone and the calm sea is back, so the wave never shrinks on screen; that shrinking gave the hard straight edge between two waters.
 - 1.5 s: the head comes up beside the floating board; shakes the water off; the fish swims out to sea and jumps twice; "It got away!" at 1.9 s; the head drops.
 - In Studio at 10 pictures a second: full sea ![[wipeout-full-sea.jpg]] light sea ![[wipeout-light-sea.jpg]]
-- Seen there: when the last hit comes inside thick white water, the throw off the board is hidden behind a round white cloud. Of the fish only its wake and splashes show, not its shadow or body.
+- The first 1.2 s since version 338, the throw is seen before the white: ![[wipeout-first-1-2-s.jpg]] A straight edge between two waters still shows for about 0.3 s, low in the picture, just before the white.
+- Seen in version 326: when the last hit comes inside thick white water, the throw off the board is hidden behind a round white cloud. Of the fish only its wake and splashes show, not its shadow or body.
 - Check: `lune run tools/studio-tests/spill_look.luau`. Losing while reeling at the dock is as before.
 
 ## Pictures of the approved film, to compare the game with

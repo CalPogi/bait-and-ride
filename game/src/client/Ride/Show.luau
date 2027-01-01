@@ -839,7 +839,7 @@ local function drawWater(R: Rider, F: Swimmer)
 	if riding and e and not Sea.ready and not e.air and t < ENDED + 1 then
 		local across = CFrame.Angles(0, R.head, 0).RightVector
 		Props.wake(1, V(R.p.X, 0.12, R.p.Z + 2), 0.8, across)
-	elseif t > SLAM and t <= ON then
+	elseif not Sea.ready and t > SLAM and t <= ON then
 		Props.wake(1, V(R.p.X, 0.12, R.p.Z + 2), 0.8, Vector3.xAxis)
 	else
 		Props.wake(1, nil)
@@ -881,7 +881,7 @@ local function drawWater(R: Rider, F: Swimmer)
 		local p = chargeIn(t - since)
 		local wild = e.mood == "thrash"
 		splash(V(p.X, 0, p.Z), since, if wild then 2.6 else 2, 61, 80)
-		for _, o in { 0, 0.33, 0.66 } do
+		for _, o in if Sea.ready then {} else { 0, 0.33, 0.66 } do -- the real sea has foam there
 			local a = (t * 1.5 + o) % 1
 			ring(
 				V(F.p.X, 0, F.p.Z),

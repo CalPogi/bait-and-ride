@@ -7,6 +7,7 @@
 -- Where the film's sea cannot run (Sea.ready is false) the same ride happens on flat water: up the wall
 -- becomes left, down becomes right.
 
+local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Fight = require(ReplicatedStorage.Shared.Fight)
@@ -458,7 +459,55 @@ local function spray(moment: (number) -> Moment, T: number, t: number)
 	end
 end
 
-type Gold = { gold: BasePart, rim: BasePart }
+-- The game's one coin (Kiel, 2027-01-01: "only one coin design in the whole game"): bright ring, orange gold face,
+-- and a raised star on both sides. MARK draws the star: another mark is another list of corners.
+type Gold = { gold: BasePart, rim: BasePart, mark: BasePart? }
+local MARK: { Vector2 } = {}
+for i = 0, 9 do
+	local w, long = i * PI / 5, if i % 2 == 0 then 0.92 else 0.44
+	MARK[i + 1] = Vector2.new(sin(w) * long, cos(w) * long)
+end
+local MARK_THICK = 0.66
+local markMade: BasePart? = nil
+local function mark(): BasePart?
+	if markMade then
+		return markMade:Clone()
+	end
+	local ok, part = pcall(function(): BasePart
+		local mesh = AssetService:CreateEditableMesh()
+		assert(mesh, "no memory left")
+		local sides = {}
+		for side = 1, 2 do
+			local x = (if side == 1 then 0.5 else -0.5) * MARK_THICK
+			local rim = {}
+			for i, c in MARK do
+				rim[i] = mesh:AddVertex(V(x, c.Y, c.X))
+			end
+			sides[side] = { middle = mesh:AddVertex(V(x, 0, 0)), rim = rim }
+		end
+		local a, b = sides[1], sides[2]
+		for i = 1, #MARK do
+			local j = i % #MARK + 1
+			mesh:AddTriangle(a.middle, a.rim[j], a.rim[i])
+			mesh:AddTriangle(b.middle, b.rim[i], b.rim[j])
+			mesh:AddTriangle(a.rim[i], a.rim[j], b.rim[j])
+			mesh:AddTriangle(a.rim[i], b.rim[j], b.rim[i])
+		end
+		local q = AssetService:CreateMeshPartAsync(Content.fromObject(mesh), {
+			CollisionFidelity = Enum.CollisionFidelity.Box,
+		})
+		q.Name, q.Anchored, q.CastShadow, q.DoubleSided = "Mark", true, false, true
+		q.CanCollide, q.CanQuery, q.CanTouch = false, false, false
+		q.Material = Enum.Material.Neon
+		q.Color = Stage.neon(Color3.fromHex("fde51e"))
+		return q
+	end)
+	if not ok then
+		return nil -- without mesh permission the coin is plain
+	end
+	markMade = part
+	return part:Clone()
+end
 local gold: { Gold } = {}
 local COINS = 26
 function Surfing.build()
@@ -521,19 +570,26 @@ function Surfing.build()
 			heaps[i] = e
 		end
 	end
+	local folder = Stage.folder()
 	for i = 1, COINS do
 		if not gold[i] or not gold[i].gold.Parent then
+			local star = mark()
+			if star then
+				star.Parent = folder
+			end
 			gold[i] = {
+				mark = star,
 				gold = Stage.part({
 					Shape = Enum.PartType.Cylinder,
 					Size = V(0.5, 2.3, 2.3),
-					Color = Stage.neon(Color3.fromHex("ffcb2e")),
+					Color = Stage.neon(Color3.fromHex("f9a90a")),
 					Material = Enum.Material.Neon, -- its face is upright, so shade makes it dull
 				}),
 				rim = Stage.part({
 					Shape = Enum.PartType.Cylinder,
 					Size = V(0.4, 2.8, 2.8),
-					Color = Color3.fromHex("c9760c"),
+					Color = Stage.neon(Color3.fromHex("f7c80c")),
+					Material = Enum.Material.Neon,
 				}),
 			}
 		end
@@ -558,11 +614,17 @@ local function coins(w: Surf.Surf?, r: number, t: number, size: number)
 				* CFrame.Angles(0, t * 3 + i * 0.3, 0)
 			Stage.move(gold[used].gold, cf)
 			Stage.move(gold[used].rim, cf)
+			if gold[used].mark then
+				Stage.move(gold[used].mark :: BasePart, cf)
+			end
 		end
 	end
 	for i = used + 1, #gold do
 		Stage.hide(gold[i].gold)
 		Stage.hide(gold[i].rim)
+		if gold[i].mark then
+			Stage.hide(gold[i].mark :: BasePart)
+		end
 	end
 end
 

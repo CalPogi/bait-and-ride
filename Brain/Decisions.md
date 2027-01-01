@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-02: One coin design in the whole game, also on the wave.** Gold with a raised star, as on the new screens; the star is not confirmed by Kiel yet, so it is one list of corners (`MARK` in `client/Ride/Surfing.luau`).
+  **Why:** Kiel: "only one coin design in the whole game pls".
+
 - **2027-01-02: A lost ride ends in a wipeout.** The wave breaks over the player, who comes up beside the board and watches the fish leave. See [[One whole catch]].
   **Why:** Kiel, on the picture of the rider standing stiffly on a flat sea: "wtf is this animation in this state".
 

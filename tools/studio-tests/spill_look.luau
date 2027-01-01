@@ -12,7 +12,7 @@ Stage.begin, Stage.cf, Stage.folder = nothing, function(c) return c end, nothing
 local Props = setmetatable({ STARS = 0, rod = function(grip) return grip end }, { __index = function() return nothing end })
 local service = { GetService = function(_, name) return if name == "ReplicatedStorage" then offline.node("") else {} end }
 local load = offline.load(
-	{ game = service, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Enum = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return 0 end }) end }) },
+	{ game = service, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, CFrame = roblox.CFrame, Enum = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return 0 end }) end }) },
 	{ ["client/Sea"] = Sea, ["client/Ride/Stage"] = Stage, ["client/Ride/Props"] = Props, ["client/Ride/Boil"] = { KICKS = { 0.17, 0.42, 0.62 }, LAST = 0.78, ready = false, hide = nothing }, ["client/Fish/FishModel"] = {}, ["client/Ride/Doll"] = {
 		mix = function(a, b, t)
 			local q = {}

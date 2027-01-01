@@ -9,7 +9,7 @@ W=json.load(open('widths.json')) if os.path.exists('widths.json') else {}
 man={m['name']:R+m['path'] for m in json.load(open(R+'assets/art/ui/layers-manifest.json'))}
 q=lambda s:json.dumps(s,ensure_ascii=False)
 mods={'client/Audio','client/Sounds','client/Screens/Draws','client/Ui/Canvas','client/Ui/DrawArt','client/Ui/DrawReveal','client/Ui/Kit','client/Ui/Layers','client/Ui/Icons','client/Ui/Theme','shared/Data/Draws','shared/Data/Spirits','shared/Types','shared/Util/Format','shared/Remotes'}
-todo=['client/Screens/'+n for n in {'store':['Store'],'menus':['Shop','Surf','Rebirth','Daily','Index'],'play':['Settings','Reveal']}.get(PAGE,[])]
+todo=['client/Screens/'+n for n in {'store':['Store'],'menus':['Shop','Surf','Rebirth','Daily','Index'],'play':['Settings','Reveal'],'pets':['Pets']}.get(PAGE,[])]
 if PAGE=='play': todo+=['client/Ui/HudParts','shared/Data/Weather','shared/Data/Fish']
 while todo: # a screen brings along every module it asks for
     m=todo.pop(); mods.add(m)
@@ -31,6 +31,13 @@ for m in sorted(mods):
         for n in ['bg-spirits','bg-rods','bg-boards','bg-sky','rope-frame','fx-draws']:
             p=R+f'assets/art/ui/draws/{n}.png'; w,h=Image.open(p).size; k=min(1,1024/max(w,h)); w,h=round(w*k),round(h*k)
             add+=f'Layers[{q(n)}]={{id={q(n)},w={w},h={h},o={{0,0,{w},{h}}}}}\n'; ids[n]=p
+        s=s.replace('return Layers',add+'return Layers')
+    if m.endswith('Layers') and PAGE=='pets': # not uploaded: straight from assets/art/pets
+        from PIL import Image
+        add=''
+        for f in sorted(os.listdir(R+'assets/art/pets')):
+            n=f[:-4]; n=n if n.startswith('egg') else 'pet-'+n; p=R+'assets/art/pets/'+f; im=Image.open(p).convert('RGBA'); b=im.getchannel('A').point(lambda v:255*(v>128)).getbbox()
+            add+=f'Layers[{q(n)}]={{id={q(n)},w={im.width},h={im.height},o={{{b[0]},{b[1]},{b[2]-b[0]},{b[3]-b[1]}}}}}\n'; ids[n]=p
         s=s.replace('return Layers',add+'return Layers')
     if m=='shared/Types': s='return {}'
     out+=f'MODS[{q(m)}]=function(script)\n{s}\nend\n'

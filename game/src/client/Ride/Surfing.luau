@@ -282,6 +282,7 @@ local fresh = true
 function Surfing.reset()
 	fresh, pose = true, POSES.carve
 end
+local EDGE = 0.38 -- radians off the middle of the picture, which shows 0.58 up and down
 function Surfing.view(m: Moment, at: Place, size: number, dt: number): View
 	local air = if m.air then sin(PI * clamp01(m.air / Surf.RULES.air)) else 0
 	local tk = ease(4, 24, m.deep)
@@ -318,6 +319,12 @@ function Surfing.view(m: Moment, at: Place, size: number, dt: number): View
 			end
 		end
 		from = V(from.X, max(from.Y, SeaShape.around(w, from.X, from.Z) + 2.5), from.Z)
+	end
+	-- it lags behind a dive after a jump: the player never gets nearer to the picture's edge than this
+	local look, him = to - from, at.p + UP * 1.5 - from
+	local off = look:Angle(him)
+	if off > EDGE then
+		to = from + look.Unit:Lerp(him.Unit, 1 - EDGE / off).Unit * look.Magnitude
 	end
 	return {
 		from = from,

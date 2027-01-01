@@ -260,7 +260,7 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 	-- ---- the camera: swings from behind the player to the side, closer with every kick, then the fish
 	local middle = R + V(0, 3, 0)
 	local near = if f.small then 0.62 else 1
-	local close = math.clamp(f.long / 11, 0.3, near) -- so near that it fills half the picture, whatever its size
+	local close = math.clamp(f.long / 11, 0.55, near) -- near enough for the fish to be large, with the player still in view
 	-- a large fish overhead: step back until all of it is under the words
 	local far = if f.small then 1 else math.clamp((7.1 + f.below + f.above) / 10.5, 1, 2.4)
 	local from, to, fov, tilt, big
@@ -291,7 +291,7 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 	elseif e < Lip.hands then
 		local v = clamp01(out / (Lip.hands - Lip.open))
 		from = V(mix(at.X + 17, R.X + 20, v), mix(at.Y - 5, R.Y + 2, v), mix(at.Z, R.Z, v) - 6)
-		to = at:Lerp(R + V(0, 4, 0), 0.15 + 0.4 * v)
+		to = at:Lerp(R + V(0, 4, 0), 0.3 + 0.25 * v)
 		from = to + (from - to) * mix(close, near * far, v)
 		fov, tilt = mix(64, 62, v), 0.05 * (1 - v)
 		big = 0.4 * exp(-out * 6)

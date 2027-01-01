@@ -150,7 +150,7 @@ Kiel: "I want it to be able to play at low end phones and laptops or pcs". The a
 | Points, calm / wave | 57 x 57 / 98 x 50 | 31 x 31 / 37 x 27 |
 | Meshes | 203 | about 120 |
 | Editable pictures | 36 MB | about 6 MB |
-| Script a frame, not compiled, calm / wave | 1.4 / 2.5 ms 0
+| Script a frame, not compiled, calm / wave | 1.4 / 2.5 ms | 0.44 / 0.69 ms |
 | Values handed to Roblox a frame, calm / wave | 4,264 / 8,485 | 1,251 / 2,289 |
 
 - `Sea.start(true)` makes it. `Sea.lighter()` swaps to it while playing: it waits for a running catch, gives the big wave and its pictures back first, then makes the light calm sea, then the light wave. A catch that begins meanwhile is on flat water.

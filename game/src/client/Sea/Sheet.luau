@@ -112,7 +112,12 @@ function Sheet.light(self: Sheet, eye: any, all: boolean)
 			local glint = dot(up, unit(view + SUN))
 			c += (SHINE - c) * ((0.24 + 0.62 * f * f * f * f) * sky[n])
 			if glint > 0.9 then
-				c += GOLD * (4.5 * glint ^ 48 * shine[n])
+				-- the sun's path: a strip under the sun, not the whole sea
+				local flat = math.sqrt(view.x * view.x + view.z * view.z)
+				local along = -dot(view, LOW) / (flat + 1e-6)
+				if along > 0.8 then
+					c += GOLD * (3.4 * glint ^ 48 * along ^ 26 * shine[n])
+				end
 			end
 			if far > 60 then
 				local to = -dot(view, LOW)

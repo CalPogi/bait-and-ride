@@ -34,3 +34,9 @@ In one folder: the files of `tools/mockup/surf/`, `three.min.js`, and from `tool
 
 ## How close Roblox gets (tested 2027-01-01)
 Film and Roblox side by side, and the speed: [[Realistic water test in Studio]]. The first version went flat at low graphics and ran about 25 frames a second on the laptop. The lighter version (half the points, glitter painted into the water) keeps its glitter, foam and green at low graphics and runs at 47 to 50. Use the lighter one. Still open: the board's wake blinks out at moments, foam is blocky close up, the glitter is colder than the film's, the horizon edge shows. Phones are untested.
+
+## A calculated wave (2027-01-01)
+Kiel: "simulate a real wave bruh". Until then the wave was seven hand-drawn cross sections, blended and scaled.
+- `tools/sea/breaking.py` solves the water equations offline (two-dimensional potential flow, free surface as a row of water particles, flat bottom) from a swell until the lip lands. Checked: 256 and 320 points give the same height, energy drift under 0.03%.
+- `tools/sea/skin.py` turns it into `shared/Data/WaveSkin.luau`. **Why along the crest = time:** the break runs along the crest at the ride's 78 studs a second, so each slice is one moment of the calculation. The calculated wave runs 68.4 studs a second; the game's speed from the formula is 69.5.
+- Not calculated: the white water after the lip has landed, and the spray.

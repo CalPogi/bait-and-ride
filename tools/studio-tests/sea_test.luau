@@ -11,7 +11,7 @@ end
 print("highest among the islands", worst, "outside", top)
 assert(worst < 1.2, "the sea would come over the docks")
 local w = { z = SeaShape.breakAt(-900, 0), t = 30, lock = 25, size = 1 }
-local was = -1
+local was = -99
 for s = 0, 1, 0.1 do
 	local x, y, z, nx, ny, nz = SeaShape.face(w, -900 - w.z, s)
 	assert(math.abs(z + 900) < 1e-6 and math.abs(nx * nx + ny * ny + nz * nz - 1) < 1e-6)

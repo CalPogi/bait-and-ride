@@ -24,7 +24,7 @@ local function at(T, t0)
 	-- about 0.6 (SeaShape.toK)
 	local deep = pull / 36
 	local s = (0.45 + 0.3 * math.sin(T * 1.3)) * (1 - deep) + (0.45 + 0.15 * math.sin(T * 1.3)) * deep
-	local w = { z = SeaShape.breakAt(-r, pull), t = t0 + T, lock = t0 + 1.5, size = smooth(-1, 0.3, T) * (1 - smooth(18, 20, T)), rider = -r, tube = smooth(12, 30, pull), low = 0.2 + 0.04 * math.sin(T), high = 0.72 + 0.04 * math.sin(T) }
+	local w = { z = SeaShape.breakAt(-r, pull, T - 1.5), t = t0 + T, lock = t0 + 1.5, size = smooth(-1, 0.3, T) * (1 - smooth(18, 20, T)), rider = -r, tube = smooth(12, 30, pull), low = 0.2 + 0.04 * math.sin(T), high = 0.72 + 0.04 * math.sin(T) }
 	local x, y, z, nx, ny, nz = SeaShape.face(w, -r - w.z, s)
 	return w, Vector3.new(x, y, z), Vector3.new(nx, ny, nz), s
 end

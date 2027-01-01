@@ -351,9 +351,11 @@ function Pictures.wake(blue: boolean?): SurfaceAppearance
 			-- periodic along the trail, so that the picture repeats without a seam
 			local patch = math.sin(v * 2 * math.pi + 1) * 0.5
 				+ math.sin(v * 6 * math.pi + u * 5) * 0.5
-			local k = if blue then 0.5 + 0.12 * patch else side * (0.66 + 0.14 * patch)
+			local k = if blue
+				then math.min(1, side * 1.6) * (0.5 + 0.12 * patch)
+				else side * (0.66 + 0.14 * patch)
 			local over = k - (0.92 - away * 1.25)
-			local foam = math.clamp(over / 0.16, 0, 1)
+			local foam = math.clamp(over / (if blue then 0.3 else 0.16), 0, 1)
 			foam = foam * foam * (3 - 2 * foam)
 			if not blue then
 				foam *= math.clamp(side * 3.5, 0, 1)
@@ -372,7 +374,7 @@ function Pictures.wake(blue: boolean?): SurfaceAppearance
 				local k = alpha / 255 * (0.35 + 0.65 * v)
 				r, g, b = 16 + (r - 16) * k, 118 + (g - 118) * k, 146 + (b - 146) * k
 				if i % WIDE > 40 and i % WIDE < 216 then
-					alpha = math.max(alpha, 190)
+					alpha = math.max(alpha, 110)
 				end
 			end
 			return bit32.bor(

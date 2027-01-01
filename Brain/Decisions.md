@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-01: A and D steer during the whole run.** From the moment the player is in the water, at half strength while knocked over. See [[One whole catch]].
+  **Why:** Kiel: "I should be able to move A D during the run".
+
 - **2027-01-01: The player is not told the weight when the fish is hooked.** The server no longer sends it either; the exact kilos show at the catch. See [[Ride and catch]].
   **Why:** Kiel: "dont tell the player how heavy it is in the start".
 

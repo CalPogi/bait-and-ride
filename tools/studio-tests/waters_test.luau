@@ -37,10 +37,7 @@ for released = 0, 2 do
 				maxUpdate = released,
 			}, rng)
 			local s = Fish.byId[got.speciesId]
-			assert(
-				s.update == home,
-				`{s.name} (update {s.update}) bit at {km} km with update {released} out`
-			)
+			assert(s.update == home, `{s.name} (update {s.update}) bit at {km} km with update {released} out`)
 			seen[s.id] = (seen[s.id] or 0) + 1
 		end
 		if released == 2 then

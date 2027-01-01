@@ -105,34 +105,29 @@ RunService:BindToRenderStep("Drive", Enum.RenderPriority.Camera.Value + 1, funct
 			-- the trail stays where the board passed along the crest, on today's water
 			local ax, ay, az, kx, ky, kz = SeaShape.face(w, old.Z - w.z, su)
 			local a, m = Vector3.new(ax, ay, az), Vector3.new(kx, ky, kz)
-			table.insert(
-				trail,
-				{
-					at = a,
-					side = Vector3.zAxis:Cross(m).Unit,
-					up = m,
-					wide = 1.1 + 3.4 * (i / 20) ^ 0.7,
-					age = i / 20,
-					far = 78 * u % 2600,
-				}
-			)
+			table.insert(trail, {
+				at = a,
+				side = Vector3.zAxis:Cross(m).Unit,
+				up = m,
+				wide = 1.1 + 3.4 * (i / 20) ^ 0.7,
+				age = i / 20,
+				far = 78 * u % 2600,
+			})
 		end
 		Sea.wake(lane, trail)
 	else
 		if hold then
 			began = Sea.now() - hold
 		end
-		Sea.ride(
-			if view == "swap"
-				then { z = -900, t = Sea.now(), lock = began + 3.4, size = smooth(0, 2.6, T) }
-				elseif view == "back" and T < 1.6 then {
-					z = -1500,
-					t = Sea.now(),
-					lock = began - 15,
-					size = 1 - smooth(0, 1.6, T),
-				}
-				else nil
-		)
+		Sea.ride(if view == "swap"
+			then { z = -900, t = Sea.now(), lock = began + 3.4, size = smooth(0, 2.6, T) }
+			elseif view == "back" and T < 1.6 then {
+				z = -1500,
+				t = Sea.now(),
+				lock = began - 15,
+				size = 1 - smooth(0, 1.6, T),
+			}
+			else nil)
 		cam.FieldOfView = 62
 		cam.CFrame = lane
 			* (

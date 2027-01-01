@@ -54,10 +54,8 @@ local function offline(globals: { [string]: any }?, stubs: { [string]: any }?)
 			for key, value in globals or {} do
 				env[key] = value
 			end
-			loaded[path] = luau.load(
-				fs.readFile(`game/src/{path}.luau`),
-				{ debugName = path, environment = env }
-			)() or {}
+			loaded[path] = luau.load(fs.readFile(`game/src/{path}.luau`), { debugName = path, environment = env })()
+				or {}
 		end
 		return loaded[path]
 	end

@@ -8,8 +8,22 @@ local function bot(late, slips, stray)
 	end
 end
 local players = {
-	{ "does nothing", function() return function() return 0, false end end },
-	{ "holds one side", function() return function() return 1, false end end },
+	{
+		"does nothing",
+		function()
+			return function()
+				return 0, false
+			end
+		end,
+	},
+	{
+		"holds one side",
+		function()
+			return function()
+				return 1, false
+			end
+		end,
+	},
 	{ "beginner", bot(0.42, 0.22, 0.13) },
 	{ "average", bot(0.28, 0.08, 0.08) },
 	{ "good", bot(0.18, 0.02, 0.05) },
@@ -48,11 +62,22 @@ for _, who in players do
 			bumps += Fight.RULES.hearts - f.hearts
 		end
 		local d = math.max(1, drags)
-		print(string.format(
-			"%-24s%-7s caught %3d%%  snapped %3d%%  away %3d%%  no hearts %3d%%  reel %.1f s, ride %.1f s, %.1f jumps, %.1f hits, %.1f coins",
-			who[1], level, n.tired / 3, n.snap / 3, n.away / 3, n.hearts / 3,
-			reeled / d, dragged / d, jumps / 300, bumps / 300, got / 300
-		))
+		print(
+			string.format(
+				"%-24s%-7s caught %3d%%  snapped %3d%%  away %3d%%  no hearts %3d%%  reel %.1f s, ride %.1f s, %.1f jumps, %.1f hits, %.1f coins",
+				who[1],
+				level,
+				n.tired / 3,
+				n.snap / 3,
+				n.away / 3,
+				n.hearts / 3,
+				reeled / d,
+				dragged / d,
+				jumps / 300,
+				bumps / 300,
+				got / 300
+			)
+		)
 	end
 end
 print(`replays that differ: {wrong}`)

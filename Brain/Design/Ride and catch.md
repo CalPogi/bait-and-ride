@@ -84,7 +84,7 @@ These are rules playing, not people. Real players decide the final numbers.
 
 The player never jumps or pushes off: the line goes tight and the fish takes them. One of five at random, never the same twice in a row: grabs the post, ripped off at once, belly slide, whipped side to side, runs for it. Code: `client/Ride/Pulls.luau`; the reeling's look is in `client/Ride/Tug.luau`.
 - The camera stays behind the player the whole ride and swings to the side only once the fish hangs still.
-- Weight: a rounded guess when hooked ("Feels heavy… about 10 kg"), the exact kilos counting up in the arms, "New record!" when it is one.
+- Weight: nothing when hooked (Kiel, 2027-01-01), the exact kilos counting up in the arms, "New record!" when it is one.
 - **Almost nothing on the screen** (Kiel, 2026-12-31: "Too much input"): reeling shows only a soft white glow on the half that is pressed and the red edge; the drag only three small hearts. No cards, bars, metres, keys or instructions. New players get words from the tutorial.
 - The dock is one mesh, so the post cannot bend alone: the whole end of the dock gives toward the fish with each jerk, on that player's screen only.
 - The camera walks round the player (`Num.orbit`) and never lerps past them. Cuts are allowed on the dock, none from the water on.

@@ -2,7 +2,7 @@
 
 New play screen, shops and menus, drawn with [[Icons v2]]. What they were learned from: [[Roblox menu references]].
 
-**Newest: version 3, generated with ChatGPT, is the look to follow (Kiel: "I love the rest"). Play screen, Rebirth, bait shop and weather card are done, pictures in `assets/art/ui/generated/`; the other screens still show version 2. Still to fix: the candy-shaped fish on the pellets can, and the old top buttons behind Rebirth and Shop.**
+**Newest: version 3, generated with ChatGPT, is the look to follow (Kiel: "I love the rest"). Ten screens are done and on the board: play screen, bait shop, Store, Daily gifts, Fish Index, Rebirth, weather card, catch, Settings, loading. Pictures and prompts: `assets/art/ui/generated/` (`all-screens.png` shows them together). Shop, Tank and Sell hang on ropes; icons have one dark outline and no white edge; the Index book shows a simple white fish; one star coin everywhere (`11-coin.png`). Still version 2: rods and boards tabs, pearls tab, bounties, rod and bait swap panels, claim, the other weathers. Waiting for Kiel's okay.**
 
 **Status 2027-01-02 (Manila): version 2 is on the design board, section 15, waiting for Kiel's okay. Nothing in the game or Studio, nothing uploaded.** Checked as pictures at 800 x 360 points, never on a real phone or in Roblox. Version 1 (cream pages, brown wood) was turned down: "looks redicoulous", "same with the other panels".
 

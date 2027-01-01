@@ -12,7 +12,8 @@ $lua = @('local roots = { client = game:GetService("StarterPlayer").StarterPlaye
   'local function put(top, parts, src)',
   '  local node = roots[top]',
   '  for i = 1, #parts - 1 do node = node:FindFirstChild(parts[i]) or (function() local f = Instance.new("Folder"); f.Name = parts[i]; f.Parent = node; return f end)() end',
-  '  local name = parts[#parts]; local s = node:FindFirstChild(name)',
+  '  if #parts == 0 then roots[top].Source = src; table.insert(done, roots[top]:GetFullName()); return end
+  local name = parts[#parts]; local s = node:FindFirstChild(name)',
   '  if not s then s = Instance.new("ModuleScript"); s.Name = name; s.Parent = node end',
   '  s.Source = src; table.insert(done, s:GetFullName())',
   'end')
@@ -20,6 +21,7 @@ foreach ($f in $Files) {
   $rel = $f.Replace('\', '/') -replace '^game/src/', ''
   $top, $rest = $rel.Split('/', 2)
   $parts = ($rest -replace '\.luau$', '').Split('/') | ForEach-Object { $_ -replace '\.(client|server)$', '' }
+  if (@($parts)[-1] -eq 'init') { $parts = @(@($parts) | Where-Object { $_ -ne 'init' }) } # init.luau is the folder's own script: name it before its children
   $src = [IO.File]::ReadAllText((Join-Path $root $f)).Replace("`r`n", "`n")
   $eq = '='; while ($src.Contains("]$eq]")) { $eq += '=' }
   $list = ($parts | ForEach-Object { '"' + $_ + '"' }) -join ', '

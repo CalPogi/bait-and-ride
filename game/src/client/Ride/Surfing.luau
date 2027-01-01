@@ -395,7 +395,7 @@ function Surfing.draw(
 			local p, n = wall(-q.r, q.s)
 			table.insert(trail, {
 				at = p,
-				side = Vector3.zAxis:Cross(n).Unit,
+				side = V(0, 0, 1):Cross(n).Unit,
 				up = n,
 				wide = 1.1 + 3.4 * (i / 20) ^ 0.7,
 				age = i / 20,

@@ -424,7 +424,7 @@ local function zoneAt(r: number): (number, Types.RarityId)
 end
 
 -- After the fight the board glides to a stop and the fish sinks under it, or swims off if it got away.
-local function glide(at: number)
+local function glide()
 	local p = log[#log]
 	local dt = Fight.STEP
 	local lost = FAIL < NEVER
@@ -478,7 +478,7 @@ local function advance(steer: number, reel: boolean)
 	while began + #log * Fight.STEP < min(t, LEAP) do
 		local at = began + #log * Fight.STEP
 		if r.over then
-			glide(at)
+			glide()
 			continue
 		end
 		if code ~= lastCode then
@@ -659,7 +659,7 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 			local along = V(0, 0, Fight.RULES.start - R.r)
 			from, to = (was.from + along):Lerp(from, join), (was.to + along):Lerp(to, join)
 			fov, tilt = mix(was.fov, fov, join), was.tilt * (1 - join)
-			upward = Vector3.yAxis:Lerp(upward, join).Unit
+			upward = V(0, 1, 0):Lerp(upward, join).Unit
 		end
 		local calm = ease(0.1, 1, dying(t)) -- down with the wave, to where the next camera starts
 		if calm > 0 then

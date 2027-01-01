@@ -1528,7 +1528,7 @@ local function words(R: Rider, leapP: Vector3)
 			put("gainNote", false)
 		end
 		text("tube", string.format("%.1f s", e.tube))
-		put("tube", e.tube > 0.15)
+		put("tube", e.phase == "tube" and e.tube > 0.15)
 	else
 		RideHud.press(0)
 		RideHud.lives(nil)

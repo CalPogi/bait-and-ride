@@ -11,6 +11,7 @@
 -- now, both as a share of cruising (`cruise`, studs a second at this size); FishPose.step explains them.
 -- place() only moves it, for fish too far away to pose every frame.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
@@ -98,6 +99,60 @@ function FishModel.new(speciesId: string, kg: number, scale: number?, seed: numb
 		} :: Fields,
 		FishModel
 	)
+end
+
+local fetching: { [string]: number } = {} -- when each species was asked for
+local fetched: { [string]: boolean } = {}
+local TRIES = 4 -- a picture that failed is asked for again after 1, 2 and 4 seconds
+local PATIENCE = 20 -- seconds, then a fish shows as it is
+
+-- Starts downloading a species' mesh and picture, and says if it can be shown without being grey or
+-- missing: true once they are here, or every try has failed. Never yields, so ask again on a later frame.
+function FishModel.fetch(speciesId: string): boolean
+	if fetched[speciesId] then
+		return true
+	end
+	local folder = ReplicatedStorage:FindFirstChild("FishModels")
+	local source = folder and folder:FindFirstChild(speciesId)
+	if not source then
+		return true -- nothing to wait for: new() decides
+	end
+	local since = fetching[speciesId]
+	if not since then
+		fetching[speciesId] = os.clock()
+		task.spawn(function()
+			for try = 1, TRIES do
+				local failed: string? = nil
+				ContentProvider:PreloadAsync(
+					{ source },
+					function(id: string, status: Enum.AssetFetchStatus)
+						if status ~= Enum.AssetFetchStatus.Success then
+							failed = `{id} {status.Name}`
+						end
+					end
+				)
+				if not failed then
+					break
+				elseif try == TRIES then
+					warn(`[FishModel] {speciesId} did not load: {failed}`)
+				else
+					task.wait(2 ^ (try - 1))
+				end
+			end
+			fetched[speciesId] = true
+		end)
+		return fetched[speciesId] == true
+	end
+	return os.clock() - since > PATIENCE
+end
+
+-- Starts fetching every fish of a rarity, so the one that is caught is not grey at first.
+function FishModel.preload(rarity: string)
+	for id, species in Fish.byId do
+		if species.rarity == rarity then
+			FishModel.fetch(id)
+		end
+	end
 end
 
 -- Turns the glow of a Legendary or a Mythic on or off. Other fish have none.

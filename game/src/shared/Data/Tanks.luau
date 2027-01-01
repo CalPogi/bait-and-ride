@@ -12,11 +12,11 @@ export type Tank = {
 
 local sizes: { Tank } = {
 	{ id = "tank-1-fishbowl", name = "Fishbowl", holds = 3, price = 0, rebirth = 0 },
-	{ id = "tank-2-small", name = "Small tank", holds = 5, price = 5_000, rebirth = 0 },
-	{ id = "tank-3-big", name = "Big tank", holds = 8, price = 250_000, rebirth = 0 },
-	{ id = "tank-4-reef", name = "Reef tank", holds = 12, price = 25_000_000, rebirth = 1 },
-	{ id = "tank-5-deep", name = "Deep tank", holds = 16, price = 100_000_000, rebirth = 3 },
-	{ id = "tank-6-dome", name = "Ocean dome", holds = 24, price = 1_000_000_000, rebirth = 5 },
+	{ id = "tank-2-small", name = "Small tank", holds = 5, price = 50_000, rebirth = 0 },
+	{ id = "tank-3-big", name = "Big tank", holds = 8, price = 2_000_000, rebirth = 0 },
+	{ id = "tank-4-reef", name = "Reef tank", holds = 12, price = 100_000_000, rebirth = 1 },
+	{ id = "tank-5-deep", name = "Deep tank", holds = 16, price = 1_000_000_000, rebirth = 3 },
+	{ id = "tank-6-dome", name = "Ocean dome", holds = 24, price = 12_000_000_000, rebirth = 5 },
 }
 
 local Tanks = {}

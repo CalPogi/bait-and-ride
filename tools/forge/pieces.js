@@ -9,6 +9,7 @@ export const pieces=new Map(), KINDS=['W','N','L','S'];
 //  pics    pictures on signs: {icon,at,face:[x,y,z],h} icon = file name in assets/art/icons without .png
 //  L       colour of the plain mesh as [r,g,b] 0..1, default lamp yellow; glow:false makes it matte paint instead of light
 //  lights  [{at,range,color}] warm point lights, at most 2 per piece
+//  seats   places to sit: [{at,yaw}], at = top of the seat, yaw 0 faces -y
 //  spots   named points the builder uses, e.g. {door:[x,y,z]}
 export function piece(name,fn,o={}){ if(pieces.has(name)) throw new Error('piece name used twice: '+name); const m={W:new Mesh(),N:new Mesh(),L:new Mesh(),S:new Mesh()}; fn(m.W,m.N,m.L,m.S); pieces.set(name,{...m,o}); }
 export function materials(texDir){ return {W:paint('wood',texDir+'/trim-wood.png'),N:paint('nature',texDir+'/trim-nature.png'),S:paint('sea',texDir+'/trim-sea.png')}; }
@@ -19,5 +20,5 @@ export async function build(texDir,names){ const mats=materials(texDir), out=[];
   return out; }
 const R=p=>[p[0],p[2],-p[1]];
 export function manifest(names){ const r={}; for(const full of names){ const k=full.slice(-1), n=full.slice(0,-2), p=pieces.get(n), v=p[k].v, mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9]; for(const i of new Set(p[k].f.flat())){ const q=R(v[i]); for(let a=0;a<3;a++){mn[a]=Math.min(mn[a],q[a]);mx[a]=Math.max(mx[a],q[a]);} }
-    const e=r[n]??={meshes:{},...(p.o.solids&&{solids:p.o.solids.map(s=>s.a?{a:R(s.a),b:R(s.b),w:s.w,th:s.th??1}:{at:R(s.at),size:[s.size[0],s.size[2],s.size[1]],rot:s.rot??0})}),...(p.o.pics&&{pics:p.o.pics.map(q=>({icon:q.icon,at:R(q.at),face:R(q.face),h:q.h}))}),...(p.o.lights&&{lights:p.o.lights.map(q=>({...q,at:R(q.at)}))}),...(p.o.spots&&{spots:Object.fromEntries(Object.entries(p.o.spots).map(([a,b])=>[a,R(b)]))}),...(p.o.L&&{L:p.o.L}),...(p.o.glow===false&&{matte:true})};
+    const e=r[n]??={meshes:{},...(p.o.solids&&{solids:p.o.solids.map(s=>s.a?{a:R(s.a),b:R(s.b),w:s.w,th:s.th??1}:{at:R(s.at),size:[s.size[0],s.size[2],s.size[1]],rot:s.rot??0})}),...(p.o.pics&&{pics:p.o.pics.map(q=>({icon:q.icon,at:R(q.at),face:R(q.face),h:q.h}))}),...(p.o.lights&&{lights:p.o.lights.map(q=>({...q,at:R(q.at)}))}),...(p.o.spots&&{spots:Object.fromEntries(Object.entries(p.o.spots).map(([a,b])=>[a,R(b)]))}),...(p.o.seats&&{seats:p.o.seats.map(q=>({at:R(q.at),yaw:q.yaw??0}))}),...(p.o.L&&{L:p.o.L}),...(p.o.glow===false&&{matte:true})};
     e.meshes[k]={size:mx.map((x,a)=>x-mn[a]),center:mx.map((x,a)=>(x+mn[a])/2),tris:p[k].tris,collide:p.o.collide?.[k]??'none'}; } return r; }

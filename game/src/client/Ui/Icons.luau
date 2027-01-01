@@ -3,6 +3,8 @@
 -- Generated from the upload of assets/art/icons (204 icons). Any id missing here
 -- falls back to a coloured placeholder with the item's initials (see Kit.icon).
 
+local Layers = require(script.Parent.Layers)
+
 local Icons: { [string]: string } = {
 	["abyssal-leviathan"] = "rbxassetid://120289076948376",
 	["angelfish"] = "rbxassetid://127758759681317",
@@ -161,7 +163,6 @@ local Icons: { [string]: string } = {
 	["ui-bag"] = "rbxassetid://133317924011159",
 	["ui-close"] = "rbxassetid://129372506216065",
 	["ui-panel"] = "rbxassetid://133836247037365",
-	["ui-ribbon"] = "rbxassetid://105543700125726",
 	["viperfish"] = "rbxassetid://124040221070139",
 	["void-fish"] = "rbxassetid://103086319679511",
 	["whale-shark"] = "rbxassetid://124688102906391",
@@ -184,7 +185,6 @@ local Icons: { [string]: string } = {
 	["bw-btn-wood"] = "rbxassetid://92334475037973",
 	["bw-close"] = "rbxassetid://75517081533112",
 	["bw-panel"] = "rbxassetid://117808053637898",
-	["bw-sign"] = "rbxassetid://71869131837771",
 	["pearl"] = "rbxassetid://107077344204216",
 	["spirit-bubble-wisp"] = "rbxassetid://78673314330025",
 	["spirit-coral-flame"] = "rbxassetid://98860381211404",
@@ -213,7 +213,6 @@ local Icons: { [string]: string } = {
 	["bw-ico-trophy"] = "rbxassetid://91824459582828",
 	-- Board decor parts (swatch and sunburst are white, tint them).
 	["bw-swatch"] = "rbxassetid://125800376114449",
-	["bw-wave"] = "rbxassetid://102373523932112",
 	["bw-starfish"] = "rbxassetid://74436545155006",
 	["bw-ribbon-tag"] = "rbxassetid://140433355338412",
 	["bw-ico-unlock"] = "rbxassetid://98849391694286",
@@ -237,9 +236,35 @@ local Icons: { [string]: string } = {
 	["page-ref-shop"] = "rbxassetid://85882044139880",
 }
 
--- Board-4 look: the plain coin everywhere is the anchor coin from the board.
-if Icons["bw-ico-coin"] then
-	Icons["coins"] = Icons["bw-ico-coin"]
+-- The glossy icons of 2027-01-02 live in Ui/Layers, under these names too: every screen shows the same ones.
+for _, name in
+	{
+		"bw-ico-coin",
+		"bw-coin-star",
+		"coins-pouch",
+		"coins-chest",
+		"bw-ico-index",
+		"bw-ico-daily",
+		"bw-ico-rewards",
+		"bw-ico-draws",
+		"bw-ico-rebirth",
+		"bw-ico-shop",
+		"bw-ico-tank",
+		"pearl",
+		"bw-ico-rod",
+		"bw-ico-surf",
+		"wx-storm",
+		"wx-sunny",
+		"wx-rain",
+		"wx-fog",
+	}
+do
+	local layer = Layers[name]
+	if layer then
+		Icons[name] = layer.id
+	end
 end
+-- a single coin where the old screens ask for "coins"
+Icons["coins"] = Icons["bw-ico-coin"]
 
 return Icons

@@ -101,6 +101,9 @@ local NO_SHADOW: { [string]: boolean } = {
 	RailPost = true,
 	PierPostPlain = true,
 	Flower = true,
+	Grass1 = true,
+	Grass2 = true,
+	Grass3 = true,
 	Boulder1 = true,
 	Boulder2 = true,
 	Boulder3 = true,
@@ -114,6 +117,9 @@ local STALLS: { [string]: boolean } = {
 	KioskLight = true,
 	KioskCave = true,
 }
+-- the painted sheets by mesh letter (assets/art/textures/fish-style)
+local SHEET: { [string]: string } =
+	{ W = DATA.sheets["trim-wood"], N = DATA.sheets["trim-nature"], S = DATA.sheets["trim-sea"] }
 local missing, placed, half = {}, 0, CFrame.Angles(0, math.pi, 0)
 for _, e in DATA.list do
 	local info = DATA.pieces[e.p]
@@ -146,6 +152,9 @@ for _, e in DATA.list do
 		p.CanCollide = mesh.collide ~= "none"
 		p.CanQuery = p.CanCollide
 		p.CanTouch = false
+		if SHEET[k] then
+			p.TextureID = "rbxassetid://" .. SHEET[k]
+		end
 		if k == "N" then
 			p.Material = Enum.Material.Fabric -- matte: SmoothPlastic gave grass and leaves a wet sheen
 		end
@@ -168,6 +177,25 @@ for _, e in DATA.list do
 			p.CastShadow = false
 		end
 		p.Parent = parent
+		-- the dark outline: a slightly larger inside-out copy (tools/world/outline.py), drawn from one side only
+		local ink = DATA.ink[e.p .. "_" .. k]
+		if ink and e.g ~= "Lanes" then
+			local shell = kit:FindFirstChild(e.p .. "_" .. k .. "i")
+			if shell then
+				local q = shell:Clone() :: MeshPart
+				q.Name = "Outline"
+				q.Size = vec(ink.size) * s
+				q.CFrame = frame * CFrame.new(vec(ink.center) * s) * half
+				q.Color = Color3.fromHex(ink.color)
+				-- how thick the line is: Controllers/Detail leaves it out where it is thinner than a pixel
+				local grown = (vec(ink.size) - vec(mesh.size)) / 2
+				q:SetAttribute("Ink", math.max(grown.X, grown.Y, grown.Z) * math.max(s.X, s.Y, s.Z))
+				q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = false, false, false, false
+				q.Parent = parent
+			else
+				missing[e.p .. "_" .. k .. "i"] = true
+			end
+		end
 	end
 	for _, b in info.solids or {} do
 		local cf, size
@@ -189,6 +217,28 @@ for _, e in DATA.list do
 		local f = vec(q.face)
 		local p = part(parent, "Picture", frame * CFrame.lookAlong(vec(q.at) * s, f), Vector3.new(q.h, q.h, 0.05) * s.X)
 		make("Decal", { Face = Enum.NormalId.Front, Texture = icon(q.icon), Parent = p })
+	end
+	for _, q in info.seats or {} do -- players sit down by walking into these
+		local seat = Instance.new("Seat")
+		seat.Name, seat.Size = "Sit", Vector3.new(1.8, 0.4, 1.6)
+		-- a yaw of 0 faces +Z here; a Seat faces its own -Z
+		seat.CFrame = frame * CFrame.new(vec(q.at) * s - Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, q.yaw, 0) * half
+		seat.Anchored, seat.CanCollide, seat.Transparency, seat.CastShadow = true, false, 1, false
+		seat.TopSurface = Enum.SurfaceType.Smooth
+		seat.Parent = parent
+	end
+	if info.spots and info.spots.fire then
+		local p = part(parent, "Embers", frame * CFrame.new(vec(info.spots.fire) * s), Vector3.new(1.6, 0.2, 1.6))
+		make("ParticleEmitter", { -- small sparks rising out of the modelled flame
+			Color = ColorSequence.new(Color3.fromRGB(255, 214, 120), Color3.fromRGB(255, 120, 40)),
+			Size = NumberSequence.new(0.22, 0),
+			Lifetime = NumberRange.new(1, 2),
+			Speed = NumberRange.new(2, 4),
+			SpreadAngle = Vector2.new(20, 20),
+			Rate = 8,
+			LightEmission = 1,
+			Parent = p,
+		})
 	end
 	for _, q in info.lights or {} do
 		local c = q.color or { 1, 0.75, 0.4 }
@@ -257,7 +307,7 @@ for _, e in DATA.list do
 		q.CanCollide = true
 	end
 	if e.p == "Rowboat" then
-		-- a plank floor just above the water: the painted hull's own floor lies under the sea, so the boat looked empty.
+		-- something to stand on: invisible, the model has the planks (lib-sea.js).
 		-- inside() is the hull's half width at the underside of the planks (same curve as Rowboat in lib-sea.js; t 0 bow, 1 stern)
 		local function inside(t: number): number
 			local b = 2.5 * (if t < 0.5 then math.sin(t * math.pi) ^ 0.7 else 1 - 0.4 * ((t - 0.5) / 0.5) ^ 2)
@@ -276,26 +326,7 @@ for _, e in DATA.list do
 				frame * CFrame.new(0, 0.2, 6 - (t + step / 2) * 12),
 				Vector3.new(w * 2, 0.2, step * 12 - 0.05)
 			)
-			q.Transparency, q.Material = 0, Enum.Material.Wood
-			q.Color = if i % 2 == 0 then Color3.fromHex("#c98f5a") else Color3.fromHex("#b87d4b")
 			q.CanCollide, q.CanQuery = true, true
-		end
-	end
-	if e.p == "TankReef" then
-		-- brass collars over the rope loops on the posts: the round loops stood off the square posts
-		for _, x in { -14.4, 14.4 } do
-			for _, z in { -8.6, 8.6 } do
-				for _, y in { 2.4, 16.2 } do
-					local q = part(
-						parent,
-						"Collar",
-						frame * CFrame.new(Vector3.new(x, y, z) * s),
-						Vector3.new(3.36, 0.5, 3.36) * s
-					)
-					q.Transparency, q.Material = 0, Enum.Material.SmoothPlastic
-					q.Color = Color3.fromHex("#e0a338")
-				end
-			end
 		end
 	end
 	if e.glass and info.spots.waterCorner then
@@ -303,7 +334,7 @@ for _, e in DATA.list do
 		local c, k = vec(info.spots.water) * s, vec(info.spots.waterCorner) * s
 		local size = Vector3.new(math.abs(k.X - c.X), math.abs(k.Y - c.Y), math.abs(k.Z - c.Z)) * 2
 		local w = part(parent, "Water", frame * CFrame.new(c), size)
-		w.Material, w.Color, w.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(110, 210, 250), 0.72 -- clear, with just enough blue to read as water
+		w.Material, w.Color, w.Transparency = Enum.Material.SmoothPlastic, Color3.fromRGB(110, 210, 250), 0.8 -- clear: at 0.72 it paled the fish and greyed their outlines, at 0.86 the tank read as empty
 		w.CanCollide, w.CanQuery = true, true
 		local top = part(
 			w,
@@ -425,18 +456,13 @@ for _, q in DATA.spots do
 		p:SetAttribute("Index", q.plot)
 		CollectionService:AddTag(p, "Plot")
 	elseif q.name == "Line" then
-		CollectionService:AddTag(
-			part(parent, "ThrowingLine", cf * CFrame.new(0, 1, 0), Vector3.new(q.size[1], 2, q.size[2])),
-			"CastZone"
-		)
+		local p = part(parent, "ThrowingLine", cf * CFrame.new(0, 1, 0), Vector3.new(q.size[1], 2, q.size[2]))
+		p:SetAttribute("Index", q.plot) -- only the plot's owner casts here (shared/CastZone)
+		CollectionService:AddTag(p, "CastZone")
 		-- Controllers/CastTip floats the "Fishing spot" card over the water in front of the line
 	elseif q.name == "Fish" and q.box then
-		-- the island's glass box tank (lib-tank.js): water from 3.4 to 16 studs up, 24.8 wide
-		local mid = cf * CFrame.new(0, 9.6, 0)
-		local at = { Vector3.new(-7.5, 1.4, 1.5), Vector3.new(0.5, -1.6, 2.5), Vector3.new(7.5, 2.2, 1.5) }
-		for i, id in FISH[(q.plot - 1) % 4 + 1] do
-			floating(group("Plot" .. q.plot), id, mid * CFrame.new(at[i]), 4.2, 160)
-		end
+		-- the glass box tank stays empty until someone owns it: TankFish swims the real fish (flat pictures hung here before)
+		continue
 	elseif q.name == "Fish" then -- the old round bowl
 		local TANK = q.scale or 1.5 -- the island tank's scale (layout.js)
 		local mid = cf * CFrame.new(Vector3.new(0, 7.6, 0) * TANK)
@@ -532,9 +558,28 @@ Lighting.ClockTime, Lighting.GeographicLatitude, Lighting.Brightness = 14.2, 28,
 Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(112, 110, 112), Color3.fromRGB(136, 142, 150)
 Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.2
 Lighting.ColorShift_Top = Color3.fromRGB(40, 28, 10)
-local clouds = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-clouds.Cover, clouds.Density, clouds.Color = 0.52, 0.5, Color3.new(1, 1, 1)
-clouds.Parent = terrain
+local clouds = terrain:FindFirstChildOfClass("Clouds") -- photo-like: the painted sky has its own
+if clouds then
+	clouds:Destroy()
+end
+for _, old in Lighting:GetChildren() do
+	if old:IsA("Sky") then
+		old:Destroy()
+	end
+end
+-- two sides used twice (tools/world/sheet_sky.py): the sea hides the bottom
+local a, b, up = "rbxassetid://" .. DATA.sheets["sky-a"], "rbxassetid://" .. DATA.sheets["sky-b"], "rbxassetid://" .. DATA.sheets["sky-up"]
+make("Sky", {
+	Name = "PaintedSky",
+	SkyboxFt = a,
+	SkyboxBk = a,
+	SkyboxLf = b,
+	SkyboxRt = b,
+	SkyboxUp = up,
+	SkyboxDn = up,
+	CelestialBodiesShown = false,
+	Parent = Lighting,
+})
 local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
 if atmo then
 	-- no haze: haze draws a slate strip where the sea meets the sky

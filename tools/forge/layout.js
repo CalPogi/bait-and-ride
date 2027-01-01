@@ -45,7 +45,7 @@ rail([[-27.6,17],[-27.6,-30.6],[27.6,-30.6],[27.6,11]],5,{open:[[0,-30.6,4.6,'la
 // rope rails along the cave pier and its landing; the cave plank side stays open
 rail([[-4.1,-30],[-4.1,13.4],[7.4,13.4]],5,{gap:9}); rail([[4.1,-30],[4.1,4.6],[21.4,4.6],[21.4,13.6]],5,{gap:9});
 rail([[-30.6,43],[-30.6,16.6],[-55.5,16.6]],22,{kind:'RailPost',gap:11}); rail([[-64.5,16.6],[-69.6,16.6],[-69.6,43]],22,{kind:'RailPost',gap:11}); rail([[25.6,45],[25.6,20.6]],22,{kind:'RailPost',gap:11}); rail([[35.5,20.6],[71.4,20.6],[71.4,45]],22,{kind:'RailPost',gap:11});
-rail([[10.6,81],[10.6,54.6],[45.4,54.6],[45.4,69]],48,{kind:'RailPost',gap:11,open:[[45.4,69,3.6,'none']]}); rail([[45.4,69],[45.4,81.4],[10.6,81]],48,{kind:'RailPost',gap:11,open:[[45.4,69,3.6,'none']]}); /* both end at the StairsC mouth, on the stair's own posts */
+rail([[10.6,81],[10.6,54.6],[45.4,54.6],[45.4,69]],48,{kind:'RailPost',gap:11,open:[[45.4,69,3.6,'none'],[10.6,68,5.5,'lamp']]}); rail([[45.4,69],[45.4,81.4],[10.6,81]],48,{kind:'RailPost',gap:11,open:[[45.4,69,3.6,'none']]}); /* both end at the StairsC mouth, on the stair's own posts */
 rail([[57.6,73],[68.4,73],[68.4,64.6]],37,{kind:'RailPost',gap:11}); rail([[60.1,62.6],[57.6,62.6],[57.6,64.61]],37 /* .01 more than 2, or the post merges away */,{kind:'RailPost',gap:11}); // the landing; StairsB arrives and StairsC leaves through the gaps
 // walkway round the back
 area='Ring'; for(let i=0;i<RN;i++){ const th=cen(i)*D; put('Walk24',polar(th,104,i?0:-1.47,(i%2)*.06-.03),th+Math.PI/2,[1,i?1.253:1.372,1]); } /* board 0 reaches back to the right walkway */
@@ -59,7 +59,7 @@ put('RodShop',[-42,-9,5]); spot('Shop',[-42,-22,5],{screen:'Shop',label:'Rods an
 put('FishMarket',[48.5,-8,5]); spot('Bag',[48,-19,5],{screen:'Bag',label:'Sell fish',spot:'Sell',talk:true});
 put('SurfShack',[50,34,22]); spot('Surf',[50,24,22],{screen:'Surf',label:'Rides',spot:'Surf',talk:true});
 put('GiftHut',[-46,33,22]); spot('Daily',[-50,24,22],{screen:'Daily',label:'Daily gift and bounties',talk:true}); spot('Rewards',[-41,24,22],{screen:'Rewards',label:'Rewards and codes',talk:true});
-put('Lighthouse',[28,70,48]); spot('Rebirth',[41.9,69.1,48],{screen:'Rebirth',label:'Rebirth',talk:true});
+put('Lighthouse',[28,68.7,48]); /* the same room in front and behind */ spot('Rebirth',[41.9,69.1,48],{screen:'Rebirth',label:'Rebirth',talk:true});
 // stall keepers (user ask 2026-12-21: every stall has someone to talk to, standing inside it, on a Roblox character).
 // build.luau dresses a Roblox R15 rig from shared/Data/Npcs.luau at each Npc spot; `at` is the floor under their feet, yaw 0 faces the stall front (-y).
 // The lighthouse and the cave have no stall, so each gets a small kiosk with the keeper inside.
@@ -92,11 +92,26 @@ function H(x,y){ const d=Math.hypot(x,y*1.02); if(d>93) return 0;
 // no rock may stand above a staircase: a column within reach of a stair is cut down to the stair's lowest point under it
 const STAIRS=[[-60,-9,0,1,25,7,5,17],[31,-5,0,1,25,7,5,17],[64.5,45.5,0,1,16.8,7,22,15],[58,69,-1,0,12.35,7,37,11]]; // x,y, run direction, run, width, bottom z, rise
 const stairCap=(x,y)=>{ let cap=Infinity; for(const [sx,sy,dx,dy,L,w,z0,rise] of STAIRS){ const along=(x-sx)*dx+(y-sy)*dy, side=Math.abs((x-sx)*dy-(y-sy)*dx); if(side>w/2+9||along<-9||along>L+9) continue; cap=Math.min(cap,z0+rise*Math.max(0,Math.min(L,along-9))/L-1.5); } return cap; };
-const G=10.5; let gk=0; const R2=rng(1505); /* the extra lower blocks (H15) draw from their own stream */ const nearTop=(px,py)=>Math.hypot(Math.max(10-px,0,px-46),Math.max(54-py,0,py-82))<=4; /* within 4 of the Summit deck */ for(let gy=19;gy<96;gy+=G) for(let gx=-84;gx<=84;gx+=G){ const x=gx+jit(1.3)+(Math.round(gy/G)%2)*G/2, y=gy+jit(1.3); let h=Math.min(H(x,y),stairCap(x,y)); if(h<=0) continue; const mute=Math.hypot(x,y*1.02)>86, P2=(...a)=>{ if(!mute) put(...a); }; /* mute: the outermost columns would press on the back walkway (rail at 100); drawn but not placed, so the random stream stays the same */ const flat=inr(x,y,-70,16,-30,44)||inr(x,y,25,20,72,46)||inr(x,y,10,54,46,82)||inr(x,y,55,58,73,78)||inr(x,y,-17,24,-4,54); if(flat) h-=2.1;
+// the lookout (Kiel, 2026-12-27: "a better view here so players can hang out"): a deck west of the lighthouse, flush with the Summit, with a nose over the waterfall.
+// The hill under and round it is cut down to LOOKH and dressed by its own loop below; the old loop still draws its random numbers there, so the rest of the map stays where it was.
+const inLook=(x,y)=>x>-43&&x<(y>80?12:10)&&y>(x<-29?49:29)&&y<87&&!inr(x,y,-18,28,-3,49), LOOKC=[], LOOKH=(x,y)=>y<52?(x>-19&&x<-2?41.5:43.3):x<-31?42.5:y>82?40:45, byDeck=(x,y,m)=>inr(x,y,-33-m,54-m,46+m,82+m)||inr(x,y,-20-m,34-m,-1+m,54); /* byDeck: a plant this close would lean over the planks */
+const G=10.5; let gk=0; const R2=rng(1505); /* the extra lower blocks (H15) draw from their own stream */ const nearTop=(px,py)=>Math.hypot(Math.max(10-px,0,px-46),Math.max(54-py,0,py-82))<=4; /* within 4 of the Summit deck */ for(let gy=19;gy<96;gy+=G) for(let gx=-84;gx<=84;gx+=G){ const x=gx+jit(1.3)+(Math.round(gy/G)%2)*G/2, y=gy+jit(1.3); let h=Math.min(H(x,y),stairCap(x,y)); if(h<=0) continue; const look=inLook(x,y); if(look) LOOKC.push([x,y]); const mute=look||Math.hypot(x,y*1.02)>86, P2=(p,at,...a)=>{ if(!mute&&!(p.startsWith('Palm')&&at[0]<14&&at[1]>44&&at[2]>27)) put(p,at,...a); }; /* palms round the lookout that would stand in its view are left out */ /* mute: the outermost columns would press on the back walkway (rail at 100); drawn but not placed, so the random stream stays the same */ const flat=inr(x,y,-70,16,-30,44)||inr(x,y,25,20,72,46)||inr(x,y,10,54,46,82)||inr(x,y,55,58,73,78)||inr(x,y,-17,24,-4,54); if(flat) h-=2.1;
   const nb=[[G,0],[-G,0],[0,G],[0,-G]].map(([a,b])=>{ const nx=x+a, ny=y+b, v=H(nx,ny); return [v,Math.hypot(nx,ny*1.02)>86?0:Math.min(v,stairCap(nx,ny))]; }), low0=Math.min(...nb.map(q=>q[0])), low=Math.min(...nb.map(q=>q[1])), /* low0: the old reach; low: a muted or stair-cut neighbour really is lower */ z0=-11, n=Math.max(1,Math.round((h-z0)/17)), hh=(h-z0)/n; for(let k=n-1;k>=0;k--){ if(z0+(k+1)*hh<low-15&&low>0) break; const r=z0+(k+1)*hh<low0-15&&low0>0?R2:R, pk=a=>a[Math.floor(r()*a.length)], jt=q=>(r()-.5)*2*q, c=pk(CK),s=CL[c],w=(14.5+r()*2.5); P2(c,[x+jt(.5),y+jt(.5),z0+k*hh],pk([0,1,2,3])*Math.PI/2+jt(.14),[w/s[0],w/s[1],hh*1.05/s[2]]); }
    if(!flat){ const fr=gy===19?.8:1; P2('Grass'+(1+gk++%3),[x,y,h+1.1],jit(3),[(.88+R()*.1)*fr,(.88+R()*.1)*fr,1.5]); if(R()<.42){ const p='Palm'+pick([1,2,3]), at=[x+jit(2),y+jit(2),h], rot=R()*6.28, sc=.95+R()*.3; if(stairCap(x,y)===Infinity&&!nearTop(at[0],at[1])) P2(p,at,rot,sc); }
      // flowers only on the middle of a grass cap (cap top is about h+2), never at its rim
      for(let q=0;q<3;q++) if(R()<.8){ const k=pick(['Bush1','Bush2','Bush1','Flower']), jx=jit(6), jy=jit(6), rot=R()*6.28, sc=1.2+R()*.8, fl=k==='Flower'; if(fl&&gk%3!==1) continue; /* thin: one grass cap in three keeps its flowers */ { const f=fl?.5:1, qx=x+jx*f, qy=y+jy*f; if(nearTop(qx,qy)||!fl&&qx>30&&qx<74&&qy>20&&qy<50) continue; } /* nothing grows up through the summit or right terrace deck */ P2(k,[x+jx*(fl?.5:1),y+jy*(fl?.5:1),fl?h+1.9:h+.9],rot,sc); } } }
+{ const PALMA={Palm1:rng(4)()*6.28,Palm2:rng(9)()*6.28,Palm3:rng(15)()*6.28}; /* the way each palm model leans, so these can lean off the deck */ const r=rng(2712), pk=a=>a[Math.floor(r()*a.length)], jt=q=>(r()-.5)*2*q; let g=0; // the hill round the lookout
+  for(const [x,y] of LOOKC){ const h=LOOKH(x,y), under=inr(x,y,-31,52,10,82), edge=x<-30||y>76||y<42, n=3, z0=-11, hh=(h-z0)/n; for(let k=n-1;k>=(edge?0:n-1);k--){ const c=pk(CK), q=CL[c], w=14.8+r()*2; put(c,[x+jt(.5),y+jt(.5),z0+k*hh],pk([0,1,2,3])*Math.PI/2+jt(.14),[w/q[0],w/q[1],hh*1.05/q[2]]); }
+    if(under) continue; put('Grass'+(1+g++%3),[x,y,h+1.1],jt(3),[.9+r()*.1,.9+r()*.1,1.3]); for(let k=0;k<2;k++) if(y<52||x<-34||y>84){ const fl=k===1, name=fl?'Flower':pk(['Bush1','Bush2']), at=[x+jt(fl?2.5:5),y+jt(fl?2.5:4),fl?h+1.9:h+.9], rot=r()*6, sc=fl?1.1:.85+r()*.3; if(!byDeck(at[0],at[1],fl?2.6:h>41?3.4:0)) put(name,at,rot,sc); } }
+  for(const [k,x,y,z,s,to] of [['Palm1',-28,44,43.5,1.05,2.6],['Palm3',-39,60,42.7,.95,3.1],['Palm2',-39,79,42.7,1.15,2.8],['Palm2',8.6,41,43.5,1,0]]) put(k,[x,y,z],to-PALMA[k],s); }
+put('Lookout',[0,0,0]);
+rail([[10.6,81.4],[-26.2,81.4],[-32.4,74.8],[-32.4,60.2],[-26.8,54.6],[-19.4,54.6],[-19.4,39.2],[-15.3,34.6],[-5.7,34.6],[-1.6,39.2],[-1.6,54.6],[10.6,54.6]],48,{kind:'RailPost',gap:10});
+// spacing (Kiel, 2026-12-27): the lights hang 13 studs up on footings, over the fire; the benches stand inside the ropes; at least 2 studs between any two things
+{ const X=-14, Y=67.5; put('FestoonLights',[X,Y+.5,51.9],0,[1,1,1.2]); for(const i of [-1,1]) for(const j of [-1,1]) put('PierPostPlain',[X+i*11,Y+.5+j*10.5,48],i+j); // footings: each pole stands on a post
+  put('FirePit',[X,Y,48]); for(const a of [0,115,-115]){ const t=a*D; put('LogBench',[X-Math.sin(t)*7.5,Y+Math.cos(t)*7.5,48],t); } }
+put('SwingBench',[4,75,48],Math.PI); put('Hammock',[-29,67.5,48],-Math.PI/2);
+put('Telescope',[-10.5,37.6,48]); for(const s of [-1,1]) put('DeckBench',[-10.5+s*6,46.6,48],-s*Math.PI/2);
+for(const [x,y,k,q,r] of [[6.4,58.7,'Bush1',1,0],[-27.2,76.1,'Bush1',.6,-.817]]){ put('Planter',[x,y,48],r,q); /* the planter has its own bush */ }
 // blocks over and beside the cave
 for(const [c,x,y,z,s] of [['Cliff5',15,25,19,[1.15,1.1,1.35]],['Cliff5',15,39,19,[1.15,1.2,1.4]],['Cliff3',1.5,27,-8,[.6,.8,1.8]],['Cliff3',15,31,32,[1.6,1.3,.85]],['Cliff6',-21,27,-9,[1,1,2.45]],['Cliff6',-29.5,24,-9,[.9,1,1.32]]]) put(c,[x,y,z],0,s);
 put('Cliff3',[60,65,-9],0,[1,1,2.42]); put('Grass3',[15,28,46.4],0,[1.1,1.2,1]); put('Grass2',[16,21.5,32],0,[1.3,.5,1]); put('CaveShell',[15,18,5]); put('CaveSpring',[19.6,22.5,5]); /* the Spirit Spring pool, right of the walk to the kiosk (x 15) */
@@ -105,29 +120,28 @@ for(const [x,y,s] of [[15,41,1.5],[8.8,23.5,.45],[22,29.5,.45]]) put('CrystalSma
 for(const [at,sc] of [[[9.6,22.5,44.5],[1.45,1.5,1.3]],[[19.6,22.5,44.5],[1.45,1.5,1.3]],[[-21.3,22.1,43.5],[1,1.2,1.3]],[[12.3,17.2,31.5],[1.2,1.2,.7]],[[20.2,17.2,31.5],[1.1,1.2,.7]],[[22,52.3,45.6],[1.35,1.4,1.1]],[[42,51.6,39.5],[1.35,1.4,1.1]],[[39.5,22.7,20.2],[1,1.2,1.2]]]) put('VinesHang',at,0,sc);
 for(let i=0;i<26;i++){ const th=(95+170*i/25)*Math.PI/180; put('Boulder'+(1+i%3),polar(th,83+jit(3),0,-5),R()*6,[2.2,3.2,1.7][i%3]*(.92+R()*.16)); } // ring pulled in from 91 so no stone touches the back walkway
 for(const [x,y,keep] of [[-31,10,0],[-34,13,0],[-70,10,1],[-74,2,1],[-75,-8,1],[73,8,1],[74,-2,1],[-25,22,1],[1,16,0],[-22,14,1]]){ const k='Boulder'+pick([1,3]), rot=R()*6, sc=1.3+R()*.4; if(keep) put(k,[x,y,-3],rot,sc); } /* audit 2026-12-26: they poked through the deck and the planters */
-for(const [x,y,k] of [[-32.5,6,'Bush1'],[-52,8,'Flower'],[-33,-32,'Flower'],[34,-31,null],[58,7,'Bush1'],[-57,-32,'Bush2'],[38,10,null],[54,12,'Flower'],[-24.5,-62,null],[20,-66,'Flower'],[-32,12,'Flower'],[-40,13,null],[-47,13,null],[50,15,null],[46,11,'Flower'],[33,23,null]]) { const rot=R()*6; /* null: entry dropped, its draw kept */ if(k&&k!=='Flower'){ put('Planter',[x,y,5],rot,1.6); put(k,[x,y,6.9],rot,.95); } } /* flowers lay on the deck: dropped. Deck plants stand in planters (look-check 2026-12-21) */ for(let i=0;i<4;i++) R(); // four palms in planters stood here (one grew through a staircase): their draws are kept
-for(const [x,y,z] of [[-66,24,22],[-33,40,22],[34,42,22],[68,30,22],[14,78,48],[42.5,57.5,null]]) (z===null?()=>{}:put)('Palm'+pick([1,2]),[x,y,z],R()*6,.9); /* null: dropped, its fronds hung over the stair top in front of the rebirth kiosk; draws kept */
+for(const [x,y,k] of [[-32.5,6,'Bush1'],[-52,8,'Flower'],[-33,-32,'Flower'],[34,-31,null],[58,7,'Bush1'],[-57,-32,'Bush2'],[38,10,null],[54,12,'Flower'],[-24.5,-62,null],[20,-66,'Flower'],[-32,12,'Flower'],[-40,13,null],[-47,13,null],[50,15,null],[46,11,'Flower'],[33,23,null]]) { const rot=R()*6; /* null: entry dropped, its draw kept */ if(k&&k!=='Flower'){ put('Planter',[x,y,5],rot,1.6); } } /* flowers lay on the deck: dropped. Deck plants stand in planters (look-check 2026-12-21) */ for(let i=0;i<4;i++) R(); // four palms in planters stood here (one grew through a staircase): their draws are kept
+for(const [x,y,z] of [[-66,24,22],[-33,40,22],[34,42,22],[68,30,22],[14,78,null],[42.5,57.5,null]]) (z===null?()=>{}:put)('Palm'+pick([1,2]),[x,y,z],R()*6,.9); /* null: dropped, its fronds hung over the stair top in front of the rebirth kiosk; draws kept */
 // fish under the clear water
 for(let i=0;i<12;i++) put('FishShadow',[jit(18),-6+jit(15),-2.4-R()*2],R()*6,.45+R()*.4); for(let i=0;i<16;i++){ const th=jit(.9); put('FishShadow',polar(th,125+R()*60,0,-1.6),R()*6,.6+R()*.8); }
 
-// ---- eight home islands
-const PALMS=[[[-25,2],[24,16],[-20,22]],[[24,14],[-26,-12],[4,27]],[[24,14],[-25,-14],[0,24]],[[23,15],[5,26],[-31,-6]],[[24,15],[-26,0],[2,29]],[[24,14],[-26,-12],[4,28]],[[24,15],[-26,-13],[3,27]],[[24,14],[-27,2],[5,27]]];
-// every plot is the same island (user rule 2026-12-21): one Isle piece, one dressing, the same random draws on each plot
+// ---- eight home islands (redesign 2026-12-27, Kiel: tanks higher, better placed, not cluttered)
+// The tank stands on the sand along the left side, sideways to the dock and twice as high as before; its long glass looks at the one plank path, which runs straight from the dock to the bridge. The rest is open sand.
+// Every plot is the same island (user rule 2026-12-21).
+export const TANK={at:[-15,3],r:1.31,z:3}; // place and turn of the aquarium on the plot, height of the sand
 const NR0=NR;
-for(let i=1;i<=8;i++){ area='Plot'+i; const PR=rng(190), R=PR, pick=a=>a[Math.floor(PR()*a.length)], jit=k=>(PR()-.5)*2*k;
-  const th=i*SLOT, at=(x,y,z=0)=>polar(th,190-y,x,z), yaw=th; put('Isle',at(0,0),yaw); const TC=[0,4]; /* no hut (user rule 2026-12-21): one big aquarium in the middle of the island (lib-tank.js, 30 x 18 studs) */ put('TankReef',at(TC[0],TC[1],3),yaw,1,{glass:true}); put('Dock',at(0,-24),yaw); put('SignPlot',at(11,-20.7,3),yaw,1,{plot:i}); put('SignPlot',at(18.5,25,3),yaw+Math.PI,1,{plot:i});
-  PALMS[0].forEach(([x,y],k)=>put('Palm'+(1+k%3),at(x,y,2.4),yaw+R()*6,.9+R()*.2)); for(const [x,y,k] of [[24,-7,'Bush1'],[27,9,'Flower'],[-20,-16,'Bush2'],[-18,4,'Flower'],[13,-16,'Bush1']]) put(k,at(x,y,2.8),yaw+R()*6,.9);
-  // rocky rim with grass, as painted: around the back and sides, open at the front (dock) and at the bridge landing
-  for(let k=0;k<26;k++){ const ang=k/26*TAU; const deg=ang*180/Math.PI; if(deg<25||deg>155) continue; if(Math.abs(deg-64)<13) continue; const rr=43+jit(2.5), x=Math.cos(ang)*rr, y=Math.sin(ang)*rr, hgt=deg>20&&deg<160?6+R()*4:3.5+R()*3, c=pick(CK), s=CL[c], w=10+R()*3, shut=Math.abs(deg-64)<21 /* the bridges to islands 1 and 8 come in at a slant and would land on the block at 83 degrees; kept open on every plot so all plots match */, PP=(...a)=>{ if(!shut) put(...a); }; const rk=1+k%4, rs=.9+R()*.35; PP('RimRock'+rk,at(x,y,0),yaw+ang+Math.PI/2+jit(.3),rs); /* look-check 2026-12-21: was a stretched Cliff block with a flat Grass lid */ if(R()<.55){ const kk=pick(['Bush1','Bush2','Flower']), rot=yaw+R()*6; if(kk!=='Flower') PP(kk,at(x*.8,y*.8,2.4),rot,1.1); } }
-  for(const [x,y,off] of [[-28,-30],[22,-32],[-36,-20],[34,-22],[-42,-4],[37,-6],[-36,10],[37,12],[-23,-37],[27,-44,true]]) (off?()=>{}:put)('Boulder'+pick([1,2,3]),at(x+jit(2),y+jit(2),-2.5),yaw+R()*6,1.3+R()*.9);
-  for(const [x,y,k] of [[-14.5,-10,'Bush1'],[16,-14,'Flower'],[26,4,'Bush1'],[-26,10,'Bush2'],[-24,-6,'Flower']]) put(k,at(x,y,3),yaw+R()*6,1.1);
-  { const r1=R()*6, r3=R()*6; put('Boulder1',at(29,-12,-1),yaw+r1,1.4); put('Boulder3',at(-30,-8,-1.6),yaw+r3,1.2); } put('BarrelSet',at(17.5,-7.5,3),yaw,.9);
-  // look-check 2026-12-21: the sand round the tank was bare. Lamps by the dock path, a crate corner, plants hugging the tank, a few stones and a palm.
-  put('LampPost',at(-7.5,-22,2.6),yaw); put('LampPost',at(7.5,-22,2.6),yaw); put('CratesStack',at(-12,-19,2.7),yaw+.3,.9); put('NetCrate',at(-15,-15,2.8),yaw-.4);
-  for(const [x,y,k,sc] of [[-19.5,-3,'Bush2',.8],[19,-10,null,.8],[-19.5,14,'Bush1',.9],[19.5,15,null,.8],[-9,17,'Flower',1.1],[9,18,'Flower',1],[-9,-13,'Flower',1],[14,-9,'Flower',.9],[0,19,'Bush1',1.2]]) (k?put:()=>{})(k,at(x,y,3),yaw+R()*6,sc);
-  for(const [x,y,sc,off] of [[-28,18,1.1],[27,22,.9,true],[-20,-26,.8],[32,-4,1]]) (off?()=>{}:put)('Boulder'+pick([1,2,3]),at(x,y,1),yaw+R()*6,sc);
-  put('Palm2',at(-29,-14,2.2),yaw+R()*6,1);
-  spot('Home',at(3,-17,3),{plot:i,yaw}); spot('Tank',at(TC[0],TC[1]-17,3),{plot:i,yaw,screen:'Tank',label:'Your tank'}); spot('Line',at(0,-59,4),{plot:i,yaw,size:[16,3]}); spot('Fish',at(TC[0],TC[1],3),{plot:i,yaw,box:true});
+for(let i=1;i<=8;i++){ area='Plot'+i;
+  const th=i*SLOT, yaw=th, at=(x,y,z=0)=>polar(th,190-y,x,z), hc=Math.cos(TANK.r), hs=Math.sin(TANK.r), on=(x,y,z=0)=>at(TANK.at[0]+x*hc-y*hs,TANK.at[1]+x*hs+y*hc,z), hy=yaw+TANK.r;
+  put('Isle',at(0,0),yaw); put('Dock',at(0,-24),yaw); put('IslePath',at(0,0,TANK.z),yaw);
+  put('TankReef',on(0,0,TANK.z),hy,1,{glass:true});
+  put('SignPlot',at(8.6,-21.5,3),yaw+.15,1,{plot:i}); put('SignPlot',at(19.6,23.5,2.9),yaw+Math.PI+.15,1,{plot:i});
+  for(const x of [-10.5,10.5]) put('LampPost',on(x,-13,2.8),hy);
+  put('TableSet',at(22,-13.5,2.8),yaw+.5); // the one place to sit, on the open sand
+  // three palms, each with one group of plants at its foot
+  for(const [k,x,y,r,s] of [['Palm3',28,8,.9,1],['Palm2',25.5,12.5,3.4,1],['Palm1',-24.5,-21,2.4,1]]) put(k,at(x,y,2.4),yaw+r,s);
+  for(const [k,x,y,r,s] of [['Bush1',29.5,4.5,1,1.05],['Flower',24.6,7.6,2,1.05],['Bush2',-20.6,-22.8,3,1.05],['Flower',-27.4,-17.6,.5,1.05],['Bush1',-1.2,18.4,4,.9]]) put(k,at(x,y,2.7),yaw+r,s);
+  for(const [k,x,y,r,s] of [['Boulder3',35.5,1,1.2,1.15],['Boulder1',33.6,-5.2,2.6,1.1],['Boulder3',-31,-19,.4,1.1],['Boulder2',-34.6,-12.4,2,1.2]]) put(k,at(x,y,-1),yaw+r,s);
+  spot('Home',at(3,-17,3),{plot:i,yaw}); spot('Tank',on(0,-13.2,TANK.z),{plot:i,yaw:hy,screen:'Tank',label:'Your tank'}); spot('Line',at(0,-59,4),{plot:i,yaw,size:[16,3]}); spot('Fish',on(0,0,TANK.z),{plot:i,yaw:hy,box:true});
   // bridge from the hub to the back of the island
   bridge(ISLE(i),HUBEND[i]);
 }
@@ -152,5 +166,17 @@ area='Hub'; for(const [x,y,z,k] of [[-24,18,1.5,'Bush1'],[-21,12,2,'Bush2'],[2,1
 
 // dress the plaza: stalls of goods along the edges, planters and benches, so it reads busy like the painting
 area='Hub'; for(const [k,x,y,r] of [['CratesStack',-59.5,-52,.3],['BarrelSet',-60,-59,0],['FishCrate',-60,-38,.2],['TableSet',-57.5,-45,0],['BarrelSet',60,-58,0],['NetCrate',-5.5,-116,0],['NetCrate',82,-76,1]]) put(k,[x,y,5],r);
-for(const [x,y] of [[-40,-62],[-28,-52],[28,-52],[40,-62],[-8,-62],[8,-62],[-52,-44],[52,-44],[0,-46]]) { const k=pick(['Bush1','Flower','Bush2']), rot=R()*6; if(k!=='Flower'&&!(x===0&&y===-46)&&!(y===-62&&(x===-8||x===40))){ const px=Math.sign(x)*14.5, py=-63.6; if(Math.abs(x)===28){ put('Planter',[px,py,5],rot,1.5); put(k,[px,py,6.8],rot,.9); } } } /* 2026-12-26: only the pair beside the pier mouth stays; the others stood in the middle of the plaza */ /* flowers on the deck dropped; none right in front of the leaderboards */
+for(const [x,y] of [[-40,-62],[-28,-52],[28,-52],[40,-62],[-8,-62],[8,-62],[-52,-44],[52,-44],[0,-46]]) { const k=pick(['Bush1','Flower','Bush2']), rot=R()*6; if(k!=='Flower'&&!(x===0&&y===-46)&&!(y===-62&&(x===-8||x===40))){ const px=Math.sign(x)*14.5, py=-63.6; if(Math.abs(x)===28){ put('Planter',[px,py,5],rot,1.5); } } } /* 2026-12-26: only the pair beside the pier mouth stays; the others stood in the middle of the plaza */ /* flowers on the deck dropped; none right in front of the leaderboards */
 
+
+// stand every coral on the sand, its top 1.2 studs under the water. Roblox snaps the terrain to 4-stud steps, so the sand is higher than the fills in build.luau say
+// (measured in Studio, 2026-12-27): -6 on the whole shelf (within 305 of the middle), but -2 on the bank round a home island, too shallow for coral: those move out past it
+{ const SAND=-6, BANK=67, isles=out.filter(e=>e.p==='Isle').map(e=>e.at), TOP={CoralPink:3.05,CoralOrange:3.05,CoralViolet:4.2}, q=rng(77), done=[];
+  const isle=(x,y)=>isles.map(c=>[Math.hypot(x-c[0],y-c[1]),c]).sort((a,b)=>a[0]-b[0])[0];
+  // clear of every bank, of the bridge and the dock (the line from the middle through the island) and of other coral
+  const free=(x,y)=>{ const [d,c]=isle(x,y), l=Math.hypot(c[0],c[1]); return d>=BANK&&Math.hypot(x,y)<300&&!(d<110&&Math.abs(x*c[1]-y*c[0])/l<18)&&done.every(p=>Math.hypot(x-p[0],y-p[1])>7); };
+  const coral=out.filter(e=>TOP[e.p]), near=coral.filter(e=>isle(...e.at)[0]<BANK); coral.filter(e=>!near.includes(e)).forEach(e=>done.push(e.at));
+  for(const e of near){ const c=isle(...e.at)[1], a0=Math.atan2(e.at[1]-c[1],e.at[0]-c[0]); let at=null;
+    for(let i=0;i<400&&!at;i++){ const a=a0+(i%2?1:-1)*i*.02, d=BANK+1+q()*(12+i*.05), x=c[0]+Math.cos(a)*d, y=c[1]+Math.sin(a)*d; if(free(x,y)) at=[x,y]; }
+    if(!at) throw Error('no room for a coral'); e.at=at; done.push(at); }
+  for(const e of coral){ const k=Math.min(e.s[0],(-1.2-SAND)/TOP[e.p]); e.at=[e.at[0],e.at[1],SAND-.1]; e.s=[k,k,k]; } }

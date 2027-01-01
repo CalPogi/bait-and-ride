@@ -58,10 +58,10 @@ function shape(n){ const o=OUTL[n], ISX=o.sx, ISY=o.sy;
     const S=(x,y)=>Math.hypot(x/ISX,y/ISY)/(IR*rad(Math.atan2(y/ISY,x/ISX)));
     if(Math.max(...BASE.concat(o.need).map(p=>S(...p)))<=IFLAT-.03) return {sd,rad,S,ISX,ISY}; } throw new Error('no island seed '+n); }
 // sand mound with the island's own outline: slopes under the water so players can walk out
-function moundV(M,{sh,h=3,sides=36,deep=-12}){ const rows=[[IFLAT*.5,h],[IFLAT,h*.96],[IFLAT+.12,h*.6],[1,0],[1.12,-2.2],[1.34,deep]], v=[[0,0,h]],f=[],uv=[];
+function moundV(M,{sh,h=3,sides=60,deep=-12}){ const rows=[[IFLAT*.17,h],[IFLAT*.34,h],[IFLAT*.5,h],[IFLAT*.67,h*.995],[IFLAT*.84,h*.98],[IFLAT,h*.96],[IFLAT+.12,h*.6],[1,0],[1.12,-2.2],[1.34,deep]], v=[[0,0,h]],f=[],uv=[];
   for(const [s,z] of rows) for(let k=0;k<sides;k++){ const a=k/sides*TAU, rr=IR*s*sh.rad(a); v.push([Math.cos(a)*rr*sh.ISX,Math.sin(a)*rr*sh.ISY,z]); }
   const id=(i,k)=>1+i*sides+(k%sides);
-  for(let k=0;k<sides;k++){ f.push([0,id(0,k),id(0,k+1)]); uv.push([[0,0],[0,0],[0,0]]); for(let i=0;i<5;i++){ f.push([id(i,k),id(i+1,k),id(i+1,k+1),id(i,k+1)]); uv.push([[0,0],[0,0],[0,0],[0,0]]); } }
+  for(let k=0;k<sides;k++){ f.push([0,id(0,k),id(0,k+1)]); uv.push([[0,0],[0,0],[0,0]]); for(let i=0;i+1<rows.length;i++){ f.push([id(i,k),id(i+1,k),id(i+1,k+1),id(i,k+1)]); uv.push([[0,0],[0,0],[0,0],[0,0]]); } }
   return M.open(v,f,uv); }
 // keep the dock, the way up to the hut, the hut, the tank and the bridge landing free of loose dressing
 const lane=(x,y)=>{ const dx=11, dy=19, t=cl(((x)*dx+(y+24)*dy)/(dx*dx+dy*dy),0,1); return Math.hypot(x-dx*t,y+24-dy*t); };
@@ -82,7 +82,7 @@ function ground(N,S,n,sol){ const sh=shape(n), o=OUTL[n], r=rng(n*91+5), {ISX,IS
     rock(N,{size:[3.6+r()*3,3.2+r()*2.4,2.6+r()*2.2],seed:n*50+i,at:[p[0],p[1],-1.8],rot:r()*3,cuts:4,bevel:.3}); }
   for(let i=0,c=0;c<5&&i<60;i++){ const x=(r()-.5)*54,y=(r()-.5)*54; if(sh.S(x,y)>.78||!FREE(x,y)||nearZ(x,y,2)||(x<-3&&y>5&&x>-27&&y<30)) continue; c++; r(); r(); r(); r(); } // flat grey stones on the sand removed (they read as litter); their draws are kept
   for(let i=0,c=0;c<4&&i<60;i++){ const t=r()*PI*2, s=.88+r()*.08, p=mpos(t,s); if(!FREE(p[0],p[1])||nearZ(p[0],p[1])||Math.abs(p[0])<9&&p[1]<0) continue; c++; shell(S,[p[0],p[1],(s<.94?2.88-(s-.82)*9:1.8-(s-.94)*30)-.15],n*30+c); } // shells lie on the slope of the mound
-  for(let i=0,c=0;c<7&&i<80;i++){ const x=(r()-.5)*58,y=(r()-.5)*58; if(sh.S(x,y)>.74||!FREE(x,y)||nearZ(x,y)) continue; c++; tuft(N,{at:[x,y,2.9],n:4,len:2+r()*1.3,seed:n*11+c,band:c%3?'leaf':'palm',lift:.5}); }
+  for(let i=0,c=0;c<7&&i<80;i++){ const x=(r()-.5)*58,y=(r()-.5)*58; if(sh.S(x,y)>.74||!FREE(x,y)||nearZ(x,y)) continue; c++; if(n!==9) tuft(N,{at:[x,y,2.9],n:4,len:2+r()*1.3,seed:n*11+c,band:c%3?'leaf':'palm',lift:.5}); }
   return sh; }
 function shell(S,at,seed){ const q=rng(seed), s=.8+q()*.5; lathe(S,{profile:[[0,0],[.9*s,.25*s],[.7*s,.7*s],[0,.9*s]],at,sides:6,band:q()<.5?'coralpink':'bone',reps:1,seed}); }
 // every plot is the same island (user rule 2026-12-21): sand mound, boulders at the water line, shells and tufts; the rocky rim is placed by layout.js

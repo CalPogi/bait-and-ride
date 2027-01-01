@@ -55,7 +55,7 @@ Start-Sleep -Seconds 8
 
 if ($Manifest) {
 	$known = [regex]::Matches([IO.File]::ReadAllText("$root\game\src\client\Ui\Icons.luau"), '\["([^"]+)"\]\s*=') | ForEach-Object { $_.Groups[1].Value }
-	$files = (Get-Content (Join-Path $root $Manifest) -Raw | ConvertFrom-Json) | Where-Object { $known -notcontains $_.name } |
+	$files = (Get-Content (Join-Path $root $Manifest) -Raw | ConvertFrom-Json) | Where-Object { -not $_.from -and $known -notcontains $_.name } |
 		ForEach-Object { [pscustomobject]@{ BaseName = $_.name; FullName = (Join-Path $root $_.path) } }
 } else { $files = Get-ChildItem $Dir -Filter *.png | Sort-Object Name }
 if ($Names) { $files = $files | Where-Object { $Names -contains $_.BaseName } }

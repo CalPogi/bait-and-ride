@@ -76,8 +76,10 @@ if ($Lua) {
     "export type Layer = { id: string, w: number, h: number, o: { number }, icon: boolean? } -- icon: item icon, not preloaded", "", "local Layers: { [string]: Layer } = {")
   $missing = @()
   foreach ($l in ($m | Sort-Object name)) {
-    if (-not $ids.ContainsKey($l.name)) { $missing += $l.name; continue }
-    $lines += "`t[`"$($l.name)`"] = { id = `"rbxassetid://$($ids[$l.name])`", w = $($l.w), h = $($l.h), o = { $($l.o -join ', ') } }," }
+    # "from": an old name drawn with another entry's picture, so the picture is uploaded once
+    $key = if ($l.from) { $l.from } else { $l.name }
+    if (-not $ids.ContainsKey($key)) { $missing += $l.name; continue }
+    $lines += "`t[`"$($l.name)`"] = { id = `"rbxassetid://$($ids[$key])`", w = $($l.w), h = $($l.h), o = { $($l.o -join ', ') } }," }
   # Item icons uploaded earlier (Icons.luau) that no mock loads: measured from assets/art/icons so screens can draw
   # any item through Canvas too (sizes as Roblox stores them: >1024 px is scaled down, bounds with it).
   $inManifest = @{}; foreach ($l in $m) { $inManifest[$l.name] = $true }

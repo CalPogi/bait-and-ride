@@ -5,7 +5,7 @@
 3. **Export:** `tools/forge/export.js` writes one GLB per group plus `map-data.json`. Baku only writes under `--root`, so pass the output folder as `--root` and the forge folder as `--module_paths`:
    `ba.exe --session me script --root <out> --module_paths <forge> --params '{"tex":".../assets/art/textures","libs":["lib-hub.js","lib-isle.js","lib-land.js","lib-sea.js","lib-yard.js"],"groups":{"fix":[changed pieces],"rest":["*"]},"out":"<out>"}' <forge>/export.js`
 4. **Upload only what changed:** put the changed pieces in their own group and upload only that GLB, as one Model asset (`open_cloud_invoke` POST `/assets/v1/assets`, contentType `model/gltf-binary`). Uploads are permanent and go on the user's account. To find what changed, compare the new `map-data.json` with the committed one (triangles and sizes per mesh); band-only changes (same size and triangles) must be added by hand.
-5. **Pieces in Studio:** `insert_asset` the model as `KitImport`, then move its MeshParts into `ServerStorage.MapKit` (`tools/map/stock.luau`), replacing the old ones of the same name.
+5. **Pieces in Studio:** `insert_asset` the model as `KitImport`, then move its MeshParts into `ServerStorage.MapKit` (`tools/map/make-stock.py` fills `tools/map/stock.luau` with every collision kind), replacing the old ones of the same name.
 6. **Build:** `python tools/forge/make-build.py <out.luau>`, then `tools/map/run-lua.ps1 -Studio <id> -File <out.luau>`. It replaces `workspace.Map` and the terrain sea every time, so never hand edit inside that folder: change the script.
 
 ## Baku
@@ -24,7 +24,7 @@
 - Beams run the texture's vertical axis along their length, and a positive `TextureSpeed` moves the texture from Attachment0 to Attachment1. A beam's width runs along the attachments' secondary axis.
 - A newly uploaded image shows as plain colour in Edit mode until it loads; judge beam textures in a playtest.
 - The open sea past the inner square needs a sand floor under its water, and the Atmosphere needs `Haze` 0: either one missing draws a dark slate band at the horizon.
-- The island tank (`TankReef`) gets its water from the builder: a SmoothPlastic block at 0.72 transparency (Kiel wants it clear) over a flat pale floor. The tank stays empty.
+- The island tank (`TankReef`) gets its water from the builder: a SmoothPlastic block at 0.8 transparency (Kiel wants it clear; 0.72 paled the fish, 0.86 read as an empty tank) over a flat pale floor. The tank stays empty.
 - Export runs its groups in alphabetical order of their names, so a group called `rest` takes every piece before `tank` does. Name the changed-pieces group so it sorts first, such as `a-tank`.
 - Fish billboards in a tank show as nothing in an Edit-mode capture until their images load; capture again after a few seconds.
 - Split work between builders by file, one owner per file; placement changes all go through the owner of `layout.js`.

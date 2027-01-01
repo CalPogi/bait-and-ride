@@ -1,0 +1,59 @@
+-- Makes ReplicatedStorage.RideKit in Studio (Edit mode): the ramp, buoy and obstacles of the ride, put
+-- together from ServerStorage.MapKit at their own size, with outlines. client/Ride/Course clones them.
+-- tools/forge/make-ride-kit.py fills in the DATA line. Nothing is uploaded; run it again after a map rebuild
+-- that changed one of these pieces.
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local DATA: any = HttpService:JSONDecode([==[{"pieces":{"Ramp":{"meshes":{"W":{"size":[12.583,10.517,21.265],"center":[0.004,1.859,0.087],"tris":1456,"collide":"none"},"S":{"size":[8.8,3.182,8.6],"center":[0,2.727,1.721],"tris":2,"collide":"none"}},"ink":{"W":{"size":[12.7861,10.7,21.4735],"center":[0.0039,1.8803,0.0919],"tris":1456,"color":"#381d12"},"S":{"size":[8.8,3.182,8.6],"center":[0.0,2.7976,1.7468],"tris":2,"color":"#2d1f3f"}}},"Buoy":{"meshes":{"W":{"size":[3.46,5.3,3.373],"center":[0,2.05,0],"tris":476,"collide":"none"},"L":{"size":[0.82,0.96,0.82],"center":[0,3.64,0],"tris":12,"collide":"none"}},"ink":{}},"SeaRock":{"meshes":{"N":{"size":[14.001,10.752,9.753],"center":[0.493,3.776,0.353],"tris":996,"collide":"none"}},"ink":{"N":{"size":[14.1504,10.8959,9.8981],"center":[0.4984,3.7693,0.3588],"tris":996,"color":"#222b46"}}},"SeaRock2":{"meshes":{"N":{"size":[15.97,12.492,8.892],"center":[0.125,4.646,0.502],"tris":972,"collide":"none"}},"ink":{"N":{"size":[16.1356,12.6369,9.0597],"center":[0.1275,4.6386,0.5017],"tris":972,"color":"#222b46"}}},"CratesStack":{"meshes":{"W":{"size":[7.358,3.65,3.474],"center":[0.997,1.825,0.239],"tris":816,"collide":"none"}},"ink":{"W":{"size":[7.517,3.7886,3.6446],"center":[1.004,1.825,0.2402],"tris":816,"color":"#381d12"}}},"BarrelSet":{"meshes":{"W":{"size":[3.65,2.4,3.569],"center":[-0.025,1.2,0.726],"tris":420,"collide":"none"}},"ink":{"W":{"size":[3.7555,2.5,3.6696],"center":[-0.025,1.2,0.7263],"tris":420,"color":"#381d12"}}},"Rowboat":{"meshes":{"W":{"size":[9.689,3.766,12.457],"center":[0.029,0.669,0.17],"tris":2182,"collide":"none"}},"ink":{"W":{"size":[9.862,3.9379,12.6495],"center":[0.0292,0.677,0.1728],"tris":2178,"color":"#381d12"}}},"CrystalSmall":{"meshes":{"N":{"size":[6.278,1.466,4.031],"center":[-0.061,0.233,0.087],"tris":316,"collide":"none"},"S":{"size":[6.571,7.5,6.164],"center":[0.017,3.55,-0.179],"tris":170,"collide":"none"}},"ink":{"N":{"size":[6.4436,1.6232,4.2104],"center":[-0.0633,0.232,0.0802],"tris":314,"color":"#222b46"},"S":{"size":[6.7316,7.6923,6.3344],"center":[0.017,3.5734,-0.185],"tris":170,"color":"#2d1f3f"}}},"IcePeak1":{"meshes":{"N":{"size":[262.069,112.5,159.595],"center":[4.302,50.25,-2.211],"tris":588,"collide":"none"},"S":{"size":[233.021,125.68,106.436],"center":[2.88,87.16,2.042],"tris":456,"collide":"none"}},"ink":{"N":{"size":[262.3204,112.7406,159.8678],"center":[4.299,50.2712,-2.2151],"tris":588,"color":"#222b46"},"S":{"size":[233.2955,125.9647,106.7127],"center":[2.8769,87.1714,2.0469],"tris":456,"color":"#2d1f3f"}}},"Tentacle1":{"meshes":{"S":{"size":[9.837,29.978,8.727],"center":[-0.444,10.506,-0.023],"tris":1512,"collide":"none"}},"ink":{"S":{"size":[10.0146,30.1313,8.9189],"center":[-0.434,10.508,-0.0301],"tris":1512,"color":"#2d1f3f"}}},"Tentacle2":{"meshes":{"S":{"size":[8.978,21.332,11.349],"center":[0.697,6.405,2.029],"tris":1224,"collide":"none"}},"ink":{"S":{"size":[9.1603,21.4793,11.5329],"center":[0.6838,6.4105,2.0189],"tris":1224,"color":"#2d1f3f"}}}},"sheets":{"W":"96085237744506","N":"127736311162004","S":"114354811832764"}}]==])
+local kit = ServerStorage.MapKit
+local old = ReplicatedStorage:FindFirstChild("RideKit")
+if old then
+	old:Destroy()
+end
+local out = Instance.new("Folder")
+out.Name = "RideKit"
+local half, missing = CFrame.Angles(0, math.pi, 0), {}
+local function vec(t): Vector3
+	return Vector3.new(t[1], t[2], t[3])
+end
+for name, info in DATA.pieces do
+	local model = Instance.new("Model")
+	model.Name = name
+	for k, mesh in info.meshes do
+		local function add(source: string, m: any, called: string): MeshPart?
+			local src = kit:FindFirstChild(source)
+			if not src then
+				table.insert(missing, source)
+				return nil
+			end
+			local p = src:Clone() :: MeshPart
+			p.Name = called
+			p.Size = vec(m.size)
+			p.CFrame = CFrame.new(vec(m.center)) * half -- the importer turned every mesh half a turn
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow =
+				true, false, false, false, false
+			p.Parent = model
+			return p
+		end
+		local p = add(`{name}_{k}`, mesh, k)
+		if p and k == "L" then
+			p.TextureID = ""
+			p.Color, p.Material = Color3.fromHex("#ffd23a"), Enum.Material.Neon
+		elseif p then
+			p.TextureID = "rbxassetid://" .. DATA.sheets[k]
+			p.Material = if k == "N" then Enum.Material.Fabric else p.Material
+		end
+		if info.ink[k] then
+			local q = add(`{name}_{k}i`, info.ink[k], "Outline")
+			if q then
+				q.Color = Color3.fromHex(info.ink[k].color)
+			end
+		end
+	end
+	model.WorldPivot = CFrame.identity
+	model.Parent = out
+end
+out.Parent = ReplicatedStorage
+return HttpService:JSONEncode({ pieces = #out:GetChildren(), missing = missing })

@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:Fredoka;src:url(fredoka-one.woff2)}body{margin:0;background:#000;width:1600px;height:900px;overflow:hidden;font-family:Fredoka}canvas{display:block}
+.m{position:absolute;width:48px;height:48px;margin:-27px 0 0 -27px;border-radius:50%;background:#fffaee;border:4px solid #4a2d1a;color:#422a1a;font:28px/48px Fredoka;text-align:center;box-shadow:0 3px 8px rgba(0,0,0,.35)}</style>
+<canvas id="gl" width="1600" height="900"></canvas>
+<script src="three.min.js"></script><script src="fight.js"></script><script src="fish-motion.js"></script><script src="world.js"></script><script src="../pier-src.js"></script>
+<script>
+const from=V(),to=V();
+window.run=async(mode,shot,cam,marks)=>{
+  await document.fonts.load('40px Fredoka');
+  const kit=await (await fetch('kit.json')).json(), tex={};
+  for(const k of ['wood','nature','sea']){const t=await new THREE.TextureLoader().loadAsync('trim-'+k+'.webp');t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;tex[k]=t;}
+  const stats=await PIER.build(mode,kit,tex); PIER.people(shot);
+  const R=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,preserveDrawingBuffer:true});R.setSize(1600,900,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  const c=new THREE.PerspectiveCamera(cam.fov,16/9,1,6000);from.copy(PIER.R2R(cam.p));to.copy(PIER.R2R(cam.t));c.position.copy(from);if(cam.up)c.up.copy(PIER.R2R(cam.up));c.lookAt(to);c.updateMatrixWorld();
+  const s=cam.shadow||{c:[0,0,150],h:150};const tc=PIER.R2R(s.c);sun.target.position.copy(tc);const way=cam.sun?PIER.R2R(cam.sun).normalize():sunWay;sun.position.copy(tc).addScaledVector(way,400);
+  Object.assign(sun.shadow.camera,{left:-s.h,right:s.h,top:s.h,bottom:-s.h,near:10,far:900});sun.shadow.camera.updateProjectionMatrix();
+  seaU.t.value=3.2; R.render(scene,c);
+  if(marks) for(const [n,x,y,z] of marks){const p=PIER.R2R([x,y,z]).project(c),d=document.createElement('div');d.className='m';d.textContent=n;d.style.left=(p.x+1)*800+'px';d.style.top=(1-p.y)*450+'px';document.body.appendChild(d);}
+  return {stats,tris:R.info.render.triangles,calls:R.info.render.calls};
+};
+window.ready=1;
+</script>

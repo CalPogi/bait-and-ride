@@ -24,22 +24,23 @@ return table.freeze({
 	OFFLINE_CAP_HOURS = 8,
 	OFFLINE_RATE = 0.5,
 
-	-- Seconds a charge takes from 0 to 100% power.
-	CAST_CHARGE_TIME = 1.6,
+	-- Seconds a charge takes from 0 to 100% power. It then goes back down, and up again (Catch.power).
+	CAST_CHARGE_TIME = 1.35,
 	-- How far the client-reported power may differ from what the server timed (lag allowance).
 	CAST_POWER_TOLERANCE = 0.15,
 
 	-- Fishing timings (seconds).
-	BITE_DELAY_MIN = 2,
-	BITE_DELAY_MAX = 5,
+	-- Counted from when the bobber lands (Catch.flight).
+	BITE_DELAY_MIN = 0.9,
+	BITE_DELAY_MAX = 2.6,
 	HOOK_WINDOW = 1.8,
-	-- Tow length by rarity order (1 = Common).
-	TOW_SECONDS = { 3, 4, 5, 7, 9, 11, 13, 15 },
+	-- The ride itself is in shared/Fight. A ride that has not ended by now is lost (the tutorial pauses it).
+	RIDE_TIMEOUT = 240,
 
-	-- Ramp jumps during a tow.
+	-- Coins on the ride.
 	-- Each ramp pays this share of the towed fish's rarity base value (× ride × combo).
-	RAMP_SHARE = 0.1,
+	RAMP_SHARE = 0.25,
 	RAMP_MAX_COMBO = 3,
-	RAMP_MIN_GAP = 1.2,
-	RAMP_MAX_PER_TOW = 8,
+	-- Each coin on the water pays this share.
+	SEA_COIN_SHARE = 0.02,
 })

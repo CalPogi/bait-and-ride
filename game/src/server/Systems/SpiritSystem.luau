@@ -1,5 +1,5 @@
 --!strict
--- Spirits (Brain/Design/Spirits.md): buy with Pearls, equip / unequip. Perks are read from the
+-- Spirits (Brain/Design/Spirits.md): equip / unequip (they are won in Draws). Perks are read from the
 -- profile by Economy and Fishing through Spirits.perk, so nothing else needs to listen here.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +10,7 @@ local Net = require(script.Parent.Parent.Net)
 local RateLimit = require(script.Parent.Parent.RateLimit)
 local Guard = require(script.Parent.Parent.Guard)
 local PlayerData = require(script.Parent.PlayerData)
+local Fishing = require(script.Parent.Fishing)
 
 local SpiritSystem = {}
 
@@ -22,36 +23,6 @@ local function publish(player: Player)
 	)
 end
 
-local function onBuy(player: Player, raw: unknown)
-	if not RateLimit.allow(player, "spirit", 0.4) then
-		return
-	end
-	local id = Guard.str(raw, 40)
-	local spirit = if id then Spirits.byId[id] else nil
-	local profile = PlayerData.get(player)
-	if not spirit or not profile then
-		return
-	end
-	if profile.spirits[spirit.id] then
-		Net.notice(player, `You already have {spirit.name}`)
-		return
-	end
-	if profile.pearls < spirit.pearls then
-		Net.notice(player, `You need {spirit.pearls - profile.pearls} more pearls`)
-		return
-	end
-	PlayerData.update(player, function(p)
-		p.pearls -= spirit.pearls
-		p.spirits[spirit.id] = true
-		-- Fill an empty slot straight away so a new spirit is never sitting unused.
-		if #p.spiritsEquipped < Spirits.slots(p.rebirths) then
-			table.insert(p.spiritsEquipped, spirit.id)
-		end
-	end)
-	publish(player)
-	Net.notice(player, `{spirit.name} joined you!`)
-end
-
 -- Equip toggles: equipped → unequipped; otherwise equips, replacing the oldest when slots are full.
 local function onEquip(player: Player, raw: unknown)
 	if not RateLimit.allow(player, "spiritEquip", 0.25) then
@@ -62,6 +33,13 @@ local function onEquip(player: Player, raw: unknown)
 	if not id or not Spirits.byId[id] or not profile or not profile.spirits[id] then
 		return
 	end
+	-- Perks count at the cast, the hook and the end of the ride: a swap in between would use one slot
+	-- for several spirits.
+	if Fishing.phase(player) ~= "Idle" then
+		Net.notice(player, "Finish this catch first, then change spirits.")
+		return
+	end
+	PlayerData.settleTank(player) -- bank income at the old rate first
 	PlayerData.update(player, function(p)
 		local at = table.find(p.spiritsEquipped, id)
 		if at then
@@ -77,7 +55,6 @@ local function onEquip(player: Player, raw: unknown)
 end
 
 function SpiritSystem.init()
-	Net.on(Remotes.BuySpirit, onBuy)
 	Net.on(Remotes.EquipSpirit, onEquip)
 	PlayerData.loaded:Connect(function(player: Player)
 		publish(player)

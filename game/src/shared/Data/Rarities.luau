@@ -1,7 +1,9 @@
 --!strict
 -- Rarity ladder and the water bands they live in (distances are the exaggerated ×100 scale).
 -- Base game: Common → Mythic. Update 1 adds Divine, Update 2 adds Secret.
--- baseValue / tankIncome are first-pass numbers for the economy sheet; tune after playtests.
+-- baseValue is what a Normal one sells for. tankIncome is coins a second: a fish earns its own price in the
+-- tank in about five hours. How often each rarity bites is in Data/Odds. After changing any of these, run
+-- tools/studio-tests/economy_sim.luau: together they decide how long an update lasts.
 
 local Types = require(script.Parent.Parent.Types)
 
@@ -15,7 +17,7 @@ local list: { Rarity } = {
 		minKm = 0,
 		maxKm = 1,
 		baseValue = 40_000,
-		tankIncome = 1_000,
+		tankIncome = 2,
 	},
 	{
 		id = "Uncommon",
@@ -24,7 +26,7 @@ local list: { Rarity } = {
 		minKm = 1,
 		maxKm = 2.5,
 		baseValue = 200_000,
-		tankIncome = 4_000,
+		tankIncome = 11,
 	},
 	{
 		id = "Rare",
@@ -33,7 +35,7 @@ local list: { Rarity } = {
 		minKm = 2.5,
 		maxKm = 4,
 		baseValue = 900_000,
-		tankIncome = 12_000,
+		tankIncome = 50,
 	},
 	{
 		id = "Epic",
@@ -42,7 +44,7 @@ local list: { Rarity } = {
 		minKm = 4,
 		maxKm = 5.5,
 		baseValue = 4_000_000,
-		tankIncome = 40_000,
+		tankIncome = 220,
 	},
 	{
 		id = "Legendary",
@@ -51,7 +53,7 @@ local list: { Rarity } = {
 		minKm = 5.5,
 		maxKm = 7.5,
 		baseValue = 20_000_000,
-		tankIncome = 150_000,
+		tankIncome = 1_100,
 	},
 	{
 		id = "Mythic",
@@ -60,7 +62,7 @@ local list: { Rarity } = {
 		minKm = 7.5,
 		maxKm = 9,
 		baseValue = 100_000_000,
-		tankIncome = 600_000,
+		tankIncome = 5_500,
 	},
 	{
 		id = "Divine",
@@ -69,7 +71,7 @@ local list: { Rarity } = {
 		minKm = 9,
 		maxKm = 10,
 		baseValue = 500_000_000,
-		tankIncome = 2_500_000,
+		tankIncome = 28_000,
 	},
 	{
 		id = "Secret",
@@ -78,7 +80,7 @@ local list: { Rarity } = {
 		minKm = 10,
 		maxKm = 12,
 		baseValue = 2_500_000_000,
-		tankIncome = 10_000_000,
+		tankIncome = 140_000,
 	},
 }
 

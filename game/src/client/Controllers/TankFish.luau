@@ -1,4 +1,5 @@
 --!strict
+--!native
 -- The fish everyone has placed swim in their own island's tank, for everybody to see. The server tells
 -- what is in each tank (attribute "TankFish", Shared/TankCode), the map where it is: the part "Water" in
 -- workspace.Map.Plot<n>, whose size is the room inside the glass, so a bigger tank needs no change here.
@@ -16,12 +17,15 @@ local RunService = game:GetService("RunService")
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local FishSize = require(ReplicatedStorage.Shared.FishSize)
 local TankCode = require(ReplicatedStorage.Shared.TankCode)
+local Smooth = require(script.Parent.Smooth)
 local FishModel = require(script.Parent.Parent.Fish.FishModel)
 local TankLanes = require(script.Parent.Parent.Fish.TankLanes)
 
-local BONES = 480 -- posed a frame, over all tanks
-local NEAR, NEAR_TANKS = 90, 2 -- studs from the camera: every frame, and with their glow
-local FAR, FAR_TANKS = 170, 4 -- slower, without glow. Past this a tank is empty
+-- by Smooth.level, for devices that cannot keep up
+local BONES = { 480, 320, 200 } -- posed a frame, over all tanks
+local NEAR, NEAR_TANKS = 90, { 2, 2, 1 } -- studs from the camera: every frame, and with their glow
+local FAR, FAR_TANKS = 170, { 4, 3, 2 } -- slower, without glow. Past this a tank is empty
+local TINY = 2 -- pixels from the middle to the end of the smallest fish drawn in a tank that is not near
 local KEEP = 15 -- studs further before a tank drops a level, so it doesn't flicker at the edge
 local SLOW = 1 / 8 -- seconds between two poses of a far fish
 local CENSUS = 0.4 -- seconds between two looks at who is near
@@ -32,6 +36,7 @@ type Swimmer = {
 	lane: TankLanes.Lane,
 	seed: number,
 	model: FishModel.FishModel?,
+	tiny: boolean, -- too small on the screen to be drawn
 	retry: number, -- when to look for its model (again): on joining, models can still be on their way
 	due: number,
 	frame: number, -- the last frame it was posed in
@@ -63,6 +68,7 @@ local function empty(tank: Tank)
 		if s.model then
 			s.model:destroy()
 			s.model = nil
+			s.tiny = false
 		end
 		s.retry = 0
 	end
@@ -127,6 +133,7 @@ local function settle(tank: Tank, now: number)
 			lane = lane,
 			seed = i * 7.3 + 1,
 			model = nil,
+			tiny = false,
 			retry = 0,
 			due = 0,
 			frame = 0,
@@ -143,6 +150,7 @@ local function settle(tank: Tank, now: number)
 				and math.abs(before.lane.scale / lane.scale - 1) < 0.001
 			then
 				s.model, s.from, s.at, s.seed = before.model, before.at, before.at, before.seed
+				s.tiny = before.tiny
 				table.remove(old, j)
 				break
 			end
@@ -154,7 +162,8 @@ local function settle(tank: Tank, now: number)
 end
 
 -- Who has a tank, which ones are near, and what is in them.
-local function census(eye: Vector3, now: number)
+-- `pixels`: how many a stud takes up on the screen at a distance of one stud.
+local function census(eye: Vector3, pixels: number, now: number)
 	table.clear(shown)
 	local there: { [Player]: boolean } = {}
 	for _, player in
@@ -206,15 +215,25 @@ local function census(eye: Vector3, now: number)
 	end)
 	for i = #shown, 1, -1 do
 		local tank = shown[i]
-		if i > FAR_TANKS then
+		if i > FAR_TANKS[Smooth.level + 1] then
 			empty(tank)
 			table.remove(shown, i)
 			continue
 		end
-		tank.near = i <= NEAR_TANKS and tank.away < NEAR + (if tank.near then KEEP else 0)
+		tank.near = i <= NEAR_TANKS[Smooth.level + 1]
+			and tank.away < NEAR + (if tank.near then KEEP else 0)
 		for _, s in tank.fish do
 			if s.model then
 				s.model:glow(tank.near)
+				local part = s.model.part
+				local reach = math.max(part.Size.X, part.Size.Y, part.Size.Z) / 2
+				local tiny = not tank.near
+					and reach * pixels / math.max(tank.away, 1)
+						< TINY * (if s.tiny then 1 else 0.9)
+				if tiny ~= s.tiny then
+					s.tiny = tiny
+					part.LocalTransparencyModifier = if tiny then 1 else 0
+				end
 			end
 		end
 	end
@@ -255,11 +274,12 @@ local function swim(
 	return at, way / model.cruise, pace * lane.speed * burst / model.cruise, bend
 end
 
--- Cloning and scaling a model takes a moment, so one fish joins a frame.
+-- Cloning and scaling a model takes a moment, so one fish joins a frame, once its picture is here: all of
+-- them are asked for at once, and whichever arrives first swims first.
 local function hatch()
 	for _, tank in shown do
 		for _, s in tank.fish do
-			if not s.model and os.clock() >= s.retry then
+			if not s.model and os.clock() >= s.retry and FishModel.fetch(s.shown.speciesId) then
 				s.retry = os.clock() + 3
 				local item = s.shown
 				local model = FishModel.new(item.speciesId, item.weightKg, s.lane.scale, s.seed)
@@ -287,7 +307,7 @@ local function step(camera: Camera, now: number)
 	end
 
 	-- bones, in turns, until this frame's share is used up
-	local spent = 0
+	local spent, most = 0, BONES[Smooth.level + 1]
 	for _ = 1, total do
 		if turn >= total then
 			turn = 0
@@ -302,8 +322,8 @@ local function step(camera: Camera, now: number)
 		end
 		local s = tank.fish[i + 1]
 		local model = s.model
-		if model and tank.seen and now >= s.due then
-			if spent > 0 and spent + model.bones > BONES then
+		if model and tank.seen and not s.tiny and now >= s.due then
+			if spent > 0 and spent + model.bones > most then
 				break
 			end
 			spent += model.bones
@@ -319,7 +339,7 @@ local function step(camera: Camera, now: number)
 	for _, tank in shown do
 		if tank.seen and (tank.near or frame % 2 == 0) then
 			for _, s in tank.fish do
-				if s.model and s.frame ~= frame then
+				if s.model and not s.tiny and s.frame ~= frame then
 					s.model:place((swim(tank, s, t, now)))
 				end
 			end
@@ -340,7 +360,8 @@ function TankFish.start()
 		local now = os.clock()
 		if now - looked > CENSUS then
 			looked = now
-			census(camera.CFrame.Position, now)
+			local pixels = camera.ViewportSize.Y / 2 / math.tan(math.rad(camera.FieldOfView / 2))
+			census(camera.CFrame.Position, pixels, now)
 		end
 		if #shown > 0 then
 			step(camera, now)

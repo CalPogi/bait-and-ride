@@ -1,0 +1,13 @@
+module.exports=async(pg,snap)=>{const E=(f,a)=>pg.evaluate(f,a);
+ await snap('idle');
+ await E(()=>{H(innerWidth*.5);go(400,g=>g.power>.93);});await snap('power');
+ await E(()=>{H(null);go(12);});await snap('fly');
+ await E(()=>{go(600,g=>g.phase==='wait');go(30);});await snap('wait');
+ await E(()=>{go(600,g=>g.phase==='bite');go(8);H(innerWidth*.5);go(2);H(null);__play.game.hard=0;go(30);});await snap('rest');
+ await E(()=>{H(innerWidth*.5);go(12);});await snap('pulling a');await E(()=>go(8));await snap('pulling b');
+ await E(()=>{go(300,g=>g.fish.mood==='warn');H(null);go(5);});await snap('warn');
+ await E(()=>{go(100,g=>g.fish.mood==='fight');go(12);});await snap('fight, let go');
+ await E(()=>{H(innerWidth*.5);go(11);});await snap('fight, holding');
+ await E(()=>{H(null);go(100,g=>g.fish.mood==='rest');go(2);H(innerWidth*.5);go(5);});await snap('heave .15');await E(()=>go(5));await snap('heave .3');
+ await E(()=>{const g=__play.game;for(let i=0;i<900&&g.phase==='reel'&&g.fish.r>285;i++){H(g.fish.mood==='fight'?null:innerWidth*.5);go(1);}H(null);go(10);});await snap('close');
+};

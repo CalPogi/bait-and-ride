@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
+local Styles = require(ReplicatedStorage.Shared.Data.Styles)
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local Rarities = require(ReplicatedStorage.Shared.Data.Rarities)
 local Sizes = require(ReplicatedStorage.Shared.Data.Sizes)
@@ -24,6 +25,7 @@ type Profile = Types.PlayerProfile
 type FishItem = Types.FishItem
 
 local KINDS = { "rod", "bait", "ride" }
+local WEARABLE = { "rod", "bait", "ride", "style" }
 local RARITY_IDS: { string } = {}
 for _, r in Rarities.list do
 	table.insert(RARITY_IDS, r.id)
@@ -198,8 +200,24 @@ local function onBuy(player: Player, rawKind: unknown, rawId: unknown, rawPacks:
 	end)
 end
 
+local function onSetting(player: Player, rawName: unknown, value: unknown)
+	local name = Guard.oneOf(rawName, { "music", "sounds", "lowGraphics", "shake" })
+	if not name or not RateLimit.allow(player, "setting " .. name, 0.1) then
+		return
+	end
+	local new: any = if name == "music" or name == "sounds"
+		then Guard.num(value, 0, 1)
+		elseif typeof(value) == "boolean" then value
+		else nil
+	if new ~= nil then
+		PlayerData.update(player, function(profile)
+			(profile.settings :: any)[name] = new
+		end)
+	end
+end
+
 local function onEquip(player: Player, rawKind: unknown, rawId: unknown)
-	local kind = Guard.oneOf(rawKind, KINDS)
+	local kind = Guard.oneOf(rawKind, WEARABLE)
 	local id = Guard.str(rawId, 40)
 	if not kind or not id or not RateLimit.allow(player, "equip", 0.2) then
 		return
@@ -212,6 +230,11 @@ local function onEquip(player: Player, rawKind: unknown, rawId: unknown)
 			profile.rodId = id
 		elseif kind == "ride" and profile.ownedRides[id] then
 			profile.rideId = id
+		elseif kind == "style" then
+			local style = Styles.byId[id]
+			if style and profile.styles[id] then
+				profile.wears[style.slot] = if profile.wears[style.slot] == id then nil else id
+			end
 		elseif kind == "bait" then
 			local bait = Gear.baitById[id]
 			if bait and (bait.infinite or (profile.bait[id] or 0) > 0) then
@@ -222,14 +245,15 @@ local function onEquip(player: Player, rawKind: unknown, rawId: unknown)
 end
 
 function Inventory.canRebirth(profile: Profile): (boolean, string?)
-	if profile.coins < Rebirth.COST_COINS then
+	if profile.coins < Rebirth.cost(profile.rebirths) then
 		return false, "Not enough coins"
 	end
 	if not profile.ownedRods[Rebirth.REQUIRED_ROD] then
 		return false, "You need the Trident Rod"
 	end
-	if Economy.speciesCaught(profile) < Rebirth.REQUIRED_SPECIES then
-		return false, `Catch {Rebirth.REQUIRED_SPECIES} different species first`
+	local species = Rebirth.species(profile.rebirths)
+	if Economy.speciesCaught(profile) < species then
+		return false, `Catch {species} different species first`
 	end
 	return true, nil
 end
@@ -263,6 +287,7 @@ local function onRebirth(player: Player)
 		-- Keeps: tank fish, index, passes, pearls, spirits, tank slots and limited gear from Draws
 		-- (equipped limited gear stays equipped). Resets the rest.
 		p.coins = 0
+		p.tankBank = 0 -- coins waiting in the tank are coins too; no saving them for after
 		p.ownedRods = keepLimited(p.ownedRods, Gear.rodById, Gear.STARTER_ROD)
 		p.ownedRides = keepLimited(p.ownedRides, Gear.rideById, Gear.STARTER_RIDE)
 		p.rodId = if p.ownedRods[p.rodId] then p.rodId else Gear.STARTER_ROD
@@ -305,6 +330,7 @@ function Inventory.init()
 	Net.on(Remotes.CollectTank, onCollectTank)
 	Net.on(Remotes.Buy, onBuy)
 	Net.on(Remotes.Equip, onEquip)
+	Net.on(Remotes.Setting, onSetting)
 	Net.on(Remotes.Rebirth, onRebirth)
 	Net.on(Remotes.UpgradeTank, onUpgradeTank)
 end

@@ -1,7 +1,6 @@
 --!strict
--- Rod & Bait shop (board 4.8 / 4.9). Buy only; tabs Rods | Bait | Rides; wallet top-right.
--- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-shop.ps1 (approved 2026-12-15), in board px.
--- The mock shows the Rods tab; Bait and Rides cards reuse its card numbers. args.tab picks the tab.
+-- The coin shop: Rods | Bait | Boards, one column that scrolls (design board 15.11). Buy here, equip from the
+-- Bag. Bait comes and goes with the restock; args.tab picks the tab. Pieces: Ui/Glossy, in picture px.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,57 +11,57 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local Canvas = require(script.Parent.Parent.Ui.Canvas)
+local Glossy = require(script.Parent.Parent.Ui.Glossy)
 local Actions = require(script.Parent.Parent.Actions)
 
 type Profile = Types.PlayerProfile
-type Item = {
-	tier: string,
+type Surface = Canvas.Surface
+type Row = {
 	icon: string,
 	name: string,
+	tier: string,
 	meta: string,
-	pill: string,
-	text: string,
+	kind: string, -- colour of the button
+	label: string,
+	coin: boolean, -- a coin in front of the label
 	buy: (() -> ())?,
 }
 
 local Screen = {}
-Screen.title = "Rod & Bait"
+Screen.title = "Shop"
 Screen.canvas = true
 
-local WHITE = Color3.new(1, 1, 1)
-local INK = "3e2e26"
-local SOFT = "5a4a42"
-
-local TABS = { { "Rods", "bw-ico-rod" }, { "Bait", "bait-shrimp" }, { "Rides", "bw-ico-surf" } }
-local TIERS9 =
-	{ "Common", "Common", "Uncommon", "Uncommon", "Rare", "Rare", "Epic", "Epic", "Legendary" }
-local TIERS10 = {
-	"Common",
-	"Common",
-	"Uncommon",
-	"Uncommon",
-	"Rare",
-	"Rare",
-	"Epic",
-	"Epic",
-	"Epic",
-	"Legendary",
+local WHITE, INK = "ffffff", Glossy.INK
+local TABS = { { "Rods", "bw-ico-rod" }, { "Bait", "v3-worm" }, { "Boards", "bw-ico-surf" } }
+-- Shop order → rarity. Gear has none of its own.
+local TIERS: { [string]: { string } } = {
+	Rods = {
+		"Common",
+		"Common",
+		"Uncommon",
+		"Uncommon",
+		"Rare",
+		"Rare",
+		"Epic",
+		"Epic",
+		"Legendary",
+	},
+	Bait = {
+		"Common",
+		"Common",
+		"Uncommon",
+		"Uncommon",
+		"Rare",
+		"Rare",
+		"Epic",
+		"Epic",
+		"Epic",
+		"Legendary",
+	},
+	Boards = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Legendary", "Mythic", "Mythic" },
 }
-local TIERS8 =
-	{ "Common", "Uncommon", "Rare", "Epic", "Legendary", "Legendary", "Mythic", "Mythic" }
-local SWATCH = {
-	Common = "9a9a9a",
-	Uncommon = "6ebe3c",
-	Rare = "3c96dc",
-	Epic = "b45ad2",
-	Legendary = "f0b428",
-	Mythic = "e66eaa",
-}
-
--- Card grid: 5 columns 252.3 apart from x 333, cards 244×276, rows at y 254 and 254 + 276 + 8.3.
-local PITCH, CARD_W, CH = 252.3, 244, 276
-local ROW_Y = { 254, 254 + CH + (PITCH - CARD_W) }
-local RIB_W, PILL_W = 240, 201
+local X, Y, W, H = 396, 232, 972, 556
+local ROW, GAP = 146, 12
 
 local function decode(v: unknown): { [string]: number }
 	local out = {}
@@ -74,245 +73,190 @@ local function decode(v: unknown): { [string]: number }
 	return out
 end
 
--- Re-centres an icon + text pill (Canvas.pill) on cx after its text changed.
-function Screen.setPill(
-	label: TextLabel,
-	icon: ImageLabel,
-	iw: number,
-	size: number,
-	t: string,
-	cx: number,
-	gap: number
-)
-	local x0 = cx - (iw + gap + Canvas.textW(t, size)) / 2
-	icon.Position = UDim2.fromOffset(x0 + iw / 2 - icon.Size.X.Offset / 2, icon.Position.Y.Offset)
-	label:SetAttribute("cx", x0 + iw + gap)
-	Canvas.setText(label, t)
+local function priced(row: Row, price: number, coins: number, buy: () -> ())
+	row.label, row.coin, row.buy = Format.short(price), true, buy
+	row.kind = if coins >= price then "green" else "grey"
 end
 
--- The shop's cards for one tab, in grid order, from the player's profile.
-local function items(kind: string, p: Profile): ({ Item }, boolean)
-	local out: { Item } = {}
-	local function priced(price: number, afford: boolean, text: string?): (string, string)
-		return if afford then "pill-green" else "pill-grey", text or Format.short(price)
+local function percent(luck: number): string
+	return `+{math.floor(luck * 100 + 0.5)}% luck`
+end
+
+local function rows(tab: string, p: Profile): { Row }
+	local out: { Row } = {}
+	local function new(i: number, id: string, name: string, meta: string, label: string): Row
+		local row: Row = {
+			icon = id,
+			name = name,
+			tier = TIERS[tab][i] or "Common",
+			meta = meta,
+			kind = "grey",
+			label = label,
+			coin = false,
+		}
+		table.insert(out, row)
+		return row
 	end
-	if kind == "Rods" then
+	if tab == "Rods" then
 		for i, rod in Gear.rods do
-			local it: Item = {
-				tier = TIERS9[i],
-				icon = rod.id,
-				name = rod.name,
-				meta = `{Format.distance(rod.reachKm * 1000)} reach   |   `
-					.. (if rod.luck > 0 then `+{math.floor(rod.luck * 100)}% luck` else "starter"),
-				pill = "pill-owned",
-				text = "Owned",
-			}
+			local meta = Format.distance(rod.reachKm * 1000)
+				.. (if rod.luck > 0 then `, {percent(rod.luck)}` else "")
+			local row = new(i, rod.id, rod.name, meta, "Owned")
 			if not p.ownedRods[rod.id] then
-				it.pill, it.text = priced(rod.price, p.coins >= rod.price)
-				it.buy = function()
+				priced(row, rod.price, p.coins, function()
 					Actions.send(Remotes.Buy, "rod", rod.id)
-				end
+				end)
 			end
-			table.insert(out, it)
 		end
-		return out, true
-	elseif kind == "Bait" then
+	elseif tab == "Bait" then
 		local stock = decode(ReplicatedStorage:GetAttribute("BaitStock"))
 		local bought = decode((Players.LocalPlayer :: Player):GetAttribute("BaitBought"))
-		for i, bait in Gear.baits do
-			local have = if bait.infinite then "∞" else tostring(p.bait[bait.id] or 0)
-			local it: Item = {
-				tier = TIERS10[i],
-				icon = bait.id,
-				name = bait.name,
-				meta = (if bait.luck > 0
-					then `+{math.floor(bait.luck * 100)}% luck`
-					else "No bonus") .. `   |   you have {have}`,
-				pill = "pill-owned",
-				text = "Free",
-			}
-			if not bait.infinite then
+		-- what can be bought now comes first
+		for _, offered in { true, false } do
+			for i, bait in Gear.baits do
+				if bait.infinite or (stock[bait.id] ~= nil) ~= offered then
+					continue
+				end
 				local packs = math.max(0, (stock[bait.id] or 0) - (bought[bait.id] or 0))
-				local price = bait.price * Gear.BAIT_PACK
-				it.pill, it.text = priced(
-					price,
-					packs > 0 and p.coins >= price,
-					if packs > 0 then `{Format.short(price)} x10` else "Restocking"
-				)
-				it.buy = function()
-					Actions.send(Remotes.Buy, "bait", bait.id, 1)
+				local name = `{bait.name} x{Gear.BAIT_PACK}`
+				local have = p.bait[bait.id] or 0
+				local meta = percent(bait.luck) .. (if have > 0 then `, you have {have}` else "")
+				local row = new(i, bait.id, name, meta, "Sold out")
+				if packs > 0 then
+					local price = bait.price * Gear.BAIT_PACK
+					priced(row, price, p.coins, function()
+						Actions.send(Remotes.Buy, "bait", bait.id, 1)
+					end)
 				end
 			end
-			table.insert(out, it)
 		end
 	else
 		for i, ride in Gear.rides do
-			local it: Item = {
-				tier = TIERS8[i],
-				icon = ride.id,
-				name = ride.name,
-				meta = if i == 1
-					then "Starter   |   ramp coins x1"
-					else `Ramp coins x{ride.rampMult}`,
-				pill = "pill-owned",
-				text = "Owned",
-			}
+			local meta = if ride.rampMult > 1
+				then `Jumps pay x{ride.rampMult}`
+				else "Your first board"
+			local row = new(i, ride.id, ride.name, meta, "Owned")
 			if not p.ownedRides[ride.id] then
-				it.pill, it.text = priced(ride.price, p.coins >= ride.price)
-				it.buy = function()
+				priced(row, ride.price, p.coins, function()
 					Actions.send(Remotes.Buy, "ride", ride.id)
-				end
+				end)
 			end
-			table.insert(out, it)
 		end
 	end
-	return out, false
+	return out
 end
 
--- One card at grid slot k (0-based), the mock's loop body.
-local function drawCard(gs: Canvas.Surface, k: number, it: Item)
-	local mx = 333 + (k % 5) * PITCH
-	local x, y = mx - CARD_W / 2, ROW_Y[k // 5 + 1]
-	Canvas.opaque(gs, "card-paper", x, y, CARD_W, CH)
-	Canvas.tinted(gs, "bw-swatch", x + 34, y + 62, CARD_W - 68, 92, SWATCH[it.tier], 0.33)
-	Canvas.opaque(gs, "rib-" .. string.lower(it.tier), mx - RIB_W / 2, y, RIB_W, 47)
-	Canvas.text(gs, it.tier, mx, y + 24, 28, WHITE, "3c3434", RIB_W - 74)
-	Canvas.fit(gs, it.icon, mx, y + 100, 180, 108)
-	Canvas.text(gs, it.name, mx, y + 164, 27, INK, nil, 222)
-	Canvas.text(gs, it.meta, mx, y + 196, 17, SOFT, nil, 222)
-	local bx, by = mx - PILL_W / 2, y + 218
-	Canvas.opaque(gs, it.pill, bx, by, PILL_W, 45)
-	-- pill content: icon, 12 px gap, text, centred on the pill as one unit
-	if it.pill == "pill-owned" then
-		Canvas.pill(gs, "check", 38, 34, it.text, 29, "22400f", mx, by + 23)
-	elseif it.pill == "pill-green" then
-		local size = Canvas.rowSize({ it.text }, 32, PILL_W - 24 - 12 - 40)
-		Canvas.pill(gs, "bw-ico-coin", 40, 40, it.text, size, "22400f", mx, by + 23)
-	else
-		local size = Canvas.rowSize({ it.text }, 32, PILL_W - 24 - 12 - 36)
-		Canvas.pill(gs, "bw-ico-lock", 36, 38, it.text, size, "3e3430", mx, by + 22)
-	end
-	local buy = it.buy
-	if buy then
-		Canvas.button(gs, bx, by, PILL_W, 45, buy)
-	end
+local function drawRow(s: Surface, y: number, row: Row)
+	Glossy.slab(s, "row", X, y, W, ROW, Glossy.paint.blue, 22, 5)
+	local look = Glossy.rarity[row.tier]
+	Glossy.slab(
+		s,
+		"tile-" .. look.paint,
+		X + 10,
+		y + 10,
+		190,
+		ROW - 24,
+		Glossy.paint[look.paint],
+		18,
+		4
+	)
+	Canvas.fit(s, row.icon, X + 105, y + 66, 170, 112)
+	Canvas.text(s, row.name, X + 222, y + 46, 50, WHITE, INK, 410, "left")
+	Glossy.chip(s, X + 224, y + 102, 36, look.chip, row.tier)
+	Canvas.text(
+		s,
+		row.meta,
+		X + 224 + Canvas.textW(row.tier, 26) + 50,
+		y + 102,
+		28,
+		WHITE,
+		INK,
+		260,
+		"left"
+	)
+	Glossy.button(
+		s,
+		X + W - 284,
+		y + 24,
+		266,
+		92,
+		row.kind,
+		row.label,
+		row.buy,
+		if row.coin then "bw-ico-coin" else nil
+	)
 end
 
 function Screen.build(ctx)
-	local s = Canvas.on(ctx.body)
-	local kind = "Rods"
+	local s = Glossy.on(ctx.body)
+	local tab = "Rods"
+	local asked = ctx.args and ctx.args.tab
 	for _, t in TABS do
-		if ctx.args and ctx.args.tab == t[1] then
-			kind = t[1]
+		if asked == t[1] then
+			tab = t[1]
 		end
 	end
 	local profile: Profile? = nil
 
-	-- panel, title sign (icon + title centred as one unit, wave under the title), close button
-	Canvas.img(s, "shop-panel", 131, 80, 1399, 844)
-	Canvas.img(s, "title-sign", 575, 3, 509, 170)
-	Canvas.pill(s, "bw-ico-shop", 88, 88, "Rod & Bait", 60, "3e2818", 830, 96, 12)
-	Canvas.img(s, "title-wave", 880 - 105, 124, 210, 28)
-	Canvas.fit(s, "close-button", 1480, 120, 128, 128)
-	Canvas.button(s, 1416, 56, 128, 128, ctx.close)
+	Glossy.window(s, Glossy.paint.green, "bw-ico-shop", "Shop", ctx.close)
+	local timerText, timer = Glossy.timer(s, "leaf", "New bait in 0:00")
 
-	-- cards: filled from the profile (render) into one group, cleared on every refill
-	local _, grid = Canvas.group(s, 200, 250, 1275, 575)
-	local gs = Canvas.on(grid, 200, 250)
+	local _, host = Canvas.group(s, 0, 0, 1600, 900)
+	local list: Surface? = nil -- kept until the tab changes, so buying does not scroll back to the top
 	local function fill()
-		grid:ClearAllChildren()
 		local p = profile
 		if not p then
 			return
 		end
-		local list, soon = items(kind, p)
-		for k, it in list do
-			drawCard(gs, k - 1, it)
-		end
-		if soon then
-			-- "more rods" card: same cell and size as every card, next slot
-			local k = #list
-			local ex, ey = 333 + (k % 5) * PITCH, ROW_Y[k // 5 + 1]
-			Canvas.opaque(gs, "card-empty", ex - CARD_W / 2, ey, CARD_W, CH)
-			Canvas.fit(gs, "card-empty-glyph", ex + 3, ey + 74, 117, 67)
-			for _, ln in { { "More rods arrive", 136 }, { "with each", 165 }, { "update.", 194 } } do
-				Canvas.text(
-					gs,
-					ln[1] :: string,
-					ex + 2,
-					ey + (ln[2] :: number),
-					25,
-					"5a483c",
-					nil,
-					186
-				)
+		local all = rows(tab, p)
+		if not list then
+			host:ClearAllChildren()
+			local hs = Canvas.on(host)
+			for i, t in TABS do
+				local y = Y + (i - 1) * 160
+				Glossy.tab(hs, 204, y, 174, 148, t[2], t[1], t[1] == tab)
+				Canvas.button(hs, 204, y, 174, 148, function()
+					tab, list = t[1], nil
+					fill()
+				end)
 			end
+			timer.Visible = tab == "Bait"
+			list = Glossy.column(hs, X, Y, W, H, #all * (ROW + GAP) - GAP)
+		end
+		local s2 = list :: Surface
+		s2.root:ClearAllChildren()
+		s2.z = 0
+		for i, row in all do
+			drawRow(s2, Y + (i - 1) * (ROW + GAP), row)
 		end
 	end
 
-	-- tabs: 246×80 at y 166, 14 apart; an active (teal) and an inactive (wood) copy, one shown
-	local on: { Frame } = {}
-	local off: { Frame } = {}
-	local function pick(name: string)
-		kind = name
-		for i, t in TABS do
-			on[i].Visible = t[1] == name
-			off[i].Visible = t[1] ~= name
-		end
-		fill()
-	end
-	for i, t in TABS do
-		local x = 234 + (i - 1) * 260
-		local ts, tf = Canvas.group(s, x, 166, 246, 80)
-		Canvas.opaque(ts, "tab-teal", x, 166, 246, 80)
-		Canvas.pill(ts, t[2], 66, 62, t[1], 40, "04262c", x + 123, 206)
-		on[i] = tf
-		local ws, wf = Canvas.group(s, x, 166, 246, 80)
-		Canvas.opaque(ws, "tab-wood", x, 166, 246, 80)
-		Canvas.pill(ws, t[2], 66, 62, t[1], 40, "3e3430", x + 123, 206)
-		off[i] = wf
-		Canvas.button(s, x, 166, 246, 80, function()
-			pick(t[1])
-		end)
-	end
-
-	-- wallet plank: coin + 12 px gap + amount centred as one unit
-	Canvas.img(s, "wallet-plank", 1097, 152, 328, 83)
-	local walletText, walletCoin =
-		Canvas.pill(s, "bw-ico-coin", 62, 62, "0", 46, "2e1e16", 1262, 193, 12)
-
-	-- tip plank
-	Canvas.drawW(s, "tip-plank", 283, 829, 1104)
-	Canvas.fit(s, "bw-starfish", 360, 858, 56, 56)
-	Canvas.text(s, "Tip:", 394, 857, 28, WHITE, "3e2a1e", 80, "left")
-	Canvas.text(
-		s,
-		"Buy here, equip from your Bag. Longer reach catches rarer fish!",
-		456,
-		858,
-		25,
-		"3e2a1e",
-		nil,
-		880,
-		"left"
-	)
-
-	pick(kind)
-
-	local function render(p: Profile)
-		profile = p
-		Screen.setPill(walletText, walletCoin, 62, 46, Format.short(p.coins), 1262, 12)
-		fill()
-	end
-	local lastStock = nil
-	local function tick()
-		local st = ReplicatedStorage:GetAttribute("BaitStock")
-		if kind == "Bait" and st ~= lastStock and profile then
-			lastStock = st
+	local lastStock, lastText = nil :: any, ""
+	return {
+		render = function(p: Profile)
+			profile = p
 			fill()
-		end
-	end
-	return { render = render, tick = tick }
+		end,
+		tick = function()
+			if tab ~= "Bait" then
+				return
+			end
+			local at = ReplicatedStorage:GetAttribute("BaitRestockAt")
+			local left = if type(at) == "number"
+				then math.max(0, math.ceil(at - workspace:GetServerTimeNow()))
+				else 0
+			local text = string.format("New bait in %d:%02d", left // 60, left % 60)
+			if text ~= lastText then
+				lastText = text
+				Canvas.setText(timerText, text)
+			end
+			local stock = ReplicatedStorage:GetAttribute("BaitStock")
+			if stock ~= lastStock then
+				lastStock = stock
+				fill()
+			end
+		end,
+	}
 end
 
 return Screen

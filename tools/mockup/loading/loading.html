@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8>
+<!-- The loading screen at the numbers of game/src/first/Loading.client.luau (1672x941 canvas).
+     ?bg=water|tow|island &p=0..1 -->
+<style>
+@font-face{font-family:F;src:url(FONT)}
+body{margin:0;width:1672px;height:941px;overflow:hidden;position:relative;background:linear-gradient(#5fd0ea,#0b6f9c);font-family:F}
+body>*{position:absolute}
+#bg{inset:0;width:100%;height:100%;object-fit:cover}
+#low{left:0;right:0;bottom:0;height:330px;background:linear-gradient(#08385200,#083852d0)}
+.t{white-space:nowrap;transform:translate(-50%,-50%);color:#fffaee;paint-order:stroke;-webkit-text-stroke:var(--s) #4a2d1a;stroke-linejoin:round}
+#sign{left:501px;top:0;width:670px}
+#bar{left:436px;top:786px;width:800px;height:44px;border-radius:22px;background:#fffaee80;box-shadow:0 0 0 5px #4a2d1a;overflow:hidden}
+#fill{height:100%;border-radius:22px;background:linear-gradient(#ffc163,#ff8a1f)}
+#fish{width:120px;top:744px}
+</style>
+<img id=bg><div id=low></div>
+<img id=sign src="../../../assets/art/ui/layers/cl-sign.png">
+<div class=t style="left:836px;top:168px;font-size:86px;--s:16px">Bait &amp; Ride</div>
+<div id=bar><div id=fill></div></div>
+<img id=fish src="../../../assets/art/icons/clownfish.png">
+<div class=t style="left:836px;top:882px;font-size:32px;--s:7px">Let go in the gold for a perfect cast.</div>
+<script>
+const q=new URLSearchParams(location.search),p=+(q.get('p')||.6)
+bg.src='../../../assets/art/ui/'+({water:'layers/rv-water.png',tow:'fishgame-bg-tow.png',island:'fishgame-bg-island.png'})[q.get('bg')||'water']
+fill.style.width=Math.max(44,800*p)+'px'; fish.style.left=(436+Math.max(44,800*p)-22-60)+'px'
+</script>

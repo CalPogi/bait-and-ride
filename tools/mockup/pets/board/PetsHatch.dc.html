@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pets: the egg page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Fredoka One";src:url(./art/fredoka-one.woff2) format("woff2")}
+body{margin:0}
+.pg,.pg *{box-sizing:border-box}
+.pg{position:relative;width:1600px;height:900px;overflow:hidden;overflow:clip;background:#101a4a;color:#fff;font-family:"Fredoka One","Trebuchet MS",sans-serif;user-select:none}
+.pg h1,.pg h2,.pg h3,.pg p{margin:0;font-weight:400}
+.pg button{font:inherit;color:inherit;border:0;padding:0;margin:0;background-color:transparent;cursor:pointer;transition:scale .25s cubic-bezier(.3,2.4,.5,1)}
+.pg button:active{scale:.94}
+.pg button:focus-visible{outline:5px solid #fff;outline-offset:2px;border-radius:16px}
+.a{position:absolute}
+.fill{position:absolute;left:0;top:0;width:100%;height:100%}
+.cover{background-size:cover;background-position:50% 100%}
+.art{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.pg .t{color:#fff;-webkit-text-stroke:.19em #3B2314;paint-order:stroke fill;line-height:1.05;white-space:nowrap}
+.btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background-size:100% 100%;background-repeat:no-repeat}
+.cost{display:flex;align-items:center;gap:8px}
+.cost img{width:42px;height:42px}
+.wobble{animation:wobble 3.6s ease-in-out infinite;transform-origin:50% 92%}
+@keyframes wobble{0%,55%,100%{transform:rotate(0)}62%{transform:rotate(-6deg)}70%{transform:rotate(5deg)}78%{transform:rotate(-3deg)}86%{transform:rotate(1.5deg)}}
+.drop{animation:drop .45s cubic-bezier(.3,.7,.5,1) both}
+@keyframes drop{0%{transform:translateY(-640px)}70%{transform:translateY(0) scale(1.14,.86)}85%{transform:translateY(-24px) scale(.95,1.05)}100%{transform:translateY(0) scale(1)}}
+.shake{animation:shake 1.6s linear .45s both;transform-origin:50% 90%}
+@keyframes shake{0%,100%{transform:rotate(0)}4%{transform:rotate(-9deg)}9%{transform:rotate(8deg)}14%{transform:rotate(-5deg)}19%,32%{transform:rotate(0)}36%{transform:rotate(-12deg)}41%{transform:rotate(11deg)}46%{transform:rotate(-8deg)}51%,64%{transform:rotate(0)}68%{transform:rotate(-16deg) scale(1.03)}74%{transform:rotate(15deg) scale(1.06)}80%{transform:rotate(-13deg) scale(1.08)}86%{transform:rotate(11deg) scale(1.1)}93%{transform:rotate(-6deg) scale(1.12)}}
+.halfTop{animation:flyUp .7s cubic-bezier(.2,.7,.4,1) both}
+.halfBot{animation:flyDown .7s cubic-bezier(.2,.7,.4,1) both}
+@keyframes flyUp{to{transform:translate(-90px,-520px) rotate(-38deg);opacity:0}}
+@keyframes flyDown{to{transform:translate(80px,480px) rotate(24deg);opacity:0}}
+.flash{animation:flash .7s ease-out both}
+@keyframes flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+.rays{animation:spin 26s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pop{animation:pop .7s ease-out .08s both;transform-origin:50% 90%}
+@keyframes pop{0%{transform:scale(0)}35%{transform:scale(.82,1.3)}55%{transform:scale(1.2,.82)}72%{transform:scale(.93,1.08)}86%{transform:scale(1.04,.97)}100%{transform:scale(1)}}
+.rise{animation:rise .35s ease-out .5s both}
+@keyframes rise{0%{opacity:0;transform:translateY(30px)}100%{opacity:1;transform:translateY(0)}}
+.ring{animation:ring .9s ease-out both}
+@keyframes ring{0%{transform:scale(.1);opacity:1}100%{transform:scale(1);opacity:0}}
+.shard{animation:shard 1.1s cubic-bezier(.15,.7,.3,1) both}
+@keyframes shard{0%{transform:translateX(120px) scale(1.3);opacity:1}70%{opacity:1}100%{transform:translateX(620px) scale(.5);opacity:0}}
+.spinBack{animation:spin 40s linear infinite reverse}
+.jit{animation:jit .28s linear infinite;transform-origin:50% 90%}
+@keyframes jit{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+.tbl{width:1240px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:22px;color:#3B2314;text-align:left}
+.tbl th,.tbl td{padding:0;height:42px;font-weight:400;text-align:left;border-bottom:2px solid #ead9b4}
+.tbl thead th{height:34px;font-size:20px;color:#6d5039}
+.tbl tfoot th,.tbl tfoot td{border-bottom:0;font-size:24px}
+.cell{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.cell img{width:36px;height:36px;object-fit:contain}
+.num{text-align:right;padding-right:48px;white-space:nowrap}
+.sw{width:20px;height:20px;border-radius:6px;border:3px solid #3B2314;flex:none}
+@media (prefers-reduced-motion: reduce){.pg *{animation:none!important;transition:none!important}.flash,.halfTop,.halfBot,.ring,.shard{display:none}}
+</style>
+</helmet>
+<div class="pg">
+  <div class="a cover" style="left:-20px;top:-20px;width:1640px;height:940px;background-image:url('{{img.bg}}');filter:brightness(.45) saturate(1.1)"></div>
+
+  <div class="a" style="left:18px;top:-6px;width:336px;height:112px">
+    <img class="fill" src="{{img.sign}}" alt="">
+    <h1 class="a t" style="left:0;right:0;top:36px;text-align:center;font-size:58px">Pets</h1>
+  </div>
+
+  <nav class="a" aria-label="Eggs" style="left:362px;top:8px;display:flex;gap:6px">
+    <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="4">
+      <button onClick="{{tab.pick}}" aria-pressed="{{tab.on}}" style="position:relative;width:206px;height:112px;border-radius:18px;border:4px solid {{tab.edge}};background:{{tab.bg}};box-shadow:0 4px 0 #3B2314">
+        <span class="a" style="left:0;top:0;width:84px;height:104px"><img class="a" src="{{tab.src}}" alt="" style="left:{{tab.l}};top:{{tab.t}};width:{{tab.s}};height:{{tab.s}};filter:{{tab.dim}}"></span>
+        <sc-if value="{{tab.locked}}" hint-placeholder-val="{{false}}"><img class="a" src="{{img.lock}}" alt="Locked" style="left:2px;top:2px;width:28px"></sc-if>
+        <span class="a" style="left:84px;right:0;top:0;height:104px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;text-align:center;color:{{tab.ink}};font-size:20px;line-height:22px">
+          <span style="white-space:nowrap">{{tab.name}}</span>
+          <span style="color:{{tab.noteInk}}">{{tab.note}}</span>
+        </span>
+      </button>
+    </sc-for>
+  </nav>
+
+  <div class="a" style="left:1226px;top:24px;width:242px;height:66px">
+    <img class="fill" src="{{img.wallet}}" alt="">
+    <img class="a" src="{{img.pearl}}" alt="Pearls" style="left:-14px;top:-7px;width:80px;height:80px">
+    <div class="a t" role="status" style="right:24px;top:15px;font-size:36px">{{pearlText}}</div>
+  </div>
+  <button class="a" onClick="{{closeAll}}" aria-label="Close" style="left:1490px;top:10px;width:92px;height:90px"><img class="fill" src="{{img.close}}" alt=""></button>
+
+  <section class="a" aria-label="Reef Egg" style="left:20px;top:126px;width:1560px;height:662px">
+    <div class="a cover" style="left:22px;top:22px;right:22px;bottom:22px;border-radius:18px;background-image:url('{{img.bg}}')"></div>
+    <div class="a" style="left:22px;top:22px;right:22px;bottom:22px;border-radius:18px;background:rgba(16,26,74,.28)"></div>
+    <div class="fill" style="border:46px solid transparent;border-image:url('{{img.rope}}') 88 fill;pointer-events:none"></div>
+
+    <div class="a" style="left:72px;top:52px;width:360px;height:546px">
+      <h2 class="a t" style="left:0;right:0;top:8px;text-align:center;font-size:52px">Reef Egg</h2>
+      <div class="a wobble" style="left:0;top:80px;width:360px;height:340px"><img class="a" src="{{img.eggReef}}" alt="Reef Egg" style="left:{{big.l}};top:{{big.t}};width:{{big.s}};height:{{big.s}}"></div>
+      <div class="a" style="left:0;top:446px;width:360px;height:96px;border-radius:20px;background:rgba(16,18,58,.88);border:4px solid #3B2314">
+        <p class="a" style="left:0;right:0;top:11px;text-align:center;font-size:23px;white-space:nowrap"><span style="color:#ffd23a">Epic or better</span> within {{pityLeft}} eggs</p>
+        <div class="a" style="left:16px;right:16px;top:49px;height:30px;border-radius:15px;background:#2d1a10;border:4px solid #a56a38;overflow:hidden"><div style="height:100%;width:{{pityWidth}};background:linear-gradient(#ffe27a,#ffb01f);border-radius:11px"></div></div>
+      </div>
+    </div>
+
+    <div class="a" style="left:456px;top:58px;width:1020px;display:flex;flex-direction:column;gap:12px">
+      <sc-for list="{{rows}}" as="row" hint-placeholder-count="2">
+        <div style="display:flex;justify-content:space-between;gap:18px">
+          <sc-for list="{{row.groups}}" as="g" hint-placeholder-count="3">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <h3 class="t" style="height:34px;line-height:26px;border-radius:17px;border:4px solid #3B2314;background:{{g.color}};text-align:center;font-size:22px">{{g.name}}</h3>
+              <div style="display:flex;gap:8px">
+                <sc-for list="{{g.pets}}" as="p" hint-placeholder-count="2">
+                  <div style="position:relative;width:{{p.w}};height:224px;border-radius:18px;border:4px solid {{p.edge}};background:#fff6e0;box-shadow:0 4px 0 #3B2314">
+                    <div class="a" style="left:3px;right:3px;top:3px;height:132px;border-radius:12px;background:{{g.color}};opacity:.34"></div>
+                    <img class="a" src="{{p.src}}" alt="{{p.name}}" style="left:{{p.l}};top:{{p.t}};width:{{p.s}};height:{{p.s}}">
+                    <div class="a" style="left:2px;right:2px;top:135px;height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;line-height:22px;color:#3B2314">{{p.name}}</div>
+                    <div class="a t" style="left:0;right:0;bottom:0;height:37px;line-height:37px;border-radius:0 0 13px 13px;background:{{g.color}};text-align:center;font-size:32px">{{p.pct}}</div>
+                    <sc-if value="{{p.owned}}" hint-placeholder-val="{{false}}"><img class="a" src="{{img.check}}" alt="You have it" style="right:-6px;top:-8px;width:40px"></sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <button class="a" onClick="{{togglePreview}}" aria-pressed="{{restricted}}" style="left:20px;top:800px;width:264px;height:80px;border-radius:20px;background:rgba(10,9,42,.82);border:3px dashed #aab4ee;display:flex;align-items:center;gap:10px;padding:0 10px">
+    <span style="position:relative;flex:none;width:54px;height:32px;border-radius:16px;border:3px solid #fff;background:{{switchBg}}"><span style="position:absolute;top:2px;left:{{switchX}};width:22px;height:22px;border-radius:50%;background:#fff"></span></span>
+    <span style="font-size:20px;line-height:22px;text-align:left">Preview: region without paid eggs</span>
+  </button>
+  <button class="a btn t" onClick="{{openOdds}}" style="left:300px;top:801px;width:200px;height:80px;font-size:32px;background-image:url('{{img.btnCream}}')">All odds</button>
+
+  <sc-if value="{{paid}}" hint-placeholder-val="{{true}}">
+    <button class="a btn t" onClick="{{hatchFree}}" style="left:516px;top:801px;width:270px;height:80px;font-size:28px;background-image:url('{{freeArt}}')"><span>Free eggs: {{free}}</span></button>
+    <button class="a btn" onClick="{{hatchOne}}" style="left:852px;top:789px;width:322px;height:104px;background-image:url('{{oneArt}}')">
+      <span class="t" style="font-size:36px">Hatch 1</span>
+      <span class="cost"><img src="{{img.pearl}}" alt="pearls"><span class="t" style="font-size:32px">25</span></span>
+    </button>
+    <button class="a btn" onClick="{{hatchTen}}" style="left:1190px;top:785px;width:390px;height:112px;background-image:url('{{tenArt}}')">
+      <span class="t" style="font-size:42px">Hatch 10</span>
+      <span class="cost"><img src="{{img.pearl}}" alt="pearls"><span class="t" style="font-size:34px">225</span></span>
+    </button>
+    <div class="a t" style="right:14px;top:773px;height:36px;padding:0 14px;line-height:30px;border-radius:18px;border:3px solid #3B2314;background:#d9363e;font-size:20px;pointer-events:none">Save 25</div>
+  </sc-if>
+  <sc-if value="{{restricted}}" hint-placeholder-val="{{false}}">
+    <div class="a" style="left:516px;top:789px;width:652px;height:102px;border-radius:22px;background:rgba(10,9,42,.82);border:4px solid #3B2314">
+      <p class="a t" style="left:0;right:0;top:12px;text-align:center;font-size:28px">Earn free eggs by playing</p>
+      <div class="a" style="left:14px;right:14px;bottom:10px;display:flex;justify-content:space-between;gap:10px">
+        <span style="height:40px;line-height:40px;padding:0 20px;border-radius:20px;background:#fff6e0;color:#3B2314;font-size:22px;white-space:nowrap">First egg</span>
+        <span style="height:40px;line-height:40px;padding:0 20px;border-radius:20px;background:#fff6e0;color:#3B2314;font-size:22px;white-space:nowrap">Streak day 7</span>
+        <span style="height:40px;line-height:40px;padding:0 20px;border-radius:20px;background:#fff6e0;color:#3B2314;font-size:22px;white-space:nowrap">Storm Egg: boss chase</span>
+      </div>
+    </div>
+    <button class="a btn" onClick="{{hatchFree}}" style="left:1190px;top:785px;width:390px;height:112px;background-image:url('{{freeBig}}')">
+      <span class="t" style="font-size:36px">Hatch free egg</span>
+      <span class="t" style="font-size:24px">You have {{free}}</span>
+    </button>
+  </sc-if>
+
+  <sc-if value="{{showToast}}" hint-placeholder-val="{{false}}">
+    <div class="a t" role="status" style="left:{{toastLeft}};top:{{toastTop}};translate:-50% 0;white-space:nowrap;padding:10px 30px 14px;border-radius:30px;background:#10123a;border:4px solid #3B2314;font-size:28px;z-index:40">{{toast}}</div>
+  </sc-if>
+
+  <sc-if value="{{showOdds}}" hint-placeholder-val="{{false}}">
+    <div class="fill" role="dialog" aria-label="All odds" style="z-index:10;background:rgba(8,8,36,.8)">
+      <div class="a" style="left:130px;top:12px;width:1340px;height:876px;border-radius:28px;background:#fff6e0;border:6px solid #3B2314;color:#3B2314">
+        <h2 class="a" style="left:44px;top:20px;font-size:42px">Reef Egg: all odds</h2>
+        <button class="a btn t" onClick="{{closeOdds}}" style="right:30px;top:12px;width:190px;height:66px;font-size:30px;background-image:url('{{img.btnCream}}')">Close</button>
+        <table class="a tbl" style="left:44px;top:84px">
+          <thead><tr><th scope="col" style="width:25%"><div class="cell">Pet</div></th><th scope="col" style="width:18%"><div class="cell">Rarity</div></th><th scope="col" style="width:14%"><div class="num">Chance</div></th><th scope="col" style="width:25%"><div class="cell">Perk</div></th><th scope="col" style="width:18%"><div class="num">If you have it</div></th></tr></thead>
+          <tbody>
+<tr><th scope="row"><div class="cell"><img src="{{img.fox}}" alt="">Tide Fox</div></th><td><div class="cell"><span class="sw" style="background:#F2A91E"></span>Legendary</div></td><td><div class="num">3%</div></td><td><div class="cell">+20% luck</div></td><td><div class="num">60 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.dragon}}" alt="">Coral Dragon</div></th><td><div class="cell"><span class="sw" style="background:#A25CE0"></span>Epic</div></td><td><div class="num">4%</div></td><td><div class="cell">+15% luck</div></td><td><div class="num">25 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.parrot}}" alt="">Pirate Parrot</div></th><td><div class="cell"><span class="sw" style="background:#A25CE0"></span>Epic</div></td><td><div class="num">4%</div></td><td><div class="cell">+20% sell value</div></td><td><div class="num">25 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.redpanda}}" alt="">Surf Panda</div></th><td><div class="cell"><span class="sw" style="background:#4DA3E8"></span>Rare</div></td><td><div class="num">5.5%</div></td><td><div class="cell">+15% ramp coins</div></td><td><div class="num">12 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.capybara}}" alt="">Captain Capy</div></th><td><div class="cell"><span class="sw" style="background:#4DA3E8"></span>Rare</div></td><td><div class="num">5.5%</div></td><td><div class="cell">+15% tank income</div></td><td><div class="num">12 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.axolotl}}" alt="">Bubble Axolotl</div></th><td><div class="cell"><span class="sw" style="background:#4DA3E8"></span>Rare</div></td><td><div class="num">5.5%</div></td><td><div class="cell">+10% luck</div></td><td><div class="num">12 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.cat}}" alt="">Snorkel Cat</div></th><td><div class="cell"><span class="sw" style="background:#5DBB4B"></span>Uncommon</div></td><td><div class="num">9.5%</div></td><td><div class="cell">Fish tire 10% faster</div></td><td><div class="num">8 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.otter}}" alt="">Clam Otter</div></th><td><div class="cell"><span class="sw" style="background:#5DBB4B"></span>Uncommon</div></td><td><div class="num">9.5%</div></td><td><div class="cell">+10% tank income</div></td><td><div class="num">8 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.gull}}" alt="">Snack Gull</div></th><td><div class="cell"><span class="sw" style="background:#5DBB4B"></span>Uncommon</div></td><td><div class="num">9.5%</div></td><td><div class="cell">+10% sell value</div></td><td><div class="num">8 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.pup}}" alt="">Beach Pup</div></th><td><div class="cell"><span class="sw" style="background:#C9D3DA"></span>Common</div></td><td><div class="num">11%</div></td><td><div class="cell">+5% fish weight</div></td><td><div class="num">5 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.frog}}" alt="">Lily Frog</div></th><td><div class="cell"><span class="sw" style="background:#C9D3DA"></span>Common</div></td><td><div class="num">11%</div></td><td><div class="cell">5% free casts</div></td><td><div class="num">5 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.hermit}}" alt="">Shelly Crab</div></th><td><div class="cell"><span class="sw" style="background:#C9D3DA"></span>Common</div></td><td><div class="num">11%</div></td><td><div class="cell">+5% sell value</div></td><td><div class="num">5 pearls</div></td></tr>
+<tr><th scope="row"><div class="cell"><img src="{{img.duck}}" alt="">Puddle Duck</div></th><td><div class="cell"><span class="sw" style="background:#C9D3DA"></span>Common</div></td><td><div class="num">11%</div></td><td><div class="cell">+5% ramp coins</div></td><td><div class="num">5 pearls</div></td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row"><div class="cell">Total</div></th><td><br></td><td><div class="num">100%</div></td><td><br></td><td><br></td></tr></tfoot>
+        </table>
+        <div class="a" style="left:44px;right:44px;bottom:16px;font-size:22px;line-height:30px">
+          <p>Guarantee: if 49 eggs in a row give no Epic or Legendary, the 50th is one of them.</p>
+          <p>On that egg: Epic 72.7273%, Legendary 27.2727%.</p>
+          <p>A 10 is ten single eggs, each with these same chances.</p>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showTen}}" hint-placeholder-val="{{false}}">
+    <div class="fill" role="dialog" aria-label="Hatching ten eggs" style="z-index:20;background:rgba(8,9,40,.97)">
+      <h2 class="a t" style="left:0;right:0;top:28px;text-align:center;font-size:60px">{{tenTitle}}</h2>
+      <div class="a" style="left:80px;top:118px;width:1440px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px">
+        <sc-for list="{{cells}}" as="c" hint-placeholder-count="10">
+          <div style="position:relative;height:312px;border-radius:22px;border:5px solid {{c.edge}};background:{{c.bg}};box-shadow:{{c.glow}}">
+            <sc-if value="{{c.closed}}" hint-placeholder-val="{{true}}">
+              <div class="a" style="left:0;right:0;top:34px;height:234px"><div class="{{c.eggClass}}" style="position:absolute;left:0;top:0;width:100%;height:100%"><img class="a" src="{{c.eggSrc}}" alt="Egg" style="left:{{cellEgg.l}};top:{{cellEgg.t}};width:{{cellEgg.s}};height:{{cellEgg.s}}"></div></div>
+            </sc-if>
+            <sc-if value="{{c.open}}" hint-placeholder-val="{{false}}">
+              <div class="a pop" style="left:0;right:0;top:4px;height:190px"><img class="a" src="{{c.src}}" alt="{{c.name}}" style="left:{{c.l}};top:{{c.t}};width:{{c.s}};height:{{c.s}}"></div>
+              <div class="a t" style="left:0;right:0;top:197px;text-align:center;font-size:28px">{{c.name}}</div>
+              <div class="a t" style="left:0;right:0;top:234px;text-align:center;font-size:22px">{{c.rarity}}</div>
+              <div class="a" style="left:10px;right:10px;bottom:8px;height:36px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:18px;background:{{c.tagBg}};color:{{c.tagInk}};font-size:22px;white-space:nowrap">
+                <sc-if value="{{c.isDup}}" hint-placeholder-val="{{false}}"><img src="{{img.pearl}}" alt="" style="width:30px;height:30px"></sc-if>{{c.tag}}
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <sc-if value="{{tenDone}}" hint-placeholder-val="{{false}}">
+        <div class="a" style="left:0;right:0;top:786px;display:flex;justify-content:center;gap:40px">
+          <button class="btn t" onClick="{{again}}" style="width:390px;height:100px;font-size:36px;background-image:url('{{againArt}}')">{{againText}}</button>
+          <button class="btn t" onClick="{{closeHatch}}" style="width:260px;height:100px;font-size:40px;background-image:url('{{img.btnCream}}')">OK</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{tenRunning}}" hint-placeholder-val="{{true}}">
+        <button class="a btn t" onClick="{{skip}}" style="right:36px;top:22px;width:180px;height:80px;font-size:32px;background-image:url('{{img.btnCream}}')">Skip</button>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showOne}}" hint-placeholder-val="{{false}}">
+    <div class="fill" role="dialog" aria-label="Hatching" style="z-index:25;background:{{dimBg}};transition:background .5s;overflow:hidden">
+      <sc-if value="{{eggStage}}" hint-placeholder-val="{{true}}">
+        <div class="a" style="left:550px;top:150px;width:500px;height:500px">
+          <div class="fill drop"><div class="fill shake"><img class="art" src="{{eggSrc}}" alt="The egg is hatching"></div></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{lit}}" hint-placeholder-val="{{false}}">
+        <div class="a" style="left:50px;top:-420px;width:1500px;height:1500px">
+          <div class="fill rays" style="border-radius:50%;background:repeating-conic-gradient({{won.color}} 0deg 8deg,transparent 8deg 22.5deg);-webkit-mask-image:radial-gradient(closest-side,#000 30%,transparent 95%);mask-image:radial-gradient(closest-side,#000 30%,transparent 95%);opacity:.75"></div>
+          <div class="fill spinBack" style="border-radius:50%;background:repeating-conic-gradient({{won.color}} 0deg 3deg,transparent 3deg 15deg);-webkit-mask-image:radial-gradient(closest-side,#000 20%,transparent 70%);mask-image:radial-gradient(closest-side,#000 20%,transparent 70%);opacity:.6"></div>
+        </div>
+        <div class="a" style="left:390px;top:-80px;width:820px;height:820px;background:radial-gradient(closest-side,{{won.color}},transparent);opacity:.85"></div>
+        <div class="a ring" style="left:300px;top:-170px;width:1000px;height:1000px;border-radius:50%;border:34px solid {{won.color}};opacity:0"></div>
+      </sc-if>
+      <sc-if value="{{dark}}" hint-placeholder-val="{{false}}">
+        <div class="a" style="left:440px;top:-30px;width:720px;height:720px;background:radial-gradient(closest-side,{{won.color}},transparent);opacity:.4"></div>
+      </sc-if>
+      <sc-if value="{{opened}}" hint-placeholder-val="{{false}}">
+        <div class="a pop" style="left:560px;top:80px;width:480px;height:480px"><img class="a" src="{{won.src}}" alt="{{won.alt}}" style="left:{{won.l}};top:{{won.t}};width:{{won.s}};height:{{won.s}};filter:{{petFilter}};transition:filter .35s"></div>
+        <div class="a halfTop" style="left:550px;top:150px;width:500px;height:500px"><img class="art" src="{{img.shellTop}}" alt=""></div>
+        <div class="a halfBot" style="left:550px;top:150px;width:500px;height:500px"><img class="art" src="{{img.shellBot}}" alt=""></div>
+      </sc-if>
+      <sc-if value="{{lit}}" hint-placeholder-val="{{false}}">
+        <sc-for list="{{shards}}" as="sh" hint-placeholder-count="0">
+          <div class="a" style="left:800px;top:330px;width:0;height:0;transform:rotate({{sh.angle}})"><div class="shard" style="position:absolute;left:0;top:-12px;width:{{sh.size}};height:24px;border-radius:12px;background:{{sh.color}};border:3px solid #3B2314;opacity:0"></div></div>
+        </sc-for>
+        <div class="fill flash" style="background:radial-gradient(circle at 50% 38%,#fff 6%,{{won.color}} 36%,transparent 72%);opacity:0;pointer-events:none"></div>
+        <div class="a rise" style="left:0;right:0;top:566px;display:flex;flex-direction:column;align-items:center;gap:12px">
+          <h2 class="t" style="font-size:80px">{{won.name}}</h2>
+          <div style="display:flex;gap:16px;align-items:center">
+            <span class="t" style="height:56px;line-height:48px;padding:0 24px;border-radius:28px;border:4px solid #3B2314;background:{{won.color}};font-size:32px">{{won.rarity}}</span>
+            <span style="height:56px;line-height:48px;padding:0 24px;border-radius:28px;border:4px solid #3B2314;background:#fff6e0;color:#3B2314;font-size:32px;white-space:nowrap">{{won.perk}}</span>
+          </div>
+        </div>
+        <sc-if value="{{won.isNew}}" hint-placeholder-val="{{true}}">
+          <div class="a rise" style="left:290px;top:130px;width:220px;height:114px"><img class="fill" src="{{img.ribbon}}" alt=""><span class="a t" style="left:0;right:0;top:30px;text-align:center;font-size:44px">New</span></div>
+        </sc-if>
+        <sc-if value="{{won.isDup}}" hint-placeholder-val="{{false}}">
+          <div class="a rise" style="left:230px;top:150px;height:92px;display:flex;align-items:center;gap:10px;padding:0 26px 0 14px;border-radius:46px;background:#10123a;border:4px solid #ffb8d6"><img src="{{img.pearl}}" alt="" style="width:72px;height:72px"><span class="t" style="font-size:36px">+{{won.back}} pearls</span></div>
+        </sc-if>
+      </sc-if>
+      <sc-if value="{{oneDone}}" hint-placeholder-val="{{false}}">
+        <div class="a" style="left:0;right:0;top:772px;display:flex;justify-content:center;gap:28px">
+          <button class="btn t" onClick="{{equip}}" style="width:290px;height:104px;font-size:36px;background-image:url('{{img.btnCream}}')">{{equipText}}</button>
+          <button class="btn t" onClick="{{again}}" style="width:330px;height:104px;font-size:36px;background-image:url('{{againArt}}')">{{againText}}</button>
+          <button class="btn t" onClick="{{closeHatch}}" style="width:230px;height:104px;font-size:40px;background-image:url('{{img.btnCream}}')">OK</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{revealRunning}}" hint-placeholder-val="{{true}}">
+        <button class="a btn t" onClick="{{skip}}" style="right:36px;top:30px;width:180px;height:80px;font-size:32px;background-image:url('{{img.btnCream}}')">Skip</button>
+      </sc-if>
+    </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+// Every picture the page uses. Swap these strings for uploaded urls.
+const IMG = {
+  bg: './art/bg-boards.webp',
+  rope: './art/panel-border.webp',
+  sign: './art/title-sign.webp',
+  wallet: './art/wallet-plank.webp',
+  close: './art/close-button.webp',
+  pearl: './art/pearl.webp',
+  btnCream: './art/rv-btn-cream.webp',
+  btnOrange: './art/rv-btn-orange.webp',
+  btnGrey: './art/btn-grey.webp',
+  lock: './art/rw-lock.webp',
+  check: './art/check.webp',
+  ribbon: './art/rv-new.webp',
+  eggReef: './art/egg-reef.webp',
+  crack1: './art/egg-reef-crack1.webp',
+  crack2: './art/egg-reef-crack2.webp',
+  shellTop: './art/egg-reef-top.webp',
+  shellBot: './art/egg-reef-bottom.webp',
+  eggFrost: './art/egg-frost.webp',
+  eggAbyss: './art/egg-abyss.webp',
+  eggStorm: './art/egg-storm.webp',
+  duck: './art/pet-duck.webp',
+  hermit: './art/pet-hermit.webp',
+  frog: './art/pet-frog.webp',
+  pup: './art/pet-pup.webp',
+  gull: './art/pet-gull.webp',
+  otter: './art/pet-otter.webp',
+  cat: './art/pet-cat.webp',
+  axolotl: './art/pet-axolotl.webp',
+  capybara: './art/pet-capybara.webp',
+  redpanda: './art/pet-redpanda.webp',
+  parrot: './art/pet-parrot.webp',
+  dragon: './art/pet-dragon.webp',
+  fox: './art/pet-fox.webp'
+};
+
+const RARITY = {
+  Common: { color: '#C9D3DA', chance: 11, pct: '11%', back: 5, rank: 0 },
+  Uncommon: { color: '#5DBB4B', chance: 9.5, pct: '9.5%', back: 8, rank: 1 },
+  Rare: { color: '#4DA3E8', chance: 5.5, pct: '5.5%', back: 12, rank: 2 },
+  Epic: { color: '#A25CE0', chance: 4, pct: '4%', back: 25, rank: 3 },
+  Legendary: { color: '#F2A91E', chance: 3, pct: '3%', back: 60, rank: 4 }
+};
+
+const PETS = [
+  ['duck', 'Puddle Duck', 'Common', '+5% ramp coins'],
+  ['hermit', 'Shelly Crab', 'Common', '+5% sell value'],
+  ['frog', 'Lily Frog', 'Common', '5% free casts'],
+  ['pup', 'Beach Pup', 'Common', '+5% fish weight'],
+  ['gull', 'Snack Gull', 'Uncommon', '+10% sell value'],
+  ['otter', 'Clam Otter', 'Uncommon', '+10% tank income'],
+  ['cat', 'Snorkel Cat', 'Uncommon', 'Fish tire 10% faster'],
+  ['axolotl', 'Bubble Axolotl', 'Rare', '+10% luck'],
+  ['capybara', 'Captain Capy', 'Rare', '+15% tank income'],
+  ['redpanda', 'Surf Panda', 'Rare', '+15% ramp coins'],
+  ['parrot', 'Pirate Parrot', 'Epic', '+20% sell value'],
+  ['dragon', 'Coral Dragon', 'Epic', '+15% luck'],
+  ['fox', 'Tide Fox', 'Legendary', '+20% luck']
+].map(([id, name, rarity, perk]) => ({ id, name, rarity, perk }));
+
+// Where the drawing sits inside each picture (left, top, right, bottom as parts of the square),
+// so every pet and egg fills its box however much empty room its file has.
+const BOX = {
+  duck: [0.183, 0.053, 0.817, 0.919], hermit: [0.059, 0.072, 0.92, 0.947], frog: [0.13, 0.062, 0.923, 0.948],
+  pup: [0.181, 0.091, 0.827, 0.936], gull: [0.095, 0.037, 0.858, 0.911], otter: [0.083, 0.067, 0.844, 0.928],
+  cat: [0.195, 0.058, 0.873, 0.922], axolotl: [0.017, 0.048, 0.931, 0.908], capybara: [0.197, 0.023, 0.805, 0.973],
+  redpanda: [0.034, 0.07, 0.917, 0.912], parrot: [0.019, 0.083, 0.941, 0.93], dragon: [0.055, 0.025, 0.97, 0.941],
+  fox: [0.008, 0.091, 0.922, 0.939],
+  eggReef: [0.023, 0.152, 0.995, 0.936], eggFrost: [0.013, 0.062, 0.963, 0.977],
+  eggAbyss: [0.016, 0.156, 0.959, 0.942], eggStorm: [0.036, 0.156, 0.978, 0.964]
+};
+
+// Size and place of a square picture so its drawing fills a w by h box.
+function fit(id, w, h, fill = 0.98) {
+  const [x0, y0, x1, y1] = BOX[id];
+  const s = Math.min(w / (x1 - x0), h / (y1 - y0)) * fill;
+  return { s: s + 'px', l: (w / 2 - (s * (x0 + x1)) / 2) + 'px', t: (h / 2 - (s * (y0 + y1)) / 2) + 'px' };
+}
+
+class Component extends DCLogic {
+  state = {
+    pearls: 1420, free: 1, dry: 12, owned: { duck: true, hermit: true }, equipped: 'duck',
+    restricted: false, odds: false, toast: '', hatch: null
+  };
+
+  timers = [];
+
+  componentWillUnmount() { this.clearTimers(); clearTimeout(this.toastTimer); }
+
+  clearTimers() { this.timers.forEach(clearTimeout); this.timers = []; }
+
+  later(ms, fn) { this.timers.push(setTimeout(fn, ms)); }
+
+  still() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  say(text) {
+    clearTimeout(this.toastTimer);
+    this.setState({ toast: text });
+    this.toastTimer = setTimeout(() => this.setState({ toast: '' }), 2200);
+  }
+
+  // One egg. dry = eggs in a row without Epic or Legendary; the 50th is sure.
+  roll(dry) {
+    let pet;
+    if (dry >= 49) {
+      const rarity = Math.random() * 11 < 8 ? 'Epic' : 'Legendary';
+      const pool = PETS.filter((p) => p.rarity === rarity);
+      pet = pool[Math.floor(Math.random() * pool.length)];
+    } else {
+      let x = Math.random() * 100;
+      pet = PETS.find((p) => (x -= RARITY[p.rarity].chance) < 0) || PETS[PETS.length - 1];
+    }
+    return { pet, dry: RARITY[pet.rarity].rank >= 3 ? 0 : dry + 1 };
+  }
+
+  hatch(count, useFree) {
+    const s = this.state;
+    if (s.hatch) return;
+    const price = useFree ? 0 : count === 10 ? 225 : 25;
+    if (useFree && s.free < 1) return this.say('Next free egg: streak day 7');
+    if (!useFree && s.restricted) return;
+    if (s.pearls < price) return this.say('Not enough pearls');
+    let dry = s.dry;
+    const owned = { ...s.owned };
+    const results = [];
+    for (let i = 0; i < count; i++) {
+      const r = this.roll(dry);
+      dry = r.dry;
+      const isNew = !owned[r.pet.id];
+      owned[r.pet.id] = true;
+      results.push({ ...r.pet, isNew, back: isNew ? 0 : RARITY[r.pet.rarity].back });
+    }
+    // best one is shown last
+    results.sort((a, b) => RARITY[a.rarity].rank - RARITY[b.rarity].rank || Number(a.isNew) - Number(b.isNew));
+    this.clearTimers();
+    this.pending = { owned, pearls: results.reduce((n, r) => n + r.back, 0), dry };
+    this.setState({
+      pearls: s.pearls - price, free: s.free - (useFree ? 1 : 0), toast: '',
+      hatch: { count, useFree, results, stage: 'egg', crack: 0, shown: 0, spot: null, lit: false }
+    });
+    if (this.still()) return this.later(30, () => this.finish());
+    const big = (r) => RARITY[r.rarity].rank >= 3;
+    if (count === 1) {
+      // Epic and Legendary stay a dark shape for a while before the light comes on.
+      const dark = !big(results[0]) ? 0 : results[0].rarity === 'Legendary' ? 1800 : 1400;
+      this.later(950, () => this.patch({ crack: 1 }));
+      this.later(1500, () => this.patch({ crack: 2 }));
+      this.later(2100, () => this.patch({ stage: 'burst', lit: !dark }));
+      if (dark) this.later(2100 + dark, () => this.patch({ lit: true }));
+      this.later(3000 + (dark ? dark + 200 : 0), () => this.finish());
+    } else {
+      let t = 500;
+      results.forEach((r, i) => {
+        t += i === 9 ? 900 : 340;
+        if (!big(r)) return this.later(t, () => this.patch({ shown: i + 1 }));
+        const dark = r.rarity === 'Legendary' ? 1600 : 1200;
+        this.later(t, () => this.patch({ spot: i, lit: false }));
+        this.later(t + dark, () => this.patch({ lit: true }));
+        t += dark + 1600;
+        this.later(t, () => this.patch({ spot: null, shown: i + 1 }));
+      });
+      this.later(t + 700, () => this.finish());
+    }
+  }
+
+  patch(change) { this.setState((s) => (s.hatch ? { hatch: { ...s.hatch, ...change } } : {})); }
+
+  // Pays out and shows the result. Used by the timers and by Skip.
+  finish() {
+    this.clearTimers();
+    const p = this.pending;
+    if (!p) return;
+    this.pending = null;
+    this.setState((s) => ({
+      owned: p.owned, dry: p.dry, pearls: s.pearls + p.pearls,
+      hatch: { ...s.hatch, stage: 'done', shown: 10, spot: null, lit: true }
+    }));
+  }
+
+  again() {
+    const h = this.state.hatch;
+    if (!h) return;
+    const useFree = this.state.restricted || (h.useFree && this.state.free > 0);
+    const price = h.count === 10 ? 225 : 25;
+    if (useFree && this.state.free < 1) return this.say('Next free egg: streak day 7');
+    if (!useFree && this.state.pearls < price) return this.say('Not enough pearls');
+    this.setState({ hatch: null });
+    this.later(40, () => this.hatch(h.count, useFree));
+  }
+
+  renderVals() {
+    const s = this.state;
+    const h = s.hatch;
+    const card = (p, w) => ({
+      ...p, w: w + 'px', ...fit(p.id, w - 8, 130), src: IMG[p.id], pct: RARITY[p.rarity].pct, owned: !!s.owned[p.id],
+      edge: s.equipped === p.id ? '#ffb000' : '#3B2314'
+    });
+    const group = (name, w) => ({ name, color: RARITY[name].color, pets: PETS.filter((p) => p.rarity === name).map((p) => card(p, w)) });
+    const rows = [
+      { groups: [group('Legendary', 160), group('Epic', 160), group('Rare', 160)] },
+      { groups: [group('Uncommon', 137.4), group('Common', 137.4)] }
+    ];
+    const tabs = [
+      { name: 'Reef Egg', note: 'Open', key: 'eggReef', src: IMG.eggReef, locked: false, msg: '' },
+      { name: 'Frost Egg', note: 'Update 1', key: 'eggFrost', src: IMG.eggFrost, locked: true, msg: 'Frost Egg comes in Update 1' },
+      { name: 'Abyss Egg', note: 'Update 2', key: 'eggAbyss', src: IMG.eggAbyss, locked: true, msg: 'Abyss Egg comes in Update 2' },
+      { name: 'Storm Egg', note: 'Boss chase only', key: 'eggStorm', src: IMG.eggStorm, locked: true, msg: 'Win a Storm Egg in the boss chase. It is never sold.' }
+    ].map((t) => ({
+      ...t, ...fit(t.key, 82, 100, 1), on: !t.locked, noteInk: t.locked ? '#ffd23a' : '#1f7a2e', bg: t.locked ? '#262a5c' : '#fff6e0', edge: t.locked ? '#3B2314' : '#ffd23a',
+      ink: t.locked ? '#dfe5ff' : '#3B2314', dim: t.locked ? 'brightness(.8) saturate(.75)' : 'none',
+      pick: () => { if (t.locked) this.say(t.msg); }
+    }));
+
+    const one = !!h && h.count === 1;
+    const ten = !!h && h.count === 10;
+    const done = !!h && h.stage === 'done';
+    // The one pet on the big screen: the single hatch, or an Epic or Legendary out of ten.
+    const spot = ten && h.spot !== null;
+    const showOne = one || spot;
+    let won = { color: '#fff' };
+    let opened = false;
+    let lit = false;
+    let shards = [];
+    if (showOne) {
+      const r = h.results[one ? 0 : h.spot];
+      const color = RARITY[r.rarity].color;
+      won = { ...r, ...fit(r.id, 480, 480), src: IMG[r.id], color, isDup: !r.isNew };
+      opened = spot || h.stage !== 'egg';
+      lit = opened && h.lit;
+      const rank = RARITY[r.rarity].rank;
+      const n = 10 + rank * 6;
+      if (lit) shards = Array.from({ length: n }, (_, i) => ({
+        angle: (i * 360) / n + 7 + 'deg', size: (i % 3 === 0 ? 70 : 40) + rank * 6 + 'px', color: i % 4 === 0 ? '#fff' : color
+      }));
+    }
+    const dark = opened && !lit;
+    // the name must not give the pet away while it is still a shape
+    won.alt = dark ? 'A pet in the dark' : won.name;
+    const grand = opened && showOne && RARITY[won.rarity].rank >= 3;
+    const cells = !ten ? [] : h.results.map((r, i) => {
+      const open = done || i < h.shown;
+      const next = !open && i === h.shown;
+      const color = RARITY[r.rarity].color;
+      return {
+        ...r, ...fit(r.id, 260, 190), src: IMG[r.id], open, closed: !open, isDup: !r.isNew,
+        eggSrc: next ? (i === 9 ? IMG.crack2 : IMG.crack1) : IMG.eggReef,
+        eggClass: next ? 'jit' : '',
+        edge: open ? color : '#3B2314',
+        bg: open ? 'radial-gradient(circle at 50% 30%,' + color + ',#1c2058 85%)' : '#1c2058',
+        glow: open && RARITY[r.rarity].rank >= 3 ? '0 0 36px 8px ' + color : '0 5px 0 rgba(0,0,0,.35)',
+        tag: r.isNew ? 'New' : '+' + r.back + ' pearls',
+        tagBg: r.isNew ? '#ffd23a' : '#10123a', tagInk: r.isNew ? '#3B2314' : '#fff'
+      };
+    });
+
+    const useFreeAgain = !!h && (s.restricted || (h.useFree && s.free > 0));
+    const againCost = ten ? 225 : 25;
+    const canAgain = useFreeAgain ? s.free > 0 : s.pearls >= againCost;
+
+    return {
+      img: IMG, tabs, rows, won, cells, opened, lit, dark, shards,
+      big: fit('eggReef', 360, 340), cellEgg: fit('eggReef', 260, 234, 0.9),
+      petFilter: dark ? 'brightness(0) drop-shadow(0 0 10px ' + won.color + ') drop-shadow(0 0 34px ' + won.color + ')' : 'none',
+      dimBg: grand ? 'rgba(2,2,10,.99)' : 'rgba(8,9,40,.96)',
+      revealRunning: showOne && !done,
+      toastTop: h ? '32px' : '724px', toastLeft: h ? '230px' : '50%',
+      pearlText: s.pearls.toLocaleString('en-US'),
+      free: s.free,
+      pityLeft: 50 - s.dry,
+      pityWidth: Math.max(4, (s.dry / 50) * 100) + '%',
+      restricted: s.restricted, paid: !s.restricted,
+      switchBg: s.restricted ? '#3f9b31' : '#3a3f70', switchX: s.restricted ? '24px' : '2px',
+      freeArt: s.free > 0 ? IMG.btnCream : IMG.btnGrey,
+      freeBig: s.free > 0 ? IMG.btnOrange : IMG.btnGrey,
+      oneArt: s.pearls >= 25 ? IMG.btnCream : IMG.btnGrey,
+      tenArt: s.pearls >= 225 ? IMG.btnOrange : IMG.btnGrey,
+      togglePreview: () => this.setState({ restricted: !s.restricted, toast: '' }),
+      openOdds: () => this.setState({ odds: true }),
+      closeOdds: () => this.setState({ odds: false }),
+      showOdds: s.odds,
+      closeAll: () => this.say('Closes the page in the game'),
+      hatchOne: () => this.hatch(1, false),
+      hatchTen: () => this.hatch(10, false),
+      hatchFree: () => this.hatch(1, true),
+      showToast: !!s.toast, toast: s.toast,
+      showOne, showTen: ten,
+      eggStage: one && h.stage === 'egg',
+      eggSrc: one ? [IMG.eggReef, IMG.crack1, IMG.crack2][h.crack] : IMG.eggReef,
+      oneDone: one && done,
+      tenDone: ten && done, tenRunning: ten && !done,
+      tenTitle: done ? 'You got 10 pets' : 'Hatching 10 eggs',
+      skip: () => this.finish(),
+      equip: () => this.setState({ equipped: h.results[0].id }),
+      equipText: one && s.equipped === h.results[0].id ? 'Equipped' : 'Equip',
+      again: () => this.again(),
+      againText: useFreeAgain ? 'Again: free' : 'Again: ' + againCost + ' pearls',
+      againArt: canAgain ? IMG.btnOrange : IMG.btnGrey,
+      closeHatch: () => { this.clearTimers(); this.setState({ hatch: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

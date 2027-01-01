@@ -1,0 +1,15 @@
+// plays the approved film page and writes what the Roblox test needs: wave state, camera, rider, wake, plus the film's own pictures
+const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
+(async () => {
+  const SITE = '/mnt/project-files/surf-and-boss/approved-sea', T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+  const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; const f = path.join(SITE, u === '/' ? 'index.html' : u); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } let b = fs.readFileSync(f); if (u === '/show.js') b = Buffer.concat([b, Buffer.from(`\nwindow.__probe=()=>{const G=WAVEKIT.GW,O=REAL.O,b=REAL.big,a=(v)=>[v.x,v.y,v.z].map(n=>+n.toFixed(3)),q=(o)=>{o.updateMatrixWorld(true);return o.matrixWorld.elements.map(n=>+n.toFixed(4))};return{part:S.part,t:WAVEKIT.seaW.t.value,mist:WAVEKIT.seaW.mist.value,G:{z:G.z,t:G.t,ox:G.ox,on:G.mesh.visible},O:{z:O.z,t:O.t,h:REAL.O.crest(-60).h,zc:O.mesh.position.z,on:O.mesh.visible},big:{...b},cam:q(cam),fov:cam.fov,me:q(me),bd:q(board),wake:WAVEKIT.WK.mesh.visible?{p:Array.from(WAVEKIT.WK.p,n=>+n.toFixed(2)),u:Array.from(WAVEKIT.WK.u,n=>+n.toFixed(2)),n:WAVEKIT.WK.g.drawRange.count/24+1}:null}}`)]); r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(b); }).listen(0);
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const p = await b.newPage({ viewport: { width: 1280, height: 592 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
+  await p.addInitScript(() => { let k = 1; window.reseed = (n) => { k = n >>> 0; }; Math.random = () => { k = (k + 0x6D2B79F5) >>> 0; let t = Math.imul(k ^ (k >>> 15), 1 | k); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; window.off = false; for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...x) { if (!window.off) return o.apply(this, x); }; } });
+  await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => window.__show && window.__probe, null, { timeout: 90000 });
+  await p.evaluate(() => { window.n = 0; window.tick = (off) => { window.off = off; reseed(++window.n * 7919); __show.step(); reseed(window.n * 104729); __show.draw(); }; });
+  const stills = (process.argv[2] || '').split(',').map(Number), A = [], end = +process.argv[3]; fs.mkdirSync('ref', { recursive: true });
+  for (let i = 1; i <= end * 30; i++) { const s = stills.some((t) => Math.round(t * 30) === i); await p.evaluate((o) => tick(o), !s); if (s) await p.screenshot({ path: `ref/${(i / 30).toFixed(1)}.jpg`, type: 'jpeg', quality: 92 }); A.push(await p.evaluate(() => __probe())); }
+  // first vertices of the sheet for checking the port
+  fs.writeFileSync('probe.json', JSON.stringify(A)); await b.close(); srv.close();
+})();

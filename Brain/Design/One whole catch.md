@@ -123,9 +123,12 @@ Four catches in Studio, each about 3 s into the ride.
 
 ## The whirlpool under the "?" (2027-01-02)
 Kiel, on the ribbons that hung off the ball's left side: "the whirlpool couldve been better, center it".
-- One round funnel straight under the ball: wide and flat on the sea, a narrow neck, closing round the ball's underside. Dark water inside, two layers of foam streaks winding up around it, spray where it stands on the sea.
-- Every kick of the fish runs up it as a bulge; at the end the ball drinks it up.
-- The camera starts wide and high enough to show its foot on the sea, then moves in on the ball as the fish fights.
+- **Second try (2027-01-02).** Kiel on the first funnel (place version 315): "whirlpool animation looks shi". Its foam was four even stripes that turned as one stiff piece, like a screw or a barber pole, on a wide flat disc. Now it moves as in the approved film: a thick column of torn white water that shoots up into the ball, straight under it.
+- Rules for its movement: nothing turns as one piece. The inner foam climbs at 24 studs/s and turns 2.6 rad/s, the outer layer at 0.72 and 0.58 of that. The outline is lumps that travel up with the water. The column swings like a hose with both ends under the ball. Foam is measured in studs, so it never stretches when the column shrinks.
+- The foam picture is torn at both sides. Side by side that showed as a dark stripe, so only its middle is used, there and back, and shifted by one height per turn so that it doesn't look mirrored.
+- Every kick adds speed and sends a swell up; drops tear off its side and fall back, spray circles its foot; at the end the ball drinks it up. The camera stays close, as in the film.
+- Learned from: [tornado effect](https://80.lv/articles/creating-a-tornado-in-unity/) (inner layers faster than outer, outline pushed by moving noise), [water effects](https://80.lv/articles/making-layered-water-vfx-inspired-by-avatar-the-last-airbender) (foam where water meets air, layers out of step), [waterspouts](https://education.nationalgeographic.org/resource/waterspout/) (spray ring at the foot).
+- The film above, the game's shape below (drawn outside Studio, 15 pictures a second): ![[whirlpool-film-above-game-below.jpg]]
 - Look at it without Studio: `tools/studio-tests/whirlpool.luau` and `whirlpool.py`.
 
 ## Losing the ride: a wipeout (2027-01-02)

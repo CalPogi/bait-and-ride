@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-02: The whirlpool is a rushing column of torn water, as in the film, not a turning funnel.** See [[One whole catch]].
+  **Why:** Kiel, on version 315: "whirlpool animation looks shi". It turned as one stiff piece, like a screw.
+
 - **2027-01-02: Every moment of the new catch gets its own sound.** The wave, the tube, white water, each of the five pulls, the "?" and the splash down, still only real recordings from Roblox's library. Which ones is Claude's pick. See [[Sound]].
   **Why:** Kiel: "sfx could be improve as well", and the new catch was mostly silent.
 

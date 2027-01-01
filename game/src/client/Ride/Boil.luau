@@ -25,8 +25,11 @@ Boil.ready = false
 
 local WAYS = { V(0.55, 0.25, -0.8).Unit, V(0.75, -0.15, 0.65).Unit, V(0.62, 0.72, -0.3).Unit }
 local ROWS, ROUND = 18, 26 -- of the ball
-local LAYERS, LONG, TURNS = 2, 22, 28 -- of the funnel: dark water, and the foam that winds up around it
-local BANDS, TWIST = 4, 1.9 -- streaks of foam side by side, and how often they wind round on the way up
+local LAYERS, LONG, TURNS = 2, 22, 25 -- of the funnel: dark water, and the foam that winds up around it
+-- The foam's pictures side by side round the column, how often they wind round it on the way up, and how many studs
+-- of height one picture covers: large torn patches, as in the film
+local BANDS, TWIST, PATCH = 4, 0.35, 15
+local CLIMB = 24 -- studs a second the water goes up
 local DEEP, CLEAR, SKY =
 	Color3.new(0.02, 0.15, 0.30), Color3.new(0.06, 0.56, 0.60), Color3.new(0.50, 0.76, 0.90)
 local WHITE = Color3.new(1, 1, 1)
@@ -126,9 +129,10 @@ function Boil.build()
 			return V(cos(w) * 13, mix(-32, 6, (j - 1) / (LONG - 1)), sin(w) * 13)
 		end, function(g, j, i)
 			local v, round = (j - 1) / (LONG - 1), (i - 1) / (TURNS - 1)
-			-- whole streaks, so that the picture meets itself at the back; closer together as the funnel narrows
-			local n = if g == 1 then BANDS - 1 else BANDS
-			return Vector2.new(round * n + TWIST * v ^ 0.7 * n + g * 0.37, v * 1.6 + g * 0.31)
+			-- The picture is torn at both sides, which would show as a stripe: only its middle is used, there and back
+			local there = math.abs((round * BANDS) % 2 - 1)
+			-- one whole picture higher once round, so that the foam winds and never looks mirrored
+			return Vector2.new(0.16 + 0.68 * there, g * 0.31 + round)
 		end, Sea.Pictures.wake(), "Whirlpool")
 		for g = 0, LAYERS - 1 do -- it has no edge: it thins out into the sea and into the ball
 			for j = 0, LONG - 1 do
@@ -136,7 +140,7 @@ function Boil.build()
 				for i = 1, TURNS do
 					funnel.mesh:SetColorAlpha(
 						funnel.cid[(g * LONG + j) * TURNS + i],
-						ease(0, 0.16, v) * (1 - ease(0.8, 1, v)) * (if g == 0 then 0.9 else 0.5)
+						ease(0, 0.16, v) * (1 - ease(0.93, 1, v)) * (if g == 0 then 1 else 0.6)
 					)
 				end
 			end
@@ -258,92 +262,107 @@ function Boil.draw(
 	end
 	send(ball, CFrame.new(at))
 
-	-- The whirlpool stands on the sea right under the ball: wide and flat on the water, narrow in the middle, and
-	-- round the ball's underside at the top. Every kick runs up it as a bulge, and at the end the ball drinks it.
-	local gone = ease(Boil.LAST + 0.02, 0.96, u)
-	local top = -0.8 * tall * size
-	local foot = mix(math.clamp(sea - at.Y, -30, top - 6), top - 0.5, gone)
-	local neck = 0.34 * size * thin * (1 - 0.4 * gone)
-	local spin = t * 7 + 5 * kick
-	local n = 0
-	for g = 0, LAYERS do -- 0: the dark water inside
-		local m = if g == 0 then core else funnel
-		if g == 1 then
-			n = 0
+	-- The whirlpool: a thick column of torn white water that shoots up from the sea into the middle of the ball, as in
+	-- the film, only straight under it. Nothing in it may turn as one piece: the inner water climbs and turns faster
+	-- than the outer, its outline is lumps that travel up with the water, and a kick of the fish only ever adds speed.
+	local gone = ease(Boil.LAST + 0.04, 0.97, u)
+	local top = -0.6 * tall * size
+	local foot = mix(math.clamp(sea - at.Y, -34, top - 6), top - 0.5, gone ^ 1.5)
+	local wide = 0.6 * size * thin * (1 - 0.35 * gone)
+	local rush = 0 -- seconds the kicks have added, only ever more
+	for i, k in KICKS do
+		local a = (u - k) * 2
+		if a > 0 then
+			rush += (0.10 + 0.05 * i) * (1 - exp(-a * 5))
 		end
+	end
+	local run = t + rush
+	local up = CLIMB * run
+	-- w: round it, h: studs up in the water itself
+	local function lumps(w: number, h: number): number
+		return 0.10 * sin(2 * w + h * 0.42)
+			+ 0.08 * sin(3 * w - h * 0.71 + 1.3)
+			+ 0.07 * sin(h * 0.93 + 2.1 * sin(w))
+			+ 0.05 * sin(5 * w + h * 1.37 + 4)
+	end
+	for g = 0, LAYERS do -- 0: the blue water inside
+		local m = if g == 0 then core else funnel
+		local n = if g == 2 then LONG * TURNS else 0
+		local fast = if g == 2 then 0.72 else 1
+		local turn = run * (if g == 2 then 1.5 else 2.6)
 		for j = 0, LONG - 1 do
 			local v = j / (LONG - 1)
 			local y = mix(foot, top, v)
-			local r = neck * (1 + 0.1 * sin(v * 9 - t * 6))
-				+ (1 - gone) * (8.5 * exp(-v * 9) + 1.6 * exp(-v * 2.6))
-				+ 0.2 * size * thin * ease(0.74, 1, v)
-			for i, k in KICKS do
+			-- it opens towards the sea, and closes a little where it goes into the ball
+			local r = wide * (1 + 0.55 * (1 - v) ^ 1.5 - 0.5 * ease(0.78, 1, v))
+				+ (1 - gone) * 4.5 * exp(-v * 11)
+			for i, k in KICKS do -- each kick sends a swell up
 				local a = (u - k) * 2
 				if a > 0 then
-					r += 0.9 * amp[i] * exp(-((v - a * 2.2) * 6) ^ 2)
+					r += 0.55 * (0.4 + 0.3 * i) * exp(-((v - 0.35 - a * 2.4) * 5) ^ 2)
 				end
 			end
-			r += if g == 0
-				then -0.18
-				elseif g == 1 then 0
-				else 0.3 * (1 - v) + 0.2 * sin(v * 14 - t * 5)
-			r = max(0.05, r)
-			-- it bends a little, but both ends stay under the ball's middle
-			local sway = 0.45 * sin(PI * v)
-			local cx, cz = sway * sin(t * 2.6 + v * 4), sway * cos(t * 2.1 + v * 3)
+			r += if g == 0 then -0.16 elseif g == 1 then 0 else 0.22
+			-- it swings like a hose, but both ends stay under the ball's middle
+			local sway = sin(PI * v) * (1 - 0.6 * gone)
+			local cx = sway * (0.75 * sin(t * 3.1 - v * 4) + 0.3 * sin(t * 5.3 + v * 7))
+			local cz = sway * 0.75 * cos(t * 2.6 - v * 3.5)
 			for i = 0, TURNS - 1 do
 				n += 1
 				local w = i / (TURNS - 1) * 2 * PI
-				local x, z = cos(w), sin(w)
-				local lump = 1
-					+ 0.07 * sin(2 * w + spin - v * 8)
-					+ 0.04 * sin(3 * w + spin * 1.4 + v * 11)
-				-- the dark water dips under the sea at its rim, so that no edge shows
+				local a = w + turn + TWIST * 2 * PI * v -- the water itself goes round
+				local x, z = cos(a), sin(a)
+				local lump = lumps(w, y - up * fast)
+				local q = max(0.05, r) * (1 + lump)
+				-- the blue water dips under the sea at its rim, so that no edge shows
 				local low = if g == 0 then 1.5 * exp(-v * 12) else 0
-				m.at[n] = V(cx + x * r * lump, y - low, cz + z * r * lump)
+				m.at[n] = V(cx + x * q, y - low, cz + z * q)
 				local front = x * toEye.X + z * toEye.Z -- 1 towards the camera, 0 at the sides, -1 at the back
 				if g == 0 then
-					local c = DEEP:Lerp(CLEAR, clamp01(0.25 + 0.55 * max(0, front) + 0.25 * v))
-					c = c:Lerp(hot, clamp01(glow * 0.3 * v))
-					m.color[n] = c:Lerp(SKY, 0.6 * (1 - math.abs(front)) ^ 3)
+					local c = DEEP:Lerp(CLEAR, clamp01(0.55 + 0.4 * max(0, front) + 1.2 * lump))
+					c = c:Lerp(hot, clamp01(glow * 0.35))
+					m.color[n] = c:Lerp(SKY, 0.5 * (1 - math.abs(front)) ^ 3)
 				else
-					-- round: bright in front, blue towards the sides and dim at the back
-					local c = CLEAR:Lerp(WHITE, clamp01(0.32 + 0.6 * front))
-					m.color[n] = c:Lerp(hot, clamp01(glow * 0.3))
+					-- lumps that stand out catch the light; the sides are in shade
+					local c = SKY:Lerp(WHITE, clamp01(0.75 + 0.5 * front + 1.6 * lump))
+					m.color[n] = c:Lerp(hot, clamp01(glow * 0.16))
 				end
+				local rest = m.rest[n]
+				-- by height, not by row: the picture must not stretch when the column does
+				m.uv[n] = if g == 0
+					then Vector2.new(rest.X, (y - up) / 12)
+					else Vector2.new(rest.X, rest.Y + (y - up * fast) / PATCH)
 			end
 		end
-	end
-	-- the streaks run round and up, the outer ones faster; whole pictures are left out, or the numbers grow
-	for i, p in funnel.rest do
-		local fast = if i > LONG * TURNS then 1.35 else 1
-		funnel.uv[i] = p + Vector2.new(-spin * 0.16 * BANDS * fast, -u * 2.4 * fast)
-	end
-	for i, p in core.rest do
-		core.uv[i] = p + Vector2.new(-spin * 0.1, -u * 1.2)
 	end
 	for _, m in { core, funnel } do
 		local mesh = m.mesh :: any
 		mesh:BatchSetValues(m.uid, m.uv)
 		send(m, CFrame.new(at))
 	end
-	-- spray thrown off where it stands on the sea, and drops that climb around it
-	for j = 1, 36 do
-		local w, far = j * 2.4 + spin * 0.5, 5 + 4.5 * rand(j * 13)
+	-- torn off on the way up: drops that leave its side, fly out and fall back; and spray where it stands on the sea
+	for j = 1, 54 do
+		local life = 0.45 + 0.35 * rand(j * 5)
+		local age = t / life + rand(j * 3)
+		local n = math.floor(age)
+		local a = (age - n) * life
+		local w = rand(j * 7 + n * 13) * 6.28 + 2.6 * a
+		local y = mix(foot, top, rand(j * 11 + n * 5)) + 15 * a - 24 * a * a
+		local d = wide * 1.15 + (4 + 7 * rand(j * 17 + n)) * a
+		Stage.puff(
+			at.X + cos(w) * d,
+			at.Y + y,
+			at.Z + sin(w) * d,
+			(0.12 + 0.34 * rand(j * 19 + n) ^ 2) * (1 - a / life) * (1 - gone)
+		)
+	end
+	for j = 1, 30 do
+		local w, far = j * 2.4 + run * 1.8, 3.4 + 3.6 * rand(j * 13)
 		Stage.puff(
 			at.X + cos(w) * far,
-			at.Y + foot + 0.3 + 1.1 * rand(j * 17) * (1 + math.sin(t * 6 + j)),
+			at.Y + foot + 0.3 + 1.2 * rand(j * 17) * (1 + sin(t * 6 + j)),
 			at.Z + sin(w) * far,
 			(0.35 + 0.5 * rand(j * 19)) * (1 - gone)
-		)
-		local v = (rand(j * 23) + t * (0.35 + 0.3 * rand(j * 29))) % 1
-		local r = neck * 1.7 + 5 * exp(-v * 7) + 1.2 * rand(j * 31)
-		local a = j * 1.9 + spin * 0.8
-		Stage.puff(
-			at.X + cos(a) * r,
-			at.Y + mix(foot, top, v),
-			at.Z + sin(a) * r,
-			(0.1 + 0.16 * rand(j * 37)) * sin(PI * v) * (1 - gone)
 		)
 	end
 

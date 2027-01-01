@@ -88,3 +88,9 @@ Kiel: "it lacks info on where and how far is the hook is going", "also put info 
 - **Throw:** from the release until the bite, metres counting up at the top, under it a tag with the water the hook is over in that water's colour, popping at each buoy line. A ring with soft light waits on the water where it lands (Claude's idea). Nothing but the bar while charging. Drawn in `show.js` (`hud`, `landing_mark`).
 - **Weight:** exact kilos count up when the fish lands in the arms, rounded and short when it is hooked, so the kind stays a secret.
 - **Order:** reeling, pulls, camera, throw, weight; then the sea and the wave ride, when the Roblox water test is done. Until then the ride after the pull is the one in the game now.
+
+## Pictures of the approved film, to compare the game with
+Left to right, top to bottom: reeling and the catch at 4 pictures a second, the five pulls at 5.
+![[reeling-film.jpg]]
+![[five-pulls.jpg]]
+![[catch-film.jpg]]

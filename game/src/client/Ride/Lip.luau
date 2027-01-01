@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local FishModel = require(script.Parent.Parent.Fish.FishModel)
 local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
 local Sea = require(script.Parent.Parent.Sea)
+local Boil = require(script.Parent.Boil)
 local Doll = require(script.Parent.Doll)
 local Num = require(script.Parent.Num)
 local POSES = require(script.Parent.Poses)
@@ -44,6 +45,7 @@ export type Catch = {
 	hold: number, -- how high a small one is held
 	below: number, -- how far it reaches under and over its middle
 	above: number,
+	long: number,
 }
 
 local Lip = {}
@@ -53,7 +55,7 @@ local CATCH, DOWN = 1.95, 2.5 -- on the slowed clock: the fish is in the hands, 
 local LANDS = 205 -- studs in front of the crest
 local TURNED = -PI / 2 -- the player ends up facing the camera, which is on the calm side
 local SETTLE = 1.7 -- seconds the camera takes from behind the player to the side
-local KICKS, LAST = { 0.17, 0.42, 0.62 }, 0.78 -- of the "?": the fish fights in there, then a held breath
+local KICKS, LAST = Boil.KICKS, Boil.LAST -- of the "?": the fish fights in there, then a held breath
 -- hold: seconds the "?" lasts; slow: how long everything after it takes
 local LENGTHS = {
 	easy = { hold = 0.05, slow = 0.75 }, -- no "?": straight out
@@ -215,6 +217,7 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 	-- ---- the camera: swings from behind the player to the side, closer with every kick, then the fish
 	local middle = R + V(0, 3, 0)
 	local near = if f.small then 0.62 else 1
+	local close = math.clamp(f.long / 11, 0.3, near) -- so near that it fills half the picture, whatever its size
 	-- a large fish overhead: step back until all of it is under the words
 	local far = if f.small then 1 else math.clamp((7.1 + f.below + f.above) / 10.5, 1, 2.4)
 	local from, to, fov, tilt, big
@@ -246,7 +249,7 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 		local v = clamp01(out / (Lip.hands - Lip.open))
 		from = V(mix(at.X + 17, R.X + 20, v), mix(at.Y - 5, R.Y + 2, v), mix(at.Z, R.Z, v) - 6)
 		to = at:Lerp(R + V(0, 4, 0), 0.15 + 0.4 * v)
-		from = to + (from - to) * mix(near, near * far, v)
+		from = to + (from - to) * mix(close, near * far, v)
 		fov, tilt = mix(64, 62, v), 0.05 * (1 - v)
 		big = 0.4 * exp(-out * 6)
 	else
@@ -288,7 +291,10 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 	-- ---- the ball of water
 	local tint = glows[#glows]
 	local frozen = Lip.asks and e >= HUSH and not hero
-	if frozen then
+	local kick, glow, ball = 0, tint, 4
+	if frozen and Boil.ready then
+		kick, glow, ball = Boil.draw(u, at, glows, from, e)
+	elseif frozen then
 		local n = 1
 		for _, k in KICKS do
 			n += if u > k then 1 else 0
@@ -296,6 +302,7 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 		Props.orb(at, u, glows[min(n, #glows)], from, e)
 	else
 		Props.orb(nil, 0, tint, from, e)
+		Boil.hide()
 	end
 	if not hero and not frozen and c > 0.40 then
 		-- it comes out inside a ball of white water: nobody can tell yet what it is
@@ -363,8 +370,19 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 		local cf = if hero then CFrame.new(seen) * facing else CFrame.new(at.X, -80, at.Z)
 		model:step(Stage.cf(cf), gone, if held then 1 else 2.2, 0, e)
 	end
-	local size = (if f.small then 11 else 24) * g * (1 + 0.05 * sin(e * 6))
-	Props.rays(if hero then seen + (seen - from).Unit * 5 else nil, size, tint, g, e)
+	if frozen and Boil.ready then
+		local back = at + (at - from).Unit * 6
+		Props.rays(
+			back,
+			ball * (4.5 + 3 * kick),
+			glow,
+			0.3 + 0.6 * kick + 0.3 * ease(0.84, 1, u),
+			e
+		)
+	else
+		local size = (if f.small then 9 else 15) * g * (1 + 0.05 * sin(e * 6))
+		Props.rays(if hero then seen + (seen - from).Unit * 5 else nil, size, tint, 0.75 * g, e)
+	end
 	for i = 1, Props.STARS do
 		local a = ((e + rand(i) * 1.1) % 1.1) / 1.1
 		local v = rand(i * 3) * 6.28 + i

@@ -20,6 +20,7 @@ export type Ride = Wave.Wave
 
 local Sea = {}
 Sea.ready = false
+Sea.puff = nil :: Content? -- a soft round puff of spray
 
 Sea.wake = Wake.draw -- the board's white trail: Sea.wake(Sea.lane(), points)
 
@@ -131,6 +132,7 @@ function Sea.start()
 	task.spawn(sink)
 	folder.Parent = workspace
 	Sky.face(lane)
+	Sea.puff = Wave.puff
 	Sea.ready = true
 	local wasAt = Vector3.zero
 	local onWave = false

@@ -23,6 +23,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 local FishModel = require(script.Parent.Parent.Fish.FishModel)
 local Sea = require(script.Parent.Parent.Sea)
+local Boil = require(script.Parent.Boil)
 local Doll = require(script.Parent.Doll)
 local Lip = require(script.Parent.Lip)
 local Num = require(script.Parent.Num)
@@ -190,6 +191,7 @@ local caughtItem: Types.FishItem? = nil
 local whyLost = "away"
 local fish: FishModel.FishModel? = nil
 local fishRest, fishSmall = 1, false
+local fishLong = 5
 local fishTop = 0 -- how far it reaches above its middle
 local fishHold = 2.9 -- how high a small one is held, so that its back stays under the chin
 local CHIN = 3.8
@@ -1189,6 +1191,7 @@ local function drawLip(d: Doll.Doll, dt: number): (Rider, Vector3)
 		hold = fishHold,
 		below = fishRest,
 		above = fishTop,
+		long = fishLong,
 	})
 	from, to, upward, fov, tilt = view.from, view.to, view.up, view.fov, view.tilt
 	Stage.finish()
@@ -1648,9 +1651,14 @@ end
 function Show.begin(character: Model, stand: Vector3): boolean
 	local lane = Show.lane
 	Stage.open(lane)
+	local fluff = Sea.puff
+	if fluff then
+		Stage.soften(fluff)
+	end
 	Props.build()
 	Pulls.build()
 	Surfing.build()
+	task.spawn(Boil.build)
 	Surfing.reset()
 	if Sea.ready then
 		Sea.setLane(lane)
@@ -1751,6 +1759,7 @@ function Show.caught(item: Types.FishItem, record: boolean)
 		local box = (FishModel.rig(item.speciesId) :: any).box
 		fishRest = -box[1][3] * f.scale
 		fishTop = box[2][3] * f.scale
+		fishLong = (box[2][1] - box[1][1]) * f.scale
 		local tall = fishRest + fishTop
 		fishSmall = not FishSize.overhead((box[2][1] - box[1][1]) * f.scale, tall)
 		fishHold = min(3, CHIN - tall / (if doll then doll.k else 1))
@@ -1923,6 +1932,7 @@ function Show.stop()
 		fish = nil
 	end
 	Surfing.clear()
+	Boil.hide()
 	Pulls.clear()
 	Stage.begin(Vector3.zero)
 	Props.clear()

@@ -2,6 +2,24 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-01: Reeling is a left and right tug-of-war, softer than in the film, and a fish's temper is random.** Rarity sets how long the fight is, not how wild the fish. The gold zone and the Reel press are gone. See [[Ride and catch]].
+  **Why:** Kiel approved the film with it, and said difficulty "should not be based on the rarity"; simulated beginners caught only 10% with the film's numbers.
+
+- **2027-01-01: The new catch goes into the game now, no more films first.** With the hook's distance and landing spot on the throw and the fish's weight. Not published, nothing uploaded. See [[One whole catch]].
+  **Why:** Kiel: "dont make the video, just straight up build it and put it in the game"; "it lacks info on where and how far is the hook is going"; "also put info on how heavy that fish is".
+
+- **2027-01-01: No camera cuts on the sea until the fish stops.** One camera behind the player through the whole ride, then a smooth swing to the side. See [[One whole catch]].
+  **Why:** Kiel: "maybe remove the sudden camera change while the player is in the ocean before the fish stops moving".
+
+- **2027-01-01: Realistic water and sky in the whole game, everything else stays cartoon.** Every sea uses the big wave's water and its sky; islands, player, fish and menus keep their cartoon look. Shown as a film, not in the game. See [[One whole catch]].
+  **Why:** Kiel: "the water in the ride in the big wave should match the whole water of the game", "so a mixed style of realistic water and cartoonish other things", "make the sky like that in the whole game as well".
+
+- **2027-01-01: Waves can be seen from the island, but only small ones reach it.** The big wave stays far out and fades before the shore. See [[One whole catch]].
+  **Why:** Kiel: "make sure the waves are accurate and also visible even if the player is in the island", then "not big wave to the shore bro, maybe a lil weak".
+
+- **2027-01-01: Drag and ride are one straight shot, and the sea follows real wave physics.** No cut: the big wave comes in from the left and lifts the player. Speeds, lengths and heights come from wave formulas. Approved the same day on the film. See [[One whole catch]].
+  **Why:** Kiel: "why is the transition like that and why not just make it straight, also the waves in the sea isnt accurate, make it hyper accurate and respects the laws of physics", then on the new film: "the whole catch works for me and I love the sea".
+
 - **2026-12-28: The light pattern on the water is one uploaded picture instead of drawn curves.** It looks the same side by side and takes about 450 draw calls in place of 2,200. See [[Performance]].
   **Why:** it was the largest cost found in a frame; Kiel answered "yes" to uploading this one picture.
 
@@ -413,3 +431,5 @@ Newest first. Each one has a date and a **Why**.
 
 - **2027-01-01: The wave follows Kiel's clip in look, not the game's cartoon water.** Realistic navy sea, green crest, low sun; waiting for Kiel's okay. See [[Surf wave]].
   **Why:** Kiel said the first, cartoon wave was "not even remotely close with the reference bro".
+- **2027-01-01: The whole catch is built straight into the game, without another film.** Five pulls off the dock at random, one camera behind the player until the fish stops, the distance and a landing ring on a cast, and the fish's weight. See [[Ride and catch]] and [[One whole catch]].
+  **Why:** Kiel: "dont make the video, just straight up build it and put it in the game", "maybe remove the sudden camera change while the player is in the ocean before the fish stops moving", "it lacks info on where and how far is the hook is going", "also put info on how heavy that fish is".

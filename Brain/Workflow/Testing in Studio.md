@@ -63,8 +63,13 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - Do not teleport a character into a solid, such as a bench: it is thrown out sideways, even over a rope, and looks like a hole in the rail.
 - The plaza deck runs round a pool. From the plaza (0, 48) to the lookout: (31, 48), (31, -22), (62, -22.5), (65, -30), (64.5, -65), (62, -69), (44, -69), (40, -64), (16, -62), (0, -68).
 
+- `tools/studio-tests/loop_test.luau` is out of date: stand on your own island's line first, and the client gives up rides it did not start itself. (2027-01-01)
+
 ## Testing with the real save
 - Best: set the workspace attribute `TestSave` in Edit mode before Play. It plays as a new player and saves nothing. Check that coins and bag start at 0, and remove it before saving the place. (2026-12-27)
 - Without it Studio loads and saves the real profile. Before a test catch, copy the `Profile` remote's table; afterwards set the changed fields back with `ServerStorage.TestProfile:Invoke(field, value)` on the server, then compare. (2026-12-27)
 - The "Fishing spot" card hides when its place is behind the camera: turn the camera out to sea before calling it missing. (2026-12-27)
 - Hiding `PlayerGui.Tutorial` while it still runs can freeze a ride until its 4-minute limit. Hide it before the first cast. (2026-12-28)
+- Only one playtest on this laptop at a time: a second Studio window in Play spoils another thread's speed measurements. Ask the coordinator first. (2027-01-01)
+- `video_capture` can answer "NoDeviceSupport". `ffmpeg -filter_complex "gfxcapture=hwnd=<Studio window>:max_framerate=30,hwdownload,format=bgra,format=yuv420p"` records the window instead. (2027-01-01)
+- Lint does not see a wrong field or a removed one: play one catch after every change to the ride and read the console. (2027-01-01)

@@ -30,7 +30,8 @@ local POOL: { { id: string, weight: number, maxPacks: number } } = {
 local rng = Random.new()
 local stock: { [string]: number } = {} -- bait id → packs offered this restock
 local order: { string } = {}
-local bought: { [Player]: { [string]: number } } = {}
+-- By user id and kept when they leave, so joining again gives no second helping.
+local bought: { [number]: { [string]: number } } = {}
 
 local BaitStock = {}
 
@@ -45,7 +46,7 @@ local function encode(map: { [string]: number }, keys: { string }): string
 end
 
 local function publishPlayer(player: Player)
-	local mine = bought[player] or {}
+	local mine = bought[player.UserId] or {}
 	local keys = {}
 	for id in mine do
 		table.insert(keys, id)
@@ -89,16 +90,16 @@ end
 -- Packs this player can still buy right now.
 function BaitStock.remaining(player: Player, baitId: string): number
 	local offered = stock[baitId] or 0
-	local mine = bought[player]
+	local mine = bought[player.UserId]
 	return math.max(0, offered - (if mine then mine[baitId] or 0 else 0))
 end
 
 -- Call after a successful purchase.
 function BaitStock.take(player: Player, baitId: string, packs: number)
-	local mine = bought[player]
+	local mine = bought[player.UserId]
 	if not mine then
 		mine = {}
-		bought[player] = mine
+		bought[player.UserId] = mine
 	end
 	mine[baitId] = (mine[baitId] or 0) + packs
 	publishPlayer(player)
@@ -107,9 +108,6 @@ end
 function BaitStock.init()
 	roll()
 	Players.PlayerAdded:Connect(publishPlayer)
-	Players.PlayerRemoving:Connect(function(player)
-		bought[player] = nil
-	end)
 end
 
 function BaitStock.start()

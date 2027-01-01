@@ -10,6 +10,7 @@ local Net = require(script.Parent.Parent.Net)
 local RateLimit = require(script.Parent.Parent.RateLimit)
 local Guard = require(script.Parent.Parent.Guard)
 local PlayerData = require(script.Parent.PlayerData)
+local Fishing = require(script.Parent.Fishing)
 
 local SpiritSystem = {}
 
@@ -32,6 +33,13 @@ local function onEquip(player: Player, raw: unknown)
 	if not id or not Spirits.byId[id] or not profile or not profile.spirits[id] then
 		return
 	end
+	-- Perks count at the cast, the hook and the end of the ride: a swap in between would use one slot
+	-- for several spirits.
+	if Fishing.phase(player) ~= "Idle" then
+		Net.notice(player, "Finish this catch first, then change spirits.")
+		return
+	end
+	PlayerData.settleTank(player) -- bank income at the old rate first
 	PlayerData.update(player, function(p)
 		local at = table.find(p.spiritsEquipped, id)
 		if at then

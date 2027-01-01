@@ -1,8 +1,6 @@
 --!strict
--- Rewards (board 4.13): Community Chest, four social cards and the code box.
--- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-rewards.ps1, in board px. The art is drawn
--- once; the chest steps, count and the card buttons are redrawn from the profile. Likes/favorites are only
--- prompted, never rewarded (Roblox doesn't allow paying for them).
+-- Rewards (design board 15.31): the community chest, four cards and the code box. Likes and favorites are only
+-- asked for, never paid for (Roblox does not allow that). Pieces: Ui/Glossy, in picture px.
 
 local AvatarEditorService = game:GetService("AvatarEditorService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local Canvas = require(script.Parent.Parent.Ui.Canvas)
+local Glossy = require(script.Parent.Parent.Ui.Glossy)
 local Actions = require(script.Parent.Parent.Actions)
 
 type Profile = Types.PlayerProfile
@@ -20,203 +19,150 @@ local Screen = {}
 Screen.title = "Rewards"
 Screen.canvas = true
 
-local WHITE = Color3.new(1, 1, 1)
-local INK = "2a211c"
-local GOLD = "ffe27a"
-local NAVY = "0d2f52"
-local CHIP: { [string]: string } = { teal = "0b4a52", grey = "3a3a3a", lime = "2f5a12" }
+local WHITE, INK, GOLD = "ffffff", Glossy.INK, "ffe14d"
+local X, W = 204, 1200
+local CY, CH = 424, 272 -- the four cards
+local GAP = 14
+local CW = (W - GAP * 3) / 4
 
--- colour, ribbon stroke, title, tag, picture, prize icon, prize text
-local CARDS = {
-	{ "green", "1f5a12", "Like + Favorite", "IN GAME", "rw-like", "", "Helps the game grow." },
-	{ "purple", "3a1a63", "Join the Group", "ROBLOX", "rw-group", "rw-lure", "Golden Lure ×2" },
-	{ "blue", "0e3a73", "Join our Discord", "DISCORD", "rw-discord", "rw-lure", "Golden Lure ×3" },
-	{ "pink", "6a1240", "Follow on TikTok", "TIKTOK", "rw-tiktok", "rw-clover", "2× Luck 30 min" },
+-- colour, title, picture, prize picture, prize; step: which of the chest's three it is
+type Card = {
+	paint: string,
+	title: string,
+	art: string,
+	icon: string?,
+	prize: string,
+	step: string?,
+}
+local CARDS: { Card } = {
+	{ paint = "leaf", title = "Like the game", art = "rw-like", prize = "It helps us grow" },
+	{
+		paint = "purple",
+		title = "Join the group",
+		art = "rw-group",
+		icon = "bait-golden-lure",
+		prize = "Golden Lure x2",
+		step = "group",
+	},
+	{
+		paint = "blue",
+		title = "Join our Discord",
+		art = "rw-discord",
+		icon = "bait-golden-lure",
+		prize = "Golden Lure x3",
+		step = "discord",
+	},
+	{
+		paint = "pink",
+		title = "Follow on TikTok",
+		art = "rw-tiktok",
+		icon = "boost-luck",
+		prize = "2x luck, 30 min",
+		step = "tiktok",
+	},
 }
 
 function Screen.build(ctx)
-	local s = Canvas.on(ctx.body)
+	local s = Glossy.on(ctx.body)
+	Glossy.window(s, Glossy.paint.red, "bw-ico-rewards", "Rewards", ctx.close)
 
-	-- panel, title, close
-	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
-	Canvas.titleSign(s, "rw-gift", "Rewards", 834)
-	Canvas.fit(s, "close-button", 1494, 128, 128, 128)
-	Canvas.button(s, 1430, 64, 128, 128, ctx.close)
+	-- the chest
+	local chest = Glossy.card(s, "chest-card", X, 234, W, 176, "deep", 0.11, 0.5)
+	Canvas.fit(chest, "rw-chest", X + 134, 320, 214, 156)
+	Canvas.text(s, "Community chest", X + 262, 274, 54, WHITE, INK, 470, "left")
 
-	-- Community Chest banner: title | steps line, prizes, rope track | chest with the n / 3 pill
-	Canvas.capped(s, "chest-banner", 193, 162, 1279, 160)
-	Canvas.text(s, "Community", 383, 217, 44, WHITE, NAVY, 300)
-	Canvas.text(s, "Chest", 383, 267, 44, WHITE, NAVY, 300)
-	local _, rule = Canvas.group(s, 560, 184, 4, 116) -- the mock's round-capped line (186..298 plus 2 px caps)
-	rule.BackgroundTransparency = 0
-	rule.BackgroundColor3 = Color3.fromHex("e8f4ff")
-	local round = Instance.new("UICorner")
-	round.CornerRadius = UDim.new(0.5, 0)
-	round.Parent = rule
-	local trH = 44
-	local trW = trH * 882 / 120
-	local trX = 588
-	Canvas.opaque(s, "rope-track", trX, 281 - trH / 2, trW, trH)
-	Canvas.fitOpaque(s, "rw-chest", 1330, 218, 160, 112)
-	Canvas.opaque(s, "pill-slate", 1264, 266, 132, 44)
-
-	-- four social cards, 310×400, 13 apart from x 193
-	for c, k in CARDS do
-		local cx0, cy0 = 193 + (c - 1) * 323, 336
-		local mx = cx0 + 155
-		Canvas.opaque(s, `social-card-{k[1]}`, cx0, cy0, 310, 400)
-		-- maxW 200 not the mock's 196: "Join our Discord" is 195.9 wide after one shrink step, so a hair wider
-		-- measure in Roblox (advance vs ink) made it shrink a second time, ~8% smaller than the mock
-		Canvas.text(s, k[3], mx, cy0 + 31, 26, WHITE, k[2], 200)
-		Canvas.opaque(s, "tag-dark", mx - 64, cy0 + 66, 128, 32)
-		Canvas.text(s, k[4], mx, cy0 + 82, 17, WHITE, nil, 108)
-		Canvas.fitOpaque(s, k[5], mx, cy0 + 184.5, 266, 140)
-		local pi = k[6]
-		if pi ~= "" then
-			local pw = 32 * Canvas.aspect(pi)
-			local x0 = mx - (pw + 8 + Canvas.textW(k[7], 24)) / 2
-			Canvas.fitOpaque(s, pi, x0 + pw / 2, cy0 + 276, pw, 32)
-			Canvas.text(s, k[7], x0 + pw + 8, cy0 + 276, 24, INK, nil, 0, "left")
+	for i, c in CARDS do
+		local x = X + (i - 1) * (CW + GAP)
+		local mx = x + CW / 2
+		local card = Glossy.card(s, "reward-card", x, CY, CW, CH, c.paint, 0.5, 0.42)
+		Canvas.text(s, c.title, mx, CY + 32, 36, WHITE, INK, CW - 24)
+		Canvas.fit(card, c.art, mx, CY + 106, 200, 104)
+		if c.icon then
+			Canvas.pill(s, c.icon, 40, 40, c.prize, 30, INK, mx, CY + 176, 6)
 		else
-			Canvas.text(s, k[7], mx, cy0 + 276, 23, INK, nil, 266)
+			Canvas.text(s, c.prize, mx, CY + 176, 30, WHITE, INK, CW - 24)
 		end
 	end
 
-	-- code bar: ticket, field (a real TextBox on top of the art), Redeem
-	Canvas.capped(s, "code-plank", 193, 750, 1279, 101)
-	Canvas.fitOpaque(s, "rw-ticket", 316, 800, 104, 74)
-	Canvas.capped(s, "code-field", 382, 771, 697, 58)
-	local _, field = Canvas.group(s, 382, 771, 697, 58)
+	-- the code box: a real TextBox on a white field
+	Glossy.slab(s, "code-row", X, 710, W, 92, Glossy.paint.orange, 24, 6)
+	Canvas.fit(s, "rw-ticket", X + 74, 752, 120, 84)
+	Glossy.tile(s, "code-field", X + 146, 724, 744, 60, Glossy.paint.white)
+	local _, field = Canvas.group(s, X + 146, 724, 744, 60)
 	local box = Instance.new("TextBox")
 	box.Size = UDim2.fromScale(1, 1)
 	box.BackgroundTransparency = 1
 	box.Text = ""
-	box.PlaceholderText = "ENTER A CODE"
-	box.PlaceholderColor3 = Color3.fromHex("a39584")
+	box.PlaceholderText = "Type a code here"
+	box.PlaceholderColor3 = Color3.fromHex("7f94b5")
 	box.Font = Enum.Font.FredokaOne
-	box.TextSize = 36 -- the mock's 30 em, ×1.21 like Canvas.text
+	box.TextSize = 40
 	box.TextColor3 = Color3.fromHex(INK)
 	box.ClearTextOnFocus = false
 	box.Parent = field
-	Canvas.opaque(s, "btn-redeem", 1095, 762, 300, 76)
-	Canvas.pill(
-		s,
-		"rw-check",
-		36 * Canvas.aspect("rw-check"),
-		36,
-		"Redeem",
-		34,
-		"1f4a10",
-		1245,
-		800,
-		12
-	)
-	Canvas.button(s, 1095, 762, 300, 76, function()
+	Glossy.button(s, X + 910, 720, 272, 68, "green", "Redeem", function()
 		if box.Text ~= "" then
 			Actions.send(Remotes.RedeemCode, box.Text)
 			box.Text = ""
 		end
 	end)
 
-	-- the parts that follow the profile (after the TextBox, so its text survives a redraw)
-	local dyn, dynFrame = Canvas.group(s, 0, 0, 1672, 941)
+	-- what follows the profile, apart from the box, so that a half typed code stays
+	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 
-	local function render(p: Profile)
-		dynFrame:ClearAllChildren()
-		-- steps in game order: group, discord, tiktok
-		local steps = { p.social.group, p.social.discord, p.social.tiktok }
-		local done = 0
-		for _, d in steps do
-			if d then
-				done += 1
+	return {
+		render = function(p: Profile)
+			host:ClearAllChildren()
+			local hs = Canvas.on(host)
+			local done = 0
+			for _, c in CARDS do
+				if c.step and p.social[c.step] then
+					done += 1
+				end
 			end
-		end
-		if p.social.chest then
-			Canvas.text(dyn, "Opened!", 588, 193, 26, WHITE, NAVY, 0, "left")
-			Canvas.text(
-				dyn,
-				"Thanks for being part of the crew!",
-				588,
-				232,
-				29,
-				GOLD,
-				NAVY,
-				640,
-				"left"
-			)
-		else
-			Canvas.text(dyn, "Do all 3 to open it:", 588, 193, 26, WHITE, NAVY, 0, "left")
-			local jw = 34 * Canvas.aspect("rw-jig")
-			local px = 588
-			Canvas.fitOpaque(dyn, "rw-jig", px + jw / 2, 232, jw, 34)
-			px += jw + 8
-			Canvas.text(dyn, "Glow Jig ×10", px, 232, 29, GOLD, NAVY, 0, "left")
-			px += Canvas.textW("Glow Jig ×10", 29) + 12
-			Canvas.text(dyn, "and", px, 232, 23, WHITE, NAVY, 0, "left")
-			px += Canvas.textW("and", 23) + 12
-			Canvas.fitOpaque(dyn, "rw-coin", px + 15, 232, 30, 30)
-			px += 38
-			Canvas.text(dyn, "10M coins", px, 232, 29, GOLD, NAVY, 0, "left")
-		end
-		-- node centres measured on rope-track (882 wide: 60.5, 438.5, 819.5); the done node covers the empty one
-		local fr = { 0.0686, 0.4972, 0.9291 }
-		for i, d in steps do
-			if d then
-				Canvas.fitOpaque(dyn, "node-done", trX + trW * fr[i], 281, trH * 1.02, trH * 1.02)
+			if p.social.chest then
+				Canvas.text(hs, "Opened! Thank you.", X + 264, 340, 42, GOLD, INK, 500, "left")
+			else
+				Canvas.text(hs, "Do all 3 to open it", X + 264, 324, 34, WHITE, INK, 470, "left")
+				Canvas.fit(hs, "bait-jig", X + 290, 370, 58, 50)
+				Canvas.text(hs, "Glow Jig x10", X + 324, 370, 34, GOLD, INK, 200, "left")
+				Canvas.fit(hs, "bw-ico-coin", X + 556, 370, 50, 50)
+				Canvas.text(hs, "10M", X + 588, 370, 34, GOLD, INK, 100, "left")
 			end
-		end
-		Canvas.text(dyn, `{done} / 3`, 1330, 288, 26, WHITE)
+			Glossy.bar(hs, X + 770, 296, 390, 54, done / 3, `{done} / 3`)
 
-		-- card buttons: Favorite | Claim / Soon / Claimed | Enter code / Claimed | Enter code / Claimed
-		for c = 1, #CARDS do
-			local cx0, cy0 = 193 + (c - 1) * 323, 336
-			local style, label, icon = "teal", "Enter code", "rw-code"
-			local act: (() -> ())? = function()
-				box:CaptureFocus()
-			end
-			if c == 1 then
-				label, icon = "Favorite", "rw-star"
-				act = function()
-					pcall(function()
-						AvatarEditorService:PromptSetFavorite(
-							game.PlaceId,
-							Enum.AvatarItemType.Asset,
-							true
-						)
+			for i, c in CARDS do
+				local x = X + (i - 1) * (CW + GAP) + 16
+				local function put(kind: string, label: string, act: (() -> ())?)
+					Glossy.button(hs, x, CY + 198, CW - 32, 62, kind, label, act)
+				end
+				if not c.step then
+					put("orange", "Favorite", function()
+						pcall(function()
+							AvatarEditorService:PromptSetFavorite(
+								game.PlaceId,
+								Enum.AvatarItemType.Asset,
+								true
+							)
+						end)
+					end)
+				elseif p.social[c.step] then
+					put("grey", "Claimed")
+					Canvas.fit(hs, "check", x + CW - 44, CY + 200, 52, 52)
+				elseif c.step ~= "group" then
+					put("green", "Enter code", function()
+						box:CaptureFocus()
+					end)
+				elseif Config.GROUP_ID == 0 then
+					put("grey", "Soon")
+				else
+					put("green", "Claim", function()
+						Actions.send(Remotes.ClaimSocial, "group")
 					end)
 				end
-			elseif steps[c - 1] then
-				style, label, icon, act = "lime", "Claimed", "rw-check", nil
-			elseif c == 2 then
-				if Config.GROUP_ID == 0 then
-					style, label, icon, act = "grey", "Soon", "rw-lock", nil
-				else
-					label, icon = "Claim", "rw-gift"
-					act = function()
-						Actions.send(Remotes.ClaimSocial, "group")
-					end
-				end
 			end
-			Canvas.opaque(dyn, `btn-pill-{style}`, cx0 + 22, cy0 + 305, 266, 74)
-			Canvas.pill(
-				dyn,
-				icon,
-				32 * Canvas.aspect(icon),
-				32,
-				label,
-				29,
-				CHIP[style],
-				cx0 + 155,
-				cy0 + 340,
-				10
-			)
-			if act then
-				Canvas.button(dyn, cx0 + 22, cy0 + 305, 266, 74, act)
-			end
-		end
-	end
-
-	return { render = render }
+		end,
+	}
 end
 
 return Screen

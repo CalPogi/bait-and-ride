@@ -43,7 +43,7 @@ function M:SetAttribute(k,v) self._a[k]=v end function M:GetAttribute(k) return 
 function M:GetPropertyChangedSignal(k) self._s["p"..k]=self._s["p"..k] or signal() return self._s["p"..k] end
 function M:GetAttributeChangedSignal(k) self._s["a"..k]=self._s["a"..k] or signal() return self._s["a"..k] end
 local evs={Destroying=1,Activated=1,MouseButton1Down=1,MouseButton1Up=1,MouseLeave=1,InputBegan=1}
-IM.__index=function(o,k) if M[k] then return M[k] end if evs[k] then o._s[k]=o._s[k] or signal() return o._s[k] end return o._p[k] end
+IM.__index=function(o,k) if o._p[k]==nil and (k=="AbsoluteCanvasSize" or k=="CanvasPosition") then return Vector2.new(0,0) end if M[k] then return M[k] end if evs[k] then o._s[k]=o._s[k] or signal() return o._s[k] end return o._p[k] end
 IM.__newindex=function(o,k,v) if rawget(o,"_d") and k~="Parent" then return end
  if k=="Parent" then local p=o._p.Parent if p then local i=table.find(p._k,o) if i then table.remove(p._k,i) end end o._p.Parent=v if v then if v._d then error("parent destroyed") end table.insert(v._k,o) end return end
  if v==nil then error("nil property "..k.." on "..o._c) end
@@ -54,7 +54,7 @@ local TweenService={Create=function(_,obj,info,goal) local t={Completed=signal()
 local TextService={GetTextSize=function(_,t,size) local w=0 for _,c in utf8.codes(t) do w+=(WIDTH[utf8.char(c)] or 0.55) end return Vector2.new(w*size/1.21,size) end}
 local step=signal()
 local player=Instance.new("Player") player:SetAttribute("DrawsRestricted",RESTRICT) local pg=Instance.new("PlayerGui") pg.Name="PlayerGui" pg.Parent=player
-local services={TweenService=TweenService,TextService=TextService,GuiService={ReducedMotionEnabled=false,TopbarInset={Height=58}},Players={LocalPlayer=player},RunService={RenderStepped=step},ContentProvider={},SoundService={},UserInputService={PreferredInput="KeyboardAndMouse",GetPropertyChangedSignal=signal}}
+local services={TweenService=TweenService,TextService=TextService,GuiService={ReducedMotionEnabled=false,TopbarInset={Height=58}},Players={LocalPlayer=player},RunService={RenderStepped=step},ContentProvider={},SoundService={},AvatarEditorService={},HttpService={},UserInputService={PreferredInput="KeyboardAndMouse",GetPropertyChangedSignal=signal}}
 local shared={}
 services.ReplicatedStorage=setmetatable({},{__index=function() return path("shared") end})
 local game={GetService=function(_,n) return services[n] or error("svc "..n) end}

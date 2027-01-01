@@ -1,11 +1,7 @@
 --!strict
--- Bag (board 4.2 fish, 4.3 bulk sell, 4.4 gear). Tabs: Fish | Rods | Bait | Rides | Spirits.
--- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-bag.ps1, in board px.
--- Fish: card grid + detail column (Place / Sell). Bulk sell: filter column, cards show what goes.
--- Gear tabs: owned gear (limited Draws gear included), detail column with Equip, and Equip best.
--- Spirits: owned spirits, Equip / Unequip. All equipping happens here; shops only sell.
--- The frame, tabs and header are drawn once; the card grid (a scrolling area) and the detail
--- column are redrawn from the profile on every render.
+-- Bag (design board 15.27): Fish | Rods | Bait | Boards | Pets. A grid of what the player has, and a card with
+-- the chosen one: place, carry or sell a fish, use a rod, bait or board. "Sell many" swaps that card for a
+-- filter. Everything is put on here; the shops only sell. Pieces: Ui/Glossy, in picture px.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +9,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Types = require(ReplicatedStorage.Shared.Types)
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
+local Pets = require(ReplicatedStorage.Shared.Data.Pets)
 local Spirits = require(ReplicatedStorage.Shared.Data.Spirits)
+local Styles = require(ReplicatedStorage.Shared.Data.Styles)
 local Sizes = require(ReplicatedStorage.Shared.Data.Sizes)
 local CarryCode = require(ReplicatedStorage.Shared.CarryCode)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -21,53 +19,31 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local Canvas = require(script.Parent.Parent.Ui.Canvas)
-local Layers = require(script.Parent.Parent.Ui.Layers)
+local Glossy = require(script.Parent.Parent.Ui.Glossy)
 local Actions = require(script.Parent.Parent.Actions)
 
 type Profile = Types.PlayerProfile
 type FishItem = Types.FishItem
 type Surface = Canvas.Surface
 
-local WHITE = Color3.new(1, 1, 1)
-local INK = "2a211c"
-local OUTL = "3c3434"
-local TEAL_INK = "04262c"
-local WOOD_INK = "3e3430"
-local GREEN_INK = "22400f"
+local Screen = {}
+Screen.title = "Bag"
+Screen.canvas = true
+
+local WHITE, INK, GOLD = "ffffff", Glossy.INK, "ffe14d"
+-- the name other pages open a tab by, its picture, its word
 local TABS = {
-	{ "Fish", "tab-fish" },
-	{ "Rods", "tab-rods" },
-	{ "Bait", "tab-bait" },
-	{ "Rides", "tab-rides" },
-	{ "Spirits", "tab-spirits" },
+	{ "Fish", "tab-fish", "Fish" },
+	{ "Rods", "bw-ico-rod", "Rods" },
+	{ "Bait", "v3-worm", "Bait" },
+	{ "Rides", "bw-ico-surf", "Boards" },
+	{ "Spirits", "bw-ico-draws", "Pets" },
 }
--- Detail column: x 1091-1524 (board px).
-local DX, DW = 1091, 433
-local DC = DX + DW / 2
--- Card grid: a scrolling area (x 125-1089, y 300-836) holding 5-across cards at the mock's pitch.
-local GRID_X, GRID_Y, GRID_W, GRID_H = 125, 300, 964, 536
-
+local KIND = { Rods = "rod", Bait = "bait", Rides = "ride" }
 local EPIC_PLUS = { "Epic", "Legendary", "Mythic", "Divine", "Secret" }
-
--- Shop gear first, then the limited gear that only comes from Draws.
-local function joined(a: { any }, b: { any }): { any }
-	local out = table.clone(a)
-	table.move(b, 1, #b, #out + 1, out)
-	return out
-end
-local ALL_RODS = joined(Gear.rods, Gear.limitedRods)
-local ALL_RIDES = joined(Gear.rides, Gear.limitedRides)
-
-local function gearList(kind: string): { any }
-	return if kind == "Rods" then ALL_RODS elseif kind == "Bait" then Gear.baits else ALL_RIDES
-end
-
-local function gearTier(kind: string, i: number, item: any?): string
-	if item and item.rarity then
-		return item.rarity -- limited gear carries its own rarity
-	end
-	-- Shop order → rarity colour, same steps as the shop cards.
-	local tiers = {
+-- Shop order to rarity, the same steps as in the Shop
+local TIERS = {
+	Rods = {
 		"Common",
 		"Common",
 		"Uncommon",
@@ -78,24 +54,40 @@ local function gearTier(kind: string, i: number, item: any?): string
 		"Epic",
 		"Legendary",
 		"Legendary",
-	}
-	if kind == "Rides" then
-		tiers =
-			{ "Common", "Uncommon", "Rare", "Epic", "Legendary", "Legendary", "Mythic", "Mythic" }
-	end
-	return tiers[i] or "Common"
-end
+	},
+	Rides = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Legendary", "Mythic", "Mythic" },
+}
+-- what a look is shown by until it has a picture of its own
+local LOOK = {
+	["rodskin-clownfish"] = "clownfish",
+	["rodskin-kraken"] = "kraken",
+	["trail-ink"] = "kraken",
+}
 
-local function kindKey(kind: string): string
-	return if kind == "Rods" then "rod" elseif kind == "Bait" then "bait" else "ride"
-end
+local X, Y, W, H = 396, 234, 612, 490 -- the grid
+local ACROSS, GAP = 4, 12
+local TW, TH = (W - GAP * (ACROSS - 1)) / ACROSS, 152
+local DX, DW = 1064, 340 -- the card at the right
+local DC = DX + DW / 2
+
+-- One thing in the grid, and what its card says.
+type Entry = {
+	id: string,
+	icon: string,
+	name: string,
+	tier: string,
+	foot: string, -- on its tile
+	line: string, -- what it does
+	kind: string, -- what Remotes.Equip calls it
+	on: boolean, -- in use
+}
 
 local function isBest(p: Profile, item: FishItem): boolean
 	local entry = p.index[item.speciesId]
 	return entry ~= nil and entry.count > 1 and item.weightKg >= entry.bestKg
 end
 
-local function sortedBag(p: Profile): { FishItem }
+local function newestFirst(p: Profile): { FishItem }
 	local list = table.clone(p.bag)
 	table.sort(list, function(a, b)
 		return (tonumber(a.uid) or 0) > (tonumber(b.uid) or 0)
@@ -103,407 +95,246 @@ local function sortedBag(p: Profile): { FishItem }
 	return list
 end
 
-local function equippedId(p: Profile, kind: string): string
-	return if kind == "Rods" then p.rodId elseif kind == "Bait" then p.baitId else p.rideId
+local function luck(n: number): string
+	return `+{math.floor(n * 100 + 0.5)}% luck`
 end
 
-local function owns(p: Profile, kind: string, item: any): boolean
-	if kind == "Rods" then
-		return p.ownedRods[item.id] == true
-	elseif kind == "Rides" then
-		return p.ownedRides[item.id] == true
+-- Everything of one tab the player owns; the first one is the best for its job.
+local function owned(tab: string, p: Profile): ({ Entry }, Entry?)
+	local out: { Entry } = {}
+	local best: Entry?, top = nil, -math.huge
+	local function add(i: number, item: any, foot: string, line: string, on: boolean, score: number)
+		local entry: Entry = {
+			id = item.id,
+			icon = item.id,
+			name = item.name,
+			tier = item.rarity or (TIERS[tab] or TIERS.Rods)[i] or "Common",
+			foot = foot,
+			line = line,
+			kind = KIND[tab],
+			on = on,
+		}
+		table.insert(out, entry)
+		if score > top then
+			best, top = entry, score
+		end
 	end
-	return item.infinite == true or (p.bait[item.id] or 0) > 0
-end
-
-local function statLine(kind: string, item: any, p: Profile): string
-	if kind == "Rods" then
-		return `Reach {Format.distance(item.reachKm * 1000)}`
-			.. (if item.luck > 0 then ` · +{math.floor(item.luck * 100)}% luck` else "")
-	elseif kind == "Bait" then
-		local count = if item.infinite then "∞" else tostring(p.bait[item.id] or 0)
-		return `{count} left`
-			.. (
-				if item.luck > 0 then ` · +{math.floor(item.luck * 100)}% luck` else " · no bonus"
-			)
-	end
-	if item.style then
-		return "Just for looks"
-	end
-	return `Ramps pay ×{item.rampMult} coins`
-end
-
-local function bestOf(p: Profile, kind: string): any?
-	local best: any = nil
-	for _, item in gearList(kind) do
-		if owns(p, kind, item) then
-			local score = if kind == "Rods"
-				then item.reachKm * 10 + item.luck
-				elseif kind == "Bait" then item.luck
-				else item.rampMult
-			if not best or score > best.score then
-				best = { item = item, score = score }
+	if tab == "Rods" then
+		for _, list in { Gear.rods, Gear.limitedRods } do
+			for i, rod in list do
+				if p.ownedRods[rod.id] then
+					local reach = Format.distance(rod.reachKm * 1000)
+					local line = reach .. (if rod.luck > 0 then `, {luck(rod.luck)}` else "")
+					add(i, rod, reach, line, p.rodId == rod.id, rod.reachKm * 10 + rod.luck)
+				end
+			end
+		end
+	elseif tab == "Bait" then
+		for i, bait in Gear.baits do
+			local count = p.bait[bait.id] or 0
+			if bait.infinite or count > 0 then
+				local foot = if bait.infinite then "No limit" else `x{count}`
+				local line = if bait.luck > 0 then luck(bait.luck) else "No bonus"
+				add(i, bait, foot, line, p.baitId == bait.id, bait.luck)
+			end
+		end
+	else
+		for _, list in { Gear.rides, Gear.limitedRides } do
+			for i, ride in list do
+				if p.ownedRides[ride.id] then
+					local line = if ride.style
+						then "Just for looks"
+						elseif ride.rampMult > 1 then `Jumps pay x{ride.rampMult}`
+						else "Your first board"
+					local foot = if ride.style then "Look" else `x{ride.rampMult}`
+					add(i, ride, foot, line, p.rideId == ride.id, ride.rampMult)
+				end
 			end
 		end
 	end
-	return best and best.item
+	-- rod skins stand with the rods, trails with the boards
+	local slot = if tab == "Rods" then "rod" elseif tab == "Rides" then "trail" else ""
+	for _, style in Styles.styles do
+		if style.slot == slot and p.styles[style.id] then
+			table.insert(out, {
+				id = style.id,
+				icon = LOOK[style.id] or style.id,
+				name = style.name,
+				tier = "Mythic",
+				foot = if slot == "rod" then "Skin" else "Trail",
+				line = "Just for looks",
+				kind = "style",
+				on = p.wears[slot] == style.id,
+			})
+		end
+	end
+	return out, best
 end
 
--- Mid-bar colours of the painted rarity bars (assets/art/ui/layers/bar-<rarity>.png), the same hues as the
--- Shop's swatches. Only bar-common and bar-uncommon are uploaded so far; for the others the grey art is
--- multiplied by the tint that lands on this hue (as bright as a multiply can go). Once Layers.luau lists
--- bar-rare / -epic / -legendary / -mythic / -divine / -secret, barLayer picks them and nothing is tinted.
--- ponytail: tint is a dim stand-in (Legendary reads brownish); upload the bars to drop it.
-local BAR_RGB: { [string]: { number } } = {
-	Uncommon = { 100, 194, 37 },
-	Rare = { 65, 152, 224 },
-	Epic = { 178, 97, 223 },
-	Legendary = { 246, 184, 34 },
-	Mythic = { 243, 106, 163 },
-	Divine = { 71, 218, 248 },
-	Secret = { 88, 57, 126 },
-}
-local BAR_BASE = { 159, 149, 136 } -- bar-common
-local PLATE_BASE = { 153, 152, 150 } -- plate-grey
-
-local function tierTint(tier: string, base: { number }): Color3?
-	local c = BAR_RGB[tier]
-	if not c then
-		return nil
-	end
-	local r, g, b = c[1] / base[1], c[2] / base[2], c[3] / base[3]
-	local m = math.max(r, g, b)
-	return Color3.new(r / m, g / m, b / m)
+local function ring(s: Surface, x: number, y: number, color: string)
+	local _, f = Canvas.group(s, x, y, TW, TH)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 20)
+	corner.Parent = f
+	local line = Instance.new("UIStroke")
+	line.Color = Color3.fromHex(color)
+	line.Thickness = 7
+	line.Parent = f
 end
 
--- The card's rarity bar: its own painted layer when uploaded, else bar-common tinted.
-local function drawBar(s: Surface, tier: string, x: number, y: number)
-	local own = "bar-" .. string.lower(tier)
-	if tier == "Common" or Layers[own] then
-		return Canvas.opaque(s, own, x, y, 164, 43)
-	end
-	local bar = Canvas.opaque(s, "bar-common", x, y, 164, 43)
-	local tint = tierTint(tier, BAR_BASE)
-	if tint then
-		bar.ImageColor3 = tint
-	end
-	return bar
+local function tile(s: Surface, x: number, y: number, tier: string, icon: string, foot: string)
+	local look = Glossy.rarity[tier] or Glossy.rarity.Other
+	Glossy.tile(s, "bag-" .. look.paint, x, y, TW, TH, Glossy.paint[look.paint])
+	Canvas.fit(s, icon, x + TW / 2, y + 62, TW - 12, 100)
+	Canvas.text(s, foot, x + TW / 2, y + TH - 23, 32, WHITE, INK, TW - 12)
 end
 
-type Card = {
-	tier: string,
-	icon: string,
-	name: string,
-	zone: string?, -- fish: the white zone chip
-	equipped: boolean?, -- gear: green chip in the zone chip's place
-	corner: string?, -- the dark chip at the foot (weight, reach, count)
-}
-
--- One 170×244 card at (x, y): the mock's per-card draw calls.
-local function drawCard(s: Surface, x: number, y: number, c: Card)
-	local mx = x + 85
-	Canvas.opaque(s, "fish-card", x, y, 170, 244)
-	drawBar(s, c.tier, x + 3, y + 5)
-	Canvas.text(s, string.upper(c.tier), mx, y + 27, 22, WHITE, OUTL, 150)
-	Canvas.fitOpaque(s, c.icon, mx, y + 119, 160, 84)
-	if c.zone then
-		local w = math.max(60, Canvas.textW(c.zone, 18) + 24)
-		local chip = if w > 60 then Canvas.capped else Canvas.opaque
-		chip(s, "chip-white", mx - w / 2, y + 51, w, 26)
-		Canvas.text(s, c.zone, mx, y + 64, 18, INK)
-	elseif c.equipped then
-		Canvas.capped(s, "chip-claimed", mx - 48, y + 50, 96, 24)
-		Canvas.text(s, "EQUIPPED", mx, y + 62, 15, WHITE, GREEN_INK, 86)
-	end
-	if c.corner then
-		Canvas.opaque(s, "chip-weight", x + 6, y + 165, 90, 32)
-		Canvas.text(s, c.corner, x + 51, y + 181, 20, WHITE, nil, 80)
-	end
-	Canvas.text(s, c.name, mx, y + 218, 22, INK, nil, 158)
+-- The card's top half: name, picture, rarity.
+local function shown(s: Surface, tier: string, icon: string, name: string)
+	local look = Glossy.rarity[tier] or Glossy.rarity.Other
+	local card = Glossy.card(s, "bag-card", DX, Y, DW, 566, look.paint, 0.5, 0.3)
+	Canvas.text(s, name, DC, Y + 38, 44, WHITE, INK, DW - 24)
+	Canvas.fit(card, icon, DC, Y + 166, DW - 40, 190)
+	Glossy.chip(s, DC - Canvas.textW(tier, 26) / 2 - 18, Y + 284, 36, look.chip, tier)
 end
-
--- Detail column, top to bottom: name plate, water picture with the item, a dark chip, the info plank.
-local function drawDetail(
-	s: Surface,
-	plate: string,
-	tier: string,
-	icon: string,
-	chipText: string,
-	info: string
-)
-	local pl = Canvas.opaque(s, "plate-grey", DC - 150, 315, 300, 50)
-	pl.ImageColor3 = tierTint(tier, PLATE_BASE) or WHITE
-	Canvas.text(s, plate, DC, 340, 30, WHITE, OUTL, 260)
-	Canvas.opaque(s, "picture-water", DX, 377, DW, 260)
-	Canvas.fitOpaque(s, icon, DC, 500, 330, 175)
-	local w = math.max(142, Canvas.textW(chipText, 30) + 36)
-	local chip = if w > 142 then Canvas.capped else Canvas.opaque
-	chip(s, "chip-weight", DX + 13, 579, w, 46)
-	Canvas.text(s, chipText, DX + 13 + w / 2, 602, 30, WHITE, nil, w - 17)
-	Canvas.opaque(s, "stat-plank", DX, 649, DW, 52)
-	Canvas.text(s, info, DC, 675, 27, INK, nil, 340)
-end
-
--- A full-width button along the foot of the detail column (same row as the Place / Sell pair).
-local function wideButton(
-	s: Surface,
-	layer: string,
-	label: string,
-	stroke: string,
-	onClick: (() -> ())?
-)
-	Canvas.capped(s, layer, DX, 713, DW, 106)
-	Canvas.text(s, label, DC, 766, 44, WHITE, stroke, 380)
-	if onClick then
-		Canvas.button(s, DX, 713, DW, 106, onClick)
-	end
-end
-
-local Screen = {}
-Screen.title = "Bag"
-Screen.canvas = true
 
 function Screen.build(ctx)
-	local s = Canvas.on(ctx.body)
-	local tab = if ctx.args and ctx.args.tab then ctx.args.tab else "Fish"
+	local s = Glossy.on(ctx.body)
+	local tab: string = if ctx.args and ctx.args.tab then ctx.args.tab else "Fish"
 	local bulk = ctx.args ~= nil and ctx.args.bulk == true
-	local selected: string? = nil -- fish uid or gear id
+	local selected: string? = nil -- a fish's uid or the id of a thing
 	local profile: Profile? = nil
-	local filter = {
-		rarities = { Common = true, Uncommon = true } :: { [string]: boolean },
-		sizes = { Small = true, Normal = true, Big = true } :: { [string]: boolean },
-		keepBest = true,
-	}
+	local rarities: { [string]: boolean } = { Common = true, Uncommon = true }
+	local sizes: { [string]: boolean } = { Small = true, Normal = true, Big = true }
+	local keepBest = true
 	local render: (Profile) -> ()
-	local lastScroll = 0 -- card grid scroll, kept across re-renders so picking a card doesn't jump
 
-	-- panel, title sign, close button ------------------------------------------------------
-	Canvas.opaque(s, "shop-panel", 62, 99, 1545, 812)
-	Canvas.titleSign(s, "bw-ico-bag", "Bag", 833)
-	Canvas.fit(s, "close-button", 1553, 137, 128, 128)
-	Canvas.button(s, 1489, 73, 128, 128, ctx.close)
+	Glossy.window(s, Glossy.paint.orange, "bw-ico-bag", "Bag", ctx.close)
+	Glossy.slab(s, "wallet", 960, 138, 288, 62, Glossy.paint.night, 30, 4)
+	local space = Canvas.text(s, "", 1104, 166, 40, WHITE, INK, 264)
+	local _, tabHost = Canvas.group(s, 0, 0, 1600, 900)
+	local _, gridHost = Canvas.group(s, 0, 0, 1600, 900)
+	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 
-	-- five tabs (board's tab span x 145-1121, 14 px apart); the teal one is shown on the open tab
-	local tabTeal: { [string]: ImageLabel } = {}
-	local tabLabel: { [string]: TextLabel } = {}
-	for i, t in TABS do
-		local name, icon = t[1], t[2]
-		local tx = 145 + (i - 1) * 198
-		Canvas.capped(s, "tab-wood", tx, 189, 184, 80)
-		tabTeal[name] = Canvas.capped(s, "tab-teal", tx, 189, 184, 80)
-		tabLabel[name] = Canvas.pill(s, icon, 50, 50, name, 32, WOOD_INK, tx + 92, 229, 8)
-		Canvas.button(s, tx, 189, 184, 80, function()
-			tab, selected, bulk, lastScroll = name, nil, false, 0
-			if profile then
-				render(profile)
-			end
-		end)
+	-- the grid is kept while its height stays the same, so that choosing something does not scroll it
+	local list: Surface? = nil
+	local lines = -1
+	local function grid(count: number): Surface
+		local need = math.ceil(count / ACROSS)
+		local kept = list
+		if kept and need == lines then
+			kept.root:ClearAllChildren()
+			kept.z = 0
+			return kept
+		end
+		gridHost:ClearAllChildren()
+		lines = need
+		local new = Glossy.column(Canvas.on(gridHost), X, Y, W, H, need * (TH + GAP) - GAP)
+		list = new
+		return new
 	end
-
-	-- divider, Space counter, action button (Bulk sell / Done / Get more / Equip best)
-	local divider = Instance.new("Frame")
-	divider.BackgroundColor3 = Color3.fromHex("7a5a3c")
-	divider.BorderSizePixel = 0
-	divider.Position = UDim2.fromOffset(1149, 196)
-	divider.Size = UDim2.fromOffset(4, 68)
-	divider.ZIndex = 2
-	divider.Parent = ctx.body
-	Canvas.text(s, "Space", 1236, 207, 30, WHITE, OUTL)
-	local spaceVal = Canvas.text(s, "0 / 0", 1236, 244, 32, WHITE, OUTL)
-	local actTeal = Canvas.opaque(s, "btn-teal", 1318, 192, 206, 72)
-	local actOrange = Canvas.opaque(s, "rv-btn-orange", 1318, 192, 206, 72)
-	local actLabel = Canvas.text(s, "Bulk sell", 1421, 228, 32, WHITE, TEAL_INK, 170)
-	local actStroke = actLabel:FindFirstChildOfClass("UIStroke") :: UIStroke
-	local actionFn: (() -> ())? = nil
-	Canvas.button(s, 1318, 192, 206, 72, function()
-		if actionFn then
-			actionFn()
-		end
-	end)
-
-	-- Card grid: a ScrollingFrame (long bags scroll) -----------------------------------------
-	local dyn: Frame? = nil
-	local scrollFrame: ScrollingFrame? = nil
-
-	type Entry = { id: string, card: Card, ring: Color3?, mark: string? }
-	local function drawCards(d: Surface, entries: { Entry }, onPick: ((string) -> ())?)
-		local _, host = Canvas.group(d, GRID_X, GRID_Y, GRID_W, GRID_H, { ClipsDescendants = true })
-		local sf = Instance.new("ScrollingFrame")
-		sf.BackgroundTransparency = 1
-		sf.BorderSizePixel = 0
-		sf.Size = UDim2.fromScale(1, 1)
-		sf.ScrollBarThickness = 0 -- the painted track and thumb below stand in for it
-		sf.ScrollingDirection = Enum.ScrollingDirection.Y
-		-- last row's bottom (card + ring) plus a little air; two rows exactly fill the area
-		sf.CanvasSize = UDim2.fromOffset(0, math.ceil(#entries / 5) * 260 + 16)
-		sf.CanvasPosition = Vector2.new(0, lastScroll)
-		sf.Parent = host
-		scrollFrame = sf
-		-- painted scroll-track / scroll-thumb (as the Index) in the gap between grid and detail column
-		local canvasH = math.ceil(#entries / 5) * 260 + 16
-		if canvasH > GRID_H then
-			local trackY, trackH = 315, 520
-			Canvas.opaque(d, "scroll-track", 1072, trackY, 18, trackH)
-			local thumbH = math.max(60, trackH * GRID_H / canvasH)
-			local thumb = Canvas.opaque(d, "scroll-thumb", 1075, trackY + 4, 12, thumbH)
-			local function place()
-				local range = math.max(canvasH - GRID_H, 1)
-				local f = math.clamp(sf.CanvasPosition.Y / range, 0, 1)
-				thumb.Position =
-					UDim2.fromOffset(1075, trackY + 4 + f * (trackH - 8 - thumbH) - d.oy)
-			end
-			sf:GetPropertyChangedSignal("CanvasPosition"):Connect(place)
-			place()
-		end
-		local sc = Canvas.on(sf, GRID_X, GRID_Y)
-		for i, e in entries do
-			local x = 145 + ((i - 1) % 5) * 186
-			local y = 315 + ((i - 1) // 5) * 260
-			drawCard(sc, x, y, e.card)
-			if e.ring then
-				Canvas.opaque(sc, "select-ring", x - 14, y - 9, 199, 262).ImageColor3 = e.ring
-			end
-			if e.mark then
-				Canvas.opaque(sc, "chip-white", x + 104, y + 167, 60, 26)
-				Canvas.text(sc, e.mark, x + 134, y + 180, 16, INK)
-			end
-			if onPick then
-				Canvas.button(sc, x, y, 170, 244, function()
-					onPick(e.id)
-				end)
-			end
+	local function at(i: number): (number, number)
+		return X + (i - 1) % ACROSS * (TW + GAP), Y + (i - 1) // ACROSS * (TH + GAP)
+	end
+	local function empty(words: string, label: string?, go: (() -> ())?)
+		grid(0)
+		local hs = Canvas.on(host)
+		Canvas.text(hs, words, 900, 470, 52, WHITE, INK, 960)
+		if label then
+			Glossy.button(hs, 740, 540, 320, 92, "green", label, go)
 		end
 	end
 
-	-- Fish -------------------------------------------------------------------------------------
+	-- ---- fish ----
 	local function sells(p: Profile, item: FishItem): boolean
 		local rarity = Fish.byId[item.speciesId].rarity
-		local rarityOn = filter.rarities[rarity]
-			or (table.find(EPIC_PLUS, rarity) ~= nil and filter.rarities.EpicPlus == true)
-		return rarityOn == true
-			and filter.sizes[item.sizeId] == true
-			and not (filter.keepBest and isBest(p, item))
+		local wanted = rarities[rarity]
+			or (rarities.EpicPlus == true and table.find(EPIC_PLUS, rarity) ~= nil)
+		return wanted == true and sizes[item.sizeId] == true and not (keepBest and isBest(p, item))
 	end
 
-	local function renderFishSide(p: Profile, d: Surface, it: FishItem)
-		local species = Fish.byId[it.speciesId]
-		drawDetail(
-			d,
-			`{string.upper(species.rarity)}  ·  {species.zone}`,
-			species.rarity,
-			it.speciesId,
-			Format.weight(it.weightKg),
-			`Earns +{Format.short(Economy.tankIncome(p, it))}/s in your tank`
-		)
-		-- size / mutation / best tags along the top of the picture
-		local tags: { { any } } = {}
-		if it.sizeId ~= "Normal" then
-			table.insert(tags, { string.upper(it.sizeId), Color3.fromHex("ffd23a") })
+	local function fishCard(hs: Surface, p: Profile, item: FishItem)
+		local species = Fish.byId[item.speciesId]
+		shown(hs, species.rarity, item.speciesId, species.name)
+		Canvas.text(hs, Format.weight(item.weightKg), DC, Y + 330, 46, WHITE, INK, DW - 24)
+		local tags = {}
+		if item.sizeId ~= "Normal" then
+			table.insert(tags, item.sizeId)
 		end
-		if it.mutation then
-			table.insert(tags, { string.upper(it.mutation), Color3.fromHex("c8a8ff") })
+		if item.mutation then
+			table.insert(tags, item.mutation)
 		end
-		if isBest(p, it) then
-			table.insert(tags, { "BEST", WHITE })
+		if isBest(p, item) then
+			table.insert(tags, "Your best")
 		end
-		local tx = DX + 13
-		for _, t in tags do
-			local w = Canvas.textW(t[1], 20) + 30
-			Canvas.capped(d, "chip-white", tx, 389, w, 30).ImageColor3 = t[2]
-			Canvas.text(d, t[1], tx + w / 2, 404, 20, INK, nil, w - 10)
-			tx += w + 8
+		local earns = `+{Format.short(Economy.tankIncome(p, item))}/s in the tank`
+		if #tags > 0 then
+			Canvas.text(hs, table.concat(tags, ", "), DC, Y + 367, 28, GOLD, INK, DW - 24)
+			Canvas.text(hs, earns, DC, Y + 398, 28, WHITE, INK, DW - 24)
+		else
+			Canvas.text(hs, earns, DC, Y + 378, 30, WHITE, INK, DW - 24)
 		end
-		-- Carry it around, or put it away again; on the picture, across from the weight
 		local _, carried =
 			CarryCode.read((Players.LocalPlayer :: Player):GetAttribute(CarryCode.ATTRIBUTE))
-		local held = carried == it.uid
-		local cx = DX + DW - 13 - 170
-		Canvas.capped(d, if held then "btn-pill-grey" else "btn-pill-teal", cx, 579, 170, 46)
-		Canvas.text(
-			d,
+		local held = carried == item.uid
+		local half = (DW - 44) / 2
+		Glossy.button(
+			hs,
+			DX + 16,
+			Y + 420,
+			half,
+			62,
+			if held then "grey" else "blue",
 			if held then "Put away" else "Carry",
-			cx + 85,
-			602,
-			28,
-			WHITE,
-			if held then WOOD_INK else TEAL_INK,
-			145
+			function()
+				Actions.send(Remotes.Carry, item.uid)
+				ctx.close() -- to see it in your hands
+			end
 		)
-		Canvas.button(d, cx, 575, 170, 54, function()
-			Actions.send(Remotes.Carry, it.uid)
-			ctx.close() -- to see it in your hands
-		end)
-		Canvas.opaque(d, "btn-orange", DX, 713, 210, 106)
-		Canvas.text(d, "Place", DX + 105, 766, 44, WHITE, "5a2a08", 170)
-		Canvas.button(d, DX, 713, 210, 106, function()
-			Actions.send(Remotes.PlaceFish, it.uid)
+		Glossy.button(hs, DX + 28 + half, Y + 420, half, 62, "orange", "To tank", function()
 			selected = nil
+			Actions.send(Remotes.PlaceFish, item.uid)
 		end)
-		Canvas.opaque(d, "btn-green", DX + 223, 713, 210, 106)
-		Canvas.text(d, "Sell", DX + 328, 744, 36, WHITE, GREEN_INK, 170)
-		Canvas.pill(
-			d,
-			"bw-ico-coin",
-			40,
-			40,
-			Format.short(Economy.sellValue(p, it)),
-			36,
-			GREEN_INK,
-			DX + 328,
-			788,
-			6
-		)
-		Canvas.button(d, DX + 223, 713, 210, 106, function()
-			Actions.send(Remotes.SellFish, { it.uid })
+		local price = `Sell {Format.short(Economy.sellValue(p, item))}`
+		Glossy.button(hs, DX + 16, Y + 490, DW - 32, 66, "green", price, function()
 			selected = nil
-		end)
+			Actions.send(Remotes.SellFish, { item.uid })
+		end, "bw-ico-coin")
 	end
 
-	-- Bulk sell: filter column in the detail column's place (chips two across, on the Place / Sell grid).
-	local function renderFilter(p: Profile, d: Surface)
-		local function heading(text: string, y: number)
-			Canvas.opaque(d, "plate-grey", DC - 150, y, 300, 46)
-			Canvas.text(d, text, DC, y + 25, 30, WHITE, OUTL, 260)
-		end
-		local function chip(text: string, on: boolean, i: number, y: number, onClick: () -> ())
-			local x = DX + (i % 2) * 223
-			local cy = y + (i // 2) * 54
-			Canvas.capped(d, if on then "btn-pill-teal" else "btn-pill-grey", x, cy, 210, 46)
-			Canvas.text(
-				d,
-				text,
-				x + 105,
-				cy + 23,
-				26,
-				WHITE,
-				if on then TEAL_INK else WOOD_INK,
-				180
-			)
-			Canvas.button(d, x, cy, 210, 46, onClick)
-		end
-		heading("SELL THESE RARITIES", 315)
-		for i, key in { "Common", "Uncommon", "Rare", "EpicPlus" } do
-			chip(
-				if key == "EpicPlus" then "Epic+" else key,
-				filter.rarities[key] == true,
-				i - 1,
-				369,
+	local function filterCard(hs: Surface, p: Profile)
+		Glossy.card(hs, "bag-filter", DX, Y, DW, 566, "deep", 0.5, 0.2)
+		local half = (DW - 44) / 2
+		local function switch(i: number, y: number, label: string, on: boolean, flip: () -> ())
+			Glossy.button(
+				hs,
+				DX + 16 + (i - 1) % 2 * (half + 12),
+				y + (i - 1) // 2 * 62,
+				half,
+				54,
+				if on then "green" else "steel",
+				label,
 				function()
-					filter.rarities[key] = not filter.rarities[key]
+					flip()
 					render(p)
 				end
 			)
 		end
-		heading("SELL THESE SIZES", 483)
-		for i, size in Sizes.list do
-			chip(size.id, filter.sizes[size.id] == true, i - 1, 539, function()
-				filter.sizes[size.id] = not filter.sizes[size.id]
-				render(p)
+		Canvas.text(hs, "Sell these", DC, Y + 32, 40, WHITE, INK, DW - 24)
+		for i, key in { "Common", "Uncommon", "Rare", "EpicPlus" } do
+			local label = if key == "EpicPlus" then "Epic up" else key
+			switch(i, Y + 62, label, rarities[key] == true, function()
+				rarities[key] = not rarities[key]
 			end)
 		end
-		chip("Keep bests", filter.keepBest, #Sizes.list, 539, function()
-			filter.keepBest = not filter.keepBest
-			render(p)
+		Canvas.text(hs, "In these sizes", DC, Y + 212, 36, WHITE, INK, DW - 24)
+		for i, size in Sizes.list do
+			switch(i, Y + 240, size.id, sizes[size.id] == true, function()
+				sizes[size.id] = not sizes[size.id]
+			end)
+		end
+		switch(#Sizes.list + 1, Y + 240, "Keep best", keepBest, function()
+			keepBest = not keepBest
 		end)
 		local count, total = 0, 0
 		for _, item in p.bag do
@@ -512,310 +343,237 @@ function Screen.build(ctx)
 				total += Economy.sellValue(p, item)
 			end
 		end
-		-- btn-grey is flat art (4.4:1): drawn 84 tall so its rivets stay round in the 210 wide slot
-		Canvas.capped(d, "btn-grey", DX, 724, 210, 84)
-		Canvas.text(d, "Cancel", DX + 105, 766, 40, WHITE, WOOD_INK, 170)
-		Canvas.button(d, DX, 713, 210, 106, function()
-			bulk = false
-			render(p)
-		end)
-		if count > 0 then
-			Canvas.opaque(d, "btn-green", DX + 223, 713, 210, 106)
-			Canvas.text(d, `Sell {count}`, DX + 328, 744, 36, WHITE, GREEN_INK, 170)
-			Canvas.pill(
-				d,
-				"bw-ico-coin",
-				40,
-				40,
-				Format.short(total),
-				36,
-				GREEN_INK,
-				DX + 328,
-				788,
-				6
-			)
-		else
-			Canvas.capped(d, "btn-grey", DX + 223, 724, 210, 84)
-			Canvas.text(d, "Nothing to sell", DX + 328, 766, 30, WHITE, WOOD_INK, 170)
+		local y, h = Y + 440, 112
+		local kind = if count > 0 then "green" else "grey"
+		Glossy.slab(hs, "button-" .. kind, DX + 16, y, DW - 32, h, Glossy.paint[kind], 24, 9)
+		if count == 0 then
+			Canvas.text(hs, "Nothing to sell", DC, y + 50, 38, WHITE, INK, DW - 60)
+			return
 		end
-		Canvas.button(d, DX + 223, 713, 210, 106, function()
-			if count == 0 then
-				return
-			end
-			local rarities = {}
-			for key, on in filter.rarities do
-				if on then
-					if key == "EpicPlus" then
-						for _, r in EPIC_PLUS do
-							table.insert(rarities, r)
-						end
-					else
-						table.insert(rarities, key)
-					end
+		Canvas.text(hs, `Sell {count} fish`, DC, y + 32, 40, WHITE, INK, DW - 60)
+		Canvas.pill(hs, "bw-ico-coin", 44, 44, Format.short(total), 38, INK, DC, y + 75, 8)
+		Canvas.button(hs, DX + 16, y, DW - 32, h, function()
+			local wanted, sized = {}, {}
+			for key, on in rarities do
+				if on and key == "EpicPlus" then
+					table.move(EPIC_PLUS, 1, #EPIC_PLUS, #wanted + 1, wanted)
+				elseif on then
+					table.insert(wanted, key)
 				end
 			end
-			local sizes = {}
-			for id, on in filter.sizes do
+			for id, on in sizes do
 				if on then
-					table.insert(sizes, id)
+					table.insert(sized, id)
 				end
 			end
 			Actions.send(
 				Remotes.SellFilter,
-				{ rarities = rarities, sizes = sizes, keepBest = filter.keepBest }
+				{ rarities = wanted, sizes = sized, keepBest = keepBest }
 			)
 		end)
 	end
 
-	local function renderFish(p: Profile, d: Surface)
+	local function fishPage(p: Profile)
 		if #p.bag == 0 then
-			Canvas.text(
-				d,
-				"Your Bag is empty. Cast to catch some fish!",
-				600,
-				560,
-				36,
-				"4a2110",
-				nil,
-				880
-			)
+			empty("No fish yet. Go and catch some!")
 			return
 		end
-		local list = sortedBag(p)
-		-- Default to the newest fish so the gold ring and the detail column always agree.
-		local picked: FishItem? = nil
-		for _, f in list do
-			if f.uid == selected then
-				picked = f
+		local all = newestFirst(p)
+		local picked = all[1]
+		for _, item in all do
+			if item.uid == selected then
+				picked = item
 			end
 		end
-		local it = picked or list[1]
-		selected = it.uid
-		local entries: { Entry } = {}
-		for _, item in list do
-			local species = Fish.byId[item.speciesId]
-			local e: Entry = {
-				id = item.uid,
-				card = {
-					tier = species.rarity,
-					icon = item.speciesId,
-					name = species.name,
-					zone = species.zone,
-					corner = Format.weight(item.weightKg),
-				},
-			}
+		local gs = grid(#all)
+		for i, item in all do
+			local x, y = at(i)
+			local rarity = Fish.byId[item.speciesId].rarity
+			tile(gs, x, y, rarity, item.speciesId, Format.weight(item.weightKg))
 			if bulk then
 				if sells(p, item) then
-					e.ring = Color3.fromHex("ff9a2e")
+					Canvas.fit(gs, "bw-ico-coin", x + TW - 20, y + 20, 48, 48)
 				else
-					e.mark = if isBest(p, item) then "BEST" else "KEEP"
+					-- what stays is dark
+					local _, shade = Canvas.group(gs, x, y, TW, TH, {
+						BackgroundTransparency = 0.45,
+						BackgroundColor3 = Color3.fromHex("0a1c40"),
+					})
+					local corner = Instance.new("UICorner")
+					corner.CornerRadius = UDim.new(0, 20)
+					corner.Parent = shade
 				end
-			elseif item.uid == selected then
-				e.ring = WHITE
-			end
-			table.insert(entries, e)
-		end
-		drawCards(
-			d,
-			entries,
-			if bulk
-				then nil
-				else function(id: string)
-					selected = id
+			else
+				if item == picked then
+					ring(gs, x, y, WHITE)
+				end
+				Canvas.button(gs, x, y, TW, TH, function()
+					selected = item.uid
 					render(p)
-				end
-		)
+				end)
+			end
+		end
+		local hs = Canvas.on(host)
 		if bulk then
-			renderFilter(p, d)
+			filterCard(hs, p)
 		else
-			renderFishSide(p, d, it)
+			fishCard(hs, p, picked)
+		end
+		Glossy.button(
+			hs,
+			X + 136,
+			738,
+			340,
+			66,
+			if bulk then "blue" else "orange",
+			if bulk then "Back" else "Sell many",
+			function()
+				bulk = not bulk
+				render(p)
+			end
+		)
+	end
+
+	-- ---- rods, bait, boards ----
+	local function thingCard(hs: Surface, e: Entry, line: string, label: string?, press: () -> ())
+		shown(hs, e.tier, e.icon, e.name)
+		for i, words in Canvas.wrap(line, 34, DW - 30) do
+			Canvas.text(hs, words, DC, Y + 344 + (i - 1) * 38, 34, GOLD, INK, DW - 24)
+		end
+		if label then
+			Glossy.button(hs, DX + 16, Y + 456, DW - 32, 92, "green", label, press)
+		else
+			Glossy.button(hs, DX + 16, Y + 456, DW - 32, 92, "grey", "In use")
 		end
 	end
 
-	-- Gear -------------------------------------------------------------------------------------
-	local function renderGear(p: Profile, d: Surface, kind: string)
-		local list = gearList(kind)
-		local current = equippedId(p, kind)
-		if not selected then
-			selected = current
-		end
-		local entries: { Entry } = {}
-		for i, item in list do
-			if owns(p, kind, item) then
-				table.insert(entries, {
-					id = item.id,
-					ring = if item.id == selected then WHITE else nil,
-					card = {
-						tier = gearTier(kind, i, item),
-						icon = item.id,
-						name = item.name,
-						equipped = item.id == current,
-						corner = if kind == "Rods"
-							then Format.distance(item.reachKm * 1000)
-							elseif kind == "Bait" then (if item.infinite
-								then "∞"
-								else "×" .. tostring(p.bait[item.id] or 0))
-							else "×" .. item.rampMult,
-					},
-				})
+	local function things(p: Profile, all: { Entry }): Entry
+		local picked = all[1]
+		for _, e in all do
+			if e.on then
+				picked = e
+				break
 			end
 		end
-		drawCards(d, entries, function(id: string)
-			selected = id
-			render(p)
+		for _, e in all do
+			if e.id == selected then
+				picked = e
+			end
+		end
+		local gs = grid(#all)
+		for i, e in all do
+			local x, y = at(i)
+			tile(gs, x, y, e.tier, e.icon, e.foot)
+			if e.on then
+				Canvas.fit(gs, "check", x + TW - 18, y + 18, 46, 46)
+			end
+			if e == picked then
+				ring(gs, x, y, WHITE)
+			end
+			Canvas.button(gs, x, y, TW, TH, function()
+				selected = e.id
+				render(p)
+			end)
+		end
+		return picked
+	end
+
+	local function gearPage(p: Profile)
+		local all, best = owned(tab, p)
+		local e = things(p, all)
+		local hs = Canvas.on(host)
+		-- a skin or a trail can be taken off again; there is always a rod, a bait and a board
+		local label = if not e.on then "Use" elseif e.kind == "style" then "Take off" else nil
+		thingCard(hs, e, e.line, label, function()
+			Actions.send(Remotes.Equip, e.kind, e.id)
 		end)
-		local sel: any = nil
-		for i, item in list do
-			if item.id == selected then
-				sel = { item = item, tier = gearTier(kind, i, item) }
-			end
-		end
-		if not sel then
-			return
-		end
-		local kindWord = if kind == "Rods" then "ROD" elseif kind == "Bait" then "BAIT" else "RIDE"
-		drawDetail(
-			d,
-			sel.item.name,
-			sel.tier,
-			sel.item.id,
-			`{string.upper(sel.tier)} · {kindWord}`,
-			statLine(kind, sel.item, p)
-		)
-		if sel.item.id == current then
-			wideButton(d, "pill-owned", "Equipped", GREEN_INK, nil)
-		else
-			wideButton(d, "btn-teal", "Equip", TEAL_INK, function()
-				Actions.send(Remotes.Equip, kindKey(kind), sel.item.id)
+		if best and not best.on then
+			Glossy.button(hs, X + 136, 738, 340, 66, "orange", "Use my best", function()
+				selected = best.id
+				Actions.send(Remotes.Equip, best.kind, best.id)
 			end)
 		end
 	end
 
-	-- Spirits ------------------------------------------------------------------------------------
-	-- Won in Draws; equipped here. Slots: 1, or 2 from Rebirth 3.
-	local function renderSpirits(p: Profile, d: Surface)
-		local slots = Spirits.slots(p.rebirths)
-		local equipped = p.spiritsEquipped or {}
-		local owned = {}
-		for _, sp in Spirits.list do
-			if p.spirits[sp.id] then
-				table.insert(owned, sp)
-			end
-		end
-		if #owned == 0 then
-			Canvas.text(d, "No spirits yet. Win them in Draws!", 600, 550, 36, "4a2110", nil, 880)
-			return
-		end
-		if not selected or not p.spirits[selected] then
-			selected = equipped[1] or owned[1].id
-		end
-		local entries: { Entry } = {}
-		for _, sp in owned do
-			table.insert(entries, {
-				id = sp.id,
-				ring = if sp.id == selected then WHITE else nil,
-				card = {
-					tier = sp.rarity,
-					icon = sp.id,
-					name = sp.name,
-					equipped = table.find(equipped, sp.id) ~= nil,
-				},
+	-- ---- pets ----
+	-- profile.pets and profile.petId come with the eggs (Screens/Hatch); until then these are the old roster
+	local function petPage(p: Profile)
+		local new = (p :: any).pets :: { [string]: boolean }?
+		local all: { Entry } = {}
+		local function add(pet: any, icon: string, line: string, with: boolean)
+			table.insert(all, {
+				id = pet.id,
+				icon = icon,
+				name = pet.name,
+				tier = pet.rarity,
+				foot = if with then "With you" else pet.rarity,
+				line = line,
+				kind = "",
+				on = with,
 			})
 		end
-		drawCards(d, entries, function(id: string)
-			selected = id
-			render(p)
-		end)
-		local sel = Spirits.byId[selected :: string]
-		if not sel then
-			return
-		end
-		drawDetail(
-			d,
-			sel.name,
-			sel.rarity,
-			sel.id,
-			`{string.upper(sel.rarity)} · SPIRIT`,
-			sel.text
-		)
-		if slots < 2 then
-			-- on the wood under the card grid, not on the picture
-			Canvas.text(
-				d,
-				`2nd slot opens at Rebirth {Spirits.SECOND_SLOT_REBIRTH}`,
-				617,
-				849,
-				22,
-				"4a2110",
-				nil,
-				900
-			)
-		end
-		local isOn = table.find(equipped, sel.id) ~= nil
-		local word = if isOn then "Unequip" elseif #equipped >= slots then "Swap in" else "Equip"
-		wideButton(
-			d,
-			if isOn then "btn-grey" else "btn-teal",
-			word,
-			if isOn then WOOD_INK else TEAL_INK,
-			function()
-				Actions.send(Remotes.EquipSpirit, sel.id)
-			end
-		)
-	end
-
-	-- Render ---------------------------------------------------------------------------------------
-	render = function(p: Profile)
-		profile = p
-		Canvas.setText(spaceVal, `{#p.bag} / {Economy.bagSize(p)}`)
-		for name, teal in tabTeal do
-			local on = name == tab
-			teal.Visible = on
-			local st = tabLabel[name]:FindFirstChildOfClass("UIStroke") :: UIStroke
-			st.Color = Color3.fromHex(if on then TEAL_INK else WOOD_INK)
-		end
-
-		local word, orange = "Equip best", true
-		if tab == "Fish" then
-			word, orange = if bulk then "Done" else "Bulk sell", bulk
-			actionFn = function()
-				bulk = not bulk
-				render(p)
-			end
-		elseif tab == "Spirits" then
-			word = "Get more"
-			actionFn = function()
-				ctx.open("Draws", { tab = "Spirits" })
+		local slots, on = Spirits.slots(p.rebirths), p.spiritsEquipped or {}
+		if new then
+			for _, egg in Pets.eggs do
+				for _, pet in egg.pets do
+					if new[pet.id] then
+						add(pet, "pet-" .. pet.id, pet.perk, (p :: any).petId == pet.id)
+					end
+				end
 			end
 		else
-			actionFn = function()
-				local best = bestOf(p, tab)
-				if best and best.id ~= equippedId(p, tab) then
-					Actions.send(Remotes.Equip, kindKey(tab), best.id)
-					selected = best.id
+			for _, pet in Spirits.list do
+				if p.spirits[pet.id] then
+					add(pet, pet.id, pet.text, table.find(on, pet.id) ~= nil)
 				end
 			end
 		end
-		Canvas.setText(actLabel, word)
-		actTeal.Visible = not orange
-		actOrange.Visible = orange
-		actStroke.Color = Color3.fromHex(if orange then "5a2a08" else TEAL_INK)
+		local function more()
+			ctx.open("Draws", { tab = "Spirits" })
+		end
+		if #all == 0 then
+			empty("No pets yet. Hatch one!", "Get a pet", more)
+			return
+		end
+		local e = things(p, all)
+		local hs = Canvas.on(host)
+		local label = if e.on
+			then "Leave home"
+			elseif not new and #on >= slots and slots > 1 then "Swap in"
+			else "Take along"
+		thingCard(hs, e, e.line, label, function()
+			Actions.send(Remotes.EquipSpirit, e.id)
+		end)
+		Glossy.button(hs, X + 136, 738, 340, 66, "orange", "Get more", more)
+	end
 
-		if scrollFrame then
-			lastScroll = scrollFrame.CanvasPosition.Y
-			scrollFrame = nil
+	local function drawTabs()
+		tabHost:ClearAllChildren()
+		local ts = Canvas.on(tabHost)
+		for i, t in TABS do
+			local y = Y + (i - 1) * 114
+			Glossy.tab(ts, 204, y, 174, 104, t[2], t[3], t[1] == tab)
+			Canvas.button(ts, 204, y, 174, 104, function()
+				tab, selected, bulk, lines = t[1], nil, false, -1
+				drawTabs()
+				if profile then
+					render(profile)
+				end
+			end)
 		end
-		if dyn then
-			dyn:Destroy()
-		end
-		local d, frame = Canvas.group(s, 0, 290, 1672, 651)
-		dyn = frame
+	end
+	drawTabs()
+
+	render = function(p: Profile)
+		profile = p
+		Canvas.setText(space, `{#p.bag} / {Economy.bagSize(p)} fish`)
+		host:ClearAllChildren()
 		if tab == "Fish" then
-			renderFish(p, d)
+			fishPage(p)
 		elseif tab == "Spirits" then
-			renderSpirits(p, d)
+			petPage(p)
 		else
-			renderGear(p, d, tab)
+			gearPage(p)
 		end
 	end
 

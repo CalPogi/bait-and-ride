@@ -25,3 +25,15 @@ local function play(name,weather,fish,touch)
 end
 local W=require(path("shared/Data/Weather")) local F=require(path("shared/Data/Fish"))
 play("play",W.byId.sunny) play("storm",W.byId.storm,{F.byId["storm-swordfish"],F.byId.kraken}) play("blood",W.byId["blood-moon"],{F.byId["phoenix-fish"],F.byId["dragon-arowana"]}) play("touch",W.byId.sunny,nil,true)
+
+for _,touch in {false,true} do local b=board() local C=require(path("client/Ui/Canvas"))
+ local function put(o,x,y) o.Position=UDim2.fromOffset(x,y) o.Parent=b end
+ local k=touch and .95 or .95
+ for i,m in {{"Index","bw-ico-index"},{"Daily","bw-ico-daily"},{"Pets","pet-pup"},{"Draws","bw-ico-draws"},{"Events","lb-trophy"},{"Rewards","bw-ico-rewards"},{"Rebirth","bw-ico-rebirth"},{"Store","hud-store"}} do
+  local c,r if touch then c,r=(i-1)%2+((i-1)//4)*2,((i-1)%4)//2 else c,r=(i-1)%2,(i-1)//2 end
+  put(P.side(m[1],m[2],k),touch and c>1 and 1317+(c-2)*138 or 14+c*138,210+r*140) end
+ put(P.sign("Shop","hud-ico-shop","red",1),325,48) put(P.sign("Tank","hud-ico-tank","green",1),555,48) put(P.sign("Sell","hud-ico-sell","yellow",1),785,48)
+ for i,m in {{"bw-ico-coin","113M"},{"pearl","1.42K"}} do local f,t=P.money(m[1],1) t.Text=m[2] put(f,830+i*172,20) end
+ local w,set=P.weather(1) set("sunny","2:10") put(w,1350,14) put(P.gear(1),1500,30)
+ if touch then local c=C.on(b) for _,r in {{1452,"v3-run",.74},{1592,"v3-jump",.6}} do C.fit(c,"v3-round",r[1],862,124,124) C.fit(c,r[2],r[1],862,124*r[3],124*r[3]) end end
+ shot(touch and "hud-touch" or "hud-pc",b) end

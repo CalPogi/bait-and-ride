@@ -19,6 +19,7 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 
 ## Gotchas
 - `ScaleType.Slice` on our bars crops them and leaves a seam. `Canvas.capped` draws three pieces instead, with the middle reaching 2 px under both ends; without that overlap a hairline shows.
+- Studio's own graphics level can drop to 1 to 4 on the laptop, which hides ripple maps and sun glitter. To raise it for a shot, set `settings().Rendering.QualityLevel`; to put it back, call `StudioDeviceSimulatorService:SetSimulatorControlAsync("Performance", "graphics-mode", "Selected device")`. Writing Automatic alone is undone within a second. (2027-01-01)
 - Scripts sent through the MCP must escape non-ASCII characters (`tools/ui-match/mcp.ps1` does). Otherwise symbols such as the infinity sign arrive garbled.
 - New mock art: add it to `tools/ui-match/layer-paths.txt`, then `make-layers.ps1 -Prepare`, `upload.ps1`, `make-layers.ps1 -Lua`.
 - PowerShell 5: read files with `[IO.File]::ReadAllText`, not `Get-Content -Raw`.

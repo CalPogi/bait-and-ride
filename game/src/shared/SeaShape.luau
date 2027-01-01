@@ -47,10 +47,15 @@ for i, v in { { 230, 2.3, 0 }, { 150, 1.5, 0.34 }, { 96, 1, -0.42 }, { 61, 0.6, 
 end
 SeaShape.TRAINS = TRAINS
 
-local function open(x: number, z: number, t: number): number
+-- slid: how far it has slid under the wave, kept: how much of that counts
+local function open(x: number, z: number, t: number, slid: number, kept: number): number
 	local y = 0
 	for _, T in TRAINS do
-		local c = cos(T.kx * x + T.kz * z - T.w * t + T.ph)
+		local p = T.kx * x + T.kz * z - T.w * t + T.ph
+		local c = cos(p)
+		if slid > 0 then
+			c += (cos(p + T.kx * slid) - c) * kept
+		end
 		y += c * (T.a + 2 * T.b * c) - T.b
 	end
 	return y
@@ -84,7 +89,7 @@ end
 function SeaShape.height(x: number, z: number, t: number): number
 	local r = sqrt(x * x + z * z)
 	local far = 1 / max(r, 1)
-	return SeaShape.shelter(r) * open(x, z, t) + SeaShape.shore(r, x * far, z * far, t)
+	return SeaShape.shelter(r) * open(x, z, t, 0, 1) + SeaShape.shore(r, x * far, z * far, t)
 end
 
 -- ---------- the big wave ----------
@@ -102,6 +107,10 @@ end
 -- How far the sea has slid under the wave since then.
 function SeaShape.slide(w: Wave): number
 	return SeaShape.SPEED * max(0, w.t - w.lock)
+end
+-- As the wave dies the swell goes back to where the calm sea has it, or it would jump when that takes over.
+function SeaShape.kept(w: Wave): number
+	return ease(0, 0.6, w.size)
 end
 -- q: studs along the crest from where it breaks (+ is where it has broken). Gives its height and its x.
 function SeaShape.crest(w: Wave, q: number): (number, number)
@@ -124,7 +133,7 @@ function SeaShape.around(w: Wave, x: number, z: number): number
 	local far = 1 / max(r, 1)
 	return SeaShape.shelter(r)
 			* SeaShape.hush(w, x - SeaShape.crestX(w))
-			* open(x + SeaShape.slide(w), z, w.t)
+			* open(x, z, w.t, SeaShape.slide(w), SeaShape.kept(w))
 		+ SeaShape.shore(r, x * far, z * far, w.t)
 end
 

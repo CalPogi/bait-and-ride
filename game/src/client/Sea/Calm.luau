@@ -67,7 +67,7 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 	local at, uv, base = sheet.at, sheet.uv, sheet.base
 	local tile = Sheet.TILE
 	-- the ripples drift slowly with the long swell
-	local u0 = (cx - floor(cx / tile) * tile - (t * 2.2) % tile) / tile
+	local u0 = (cx - floor(cx / tile) * tile - (t * 2.2 - Sheet.drift) % tile) / tile
 	local v0 = (cz - floor(cz / tile) * tile + (t * 0.7) % tile) / tile
 	local n, height = 0, max(0, eye.Y)
 	for j = 1, N do

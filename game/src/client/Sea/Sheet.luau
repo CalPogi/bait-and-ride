@@ -40,6 +40,7 @@ Sheet.__index = Sheet
 
 Sheet.TILE = 80 -- studs one picture covers
 Sheet.AWAY = AWAY
+Sheet.drift = 0 -- studs the ripples have slid under the waves ridden so far
 
 export type Sheet = typeof(setmetatable(
 	{} :: {

@@ -145,6 +145,7 @@ local hush: { number } = table.create(NK, 0)
 local NAVY, STILL = create(0.02, 0.09, 0.26), create(0.016, 0.066, 0.21) -- STILL: where no ripples are drawn
 local WHITE, CURTAIN = create(0.93, 0.95, 0.96), create(0.76, 0.89, 0.94)
 local faded = 0
+local slid = 0
 local function edges(w: Wave)
 	-- a small wave has the calm sea's colour, so that it can take over from it unseen
 	local fade = 1 - ease(0.1, 0.7, w.size)
@@ -194,7 +195,8 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 	local a1, a2, a3, a4, b1, b2, b3, b4 = T1.a, T2.a, T3.a, T4.a, T1.b, T2.b, T3.b, T4.b
 	local flat = b1 + b2 + b3 + b4
 	local t, size = w.t, clamp(w.size, 0, 1)
-	local crestX, slide = SeaShape.crestX(w), SeaShape.slide(w)
+	local crestX, slide, kept = SeaShape.crestX(w), SeaShape.slide(w), SeaShape.kept(w)
+	slid = slide
 	local h0, x0 = SeaShape.crest(w, Q[middle])
 	local H, SPREAD, wide = SeaShape.H, SeaShape.SPREAD, SeaShape.wide(w.size)
 	for i = 1, NK do
@@ -205,14 +207,20 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 		flatX[i] = x
 		hush[i] = SeaShape.hush(w, x - crestX)
 		for a, q in T do
-			local p = q.kx * (x + slide)
-			C[a][i], S[a][i] = cos(p), sin(p)
+			local p = q.kx * x
+			local c, s = cos(p), sin(p)
+			if slide > 0 then
+				p += q.kx * slide
+				c += (cos(p) - c) * kept
+				s += (sin(p) - s) * kept
+			end
+			C[a][i], S[a][i] = c, s
 		end
 	end
 	local c1, c2, c3, c4, s1, s2, s3, s4 = C[1], C[2], C[3], C[4], S[1], S[2], S[3], S[4]
 	local at, uv = sheet.at, sheet.uv
 	-- with the drift of the calm sea's ripples, so that nothing jumps when this sheet takes over from it
-	local run, off = crestX + slide - t * 2.2, w.z + t * 0.7
+	local run, off = crestX + slide + Sheet.drift - t * 2.2, w.z + t * 0.7
 	local u0 = (run - floor(run / TILE) * TILE) / TILE
 	local v0 = (off - floor(off / TILE) * TILE) / TILE
 	local shelter, shore = SeaShape.shelter, SeaShape.shore
@@ -386,6 +394,8 @@ function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
 end
 
 function Wave.hide()
+	Sheet.drift = (Sheet.drift + slid) % TILE -- the calm sea's ripples go on from where the ride left them
+	slid = 0
 	sheet:show(false)
 	for _, s in sprays do
 		s.emitter.Enabled = false

@@ -480,10 +480,10 @@ function Surfing.build()
 			),
 			crest = cloud(
 				puff,
-				V(3, 1.5, 54),
-				42,
+				V(5, 3, 64),
+				130,
 				NumberRange.new(0.5, 0.9),
-				grow(0.6, 2, 0.5),
+				grow(0.5, 1.8, 0.6),
 				NumberRange.new(34, 50), -- slower than the ride, so it drifts back past the player
 				18,
 				0.3

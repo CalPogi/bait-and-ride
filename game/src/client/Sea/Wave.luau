@@ -144,7 +144,7 @@ for j = 1, NQ do
 		local back = 1 - ease(7.2, 8.7, K[i])
 		-- light comes through where the wave is thin
 		local thin = min(1, up / edge) + 0.28 * math.noise(i * 0.34, q * 0.012, 3)
-		local g = max(ease(0.60 - 0.12 * by, 0.98, thin), ease(0.10, 0.42, thin) * back)
+		local g = max(ease(0.64 - 0.12 * by, 1.02, thin), ease(0.10, 0.42, thin) * back)
 			* ease(0.12, 0.42, up + (if up > 0 then 0.25 * back else 0))
 		local tube = if K[i] >= 8
 			then ease(20, 75, q) * (1 - ease(LANDS + 60, LANDS + 100, q))
@@ -154,7 +154,7 @@ for j = 1, NQ do
 		g *= 1 - 0.85 * tube * ease(8.4, 9, K[i]) -- the tube's wall is navy, only the lip stays green
 		local deep = ease(0.1, 0.5, up) * 0.8
 		local m = ease(0.35, 0.95, thin + 0.15 * back)
-		local top = ease(0.80, 1.02, up / edge) * 0.8 -- brightest just below the crest
+		local top = ease(0.80, 1.02, up / edge) * 0.6 -- brightest just below the crest
 		local navy = create(mix(0.045, 0.04, deep), mix(0.085, 0.15, deep), mix(0.20, 0.30, deep))
 		local teal = create(mix(0.025, 0.07, m), mix(0.34, 0.60, m), mix(0.40, 0.50, m))
 		teal += (create(0.20, 0.70, 0.60) - teal) * top

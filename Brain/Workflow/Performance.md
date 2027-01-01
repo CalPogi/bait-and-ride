@@ -55,3 +55,18 @@ Kiel's laptop, one player, median frame:
 - Workspace attribute `TestSmooth` (Studio only): -1 draws everything as before, 0 to 2 fix a level.
 - `tools/studio-tests/frame_cost.luau` switches between these in one Play and compares.
 - After building the map with an older `build.luau`: run `tools/forge/detail.luau` in Edit mode, then save.
+
+## What the new sea costs (2027-01-01, Kiel's laptop, Studio)
+Measured with `tools/studio-tests/sea_cost.luau`: one thing left out at a time, two runs in Studio (two catches, one of them lost early, then three). Middle frame time in ms.
+
+| Left out | Calm, run 1 | Calm, run 2 | Wave, run 1 | Wave, run 2 |
+|---|---|---|---|---|
+| nothing | 31.3 | 41.8 | 42.0 | 48.9 |
+| working out the sea | 22.3 | 31.4 | 34.4 | 38.7 |
+| sending the sea's points | 27.1 | 39.8 | 35.4 | 43.9 |
+| spray | 30.7 | 44.8 | 39.1 | 52.6 |
+| map | 30.9 | 40.6 | 44.6 | 50.6 |
+
+- **Working out the sea is the only thing that clearly counts: about 8 to 10 ms a frame**, on the calm sea as much as on the wave. Hiding the sea, the map, the spray or the HUD changes little.
+- Without it frames still take 22 to 39 ms here, so the rest of that time is not in any of these parts.
+- The wave rows rest on few frames (17 to 126 each), so differences under 5 ms there mean nothing.

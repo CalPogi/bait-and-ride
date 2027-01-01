@@ -11,7 +11,9 @@ local Pictures = require(script.Parent.Pictures)
 local Sheet = require(script.Parent.Sheet)
 
 local BANDS, ROWS, ACROSS, LAYERS = 10, 7, 5, 2
-local LENGTH = 30 -- studs of foam one picture covers
+-- The two layers lie side by side and overlap: one picture over the whole width would be stretched too far.
+local SHIFT = 2 -- columns from the lower layer to the upper one
+local PLACES = ACROSS + SHIFT * (LAYERS - 1) -- columns of the band as a whole
 local HIGH = 4.2 -- studs a heap stands out from the wall
 local NEAR = 70 -- studs ahead: nearer ones follow the water every frame, the others every fourth
 
@@ -39,6 +41,9 @@ local shown: { number } = table.create(BANDS, 0)
 local base: { Vector3 }, out: { Vector3 } = {}, {}
 local turn = 0
 
+local function place(b: number, j: number, i: number): number
+	return ((b - 1) * ROWS + j - 1) * PLACES + i
+end
 local function slot(b: number, layer: number, j: number, i: number): number
 	return ((b - 1) * LAYERS + layer - 1) * ROWS * ACROSS + (j - 1) * ACROSS + i
 end
@@ -110,38 +115,45 @@ function Froth.draw(lane: CFrame, bands: { [number]: Band }, wall: Wall, rider: 
 		local fresh = shown[b] ~= band.id
 		shown[b] = band.id
 		local look = fresh or band.from - rider < NEAR or (turn + b) % 4 == 0
+		local length = 30
 		for j = 1, ROWS do
 			local along = (j - 1) / (ROWS - 1)
 			local r = band.from + band.long * along
 			local low = band.low + band.lowTurn * along
 			local top = band.top + band.topTurn * along
-			local ends = math.sin(math.pi * math.clamp(along, 0.02, 0.98)) ^ 0.5
-			for i = 1, ACROSS do
-				local across = (i - 1) / (ACROSS - 1)
-				local one = slot(b, 1, j, i)
-				if look then
-					local s = low + (top - low) * across
-					base[one], out[one] = wall(r, s)
+			if look then
+				for i = 1, PLACES do
+					local n = place(b, j, i)
+					base[n], out[n] = wall(r, low + (top - low) * (i - 1) / (PLACES - 1))
 				end
-				-- it boils: heaps rise and fall, each at its own time
-				local heap = math.sin(math.pi * math.clamp(across, 0.08, 0.92))
-					* ends
-					* (
-						0.75
-						+ 0.25 * math.sin(r * 0.31 - t * 5.3 + across * 4)
-						+ 0.2 * math.sin(r * 0.83 + t * 7.9 - across * 7)
-					)
-				local seen = band.seen * (if j == 1 or j == ROWS then 0 else 1)
-				for layer = 1, LAYERS do
-					local n = one + (layer - 1) * ROWS * ACROSS
-					at[n] = base[one]
-						+ out[one] * (0.5 + heap * HIGH * (if layer == 1 then 0.45 else 1))
-						- mid
-					-- the picture is torn at its two sides; the layers lie apart, so one fills the other's holes
+			end
+			local first = place(b, j, 1)
+			if j == 1 then -- the picture is twice as long as wide
+				length = math.max(12, (base[first + ACROSS - 1] - base[first]).Magnitude * 2)
+			end
+			local ends = math.sin(math.pi * math.clamp(along, 0.02, 0.98)) ^ 0.5
+			local seen = band.seen * (if j == 1 or j == ROWS then 0 else 1)
+			for layer = 1, LAYERS do
+				local skip = (layer - 1) * SHIFT
+				for i = 1, ACROSS do
+					local across = (i - 1 + skip) / (PLACES - 1)
+					-- it boils: heaps rise and fall, each at its own time
+					local heap = math.sin(math.pi * math.clamp(across, 0.08, 0.92))
+						* ends
+						* (
+							0.75
+							+ 0.25 * math.sin(r * 0.31 - t * 5.3 + across * 4)
+							+ 0.2 * math.sin(r * 0.83 + t * 7.9 - across * 7)
+						)
+					local n, q = slot(b, layer, j, i), first + i - 1 + skip
+					at[n] = base[q] + out[q] * (0.5 * layer + heap * HIGH) - mid
+					-- the picture is torn at its two sides
 					uv[n] = Vector2.new(
-						0.06 + 0.88 * across,
-						(band.long * along + layer * 13 + band.id * 7) / LENGTH
-							+ t * (if layer == 1 then 0.25 else 0.45)
+						0.06 + 0.88 * (i - 1) / (ACROSS - 1),
+						(band.long * along) / length
+							+ layer * 0.43
+							+ band.id * 0.23
+							+ t * (if layer == 1 then 0.25 else 0.35)
 					)
 					if fresh or look then
 						m:SetColorAlpha(cid[n], seen)

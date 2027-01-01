@@ -352,7 +352,8 @@ local clouds: {
 -- soft foam standing up from the white water (Sea/Froth), one for each place in its mesh: the wall ahead is seen
 -- almost along its face, so what lies flat on it shows too late
 local heaps: { ParticleEmitter } = {}
-local HEAPS = 55 -- puffs a second from each
+local HEAPS = 65 -- puffs a second from each
+local STANDS = 3.5 -- studs in front of the wall: the white water itself is about that thick
 local function cloud(
 	puff: Content,
 	box: Vector3,
@@ -508,7 +509,7 @@ function Surfing.build()
 				Vector3.one,
 				HEAPS,
 				NumberRange.new(0.5, 0.9),
-				grow(2.4, 5.5, 0.35),
+				grow(3, 7, 0.35),
 				NumberRange.new(3, 10), -- away from the wall
 				20,
 				0.12
@@ -619,7 +620,11 @@ local function froth(w: Surf.Surf?, r: number, t: number)
 			if (part.Size - size).Magnitude > 1 then
 				part.Size = size
 			end
-			Stage.move(part, CFrame.fromMatrix((foot + head) / 2, (foot - head).Unit, (n + m).Unit))
+			local face = (n + m).Unit
+			Stage.move(
+				part,
+				CFrame.fromMatrix((foot + head) / 2 + face * STANDS, (foot - head).Unit, face)
+			)
 			e.Rate = HEAPS * Stage.share * math.clamp(size.X * size.Z / 400, 0.3, 1.6)
 		end
 	end

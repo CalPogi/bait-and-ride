@@ -28,3 +28,8 @@ Edit the last play screen. Keep everything the same, change only two things. 1) 
 - One coin in the whole game (Kiel): `11-coin.png`, the gold coin with one star. Say "every coin is the star coin from the coin sheet".
 - Fish symbol: "a round head with an eye at the left and ONE forked tail at the right", or it turns into a wrapped candy.
 - Newest pictures: 1-play-screen-v5, 2-rebirth-v2, 3-shop-v3, 7-store, 8-daily, 9-fish-index, 10-catch, 11-coin, 12-settings, 6-icon-sheet (its coins are outdated: crown and anchor).
+
+## Later the same day
+- Newest: 7-store-v2 (passes), 13-loading-v2 (rod and hooked marlin), 14-packs (Starter, Kraken and Lucky Pack).
+- Layers in `layers/`: loading background, rider, marlin. Ask for "on a flat solid #FF00FF background, nothing else", then cut with `tools/key_layers.py`. The fishing line is drawn by code.
+- The free account makes about 20 pictures, then stops for a day.

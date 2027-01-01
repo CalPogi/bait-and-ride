@@ -18,6 +18,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Painted 3D models]]: how to model and texture so it matches the painted art
 - [[HUD]]: the main screen layout, its rules, and what's wrong with it now
 - [[Pearls]]: premium currency, how it's earned, bought and spent
+- [[Packs and offers]]: what the Robux Store sells and when it offers it (proposal, waiting for Kiel)
 - [[Spirits]]: 7 companion spirits, one perk each, won in Draws
 - [[Draws]]: Pearl banners for spirits, limited rods and limited boards, with odds and pity
 - [[Boardwalk UI kit]]: the chosen look for the HUD and every page, with references
@@ -40,6 +41,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Boss chase]]: the lobby surfs after a storm boss, and the bigger pier (draft, set aside)
 
 ## Research
+- [[Monetization]]: how other Roblox games sell, and Roblox's rules for it
 - [[Surf wave in Roblox]]: how the curling wave can be built, limits and what to test first
 - [[Fishing fight references]]: how other games keep a fishing fight tense
 - [[Playtime and pacing]]: how long Roblox players play, and how another fishing game paces it

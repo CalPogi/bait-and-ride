@@ -85,7 +85,7 @@ end
 
 SeaShape.ease = ease
 -- How far the sea's sheet is raised to the camera's height, by studs from the camera: all in the haze.
-local EDGE = { 2250, 2800 }
+local EDGE = { 1600, 1850 } -- the haze is complete at 1600: Sea/Sky
 function SeaShape.rim(x: number, z: number): number
 	return ease(EDGE[1], EDGE[2], sqrt(x * x + z * z))
 end
@@ -287,7 +287,6 @@ end
 function SeaShape.use(light: boolean)
 	SKIN = if light then thinned() else WaveSkin :: any
 	SeaShape.SKIN = SKIN
-	EDGE = if light then { 1600, 1850 } else { 2250, 2800 } -- the haze is complete at 1600: Sea/Sky
 	Q, K, SX, SY = SKIN.Q, SKIN.K, SKIN.X, SKIN.Y
 	NK = #K
 	first, last = NK, 1

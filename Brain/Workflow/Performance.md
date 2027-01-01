@@ -118,6 +118,8 @@ Two faults found in it, both repaired:
 
 **Finding raised water with lines** (`Sea/Sink.luau`, replaces the single points and the rounds of whole blocks): two lines through the top layer are read each frame, one cell wide and as long as the area. At rest that is 2 reads and about 1,200 cells a frame, against 40 single reads plus up to 4 whole blocks of 1,280 cells. A block is read whole only when a line found high water in it. Checked with `tools/studio-tests/sea_sink_test.luau` on a made-up map that streams in and out.
 
+A line is read again only when the camera has moved 3 to 4 blocks, while high water keeps turning up, or after 10 to 20 seconds (2027-01-01, not in Studio yet). On the made-up map that is 0.09 reads a frame at rest instead of 1; in a ride it stays near one. Water that comes back while the camera stands still is found in 3 to 5 seconds, a thin strip along a shore within 30.
+
 ## The light sea in Studio (2027-01-02, Kiel's laptop, window behind the browser)
 - **Switching while playing** (`TestSmooth` 0 to 2): ready again within 5 s, 203 meshes become 61, one frame of 118 ms, no errors.
 - **Frames per second** at the dock, in the ride, at the "?" and at the card: full sea 39 / 28 / 27 / 28, light sea 35 to 40 / 33 / 37 / 31 to 40. It helps in the ride and the reveal, not on the dock.

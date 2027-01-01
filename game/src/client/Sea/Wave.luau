@@ -137,6 +137,7 @@ do
 		right += 1
 	end
 	sheet:near(front, BACK, FIRST, right)
+	sheet.joined = true
 end
 local own: { any } = table.create(NQ * NK) -- each point's colour without the ride's edges
 local touched: { number } = {} -- the points whose colour the edges changed

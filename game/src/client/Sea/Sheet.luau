@@ -79,6 +79,7 @@ export type Sheet = typeof(setmetatable(
 		blind: number, -- the far part nobody can see now, 1 or 2, or 0
 		slow: boolean, -- the far colours change so slowly that half the rows a turn are enough
 		round: number,
+		joined: boolean, -- the far part ahead and the sides take the same turn
 	},
 	Sheet
 ))
@@ -107,6 +108,7 @@ function Sheet.new(rows: number, across: number, level: (number, number) -> stri
 		blind = 0,
 		slow = false,
 		round = 0,
+		joined = false,
 	}, Sheet)
 end
 
@@ -134,7 +136,7 @@ function Sheet.range(self: Sheet, j: number): (number, number)
 		return 1, self.across
 	elseif j < j0 or j > j1 then
 		return 1, 0
-	elseif turn == 3 then
+	elseif turn == (if self.joined then 1 else 3) then
 		return 1, self.across
 	end
 	return box[3], box[4]
@@ -238,8 +240,11 @@ function Sheet.send(self: Sheet, cf: CFrame)
 	local at, uv, color = self.at, self.uv, self.color
 	local whole, phase = self.whole, self.phase
 	local turn = if self.turn == self.blind then -1 else self.turn -- -1: no far piece
+	-- A sheet that moves along must be joined: with the part ahead newer than the sides the sea opened up between them,
+	-- by as much as the ride moves in a frame.
+	local sides = if self.joined then 1 else 3
 	for i, p in self.pieces do
-		if not (whole or p.band == 0 or p.band == turn) then
+		if not (whole or p.band == 0 or (if p.band == 3 then sides else p.band) == turn) then
 			if p.band == 2 then
 				p.part.CFrame = cf * CFrame.new(p.mid) -- held back it would leave a gap behind the near part
 			end

@@ -79,8 +79,22 @@ end
 -- -16 further out, below the trough in front of the big wave (about -13). The map streams in, and its water with
 -- it, so the blocks round the camera, and a little ahead of it, are looked at again and again: soon when there was
 -- no water yet, after AGAIN seconds when it was low already. Reading blocks costs time, so a few a frame at most.
-local BLOCK, NEAR, FAR, AHEAD, SWIM, AGAIN = 64, 576, 1728, 192, 300, 25
+-- Water that streams out and in again is back at its old height, and a ride does that to dozens of blocks. So one
+-- point of many more blocks is looked at every frame (`risen`), and a block whose water is back is lowered at once:
+-- a turn in the queue can take a minute, behind all the blocks that have no water. Water never came back beyond PEEK.
+local BLOCK, NEAR, FAR, AHEAD, SWIM, AGAIN, PEEK = 64, 576, 1728, 192, 300, 25, 1152
 local CHANNELS = { "SolidMaterial", "SolidOccupancy", "LiquidOccupancy" }
+-- Whether the water in the middle of a block stands higher than it should. Cheap: one point.
+local function risen(x: number, z: number): boolean
+	local at = Vector3.new(x + BLOCK / 2, -4, z + BLOCK / 2)
+	local cell = (workspace.Terrain :: any):ReadVoxelChannels(
+		Region3.new(at, at + Vector3.new(4, 4, 4)),
+		4,
+		{ "LiquidOccupancy" }
+	)
+	local most = if Vector3.new(at.X + 2, 0, at.Z + 2).Magnitude < SWIM then 0.8 else 0
+	return cell.LiquidOccupancy[1][1][1] > most + 0.02
+end
 -- Returns whether there was any water.
 local function lower(x: number, z: number): boolean
 	local terrain = workspace.Terrain :: any
@@ -129,8 +143,13 @@ local function sink()
 	while close < #spots and spots[close].Magnitude <= NEAR do
 		close += 1
 	end
+	local seen = close
+	while seen < #spots and spots[seen].Magnitude <= PEEK do
+		seen += 1
+	end
 	local due: { [Vector3]: number } = {} -- when to look at a block again
 	local outer = close
+	local peekNear, peekFar = 1, close
 	while true do
 		local eye = workspace.CurrentCamera.CFrame
 		local look = eye.LookVector * Vector3.new(1, 0, 1)
@@ -146,7 +165,22 @@ local function sink()
 					+ if low then (if by then AGAIN else 4 * AGAIN) elseif by then 2 else 6
 			end
 		end
+		local function peek(n: number)
+			local spot = middle + spots[n]
+			if left > 0 and risen(spot.X, spot.Z) then
+				due[spot] = nil
+				visit(n)
+			end
+		end
 		debug.profilebegin("Sink")
+		for _ = 1, 24 do -- all the near ones in about half a second
+			peek(peekNear)
+			peekNear = if peekNear >= close - 1 then 1 else peekNear + 1
+		end
+		for _ = 1, 16 do
+			peek(peekFar)
+			peekFar = if peekFar >= seen then close else peekFar + 1
+		end
 		for n = 1, close - 1 do
 			if left <= 1 then -- one is kept for those further out
 				break

@@ -70,3 +70,27 @@ Measured with `tools/studio-tests/sea_cost.luau`: one thing left out at a time, 
 - **Working out the sea is the only thing that clearly counts: about 8 to 10 ms a frame**, on the calm sea as much as on the wave. Hiding the sea, the map, the spray or the HUD changes little.
 - Without it frames still take 22 to 39 ms here, so the rest of that time is not in any of these parts.
 - The wave rows rest on few frames (17 to 126 each), so differences under 5 ms there mean nothing.
+
+## Where the rest of the frame goes (2027-01-01, place version 295, Studio, on the charger)
+Measured with Roblox's script profiler (`ScriptProfilerService`) and frame profiler (LibMP), without filming.
+
+- **Most of a frame is `Present`**, handing the finished picture to Windows: 19 of 35 ms on the dock. The graphics card's own work on it was only about 5 ms.
+- All scripts: 9.3 ms a frame on the dock (sea 5.1), 14.3 in the ride (sea 7.2, the catch's show 3.0). About 3 ms of both was our own test scripts.
+- With the sea's sums and the whole HUD off, and graphics level 1, a frame still took 33 to 34 ms. Studio's automatic graphics level is already about 1 (level 10: 56 ms, level 21: 94 ms).
+- During these tests Studio's window was **behind the browser**. The NVIDIA card ran at 210 of 2,100 MHz and the processor at about half its base speed. Whether the game is faster with the window in front is not measured.
+- Frames over 75 ms in the ride: in those caught, `Present` was the largest part (24 to 29 ms) and everything else was slower too. No single function, and not memory being cleaned up (0.4 ms a frame).
+- Memory after catches 1 to 4: every category of the game stays the same (scripts 298 MB, pictures about 130, map about 125), so no leak was seen. Studio itself holds 5.4 GB on an 8 GB laptop.
+- **Slow frames do not lose fish.** The same fight played by the test pilot at 8 to 100 ms a frame is caught every time; a beginner snaps the line in 23 % of fights at 17 ms and 31 % at 100 ms. "It got away" means that nobody steered.
+
+## The lighter sea, before and after (2027-01-01, Studio, no filming, the same programs open)
+Typical frame in ms, the average of five catches. Window behind the browser. The laptop itself changes speed between runs (the dock alone ranged from 21 to 42 ms with the same code), so only large differences mean something.
+
+| | dock | ride | the "?" | card |
+|---|---|---|---|---|
+| version 295 | 37 | 45 | 48 | 43 |
+| lighter sea (43f0913) | 36 | 43 | 49 | 43 |
+| the same with both repairs below | 29 | 40 | 44 | 37 |
+
+Two faults found in it, both repaired:
+- **A thin gap in the far water on the wave.** Far pieces stay put until their turn, and the ones ahead and at the sides had different turns, so one frame of travel opened between them. On the wave those two now go together (`Sheet.joined`): they never differ.
+- **The map's flat water showing through the far swell.** It streams out and in again during a ride, back at its old height, and waited up to a minute for its turn to be lowered. Now one point of each block is looked at all the time and a raised block is lowered at once (`risen` in `Sea/init.luau`). Blocks still high between 320 and 640 studs in the ride: at most 9, was 50. None within 320 in the ride. Right after the ride, back at the dock, about 50 blocks stand high for some 5 seconds, was more than 14.

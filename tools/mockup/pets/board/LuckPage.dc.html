@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Luck screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'Fredoka One';src:url(./art/lk-fredoka-one.woff2)}
+body{margin:0}
+.lk{position:relative;width:1600px;overflow:hidden;font-family:'Fredoka One','Trebuchet MS',sans-serif;color:#3b2314;line-height:1.2}
+.lk *{box-sizing:border-box;margin:0;padding:0;font-weight:400}
+.lk button{font:inherit;color:inherit;background-color:transparent;border:0;cursor:pointer}
+.lk button:active{transform:scale(.95)}
+.lk button:focus-visible,.lk input:focus-visible{outline:4px solid #1667c9;outline-offset:3px}
+.w{color:#fff;-webkit-text-stroke:.18em #3b2314;paint-order:stroke fill;white-space:nowrap}
+.odds{border-collapse:separate;border-spacing:0;overflow:clip;border:3px solid #3b2314;border-radius:18px;background:#fffaf0;table-layout:fixed;font-size:24px}
+.lk .odds th,.lk .odds td{height:50px;padding:0 18px;text-align:left;border-bottom:2px solid #ead3a4}
+.lk .odds thead th{height:40px;font-size:20px;color:#76503a}
+.odds tbody tr:last-child th,.odds tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div class="lk" style="height:900px">
+<img src="{{art.bg}}" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;">
+<div style="position:absolute;left:36px;top:-12px;width:390px;height:130px">
+<img src="{{art.sign}}" alt="" style="position:absolute;left:0;top:0;width:390px;height:130px">
+<h1 class="w" style="position:absolute;left:0;right:0;top:48px;text-align:center;font-size:56px;line-height:64px">Luck</h1>
+</div>
+<button type="button" aria-label="Close" style="position:absolute;right:30px;top:18px;width:96px;height:94px"><img src="{{art.close}}" alt="" style="width:96px;height:94px"></button>
+<div style="position:absolute;left:40px;top:124px;width:830px;height:764px;background:#fdeccb;border:5px solid #3b2314;border-radius:30px;box-shadow:inset 0 0 0 8px #d99a58,inset 0 0 0 11px #3b2314,0 14px 30px rgba(0,0,0,.35)">
+<div style="display:flex;align-items:center;gap:20px;height:108px;padding:8px 34px 0">
+<img src="{{art.clover}}" alt="" style="width:104px;height:104px">
+<p style="font-size:44px;white-space:nowrap">Your luck</p>
+<p aria-live="polite" class="w" style="margin-left:auto;font-size:96px;line-height:104px;-webkit-text-stroke:.14em #3b2314;color:#8cf05a">+{{total}}%</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;padding:4px 28px 0">
+<div style="display:flex;align-items:center;gap:16px;height:62px;padding:0 16px;background:#fffaf0;border:3px solid #3b2314;border-radius:18px">
+<img src="{{art.rod}}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
+<div style="flex:1;min-width:0"><p style="font-size:26px;white-space:nowrap">Rod</p><p style="font-size:20px;color:#76503a;white-space:nowrap">Better rods, more luck</p></div>
+<button type="button" aria-label="Rod luck" aria-pressed="{{rod.on}}" onClick="{{rod.flip}}" style="width:112px;height:48px;border-radius:24px;border:3px solid #3b2314;background:{{rod.bg}};flex:none"><span class="w" style="font-size:24px">{{rod.word}}</span></button>
+<p style="width:96px;text-align:right;font-size:30px;white-space:nowrap;color:{{rod.color}}">{{rod.value}}</p>
+</div><div style="display:flex;align-items:center;gap:16px;height:62px;padding:0 16px;background:#fffaf0;border:3px solid #3b2314;border-radius:18px">
+<img src="{{art.bait}}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
+<div style="flex:1;min-width:0"><p style="font-size:26px;white-space:nowrap">Bait</p><p style="font-size:20px;color:#76503a;white-space:nowrap">Used on each cast</p></div>
+<button type="button" aria-label="Bait luck" aria-pressed="{{bait.on}}" onClick="{{bait.flip}}" style="width:112px;height:48px;border-radius:24px;border:3px solid #3b2314;background:{{bait.bg}};flex:none"><span class="w" style="font-size:24px">{{bait.word}}</span></button>
+<p style="width:96px;text-align:right;font-size:30px;white-space:nowrap;color:{{bait.color}}">{{bait.value}}</p>
+</div><div style="display:flex;align-items:center;gap:16px;height:62px;padding:0 16px;background:#fffaf0;border:3px solid #3b2314;border-radius:18px">
+<img src="{{art.pet}}" alt="" style="width:68px;height:68px;margin:-6px -10px;flex:none">
+<div style="flex:1;min-width:0"><p style="font-size:26px;white-space:nowrap">Pet</p><p style="font-size:20px;color:#76503a;white-space:nowrap">Tide Fox is with you</p></div>
+<button type="button" aria-label="Pet luck" aria-pressed="{{pet.on}}" onClick="{{pet.flip}}" style="width:112px;height:48px;border-radius:24px;border:3px solid #3b2314;background:{{pet.bg}};flex:none"><span class="w" style="font-size:24px">{{pet.word}}</span></button>
+<p style="width:96px;text-align:right;font-size:30px;white-space:nowrap;color:{{pet.color}}">{{pet.value}}</p>
+</div><div style="display:flex;align-items:center;gap:16px;height:62px;padding:0 16px;background:#fffaf0;border:3px solid #3b2314;border-radius:18px">
+<svg aria-hidden="true" viewBox="0 0 52 52" style="width:52px;height:52px;flex:none"><g stroke="#3b2314" stroke-width="3" stroke-linejoin="round"><rect x="27" y="27" width="22" height="20" rx="6" fill="#a25ce0"/><rect x="29" y="9" width="18" height="18" rx="7" fill="#c98a5e"/><rect x="4" y="29" width="26" height="20" rx="6" fill="#4da3e8"/><rect x="7" y="8" width="20" height="21" rx="8" fill="#ffd3a8"/></g></svg>
+<div style="flex:1;min-width:0"><p style="font-size:26px;white-space:nowrap">Friends here</p><p style="font-size:20px;color:#76503a;white-space:nowrap">+10% each, up to +30%</p></div>
+<div style="display:flex;align-items:center;gap:10px"><button type="button" aria-label="One friend less" onClick="{{friendsDown}}" style="width:52px;height:48px;border-radius:16px;border:3px solid #3b2314;background:#22b5b0;flex:none"><span class="w" style="display:block;font-size:34px;line-height:40px">-</span></button><p aria-live="polite" style="width:40px;text-align:center;font-size:30px">{{friendCount}}</p><button type="button" aria-label="One friend more" onClick="{{friendsUp}}" style="width:52px;height:48px;border-radius:16px;border:3px solid #3b2314;background:#22b5b0;flex:none"><span class="w" style="display:block;font-size:34px;line-height:40px">+</span></button></div>
+<p style="width:96px;text-align:right;font-size:30px;white-space:nowrap;color:{{friends.color}}">{{friends.value}}</p>
+</div><div style="padding:4px 16px 2px;background:#fffaf0;border:3px solid #3b2314;border-radius:18px">
+<div style="display:flex;align-items:center;gap:16px">
+<img src="{{art.fish}}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
+<div style="flex:1;min-width:0"><p style="font-size:26px;white-space:nowrap">Dry streak</p><p style="font-size:20px;color:#76503a;white-space:nowrap">+2% per catch with no Epic or better</p></div>
+<p style="width:96px;text-align:right;font-size:30px;white-space:nowrap;color:{{dry.color}}">{{dry.value}}</p>
+</div>
+<div style="display:flex;align-items:center;gap:16px;margin-top:2px">
+<input type="range" min="0" max="25" step="1" value="{{streak}}" onChange="{{setStreak}}" aria-label="Catches with no Epic or better" style="flex:1;height:44px;accent-color:#e8761c;cursor:pointer">
+<p style="width:150px;font-size:22px;white-space:nowrap">{{streakWord}}</p>
+<button type="button" onClick="{{landEpic}}" style="width:190px;height:46px;border-radius:16px;border:3px solid #3b2314;background:#a25ce0;flex:none"><span class="w" style="font-size:22px">Land an Epic</span></button>
+</div>
+</div><div style="display:flex;align-items:center;gap:16px;height:62px;padding:0 16px;background:#fffaf0;border:3px solid #3b2314;border-radius:18px">
+<img src="{{art.clover}}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
+<div style="flex:1;min-width:0"><p style="font-size:26px;white-space:nowrap">Lucky Weekend</p><p style="font-size:20px;color:#76503a;white-space:nowrap">Everyone, Saturday and Sunday</p></div>
+<button type="button" aria-label="Lucky Weekend" aria-pressed="{{weekend.on}}" onClick="{{weekend.flip}}" style="width:112px;height:48px;border-radius:24px;border:3px solid #3b2314;background:{{weekend.bg}};flex:none"><span class="w" style="font-size:24px">{{weekend.word}}</span></button>
+<p style="width:96px;text-align:right;font-size:30px;white-space:nowrap;color:{{weekend.color}}">{{weekend.value}}</p>
+</div><div style="display:flex;align-items:center;gap:16px;height:62px;padding:0 16px;background:#fffaf0;border:3px solid #3b2314;border-radius:18px">
+<img src="{{art.boost}}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
+<div style="flex:1;min-width:0"><p style="font-size:26px;white-space:nowrap">2x Luck boost</p><p style="font-size:20px;color:#76503a;white-space:nowrap">Lasts a short time</p></div>
+<button type="button" aria-label="2x Luck boost" aria-pressed="{{boost.on}}" onClick="{{boost.flip}}" style="width:112px;height:48px;border-radius:24px;border:3px solid #3b2314;background:{{boost.bg}};flex:none"><span class="w" style="font-size:24px">{{boost.word}}</span></button>
+<p style="width:96px;text-align:right;font-size:30px;white-space:nowrap;color:{{boost.color}}">{{boost.value}}</p>
+</div><div style="display:flex;align-items:center;gap:16px;height:62px;padding:0 16px;background:#fffaf0;border:3px solid #3b2314;border-radius:18px">
+<img src="{{art.charm}}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
+<div style="flex:1;min-width:0"><p style="font-size:26px;white-space:nowrap">Lucky Charm pass</p><p style="font-size:20px;color:#76503a;white-space:nowrap">Always on once you own it</p></div>
+<button type="button" aria-label="Lucky Charm pass" aria-pressed="{{charm.on}}" onClick="{{charm.flip}}" style="width:112px;height:48px;border-radius:24px;border:3px solid #3b2314;background:{{charm.bg}};flex:none"><span class="w" style="font-size:24px">{{charm.word}}</span></button>
+<p style="width:96px;text-align:right;font-size:30px;white-space:nowrap;color:{{charm.color}}">{{charm.value}}</p>
+</div>
+</div>
+</div>
+<div style="position:absolute;left:900px;top:124px;width:660px;height:764px;background:#fdeccb;border:5px solid #3b2314;border-radius:30px;box-shadow:inset 0 0 0 8px #d99a58,inset 0 0 0 11px #3b2314,0 14px 30px rgba(0,0,0,.35)">
+<div style="padding:24px 34px 0">
+<h2 style="font-size:36px">Your odds right now</h2>
+<p style="font-size:24px;color:#76503a">in this water: Mythic water</p>
+<table class="odds" style="width:592px;margin-top:12px">
+<thead><tr><th scope="col" style="width:44%">Fish</th><th scope="col" style="width:31%">Chance</th><th scope="col" style="width:25%">1 in</th></tr></thead>
+<tbody>
+<tr><th scope="row"><div style="display:flex;align-items:center;gap:12px"><span style="display:block;width:24px;height:24px;border-radius:7px;border:3px solid #3b2314;background:#C9D3DA;flex:none"></span><span>Common</span></div></th><td><div style="font-size:30px">{{common.pct}}</div></td><td><div style="color:#76503a">{{common.one}}</div></td></tr>
+<tr><th scope="row"><div style="display:flex;align-items:center;gap:12px"><span style="display:block;width:24px;height:24px;border-radius:7px;border:3px solid #3b2314;background:#5DBB4B;flex:none"></span><span>Uncommon</span></div></th><td><div style="font-size:30px">{{uncommon.pct}}</div></td><td><div style="color:#76503a">{{uncommon.one}}</div></td></tr>
+<tr><th scope="row"><div style="display:flex;align-items:center;gap:12px"><span style="display:block;width:24px;height:24px;border-radius:7px;border:3px solid #3b2314;background:#4DA3E8;flex:none"></span><span>Rare</span></div></th><td><div style="font-size:30px">{{rare.pct}}</div></td><td><div style="color:#76503a">{{rare.one}}</div></td></tr>
+<tr><th scope="row"><div style="display:flex;align-items:center;gap:12px"><span style="display:block;width:24px;height:24px;border-radius:7px;border:3px solid #3b2314;background:#A25CE0;flex:none"></span><span>Epic</span></div></th><td><div style="font-size:30px">{{epic.pct}}</div></td><td><div style="color:#76503a">{{epic.one}}</div></td></tr>
+<tr><th scope="row"><div style="display:flex;align-items:center;gap:12px"><span style="display:block;width:24px;height:24px;border-radius:7px;border:3px solid #3b2314;background:#F2A91E;flex:none"></span><span>Legendary</span></div></th><td><div style="font-size:30px">{{legendary.pct}}</div></td><td><div style="color:#76503a">{{legendary.one}}</div></td></tr>
+<tr><th scope="row"><div style="display:flex;align-items:center;gap:12px"><span style="display:block;width:24px;height:24px;border-radius:7px;border:3px solid #3b2314;background:#ff5c9a;flex:none"></span><span>Mythic</span></div></th><td><div style="font-size:30px">{{mythic.pct}}</div></td><td><div style="color:#76503a">{{mythic.one}}</div></td></tr>
+</tbody>
+</table>
+<div style="margin-top:16px;padding:10px 20px;border-radius:18px;border:3px solid #3b2314;background:#ffd23a">
+<p style="font-size:28px">Luck that counts: +{{felt}}%</p>
+</div>
+<p style="margin-top:12px;font-size:22px;line-height:30px">Over +100% counts half.<br>It never counts for more than +160%.</p>
+<p style="margin-top:12px;padding-top:12px;border-top:3px solid #d99a58;font-size:22px;line-height:31px">Weather can raise single fish.<br>That never adds to your luck.</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+const ART = {
+  bg: './art/lk-bg.webp', sign: './art/lk-title-sign.webp', close: './art/lk-close-button.webp',
+  clover: './art/lk-rw-clover.webp', rod: './art/lk-fishing-rod.webp', bait: './art/lk-bait-shrimp.webp',
+  pet: './art/pet-fox.webp', fish: './art/lk-bw-ico-fish.webp', boost: './art/lk-boost-luck.webp', charm: './art/lk-pass-lucky-charm.webp'
+};
+const ODDS = [['common', 27], ['uncommon', 37], ['rare', 26], ['epic', 8], ['legendary', 1.5], ['mythic', 0.15]];
+class Component extends DCLogic {
+  state = { rod: true, bait: true, pet: true, friends: 2, streak: 0, weekend: false, boost: false, charm: false };
+  renderVals() {
+    const s = this.state;
+    const paint = (n) => ({ value: '+' + n + '%', color: n ? '#24791f' : '#8a6a55' });
+    const sw = (key, amount) => {
+      const on = s[key];
+      return { ...paint(on ? amount : 0), on: on ? 'true' : 'false', word: on ? 'On' : 'Off', bg: on ? '#46b83a' : '#a8978a',
+        flip: () => this.setState((p) => ({ [key]: !p[key] })) };
+    };
+    const friendLuck = Math.min(s.friends, 3) * 10;
+    const dryLuck = Math.min(s.streak * 2, 50);
+    const total = (s.rod ? 15 : 0) + (s.bait ? 10 : 0) + (s.pet ? 20 : 0) + friendLuck + dryLuck + (s.weekend ? 100 : 0) + (s.boost ? 100 : 0) + (s.charm ? 25 : 0);
+    const l = total / 100;
+    const f = Math.min(Math.min(l, 1) + Math.max(0, l - 1) * 0.5, 1.6);
+    const weights = ODDS.map(([k, w]) => [k, k === 'rare' ? w * (1 + 0.5 * f) : (k === 'common' || k === 'uncommon') ? w : w * (1 + f)]);
+    const sum = weights.reduce((a, [, w]) => a + w, 0);
+    const rows = {};
+    for (const [k, w] of weights) {
+      const p = w / sum;
+      const n = 1 / p;
+      rows[k] = { pct: (p * 100).toFixed(k === 'mythic' || k === 'legendary' ? 3 : 2) + '%', one: '1 in ' + (n < 100 ? n.toFixed(1) : Math.round(n).toLocaleString('en-US')) };
+    }
+    return {
+      art: ART, ...rows,
+      rod: sw('rod', 15), bait: sw('bait', 10), pet: sw('pet', 20), weekend: sw('weekend', 100), boost: sw('boost', 100), charm: sw('charm', 25),
+      friends: paint(friendLuck), friendCount: s.friends,
+      friendsDown: () => this.setState((p) => ({ friends: Math.max(0, p.friends - 1) })),
+      friendsUp: () => this.setState((p) => ({ friends: Math.min(3, p.friends + 1) })),
+      dry: paint(dryLuck), streak: s.streak, streakWord: s.streak + (s.streak === 1 ? ' catch' : s.streak === 25 ? '+ catches' : ' catches'),
+      setStreak: (e) => this.setState({ streak: Number(e.target.value) }),
+      landEpic: () => this.setState({ streak: 0 }),
+      total, felt: Math.round(f * 1000) / 10
+    };
+  }
+}
+</script>
+</body>
+</html>

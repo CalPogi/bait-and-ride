@@ -268,6 +268,34 @@ local function setSlotIcon(slot: { [string]: any }, id: string)
 	end
 end
 
+-- Where Roblox's own buttons (menu, chat, microphone) end, in canvas px. Their number differs by player.
+local function robloxEnds(): number
+	local ok, rect = pcall(function()
+		return (GuiService :: any).TopbarInset
+	end)
+	return if ok and typeof(rect) == "Rect"
+		then math.max(0, (rect.Min.X - gui.AbsolutePosition.X) / scale)
+		else 0
+end
+
+-- The signs hang a little left of the middle, but never under Roblox's buttons or over the money: they move
+-- between the two, and get smaller when that gap is too narrow.
+local function placeSigns(k: number)
+	local fit = ui.travelScale
+	local wide = ui.travel.AbsoluteSize.X / scale / fit.Scale
+	local from = robloxEnds() + 14
+	local to = (ui.status.AbsolutePosition.X - gui.AbsolutePosition.X) / scale - 16
+	if wide <= 0 or to <= from then
+		return
+	end
+	fit.Scale = math.clamp((to - from) / wide, 0.5, 1)
+	wide *= fit.Scale
+	local middle = canvas.Size.X.Offset * 0.406
+	local x = math.max(from, math.min(middle - wide / 2, to - wide))
+	ui.travel.AnchorPoint = Vector2.zero
+	ui.travel.Position = UDim2.fromOffset(x, 46 * k * fit.Scale)
+end
+
 -- Build --------------------------------------------------------------------------
 
 local function build()
@@ -294,8 +322,9 @@ local function build()
 		end)
 	end
 	ui.travel = travel
+	ui.travelScale = Kit.make("UIScale", { Parent = travel })
 
-	-- Menu: three buttons down each side, above the thumbstick and the jump button.
+	-- Menu: two columns of three (see position for where they stand).
 	ui.menuDots = {}
 	local function menu(items: { { string } }): Frame
 		local side = column(0, { Parent = canvas })
@@ -349,6 +378,12 @@ local function build()
 		Router.open("Settings")
 	end)
 	ui.status = status
+	-- the money grows with its number, and the signs make room
+	status:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if ui.status == status then
+			placeSigns(k)
+		end
+	end)
 	ui.cardK = if phone then 0.84 else 1
 
 	-- Hotbar (bottom centre): a row of see-through slots with the Bag at its end. Desktop scales the mock's
@@ -500,21 +535,29 @@ local function build()
 	ui.power = power
 end
 
+-- Thumbs need both sides of the screen; with a mouse or a gamepad all six menu buttons stand together at the
+-- left (Kiel, 2027-01-02).
+local function thumbs(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+
 -- Positions ----------------------------------------------------------------------------
 -- Everything anchored to screen edges; vertical offsets derive from the top bar and hotbar.
 
 local function position()
 	local below = insetTop + 12 -- first row under Roblox's top bar
 
-	-- The signs are left of the middle: the money and the weather need the room on the right. Their ropes run up
-	-- past the top edge.
 	local k = if phone then 0.74 else 1
-	ui.travel.AnchorPoint = Vector2.new(0.5, 0)
-	ui.travel.Position = UDim2.new(0.406, 0, 0, 46 * k)
 	place(ui.status, 1, 0, -12, 14 * k)
+	placeSigns(k)
 	local side = if phone then 138 else 210
 	place(ui.menu, 0, 0, 14, math.max(side, below))
-	place(ui.menuRight, 1, 0, -14, math.max(side, below))
+	if thumbs() then
+		place(ui.menuRight, 1, 0, -14, math.max(side, below))
+	else
+		local wide = HudParts.SIDE.X * if phone then 0.68 else 0.95
+		place(ui.menuRight, 0, 0, 14 + wide, math.max(side, below))
+	end
 	if ui.card then
 		place(ui.card, 1, 0, -14, 14 * k + 136 * k)
 	end
@@ -552,7 +595,8 @@ local function renderWeather()
 			ui.card:Destroy()
 			ui.card = nil
 		end
-		ui.menuRight.Visible = key == "" and ui.menu.Visible -- the card lies where they are
+		-- at the right the card lies where they are
+		ui.menuRight.Visible = ui.menu.Visible and (key == "" or not thumbs())
 		if key ~= "" then
 			local fish = {}
 			for _, one in string.split(if typeof(up) == "string" then up else "", ",") do
@@ -721,7 +765,7 @@ local function renderPhase()
 	ui.travel.Visible, ui.menu.Visible = idle, idle
 	ui.hotbar.Visible = idle and not atLine
 	ui.status.Visible = idle
-	ui.menuRight.Visible = idle and not ui.card
+	ui.menuRight.Visible = idle and (not ui.card or not thumbs())
 	ui.power.Visible = charging
 	-- from the throw on, Ride/RideHud says what happens
 	ui.cast.Visible = charging or phase == "Waiting" or (idle and atLine)
@@ -869,6 +913,9 @@ end
 function Hud.start()
 	State.listen()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	pcall(function() -- the chat or the microphone button comes and goes
+		GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(layout)
+	end)
 	layout()
 	State.ProfileChanged:Connect(renderProfile);
 	(Players.LocalPlayer :: Player)
@@ -879,7 +926,12 @@ function Hud.start()
 			end
 		end)
 	State.PhaseChanged:Connect(renderPhase)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(renderPhase)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		if ui.travel then
+			position()
+			renderPhase()
+		end
+	end)
 	-- Walking up to or away from the throwing line swaps the hotbar and the Cast button.
 	task.spawn(function()
 		local player = Players.LocalPlayer :: Player

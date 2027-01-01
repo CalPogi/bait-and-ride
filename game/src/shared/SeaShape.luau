@@ -108,7 +108,9 @@ function SeaShape.crest(w: Wave, q: number): (number, number)
 	local a = 1 - ease(-70, 120, abs(q - 60) - 190)
 	local h = mix(0.96 + 0.26 * sin(q * 0.0125 + 1) + 0.07 * sin(q * 0.029), 1, a)
 	local out = ease(-DOCK - 5, -DOCK - 130, q + w.z) * clamp(w.size, 0, 1)
-	return H * (1 + (h - 1) * 0.3) * mix(0.03, 1, out),
+	-- it grows out of nothing, so that taking over from the calm sea does not show
+	local least = mix(0.001, 0.03, ease(0, 0.1, w.size))
+	return H * (1 + (h - 1) * 0.3) * mix(least, 1, out),
 		SeaShape.crestX(w) + 0.4 * mix(26 * sin(q * 0.0062 + 0.6), 0, a)
 end
 -- What the wave leaves of the swell around it, by x from the crest.
@@ -150,16 +152,45 @@ local function slot(list: { number }, v: number, from: number, to: number): (num
 	return a, (v - list[a]) / max(1e-6, list[b] - list[a])
 end
 
--- k: 0 to 8 up the back, 8 to 16 from the lip down the open face.
+-- While the wave is small its clean outer columns stay as far apart as on the full one, so that they still carry
+-- the swell; only the white part is narrow. SPREAD: which columns. wide: how much, 0 from size 0.6 on.
+local SPREAD: { number } = {}
+for i = 1, NK do
+	SPREAD[i] = if K[i] <= 4 or K[i] > 15.2 then 1 else 0
+end
+SeaShape.SPREAD = SPREAD
+function SeaShape.wide(size: number): number
+	return 1 - ease(0.1, 0.6, size)
+end
+
+local middle = 1 -- the row at the break
+for j = 1, #Q do
+	if abs(Q[j]) < abs(Q[middle]) then
+		middle = j
+	end
+end
+-- One point of the grid that client/Sea/Wave draws: its x and y. There too the swell is taken at the middle row.
+local function point(w: Wave, j: number, i: number, x0: number, h0: number): (number, number)
+	local h, cx = SeaShape.crest(w, Q[j])
+	local n = (j - 1) * NK + i
+	local wide = SeaShape.wide(w.size) * SPREAD[i]
+	local mid = SX[(middle - 1) * NK + i]
+	local at = x0 + mix(mid * h0, mid * H, wide)
+	local swell = SeaShape.around(w, at, w.z + Q[j])
+	return cx + mix(SX[n] * h, mid * H, wide), max(0, SY[n]) * h + swell
+end
+
+-- k: 0 to 8 up the back, 8 to 16 from the lip down the open face. Between the drawn points it goes straight, as
+-- the drawn water does, or a board would sink into it.
 function SeaShape.skin(w: Wave, q: number, k: number): (number, number, number)
 	local j, u = slot(Q, q, 1, #Q)
 	local i, v = slot(K, k, first, last)
-	local a, b = (j - 1) * NK + i, j * NK + i
-	local x = mix(mix(SX[a], SX[a + 1], v), mix(SX[b], SX[b + 1], v), u)
-	local y = mix(mix(SY[a], SY[a + 1], v), mix(SY[b], SY[b + 1], v), u)
-	local h, cx = SeaShape.crest(w, q)
-	x = cx + x * h
-	return x, max(0, y) * h + SeaShape.around(w, x, w.z + q), w.z + q
+	local h0, x0 = SeaShape.crest(w, Q[middle])
+	local ax, ay = point(w, j, i, x0, h0)
+	local bx, by = point(w, j, i + 1, x0, h0)
+	local cx, cy = point(w, j + 1, i, x0, h0)
+	local dx, dy = point(w, j + 1, i + 1, x0, h0)
+	return mix(mix(ax, bx, v), mix(cx, dx, v), u), mix(mix(ay, by, v), mix(cy, dy, v), u), w.z + q
 end
 
 -- s: 0 at the foot of the wall, 1 at the lip; in k (the film's numbers). Where the lip has thrown over, the

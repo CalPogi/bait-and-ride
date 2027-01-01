@@ -29,7 +29,7 @@ Joined strokes with round handles (Path2D tangents) were far worse, about 25 ms:
 `Controllers/Carry.luau`. A fish of 5.2 studs or longer, or more than 2.4 studs tall (fins included), goes over the head (`FishSize.overhead`, the catch uses it too). Slimmer ones lie across the hands with their back under the chin, so they never hide the face. `shared/Data/FishCarry.luau` says where the hands touch the belly, because the lowest fin of a whale hangs far below it: run `python tools/fish/carry.py` again when a fish model is added or changed. Not tried with two players yet.
 
 ## Tutorial
-`Controllers/Tutorial.luau`, for players who have never caught anything: claim the island, walk to the golden light, cast, hook, ride, put the fish in the tank. During the first ride time stops while a card explains reeling, the gold, the red, a dash, an obstacle and a ramp, and runs on once the player does it. "Skip tutorial" ends it for good.
+`Controllers/Tutorial.luau`, for players who have never caught anything: walk to the golden light, cast, hook, ride, put the fish in the tank. During the first ride time stops while a card explains reeling, the gold, the red, a dash, an obstacle and a ramp, and runs on once the player does it. "Skip tutorial" ends it for good.
 
 ## Testing in Studio
 Player attributes, read only in Studio: `TestRarity` (set on the server, for example "Legendary") picks what bites; `TestPilot` (true) rides by itself. Set the workspace attribute `TestSave` in Edit mode before Play to test as a new player without touching the real save (Studio playtests otherwise run on Kiel's own save); remove it before saving the place.

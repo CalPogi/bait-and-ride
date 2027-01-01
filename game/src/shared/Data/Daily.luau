@@ -108,8 +108,8 @@ function Daily.bountiesFor(day: number): { Bounty }
 			target = ramps,
 			progress = 0,
 			difficulty = "Hard",
-			title = `Land {ramps} ramp jumps on the tow`,
-			sub = "Steer into ramps while towed",
+			title = `Land {ramps} jumps on the wave`,
+			sub = "Jump while you ride",
 			icon = "ride-surfboard",
 			reward = {
 				kind = "boost",

@@ -5,7 +5,11 @@ Newest first. Each one has a date and a **Why**.
 - **2027-01-02: Late prices are lower, and only three jumps of a ride pay.** Rebirths 400M to 14B (were 500M to 25B), Leviathan Rod 6B (was 10B), Ocean dome 7B (was 12B); a jump pays 35% of the fish, without the combo. In code, not in Studio yet. See [[Progression]].
   **Why:** the wave ride is longer and harder, so a player gets a third fewer bites in the same time; with the old prices the month took about 45 days. And jumping all the time paid over ten times the fish. Claude's numbers, by simulation only.
 
+- **2027-01-02: No claim page. Everyone gets an island on joining.** The server gives the lowest free island, moves the player there and frees it when they leave (`Systems/Plots`, `tools/studio-tests/plots_test.luau`). `Screens/Claim` and the `ClaimPlot` remote are gone. If a server ever had more players than islands, the next free one goes to whoever waited longest.
+  **Why:** Kiel: "just completely remove the claim ur plot panel then".
+
 - **2027-01-02: Each weather brings two rare fish up.** When a weather starts, the server picks 2 of its 3 fitting fish (`Data/Weather`, Legendary or rarer); they bite three times as often as the others of their own rarity. Numbers are Claude's proposal. **Why:** the weather card Kiel okayed shows which rare fish are up, and "only legendary up". The rarity itself bites no more often, so it never adds to luck.
+
 - **2027-01-02: Three packs in the Store: Starter 99, Kraken 499, Lucky 199.** The Starter Pack keeps 25M coins. See [[Packs and offers]].
   **Why:** Kiel: "I need a much better starter pack and other packs as well", then picked "Yes, keep 25M coins" over Claude's 5M. 25M buys the Carbon Rod at once, so watch the early game.
 
@@ -14,6 +18,7 @@ Newest first. Each one has a date and a **Why**.
 
 - **2027-01-02: The loading screen shows the rider's rod and a hooked marlin dragging them.**
   **Why:** Kiel: "wheres the rod and the fish dragging".
+
 - **2027-01-02: Nobody wins a ride by doing nothing.** After 1.5 s without steering the board slides down twice as fast and lost hearts stop coming back (`idle` in `shared/Surf`). Doing nothing now loses 99 to 100% of the rides (Common was 68%); made-up players catch as much as before.
   **Why:** Kiel: "the run is too easy". Hearts that come back (Claude's idea) let an idle player through.
 
@@ -70,6 +75,7 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-27: A loading screen on joining.** Name sign, a bar with the clownfish at its head, one tip. In the Studio place and tested on 2026-12-28, not published; the backdrop with the rider is uploaded (Kiel's yes, 2026-12-28). See [[Loading screen]].
   **Why:** Kiel: "can u add a loading screen? like while the assets are still being downloaded".
+
 - **2026-12-27: Every water after the first release has its own fish from Uncommon to Mythic, with a Divine or Secret on top.** No Commons there, and no fish from other waters. The 14 Commons drawn for the Fjord and the Trench are Uncommon now. In the code, switched off. See [[Update plan]].
   **Why:** Kiel: "So another uncommon to up right? After the first release?", and to Claude's yes, "Pass it on". Until now the odds gave Commons there too, and the fishing code would have given base fish.
 
@@ -132,18 +138,6 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-27: Every menu page wears the same title sign.** One helper, `Canvas.titleSign`, draws it at one size ([[Design rules]]). The Store's sign went from 85% to full size, so its tabs moved down and are 60 high. Draws, the last page on the old frame, sits on the same canvas.
   **Why:** Kiel, on the Draws and Spirits titles: "inconsistent size, these are too big". Those two had no mock, so the old frame drew them with its own bigger sign.
-
-- **2026-12-28: The lines on the sea keep their look but use a third of the points, and blocks of them off the screen are hidden.** See [[Gameplay in the game]] for the numbers.
-  **Why:** of the web, the dark outlines and the spray, the web cost the most each frame. Joining the lines into fewer strokes looked the same but was slower.
-
-- **2026-12-28: Players can carry a fish from their Bag in their hands.** Tap a fish in the hotbar (or its number key), or "Carry" in the Bag; again puts it away. It stays in the Bag, everyone sees it, a small one lies across both hands and a large one goes over the head. It is put away when it is sold or placed. How it works: `server/Systems/Carry.luau`, `client/Controllers/Carry.luau`, `shared/CarryCode.luau`.
-  **Why:** Kiel: "players could also carry the fish they caught while walking when they select in in their inventory".
-
-- **2026-12-27: Pictures download in the order a player meets them, not all at once.** HUD first, then the map's sheets, the player's own tank fish, page art and item icons. Tank fish appear once their picture is here, never grey. The island picker's art goes before all of it. In the Studio place (version 190, not published); joining measured about the same as before with a warm cache. See [[Asset loading]].
-  **Why:** Kiel: "fix the slow loading of assets". On joining, 336 page pictures were asked for in one go, in the same queue as everything on screen.
-
-- **2026-12-27: The lines on the sea are drawn with curves, not with an image made by the game.** See [[Gameplay in the game]].
-  **Why:** the image way (EditableImage) needs a Roblox permission this experience does not have. Without it players would see a pink and blue checkerboard on the water.
 
 - **2026-12-27: The ride's keys, line bar and cards are see-through cream glass, like the Run button.** Dark outline, dark text, and a pressed key turns orange. Not painted wood, and no solid orange buttons. See [[Gameplay in the game]].
   **Why:** Kiel: "make these guys match the style of the dialogues", then "not woodd, but similar to the button run".
@@ -476,6 +470,7 @@ Newest first. Each one has a date and a **Why**.
 
 - **2027-01-01: The wave follows Kiel's clip in look, not the game's cartoon water.** Realistic navy sea, green crest, low sun; waiting for Kiel's okay. See [[Surf wave]].
   **Why:** Kiel said the first, cartoon wave was "not even remotely close with the reference bro".
+
 - **2027-01-01: The whole catch is built straight into the game, without another film.** Five pulls off the dock at random, one camera behind the player until the fish stops, the distance and a landing ring on a cast, and the fish's weight. See [[Ride and catch]] and [[One whole catch]].
   **Why:** Kiel: "dont make the video, just straight up build it and put it in the game", "maybe remove the sudden camera change while the player is in the ocean before the fish stops moving", "it lacks info on where and how far is the hook is going", "also put info on how heavy that fish is".
 
@@ -484,11 +479,15 @@ Newest first. Each one has a date and a **Why**.
 
 - **2027-01-02: Icons and screens version 2: fish sticker style, loud colours, no wood.** On the board, waiting for Kiel's okay. See [[Icons v2]] and [[Screens v2]].
   **Why:** Kiel on version 1: "should be the same art style as the icons of fishes", "make the weahter much better", "looks redicoulous", "could be better, learn first".
+
 - **2027-01-02: No Sell button on the catch screen.** Only Put in tank and Keep.
   **Why:** Kiel: "remove sell".
+
 - **2027-01-02: The new screens are generated with ChatGPT, not drawn by code.** All in one chat so the icons match; on the board before anything goes into the game.
   **Why:** Kiel on version 2: "Still not good, why not just generate it with a image generation", and "Make sure to generate consistent icons".
+
 - **2027-01-02: Shop, Tank and Sell hang on ropes, and the Index book shows a simple white fish.** Shape of the buttons: Kiel picked A (wide, big icon at the left, two ropes) from three drafts.
   **Why:** Kiel on the generated play screen: "wheres the rope", "put a white fish not a real one".
+
 - **2027-01-02: one coin design in the whole game: the gold coin with a star** (`assets/art/ui/generated/11-coin.png`). Counters, prices, rewards, bags, and the 3D coins on the wave. The star was Claude's pick.
   **Why:** Kiel, on a sheet with an anchor, a star and a crown coin: "only one coin design in the whole game pls".

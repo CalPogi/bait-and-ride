@@ -2,7 +2,7 @@
 -- the game's own code. It takes one thing away at a time, about a second each, round and round, and compares
 -- it with the untouched picture right before and after, so a slow moment hits all of them alike.
 --
--- 1. Set the workspace attribute TestSave in Edit mode, start Play, claim a plot, skip the tutorial.
+-- 1. Set the workspace attribute TestSave in Edit mode, start Play, skip the tutorial.
 -- 2. Run this file. It returns at once: a script still running when the ride takes the camera breaks it.
 -- 3. Dock:  _G.cost.run("dock", 60)   and wait 60 s.
 -- 4. Ride:  _G.cost.ride()   then cast 4 or more times (TestRarity "Legendary", TestPilot true). It counts

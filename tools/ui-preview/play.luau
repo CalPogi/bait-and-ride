@@ -10,15 +10,18 @@ services.UserInputService.InputEnded=signal()
 page("Settings",nil,"settings")
 page("Reveal",{item={speciesId="orca",uid="1",weightKg=3420,sizeId="Huge",mutation="Wet"},value=1,isNew=true},"catch")
 local P=require(path("client/Ui/HudParts"))
-local function play(name,weather,fish)
+local function play(name,weather,fish,touch)
  local b=board() local function put(o,x,y) o.Position=UDim2.fromOffset(x,y) o.Parent=b end
  put(P.sign("Shop","hud-ico-shop","red",1),325,48) put(P.sign("Tank","hud-ico-tank","green",1),555,48) put(P.sign("Sell","hud-ico-sell","yellow",1),785,48)
  for i,m in {{"bw-ico-coin","113M"},{"pearl","1.42K"}} do local f,t=P.money(m[1],1) t.Text=m[2] put(f,830+i*172,20) end
  local w,set=P.weather(1) set(weather.id,"2:10") put(w,1350,14) put(P.gear(1),1500,30)
  for i,m in {{"Index","bw-ico-index"},{"Daily","bw-ico-daily"},{"Rewards","bw-ico-rewards"}} do put(P.side(m[1],m[2],.95),14,70+i*140) end
- if fish then local c=P.weatherCard(weather,fish,1,function() end) put(c,1096,154) else
- for i,m in {{"Pets","bw-ico-draws"},{"Rebirth","bw-ico-rebirth"},{"Store","hud-store"}} do put(P.side(m[1],m[2],.95),1450,70+i*140) end end
+ if fish and #fish>0 then local c=P.weatherCard(weather,fish,1,function() end) put(c,1096,154) end
+ if not (touch and fish) then
+ for i,m in {{"Pets","bw-ico-draws"},{"Rebirth","bw-ico-rebirth"},{"Store","hud-store"}} do put(P.side(m[1],m[2],.95),if touch then 1450 else 147,70+i*140) end end
+ local C=require(path("client/Ui/Canvas")) local c=C.on(b) -- as Controllers/Run draws them
+ if touch then for _,r in {{1452,"v3-run",.74},{1592,"v3-jump",.6}} do C.fit(c,"v3-round",r[1],862,124,124) C.fit(c,r[2],r[1],862,124*r[3],124*r[3]) end end
  shot(name,b)
 end
 local W=require(path("shared/Data/Weather")) local F=require(path("shared/Data/Fish"))
-play("play",W.byId.sunny) play("storm",W.byId.storm,{F.byId["storm-swordfish"],F.byId.kraken}) play("blood",W.byId["blood-moon"],{F.byId["phoenix-fish"],F.byId["dragon-arowana"]}) play("sunny",W.byId.sunny,{})
+play("play",W.byId.sunny) play("storm",W.byId.storm,{F.byId["storm-swordfish"],F.byId.kraken}) play("blood",W.byId["blood-moon"],{F.byId["phoenix-fish"],F.byId["dragon-arowana"]}) play("touch",W.byId.sunny,nil,true)

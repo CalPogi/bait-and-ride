@@ -1,0 +1,7 @@
+import pathlib
+pets=[("duck","Puddle Duck","Common","11%","+5% ramp coins"),("hermit","Shelly Crab","Common","11%","+5% sell value"),("frog","Lily Frog","Common","11%","5% free casts"),("pup","Beach Pup","Common","11%","+5% fish weight"),("gull","Snack Gull","Uncommon","9.5%","+10% sell value"),("otter","Clam Otter","Uncommon","9.5%","+10% tank income"),("cat","Snorkel Cat","Uncommon","9.5%","Fish tire 10% faster"),("axolotl","Bubble Axolotl","Rare","5.5%","+10% luck"),("capybara","Captain Capy","Rare","5.5%","+15% tank income"),("redpanda","Surf Panda","Rare","5.5%","+15% ramp coins"),("parrot","Pirate Parrot","Epic","4%","+20% sell value"),("dragon","Coral Dragon","Epic","4%","+15% luck"),("fox","Tide Fox","Legendary","3%","+20% luck")]
+col={"Common":"#C9D3DA","Uncommon":"#5DBB4B","Rare":"#4DA3E8","Epic":"#A25CE0","Legendary":"#F2A91E"}
+back={"Common":5,"Uncommon":8,"Rare":12,"Epic":25,"Legendary":60}
+rows="\n".join(f'<tr><th scope="row"><div class="cell"><img src="{{{{img.{i}}}}}" alt="">{n}</div></th><td><div class="cell"><span class="sw" style="background:{col[r]}"></span>{r}</div></td><td><div class="num">{c}</div></td><td><div class="cell">{p}</div></td><td><div class="num">{back[r]} pearls</div></td></tr>' for i,n,r,c,p in reversed(pets))
+t=pathlib.Path("/tmp/board/template.html").read_text().replace("<!--ROWS-->",rows)
+pathlib.Path("/tmp/board/project/PetsHatch.dc.html").write_text(t)

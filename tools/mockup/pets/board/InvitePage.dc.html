@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Friends screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'Fredoka One';src:url(./art/lk-fredoka-one.woff2)}
+body{margin:0}
+.lk{position:relative;width:1600px;overflow:hidden;font-family:'Fredoka One','Trebuchet MS',sans-serif;color:#3b2314;line-height:1.2}
+.lk *{box-sizing:border-box;margin:0;padding:0;font-weight:400}
+.lk button{font:inherit;color:inherit;background-color:transparent;border:0;cursor:pointer}
+.lk button:active{transform:scale(.95)}
+.lk button:focus-visible,.lk input:focus-visible{outline:4px solid #1667c9;outline-offset:3px}
+.w{color:#fff;-webkit-text-stroke:.18em #3b2314;paint-order:stroke fill;white-space:nowrap}
+
+</style>
+</helmet>
+<div class="lk" style="height:900px">
+<img src="{{art.bg}}" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;">
+<div style="position:absolute;left:36px;top:-12px;width:390px;height:130px">
+<img src="{{art.sign}}" alt="" style="position:absolute;left:0;top:0;width:390px;height:130px">
+<h1 class="w" style="position:absolute;left:0;right:0;top:48px;text-align:center;font-size:56px;line-height:64px">Friends</h1>
+</div>
+<button type="button" aria-label="Close" style="position:absolute;right:30px;top:18px;width:96px;height:94px"><img src="{{art.close}}" alt="" style="width:96px;height:94px"></button>
+<div style="position:absolute;left:40px;top:128px;width:810px;height:742px;background:#fdeccb;border:5px solid #3b2314;border-radius:30px;box-shadow:inset 0 0 0 8px #d99a58,inset 0 0 0 11px #3b2314,0 14px 30px rgba(0,0,0,.35)">
+<div style="padding:30px 32px 0">
+<h2 style="font-size:46px">Crew luck</h2>
+<p style="font-size:24px;line-height:32px;margin-top:4px">Fish with Roblox friends on your server.<br>Each one gives the whole crew +10% luck, up to +30%.</p>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:30px">
+<div style="display:flex;flex-direction:column;align-items:center;height:300px;padding-top:6px;background:#fffaf0;border:4px solid #3b2314;border-radius:22px">
+<div style="position:relative;width:166px;height:200px"><svg aria-hidden="true" viewBox="0 0 100 130" style="position:absolute;left:4px;top:8px;width:116px;height:151px">
+<g stroke="#3b2314" stroke-width="5" stroke-linejoin="round">
+<rect x="28" y="92" width="21" height="32" rx="5" fill="#3f6fb5"/><rect x="51" y="92" width="21" height="32" rx="5" fill="#3f6fb5"/>
+<rect x="8" y="58" width="17" height="38" rx="7" fill="#ffd3a8"/><rect x="75" y="58" width="17" height="38" rx="7" fill="#ffd3a8"/>
+<rect x="22" y="56" width="56" height="42" rx="8" fill="#ff8a2b"/>
+<rect x="22" y="10" width="56" height="48" rx="16" fill="#ffd3a8"/>
+<path d="M19 30 Q18 6 50 5 Q82 6 81 30 Q64 20 50 24 Q36 20 19 30 Z" fill="#5a3418"/>
+</g>
+<g fill="#3b2314"><ellipse cx="39" cy="38" rx="4" ry="5.5"/><ellipse cx="61" cy="38" rx="4" ry="5.5"/></g>
+<path d="M41 47 Q50 55 59 47" fill="none" stroke="#3b2314" stroke-width="4" stroke-linecap="round"/>
+</svg><img src="{{art.duck}}" alt="" style="position:absolute;right:-6px;bottom:-8px;width:126px;height:126px"></div>
+<p style="font-size:24px;margin-top:4px;white-space:nowrap">You</p>
+
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;height:300px;padding-top:6px;background:#fffaf0;border:4px solid #3b2314;border-radius:22px">
+<div style="position:relative;width:166px;height:200px"><svg aria-hidden="true" viewBox="0 0 100 130" style="position:absolute;left:4px;top:8px;width:116px;height:151px">
+<g stroke="#3b2314" stroke-width="5" stroke-linejoin="round">
+<rect x="28" y="92" width="21" height="32" rx="5" fill="#3f6fb5"/><rect x="51" y="92" width="21" height="32" rx="5" fill="#3f6fb5"/>
+<rect x="8" y="58" width="17" height="38" rx="7" fill="#c98a5e"/><rect x="75" y="58" width="17" height="38" rx="7" fill="#c98a5e"/>
+<rect x="22" y="56" width="56" height="42" rx="8" fill="#a25ce0"/>
+<rect x="22" y="10" width="56" height="48" rx="16" fill="#c98a5e"/>
+<path d="M19 30 Q18 6 50 5 Q82 6 81 30 Q64 20 50 24 Q36 20 19 30 Z" fill="#222a44"/>
+</g>
+<g fill="#3b2314"><ellipse cx="39" cy="38" rx="4" ry="5.5"/><ellipse cx="61" cy="38" rx="4" ry="5.5"/></g>
+<path d="M41 47 Q50 55 59 47" fill="none" stroke="#3b2314" stroke-width="4" stroke-linecap="round"/>
+</svg><img src="{{art.otter}}" alt="" style="position:absolute;right:-6px;bottom:-8px;width:126px;height:126px"></div>
+<p style="font-size:24px;margin-top:4px;white-space:nowrap">ReefRae</p>
+<p class="w" style="margin-top:8px;padding:0 14px;height:38px;line-height:32px;border-radius:19px;border:3px solid #3b2314;background:#46b83a;font-size:22px">+10%</p>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;height:300px;padding-top:6px;background:#fffaf0;border:4px solid #3b2314;border-radius:22px">
+<div style="position:relative;width:166px;height:200px"><svg aria-hidden="true" viewBox="0 0 100 130" style="position:absolute;left:4px;top:8px;width:116px;height:151px">
+<g stroke="#3b2314" stroke-width="5" stroke-linejoin="round">
+<rect x="28" y="92" width="21" height="32" rx="5" fill="#3f6fb5"/><rect x="51" y="92" width="21" height="32" rx="5" fill="#3f6fb5"/>
+<rect x="8" y="58" width="17" height="38" rx="7" fill="#f6c39a"/><rect x="75" y="58" width="17" height="38" rx="7" fill="#f6c39a"/>
+<rect x="22" y="56" width="56" height="42" rx="8" fill="#4da3e8"/>
+<rect x="22" y="10" width="56" height="48" rx="16" fill="#f6c39a"/>
+<path d="M19 30 Q18 6 50 5 Q82 6 81 30 Q64 20 50 24 Q36 20 19 30 Z" fill="#e0a12e"/>
+</g>
+<g fill="#3b2314"><ellipse cx="39" cy="38" rx="4" ry="5.5"/><ellipse cx="61" cy="38" rx="4" ry="5.5"/></g>
+<path d="M41 47 Q50 55 59 47" fill="none" stroke="#3b2314" stroke-width="4" stroke-linecap="round"/>
+</svg><img src="{{art.cat}}" alt="" style="position:absolute;right:-6px;bottom:-8px;width:126px;height:126px"></div>
+<p style="font-size:24px;margin-top:4px;white-space:nowrap">TunaTom</p>
+<p class="w" style="margin-top:8px;padding:0 14px;height:38px;line-height:32px;border-radius:19px;border:3px solid #3b2314;background:#46b83a;font-size:22px">+10%</p>
+</div>
+<div style="display:flex;flex-direction:column;align-items:center;height:300px;padding-top:6px;border:5px dashed #9a6a42;border-radius:22px;background:#f7dfb2">
+<div style="width:166px;height:200px;display:flex;align-items:center;justify-content:center"><p aria-hidden="true" style="font-size:110px;color:#9a6a42">+</p></div>
+<p style="font-size:24px;margin-top:6px;white-space:nowrap">Open seat</p>
+<p style="margin-top:6px;height:36px;line-height:36px;font-size:22px;color:#76503a">+10% more</p>
+</div>
+</div>
+<div style="display:flex;align-items:center;justify-content:center;gap:24px;margin-top:34px;height:178px;border-radius:26px;border:4px solid #3b2314;background:#1f8f9c">
+<img src="{{art.clover}}" alt="" style="width:112px;height:112px">
+<p class="w" style="font-size:88px;line-height:100px;color:#b9ff7a">+20%</p>
+<p class="w" style="font-size:46px">luck now</p>
+</div>
+</div>
+</div>
+<div style="position:absolute;left:880px;top:128px;width:680px;height:742px;background:#fdeccb;border:5px solid #3b2314;border-radius:30px;box-shadow:inset 0 0 0 8px #d99a58,inset 0 0 0 11px #3b2314,0 14px 30px rgba(0,0,0,.35)">
+<div style="padding:30px 34px 0">
+<h2 style="font-size:46px">Bring a new friend</h2>
+<p style="font-size:24px;margin-top:4px">You both get:</p>
+<div style="display:flex;gap:16px;margin-top:12px">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:194px;padding-top:12px;background:#fffaf0;border:4px solid #3b2314;border-radius:22px">
+<img src="{{art.egg}}" alt="" style="width:120px;height:124px;object-fit:contain">
+<p style="font-size:28px;white-space:nowrap">1 Reef Egg</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:194px;padding-top:12px;background:#fffaf0;border:4px solid #3b2314;border-radius:22px">
+<img src="{{art.boost}}" alt="" style="width:120px;height:124px;object-fit:contain">
+<p style="font-size:28px;white-space:nowrap">2x Luck, 30 min</p>
+</div>
+</div>
+<p style="margin-top:14px;font-size:24px;line-height:32px">You get it once your friend has landed 10 fish.<br>Only friends new to the game count.</p>
+<div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:20px">
+<p style="font-size:30px">2 of 5 friends done</p>
+</div>
+<div role="group" aria-label="2 of 5 friends done" style="position:relative;display:flex;justify-content:space-between;margin-top:10px">
+<div style="position:absolute;left:30px;right:30px;top:31px;height:12px;background:#d99a58;border:3px solid #3b2314;border-radius:6px"></div>
+<div style="position:relative"><div style="width:74px;height:74px;border-radius:37px;border:4px solid #3b2314;background:#8fe06a;display:flex;align-items:center;justify-content:center"><img src="{{art.check}}" alt="Done" style="width:46px"></div></div><div style="position:relative"><div style="width:74px;height:74px;border-radius:37px;border:4px solid #3b2314;background:#8fe06a;display:flex;align-items:center;justify-content:center"><img src="{{art.check}}" alt="Done" style="width:46px"></div></div><div style="position:relative"><div style="width:74px;height:74px;border-radius:37px;border:4px solid #3b2314;background:#fffaf0;display:flex;align-items:center;justify-content:center"><p style="font-size:32px;color:#9a6a42">3</p></div></div><div style="position:relative"><div style="width:74px;height:74px;border-radius:37px;border:4px solid #3b2314;background:#fffaf0;display:flex;align-items:center;justify-content:center"><p style="font-size:32px;color:#9a6a42">4</p></div></div><div style="position:relative"><div style="width:74px;height:74px;border-radius:37px;border:4px solid #3b2314;background:#fffaf0;display:flex;align-items:center;justify-content:center"><p style="font-size:32px;color:#9a6a42">5</p></div></div>
+</div>
+<button type="button" onClick="{{invite}}" style="position:relative;display:block;width:440px;height:104px;margin:22px auto 0"><img src="{{art.orange}}" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%"><span class="w" style="position:relative;font-size:48px">Invite</span></button>
+<p aria-live="polite" style="margin-top:10px;text-align:center;font-size:20px;color:#76503a">{{note}}</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+const ART = {
+  bg: './art/lk-bg.webp', sign: './art/lk-title-sign.webp', close: './art/lk-close-button.webp',
+  clover: './art/lk-rw-clover.webp', check: './art/lk-rw-check.webp', boost: './art/lk-boost-luck.webp', orange: './art/lk-rv-btn-orange.webp',
+  duck: './art/pet-duck.webp', otter: './art/pet-otter.webp', cat: './art/pet-cat.webp', egg: './art/egg-reef.webp'
+};
+class Component extends DCLogic {
+  state = { asked: false };
+  renderVals() {
+    return {
+      art: ART,
+      note: this.state.asked ? "Roblox's invite window opens here." : 'No prize just for sending an invite.',
+      invite: () => this.setState({ asked: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

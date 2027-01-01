@@ -14,10 +14,12 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
--- assets/art/ui/generated/layers. Not uploaded yet: while RIDER or MARLIN is "", the old backdrop stands alone.
-local RIDER = "" -- loading-2-rider
-local MARLIN = "" -- loading-3-marlin
-local BACKDROP = "rbxassetid://94852748238091" -- loading-backdrop; becomes loading-1-background
+-- assets/art/ui/generated/layers. The background is two halves, which overlap by 8 px: Roblox makes a picture
+-- wider than 1024 px smaller, and it would look blurred.
+local LEFT = "rbxassetid://94433396792686" -- loading-1-background-left
+local RIGHT = "rbxassetid://88496677749854" -- loading-1-background-right
+local RIDER = "rbxassetid://115041472205390" -- loading-2-rider
+local MARLIN = "rbxassetid://80513730344192" -- loading-3-marlin
 local FISH = "rbxassetid://90033665952146" -- clownfish
 local LINE = Color3.fromHex("14284f")
 local PAPER = Color3.new(1, 1, 1)
@@ -83,8 +85,6 @@ local function picture(parent: Instance, id: string, props: { [string]: any }): 
 	return image
 end
 
-picture(sheet, BACKDROP, { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop })
-
 -- The ride: a 1600x900 frame in the middle, as large as the backdrop is drawn.
 local scene = make("Frame", sheet, {
 	BackgroundTransparency = 1,
@@ -94,30 +94,27 @@ local scene = make("Frame", sheet, {
 	ZIndex = 2,
 })
 local sceneScale = make("UIScale", scene, {})
-local rider, marlin, cord: any = nil, nil, nil
-if RIDER ~= "" and MARLIN ~= "" then
-	cord = make("Frame", scene, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = PAPER,
-		BorderSizePixel = 0,
-	})
-	rider = picture(scene, RIDER, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(600, 455),
-		ZIndex = 2,
-	})
-	marlin = picture(scene, MARLIN, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Size = UDim2.fromOffset(224, 310),
-		ZIndex = 2,
-	})
-end
+picture(scene, LEFT, { Size = UDim2.fromOffset(804, 900) })
+picture(scene, RIGHT, { Position = UDim2.fromOffset(796, 0), Size = UDim2.fromOffset(804, 900) })
+local cord = make("Frame", scene, {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundColor3 = PAPER,
+	BorderSizePixel = 0,
+	ZIndex = 2,
+})
+local rider = picture(scene, RIDER, {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(600, 455),
+	ZIndex = 3,
+})
+local marlin = picture(scene, MARLIN, {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(224, 310),
+	ZIndex = 3,
+})
 
 -- Both ride the swell, and the line keeps from the tip of the rod to the hook.
 local function ride(age: number)
-	if not rider or not marlin or not cord then
-		return
-	end
 	local rx, ry = 436 + 6 * math.sin(age * 1.7), 425 + 9 * math.sin(age * 2.3)
 	local mx, my = 1355 + 10 * math.sin(age * 2.1 + 1), 500 + 14 * math.sin(age * 2.9)
 	rider.Position = UDim2.fromOffset(rx, ry)
@@ -155,35 +152,37 @@ fit()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
 local function words(parent: Instance, text: string, x: number, y: number, size: number): TextLabel
+	local grow = math.max(1, size / 100) -- Roblox draws text no larger than 100: the rest is a UIScale
 	local label = make("TextLabel", parent, {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(x, y),
-		Size = UDim2.fromOffset(1400, size * 1.4),
+		Size = UDim2.fromOffset(1400 / grow, size * 1.4 / grow),
 		Font = Enum.Font.FredokaOne,
 		Text = text,
-		TextSize = size,
+		TextSize = size / grow,
 		TextColor3 = PAPER,
 		ZIndex = 5,
 	})
 	make("UIStroke", label, {
-		Thickness = math.max(2.5, size / 11),
+		Thickness = math.max(2.5, size / 11) / grow,
 		Color = LINE,
 		LineJoinMode = Enum.LineJoinMode.Round,
 	})
+	make("UIScale", label, { Scale = grow })
 	return label
 end
 
 local hang = make("Frame", top, {
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromOffset(836, 128),
+	Position = UDim2.fromOffset(836, 108),
 	Size = UDim2.fromOffset(900, 220),
 })
-local SIZE = 176
-words(hang, "Bait", 172, 110, SIZE)
-words(hang, "&", 430, 110, SIZE).TextColor3 = GOLD
-words(hang, "Ride", 694, 110, SIZE)
+local SIZE = 180
+words(hang, "Bait", 224, 110, SIZE)
+words(hang, "&", 439, 110, SIZE).TextColor3 = GOLD
+words(hang, "Ride", 665, 110, SIZE)
 
 local bar = make("Frame", low, {
 	BackgroundColor3 = Color3.fromHex("4a322c"),

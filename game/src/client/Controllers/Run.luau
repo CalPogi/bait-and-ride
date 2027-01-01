@@ -1,6 +1,7 @@
 --!strict
--- Running: hold Shift on a keyboard; tap the Run button (touch, mouse) or press the left stick
--- (gamepad) to switch it on and off. Walking is a little quicker than Roblox's default too.
+-- Running: hold Shift on a keyboard; tap the Run button (touch) or press the left stick (gamepad) to switch
+-- it on and off. The round Run and Jump buttons are for touch screens only (Kiel, 2027-01-02); Jump is drawn
+-- over Roblox's own button. Walking is a little quicker than Roblox's default too.
 -- The character belongs to its player, so the speed is set here; nothing in the game pays for distance.
 
 local Players = game:GetService("Players")
@@ -14,14 +15,14 @@ local Kit = require(script.Parent.Parent.Ui.Kit)
 local State = require(script.Parent.Parent.State)
 local Theme = require(script.Parent.Parent.Ui.Theme)
 
-local BLUE = Color3.fromHex("2f93f5")
 local FOV, FOV_RUN = 70, 78
 
 local Run = {}
 
 local held, toggled = false, false
-local wide = false
+local wide = false -- the view
 local button: TextButton
+local faces: { [string]: ImageLabel } = {} -- of the Run button: off and on
 
 local function humanoid(): Humanoid?
 	local char = (Players.LocalPlayer :: Player).Character
@@ -34,7 +35,9 @@ local function apply()
 	if hum then
 		hum.WalkSpeed = if on then Config.RUN_SPEED else Config.WALK_SPEED
 	end
-	button.BackgroundColor3 = if on then Theme.ORANGE2 else BLUE
+	if faces.on then
+		faces.on.Visible, faces.off.Visible = on, not on
+	end
 end
 
 local function toggle()
@@ -51,43 +54,67 @@ end
 function Run.start()
 	local player = Players.LocalPlayer :: Player
 	local hud = player:WaitForChild("PlayerGui"):WaitForChild("Hud") :: ScreenGui
-	-- a round blue button left of Roblox's jump button; without one (keyboard) it is in the corner
 	button = Kit.make("TextButton", {
 		Name = "Run",
 		Text = "",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = BLUE,
+		BackgroundTransparency = 1,
 		AutoButtonColor = false,
 		Parent = hud,
-	}, {
-		Kit.corner(100),
-		Kit.stroke(3, Color3.fromHex("14284f")),
 	})
-	local icon = if Canvas.has("v3-run") then "v3-run" else nil
-	local word = Kit.title("Run", 22, nil, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Visible = icon == nil,
-		Parent = button,
-	})
+	local function touch(): boolean
+		return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	end
+	local function draw(on: GuiObject, d: number, icon: string, wide: number)
+		for _, child in on:GetChildren() do
+			if child:IsA("ImageLabel") then
+				child:Destroy()
+			end
+		end
+		local s = Canvas.on(on)
+		local off = Canvas.fit(s, "v3-round", d / 2, d / 2, d, d)
+		local lit = if icon == "v3-run"
+			then Canvas.fit(s, "v3-round-on", d / 2, d / 2, d, d)
+			else nil
+		Canvas.fit(s, icon, d / 2, d / 2, d * wide, d * wide)
+		if lit then
+			faces = { off = off, on = lit }
+			apply()
+		end
+	end
 	local function placeButton()
+		button.Visible = touch() and not State.showing
+		if not touch() and toggled then
+			toggle() -- its button is gone, so it could not be switched off
+		end
 		local size = hud.AbsoluteSize
-		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-		local small = math.min(size.X, size.Y) <= 500 -- the jump button is 70 px there, else 120
-		local d = if touch then (if small then 56 else 100) else 72
+		local small = math.min(size.X, size.Y) <= 500 -- Roblox's jump button is 70 px there, else 120
+		local d = if small then 56 else 100
 		button.Size = UDim2.fromOffset(d, d)
-		button.Position = if not touch
-			then UDim2.new(1, -56, 1, -56)
-			elseif small then UDim2.new(1, -112, 1, -107) -- up and left of it: beside it is the Bag
+		button.Position = if small
+			then UDim2.new(1, -112, 1, -107) -- up and left of it: beside it is the Bag
 			else UDim2.new(1, -240, 1, -150)
-		word.TextSize = d * 0.34
-		local old = button:FindFirstChild("Icon")
-		if old then
-			old:Destroy()
+		draw(button, d, "v3-run", 0.74)
+	end
+	-- Roblox makes its jump button again after every respawn
+	local function dress(roblox: Instance)
+		if roblox.Name ~= "JumpButton" or not roblox:IsA("ImageButton") then
+			return
 		end
-		if icon then
-			Canvas.fit(Canvas.on(button), icon, d / 2, d / 2, d * 0.72, d * 0.72).Name = "Icon"
+		local function paint()
+			local d = roblox.AbsoluteSize.X
+			if d > 0 then
+				roblox.ImageTransparency = 1
+				draw(roblox, roblox.Size.X.Offset, "v3-jump", 0.6)
+			end
 		end
+		roblox:GetPropertyChangedSignal("AbsoluteSize"):Connect(paint)
+		paint()
+	end
+	local playerGui = player:WaitForChild("PlayerGui")
+	playerGui.DescendantAdded:Connect(dress)
+	for _, one in playerGui:GetDescendants() do
+		dress(one)
 	end
 	placeButton()
 	hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeButton)
@@ -110,7 +137,7 @@ function Run.start()
 
 	-- the catch fills the screen
 	State.ShowChanged:Connect(function(on)
-		button.Visible = not on
+		button.Visible = touch() and not on
 	end)
 
 	player.CharacterAdded:Connect(function(char)

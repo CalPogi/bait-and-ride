@@ -28,7 +28,6 @@ Remotes.ClaimBounty = "ClaimBounty" -- (index: number)
 Remotes.ClaimBountyChest = "ClaimBountyChest"
 Remotes.RedeemCode = "RedeemCode" -- (code: string)
 Remotes.ClaimSocial = "ClaimSocial" -- ("group")
-Remotes.ClaimPlot = "ClaimPlot"
 Remotes.BuyStore = "BuyStore" -- (storeItemId: string)
 Remotes.EquipSpirit = "EquipSpirit" -- (spiritId: string), toggles
 Remotes.Setting = "Setting" -- (name: string, value: number | boolean), see Types.Settings
@@ -63,7 +62,6 @@ Remotes.ALL = table.freeze({
 	"ClaimBountyChest",
 	"RedeemCode",
 	"ClaimSocial",
-	"ClaimPlot",
 	"BuyStore",
 	"EquipSpirit",
 	"Setting",

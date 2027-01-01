@@ -13,13 +13,16 @@ local Pictures = require(script.Parent.Pictures)
 local Sky = require(script.Parent.Sky)
 
 local create, dot, cross, unit = vector.create, vector.dot, vector.cross, vector.normalize
-local min = math.min
+local min, exp = math.min, math.exp
 
 local SUN = Sky.SUN :: any
-local SHINE, GOLD = create(0.40, 0.50, 0.66), create(1, 0.85, 0.66)
+local SHINE, GOLD = create(0.50, 0.60, 0.74), create(1, 0.90, 0.74)
 -- The sun and the sky are painted into the colours. The meshes face away from Roblox's own sun, or it lays a
 -- grey-purple sheen over the dark water.
 local AWAY = -Sky.SUN
+-- Water fades into the haze sooner than the islands do (Lighting's fog): cool, and warm towards the sun.
+local HAZE, WARM = create(0.47, 0.56, 0.69), create(0.84, 0.76, 0.66)
+local LOW = unit(create(SUN.x, 0, SUN.z))
 local WIDEST = 1950 -- studs one mesh may reach (Roblox stops at 2048)
 
 type Piece = {
@@ -33,12 +36,15 @@ type Piece = {
 	uv: { any },
 	color: { any },
 	mid: any,
+	wide: boolean,
 }
 
 local Sheet = {}
 Sheet.__index = Sheet
 
 Sheet.TILE = 80 -- studs one picture covers
+Sheet.WRAP = 160 -- and after how many the pictures of WIDE repeat: they are drawn for twice the size
+local WIDE: { [string]: boolean } = { ["0"] = true, F = true, G = true, C = true }
 Sheet.AWAY = AWAY
 Sheet.drift = 0 -- studs the ripples have slid under the waves ridden so far
 
@@ -50,7 +56,7 @@ export type Sheet = typeof(setmetatable(
 		uv: { any },
 		base: { any }, -- the water's own colour, without the light
 		shine: { number }, -- how much of the sun it shows
-		calm: { boolean }, -- no sky shine: the green part
+		sky: { number }, -- and how much of the sky
 		color: { any },
 		level: (number, number) -> string, -- which picture lies on the cell at (row, across)
 		pieces: { Piece },
@@ -69,7 +75,7 @@ function Sheet.new(rows: number, across: number, level: (number, number) -> stri
 		uv = table.create(n, Vector2.zero :: any),
 		base = table.create(n, create(0.02, 0.09, 0.26) :: any),
 		shine = table.create(n, 1),
-		calm = table.create(n, false),
+		sky = table.create(n, 1),
 		color = table.create(n, Color3.new() :: any),
 		level = level,
 		pieces = {} :: { Piece },
@@ -81,7 +87,7 @@ end
 -- The colours of a third of the rows (`all`: of every row). eye: the camera in the sheet's space.
 function Sheet.light(self: Sheet, eye: any, all: boolean)
 	local rows, across = self.rows, self.across
-	local at, base, shine, calm = self.at, self.base, self.shine, self.calm
+	local at, base, shine, sky = self.at, self.base, self.shine, self.sky
 	local color = self.color
 	self.phase = (self.phase + 1) % 3
 	local phase = self.phase
@@ -94,7 +100,9 @@ function Sheet.light(self: Sheet, eye: any, all: boolean)
 		for n = from, to do
 			local l, r = if n > from then n - 1 else n, if n < to then n + 1 else n
 			local up = unit(cross(at[n + b] - at[n + a], at[r] - at[l]))
-			local view = unit(eye - at[n])
+			local away = eye - at[n]
+			local far = vector.magnitude(away)
+			local view = away / far
 			local f = dot(up, view)
 			if f < 0 then
 				up, f = -up, -f
@@ -102,11 +110,14 @@ function Sheet.light(self: Sheet, eye: any, all: boolean)
 			f = 1 - f
 			local c = base[n]
 			local glint = dot(up, unit(view + SUN))
-			if not calm[n] then
-				c += (SHINE - c) * (0.03 + 0.62 * f * f * f * f)
+			c += (SHINE - c) * ((0.24 + 0.62 * f * f * f * f) * sky[n])
+			if glint > 0.9 then
+				c += GOLD * (3.2 * glint ^ 48 * shine[n])
 			end
-			if glint > 0.86 then
-				c += GOLD * (1.35 * glint ^ 34 * shine[n])
+			if far > 60 then
+				local to = -dot(view, LOW)
+				to = if to > 0 then to * to * to * to else 0
+				c += (HAZE + (WARM - HAZE) * to - c) * (1 - exp((60 - far) * 0.0016))
 			end
 			color[n] = Color3.new(min(1, c.x), min(1, c.y), min(1, c.z))
 		end
@@ -118,7 +129,7 @@ function Sheet.send(self: Sheet, all: boolean)
 	for i, p in self.pieces do
 		local index, P, U, mid = p.index, p.at, p.uv, p.mid
 		for a, n in index do
-			P[a], U[a] = at[n] - mid, uv[n]
+			P[a], U[a] = at[n] - mid, if p.wide then uv[n] * 0.5 else uv[n]
 		end
 		local mesh = p.mesh :: any
 		mesh:BatchSetValues(p.vid, P)
@@ -216,7 +227,8 @@ function Sheet.build(
 		end
 	end
 	for key, list in groups do
-		local look = Pictures.water(string.sub(key, 1, 1))
+		local level = string.sub(key, 1, 1)
+		local look, wide = Pictures.water(level), WIDE[level] == true
 		local lo, hi = at[list[1]] :: Vector3, at[list[1]] :: Vector3
 		for _, n in list do
 			for _, c in { n, n + 1, n + across, n + across + 1 } do
@@ -236,6 +248,7 @@ function Sheet.build(
 			uv = {},
 			color = {},
 			mid = mid,
+			wide = wide,
 		} :: any
 		local known: { [number]: number } = {}
 		local function point(n: number): number
@@ -245,7 +258,7 @@ function Sheet.build(
 				a = #p.index
 				known[n] = a
 				p.vid[a] = mesh:AddVertex(at[n] - mid)
-				p.uid[a] = mesh:AddUV(uv[n])
+				p.uid[a] = mesh:AddUV(if wide then uv[n] * 0.5 else uv[n])
 				p.cid[a] = mesh:AddColor(color[n], 1)
 			end
 			return a

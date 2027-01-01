@@ -42,7 +42,7 @@ local sheet = Sheet.new(N, N, function()
 end)
 Calm.sheet = sheet
 
-local NAVY, GREEN = create(0.02, 0.09, 0.26), create(0.05, 0.46, 0.45)
+local NAVY, GREEN = create(0.045, 0.085, 0.20), create(0.05, 0.46, 0.45)
 local C, S = { {}, {}, {}, {} } :: { { number } }, { {}, {}, {}, {} } :: { { number } } -- each train, by column
 local midX, midZ = 0, 0
 
@@ -65,10 +65,10 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 	local flat = b1 + b2 + b3 + b4
 	local shelter, shore = SeaShape.shelter, SeaShape.shore
 	local at, uv, base = sheet.at, sheet.uv, sheet.base
-	local tile = Sheet.TILE
+	local tile, wrap = Sheet.TILE, Sheet.WRAP
 	-- the ripples drift slowly with the long swell
-	local u0 = (cx - floor(cx / tile) * tile - (t * 2.2 - Sheet.drift) % tile) / tile
-	local v0 = (cz - floor(cz / tile) * tile + (t * 0.7) % tile) / tile
+	local u0 = (cx - floor(cx / wrap) * wrap - (t * 2.2 - Sheet.drift) % wrap) / tile
+	local v0 = (cz - floor(cz / wrap) * wrap + (t * 0.7) % wrap) / tile
 	local n, height = 0, max(0, eye.Y)
 	for j = 1, N do
 		local z = cz + line[j]

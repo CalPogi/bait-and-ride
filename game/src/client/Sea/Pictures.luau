@@ -62,6 +62,12 @@ local function still(image: EditableImage): Content
 	return content
 end
 
+-- The dark ripples: their colour and how much of them is drawn. Navy, and weaker where green shines through the
+-- wave: F, G and C are one picture, so that green goes over into navy in steps nobody sees.
+local NAVY = { 3, 11, 40, 1 }
+local TINT: { [string]: { number } } =
+	{ F = { 3, 14, 43, 0.79 }, G = { 3, 28, 54, 0.64 }, C = { 4, 50, 70, 0.42 } }
+
 -- shade 0 is a dark ripple, 1 is white foam. Where the picture is see-through the sheet's own colour comes out.
 local looks: { [string]: SurfaceAppearance } = {}
 function Pictures.water(level: string): SurfaceAppearance
@@ -69,20 +75,25 @@ function Pictures.water(level: string): SurfaceAppearance
 	if known then
 		return known:Clone()
 	end
-	local b = raw("look" .. level)
+	local b = raw("look" .. (if TINT[level] then "C" else level))
+	local dark = TINT[level] or NAVY
 	local n = math.sqrt(buffer.len(b) / 2)
 	local all = n * n
 	local color: { [number]: number } = {}
 	for s = 0, 255 do
 		local c = s / 255
 		color[s] = bit32.bor(
-			math.round(3 + 240 * c),
-			bit32.lshift(math.round(11 + 231 * c), 8),
-			bit32.lshift(math.round(40 + 198 * c), 16)
+			math.round(dark[1] + (243 - dark[1]) * c),
+			bit32.lshift(math.round(dark[2] + (242 - dark[2]) * c), 8),
+			bit32.lshift(math.round(dark[3] + (238 - dark[3]) * c), 16)
 		)
 	end
 	local image = draw(n, n, function(i)
-		return bit32.bor(color[buffer.readu8(b, i)], bit32.lshift(buffer.readu8(b, all + i), 24))
+		local shade, alpha = buffer.readu8(b, i), buffer.readu8(b, all + i)
+		if shade < 60 then
+			alpha = alpha * dark[4] // 1
+		end
+		return bit32.bor(color[shade], bit32.lshift(alpha, 24))
 	end)
 	local matte = draw(4, 4, function()
 		return 0xffffffff

@@ -175,7 +175,7 @@ local function duringRide()
 		end
 		return
 	end
-	local stage, e, since = Show.now()
+	local stage, e = Show.now()
 	if stage == "pull" then
 		place(true)
 		say(
@@ -188,51 +188,35 @@ local function duringRide()
 		return
 	end
 	local f = Show.fight() :: Fight.Fight
-	if since > 0.5 then
-		teach(
-			"reel",
-			"Reel it in",
-			words(
-				"Hold Space, or the left mouse button, to reel.",
-				"Hold R2 to reel.",
-				"Hold the right side of the screen to reel."
-			),
-			Ride.reeling
-		)
-	end
-	if not told.reel then
-		return -- first things first
-	end
 	if e.part == "reel" then
-		if e.reel and e.T >= e.low and e.T <= e.high then
+		if e.mood == "run" and e.moodAge > 0.15 then
+			local side = e.side
+			local other = if side < 0 then "right" else "left"
 			teach(
-				"gold",
-				"Keep it in the gold",
-				"While the line is in the gold, the fish comes closer to your island.",
+				"run",
+				`It runs {if side < 0 then "left" else "right"}!`,
+				words(
+					`Pull the other way: hold {if side < 0 then "D" else "A"}.`,
+					`Pull the other way: hold the stick to the {other}.`,
+					`Pull the other way: hold the {other} side of the screen.`
+				),
+				function()
+					return Ride.steer() * side < -0.3
+				end
+			)
+		elseif e.mood == "thrash" and e.moodAge > 0.15 then
+			teach("thrash", "It is thrashing!", "Let go until it calms down.", function()
+				return math.abs(Ride.steer()) < 0.3
+			end, 1.5)
+		elseif told.run and e.T > e.high then
+			teach(
+				"worn",
+				"The line is wearing out!",
+				"Always pull away from the fish. Let go when it thrashes.",
 				function()
 					return true
 				end,
 				3
-			)
-		end
-		if told.gold and e.T > e.high then
-			teach(
-				"red",
-				"Too tight!",
-				"Let go for a moment. If the line stays in the red, it snaps.",
-				function()
-					return not Ride.reeling()
-				end
-			)
-		end
-		if e.dashRun then
-			teach(
-				"run",
-				"It is running!",
-				"Let go until it calms down, then reel again.",
-				function()
-					return not Ride.reeling()
-				end
 			)
 		end
 		return -- the water comes later
@@ -243,7 +227,7 @@ local function duringRide()
 		words(
 			"Only steer now, with A and D. Every hit takes a heart. Lose all three and it gets away.",
 			"Only steer now, with the stick. Every hit takes a heart. Lose all three and it gets away.",
-			"Only steer now, with the thumbstick. Every hit takes a heart. Lose all three and it gets away."
+			"Only steer now: press the left or right side of the screen. Every hit takes a heart. Lose all three and it gets away."
 		),
 		function()
 			return math.abs(Ride.steer()) > 0.3
@@ -264,7 +248,7 @@ local function duringRide()
 				words(
 					"Steer around it with A and D.",
 					"Steer around it with the stick.",
-					"Steer around it with the thumbstick."
+					"Press the side you want to go to."
 				),
 				function()
 					return math.abs(Ride.steer()) > 0.3

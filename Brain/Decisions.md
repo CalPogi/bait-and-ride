@@ -8,8 +8,8 @@ Newest first. Each one has a date and a **Why**.
 - **2027-01-01: Waves can be seen from the island, but only small ones reach it.** The big wave stays far out and fades before the shore. See [[One whole catch]].
   **Why:** Kiel: "make sure the waves are accurate and also visible even if the player is in the island", then "not big wave to the shore bro, maybe a lil weak".
 
-- **2027-01-01: Drag and ride are one straight shot, and the sea follows real wave physics.** No cut: the big wave comes in from the left and lifts the player. Speeds, lengths and heights come from wave formulas. Waiting for Kiel's look. See [[One whole catch]].
-  **Why:** Kiel: "why is the transition like that and why not just make it straight, also the waves in the sea isnt accurate, make it hyper accurate and respects the laws of physics".
+- **2027-01-01: Drag and ride are one straight shot, and the sea follows real wave physics.** No cut: the big wave comes in from the left and lifts the player. Speeds, lengths and heights come from wave formulas. Approved the same day on the film. See [[One whole catch]].
+  **Why:** Kiel: "why is the transition like that and why not just make it straight, also the waves in the sea isnt accurate, make it hyper accurate and respects the laws of physics", then on the new film: "the whole catch works for me and I love the sea".
 
 - **2026-12-28: The light pattern on the water is one uploaded picture instead of drawn curves.** It looks the same side by side and takes about 450 draw calls in place of 2,200. See [[Performance]].
   **Why:** it was the largest cost found in a frame; Kiel answered "yes" to uploading this one picture.

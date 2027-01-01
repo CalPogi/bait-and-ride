@@ -1,4 +1,4 @@
-// SITE=built-folder node shoot.js plan | stills OUT 1,2.5,9 | film OUT PART OF (FRAMES=n, FIRST=n to redo only the end) : steps the whole catch; frames 30 a second. PULLS=1: only the ways off the dock, one after another
+// SITE=built-folder node shoot.js plan | stills OUT 1,2.5,9 | film OUT PART OF (FRAMES=n, FIRST=n to redo only the end) : steps the whole catch; frames 30 a second. PULLS=1: only the ways off the dock, one after another; PULLS=5: from the fifth on
 const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
 (async () => {
   const [, , what, out, a, of] = process.argv, SITE = process.env.SITE, T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), fs = require('fs'), http = require('
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
     const p = await b.newPage({ viewport: { width: 1280, height: 592 } }); p.setDefaultTimeout(60000); p.on('pageerror', (e) => console.log('ERR', e.stack)); p.on('console', (m) => m.type() === 'error' && console.log(m.text().slice(0, 900)));
-    if (process.env.PULLS) await p.addInitScript(() => { window.__pulls = 1; });
+    if (process.env.PULLS) await p.addInitScript((n) => { window.__pulls = n; }, +process.env.PULLS);
     await p.addInitScript(() => { let k = 1; window.reseed = (n) => { k = n >>> 0; }; Math.random = () => { k = (k + 0x6D2B79F5) >>> 0; let t = Math.imul(k ^ (k >>> 15), 1 | k); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
       window.off = false; for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const o = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function (...x) { if (!window.off) return o.apply(this, x); }; } });
     await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => window.__show);

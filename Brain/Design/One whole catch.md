@@ -46,7 +46,7 @@ All share the bolt, the line snapping tight, the board in the water and the pull
 - The catch stays on the real sea: launch off the lip, line pulls the fish out of the wave, "?" build-up, fish lands in the hands, splash down with the wave breaking behind. Claude's own idea, like the tug-of-war reeling.
 - The landing height follows the real swell (`water_at`), or the player sinks into it. Round cartoon drops are turned into soft spray there (`soften`).
 
-## Realistic water, one straight shot (2027-01-01, waiting for Kiel's look)
+## Realistic water, one straight shot (approved 2027-01-01: "the whole catch works for me and I love the sea")
 - Videos: `whole-catch-3.mp4` (49 s) and `five-pulls-2.mp4` (25 s), same folder. Throw 0, reeling 7.9, line goes dead 16.1, pulled off 18.1, ride 23.5, catch 39.9.
 - Water and sky of the wave kit in every scene (`realwater.js`); everything else stays cartoon.
 - No cut between drag and ride: the player is towed over flat water, the big wave comes in from the left and lifts them.
@@ -70,3 +70,9 @@ All share the bolt, the line snapping tight, the board in the water and the pull
 - Foam only where a wave breaks. The water surface stays in place while the wave passes through it, so it streams up the face.
 - Not physics: the curl and tube follow Kiel's clip, and the rider's jumps are timed for the film.
 - Not tested: how close Roblox gets to this water, and phones.
+
+## Two pulls redone (2027-01-01, waiting for Kiel's look)
+Kiel: "make the run for it pull animation better. same with grabs the post". Videos: `two-pulls-redone.mp4`, `five-pulls-3.mp4`, same folder. The approved film still shows the older post grab.
+- **Grabs the post** (3.2 s on the dock): dragged past the corner post, hooks it with one arm, dead stop. The body whips out like a pendulum round the hand, then hangs stretched between post and fish. The grip goes elbow, wrist, fingertips, one jerk of the fish each. Looks at the hand, at the fish, at the hand again. The post leans with the pull and springs back when the fingers go. One side for the camera the whole way.
+- **Runs for it** (1.6 s on the dock): chest torn forward, legs chase it. Every step is planted and does not slide. Heels brake once and lose, three longer steps, the last foot finds no dock. Falls at real gravity while the legs keep going, then runs over the water onto the board. No crouch and no push-off, or it reads as a jump.
+- For both: face, hat and rod change with each beat; no cut after the first second.

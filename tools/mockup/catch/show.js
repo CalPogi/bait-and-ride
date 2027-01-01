@@ -4,7 +4,7 @@ RD.tube = 4.3;
 const DT = 1 / 30, el = (id) => document.getElementById(id), vis = (id, on, tf) => { const e = el(id); e.style.opacity = on; e.style.visibility = on > .01 ? 'visible' : 'hidden'; if (tf !== undefined) e.style.transform = tf; };
 const W0 = -.62; // the finger's usual place is on the right; -1..1 across the screen
 const S = { part: 'cast', t: 0, film: 0, s: 0, finger: null, ride: null };
-let kitFish, R3, cam, ride, duel, bot2, hist = [], F0, F1, rocks = [];
+let R3, cam, ride, duel, bot2, hist = [], F0, F1;
 const luck2 = (s) => () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 screen = () => {}; // the old film's own screen stays off
 
@@ -100,7 +100,7 @@ function draw_lull() {
 }
 
 // ---------- the pull: nobody jumps. The fish bolts, the line snaps tight, the heels plough down the planks, off the edge, one hand on the post, and gone ----------
-const TAUT = .36, TUGS = [TAUT, .88, 1.32], OFF = 1.66, CATCH = 1.88, SLIPS = [2.2, 2.48], RIP = 2.72, WET = 3.24, SCOOP = 3.92, UP_ = 4.5, DRAGGED = 5.2, EDGE = 3.1, GAP = 24;
+const TAUT = .36, TUGS = [TAUT, .88, 1.32], OFF = 1.66, CATCH = 1.88, SLIPS = [2.2, 2.48], RIP = 2.72, WET = 3.24, SCOOP = 3.92, UP_ = 4.5, DRAGGED = 5.2, INTO = 6.75, EDGE = 3.1, GAP = 24;
 const POST = V(-8.2, 5.75, -249.9), HANG = V(-8.0, 4.55, -252.6);
 const KR = { ...POSE.ride, hip: [.05, 2.05, .1], lean: -.12, twist: .72, nod: .05, handR: [.75, 3.1, -1.75], handL: [-1.75, 3.5, .5], free: 1, footL: [-.1, .22, .95], footR: [.1, .22, -.85], rodE: .7 }; // as the wave kit stands, so the ride starts where this ends
 const gPose = {
@@ -115,7 +115,7 @@ const gPose = {
 // where the hips are going: distance out from the dock's end
 const slid = (e) => curve([[0, PEEK], [TAUT, PEEK], [TAUT + .10, PEEK + 1.5], [TUGS[1], PEEK + 2.9], [TUGS[1] + .1, PEEK + 4.3], [TUGS[2], PEEK + 5.4], [TUGS[2] + .1, EDGE - .5], [OFF - .1, EDGE], [9, EDGE]], e);
 const OUT0 = -HANG.z - DOCK;
-const farD = (e) => { if (e < RIP) return slid(e); const a = e - RIP, W = WET - RIP; if (e < WET) return OUT0 + 18 * Math.pow(a / W, 1.15); const b = e - WET; return OUT0 + 18 + 33 * b + Math.max(0, b - .7) ** 2 * 5; };
+const farD = (e) => { if (e < RIP) return slid(e); const a = e - RIP, W = WET - RIP; if (e < WET) return OUT0 + 18 * Math.pow(a / W, 1.15); const b = e - WET; return OUT0 + 18 + 33 * b + Math.min(1.26, Math.max(0, b - .7)) ** 2 * (RD.speed - 33) / 2.52 + Math.max(0, b - 1.96) * (RD.speed - 33); };
 const tipped = (e) => e < RIP ? -.85 * ease(OFF - .12, OFF + .06, e) * (1 - ease(OFF + .08, CATCH, e)) : e < SCOOP ? -1.45 * ease(RIP, RIP + .2, e) - .12 * Math.sin((e - WET) * 16) * (e > WET ? 1 : 0) : -1.45 * (1 - ease(SCOOP, UP_, e)) + (e > UP_ - .1 ? .3 * Math.sin((e - UP_ + .1) * 11) * Math.exp((UP_ - .1 - e) * 4.5) * (1 - ease(DRAGGED - .2, DRAGGED, e)) : 0); // 0 upright, -1.5 flat on the face
 const turned = (e) => 1.42 * ease(OFF, CATCH, e) * (1 - ease(RIP, RIP + .22, e));
 const tugAt = (e) => [...TUGS, CATCH, ...SLIPS, RIP].reduce((m, x) => e > x ? Math.max(m, Math.exp((x - e) * 7)) : m, 0);
@@ -125,7 +125,16 @@ function hipD(e) {
   const low = (x) => .14 + 2.3 * Math.cos(tipped(x)) + .55 * Math.abs(Math.sin(tipped(x))), u = clamp((e - RIP) / (WET - RIP));
   const skip = e > WET && e < SCOOP ? 1.5 * Math.abs(Math.sin((e - WET) / (SCOOP - WET) * Math.PI * 2)) * (1 - .5 * (e - WET) / (SCOOP - WET)) : 0; return V(HANG.x * (1 - ease(RIP, UP_ + .2, e)), e < WET ? mix(HANG.y, low(WET), u * u) + 4 * .6 * u * (1 - u) : low(e) + skip, z);
 }
-const fishD = (e) => { const a = clamp(e / TAUT), g = hipD(Math.max(0, e)), x = (e > TAUT ? 4.5 * Math.sin((e - TAUT) * 5.5) * (1 - ease(4.2, 5, e)) : 0) + mix(-1, 3, a) * (1 - ease(4, 5, e)) + g.x * .8; return V(x, 0, e < TAUT ? -DOCK - mix(9, GAP + PEEK, a * a * .6 + a * .4) : g.z - mix(GAP, 30, ease(RIP, UP_, e))); };
+// the sea stands up ahead: one wall of water, closing in, and the fish drags the player right up its face
+const RH = 64, RW = 80, ridgeZ = (e) => -DOCK - farD(INTO) - 4 - (INTO - e) * 46, ridgeH = (e) => RH * ease(DRAGGED - .55, DRAGGED + .8, e), ridgeY = (z, e) => { const d = (z - ridgeZ(e)) / RW; return d > 1 || e < DRAGGED - .55 ? 0 : ridgeH(e) * Math.pow(1 - Math.pow(clamp(d), .5), 1.7); };
+const ridge = (() => { const g = new T3.PlaneGeometry(1, 1, 160, 30), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const v = uv.getY(i), x = (uv.getX(i) - .5) * 1900, c = 1 + .09 * Math.sin(x * .017 + 1) + .05 * Math.sin(x * .049) + .03 * Math.sin(x * .13), over = Math.max(0, v - .86) / .14; p.setXYZ(i, x, Math.pow(v, 1.7) * (1 - .05 * over * over) * mix(1, c, v), RW * Math.pow(1 - v, 2) + 9 * over * over); }
+  const m = new T3.Mesh(g, new T3.ShaderMaterial({ side: T3.DoubleSide, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 q;varying vec3 w;void main(){q=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+    fragmentShader: `varying vec2 q;varying vec3 w;uniform float t;vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
+float vo(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);a=min(a,length(g+h2(i+g)-f));}return a;}
+void main(){float v=q.y;vec3 c=mix(vec3(.0,.47,.80),vec3(.02,.26,.58),smoothstep(.05,.45,v));c=mix(c,vec3(.06,.72,.74),smoothstep(.55,.93,v));float a=vo(vec2(w.x*.075,v*9.-t*2.2)),b=vo(vec2(w.x*.18,v*20.-t*3.));float k=smoothstep(.70,.80,a+.55*(v-.72)+.12*b);c=mix(c,vec3(.93,.98,1.),k*smoothstep(.12,.4,v));c=mix(c,vec3(1.),smoothstep(.93,.96,v+.05*b));gl_FragColor=vec4(c,1.);}` })); m.frustumCulled = false; m.visible = false; scene.add(m); return m; })();
+function show_ridge(e, t, x) { ridge.visible = e > DRAGGED - .5; if (!ridge.visible) return; const H = ridgeH(e), z = ridgeZ(e); ridge.position.set(0, .05, z); ridge.scale.set(1, H, 1); ridge.material.uniforms.t.value = t; for (let i = 0; i < 260; i++) { const l = .7 + .5 * rand(i), a = (t / l + rand(i * 3)) % 1, k = Math.floor(t / l + rand(i * 3)), g = (n) => rand(i * 3.7 + k * 5.3 + n), X = (g(1) - .5) * 520 + x; puff(X, H * (.98 + .12 * Math.sin(X * .05)) + (4 + 13 * g(2)) * Math.sqrt(a) - 16 * a * a, z + 8 + 10 * a * g(3), (1 + 3.2 * g(4) * g(4)) * (1 - a) * ease(0, 30, H)); } }
+const dark_board = () => board.children.forEach((o, i) => { o.visible = i === board.children.length - 1; }); // the same board from the water to the end of the ride
+const fishD = (e) => { const a = clamp(e / TAUT), g = hipD(Math.max(0, e)), x = (e > TAUT ? 4.5 * Math.sin((e - TAUT) * 5.5) * (1 - ease(4.2, 5, e)) : 0) + mix(-1, 3, a) * (1 - ease(4, 5, e)) + g.x * .8 - 7 * ease(DRAGGED - .2, DRAGGED + .7, e) + 9 * ease(DRAGGED + .7, INTO, e); return V(x, 0, e < TAUT ? -DOCK - mix(9, GAP + PEEK, a * a * .6 + a * .4) : g.z - mix(GAP, 30, ease(RIP, UP_, e)) - 9 * ease(DRAGGED, INTO, e)); };
 const skids = [-.75, .75].map(() => { const m = new T3.Mesh(new T3.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T3.MeshBasicMaterial({ color: '#3d1d0c', transparent: true, opacity: .6, depthWrite: false })); m.visible = false; scene.add(m); return m; });
 // dry wood: splinters and dust, no water up here
 const WOOD = [], CHIPS = 220, chipM = new T3.InstancedMesh(new T3.BoxGeometry(.16, .07, .5), new T3.MeshBasicMaterial({ color: '#ffffff' }), CHIPS), dustM = new T3.InstancedMesh(new T3.SphereGeometry(1, 10, 8), new T3.MeshBasicMaterial({ color: '#e3c08f', transparent: true, opacity: .42, depthWrite: false }), CHIPS);
@@ -145,7 +154,7 @@ function step_drag(dt) { // story time runs slow for a blink as the last finger 
 function wakeOf(H, k0) { const G = [], A = [[], []]; for (let i = 0; i < H.length - 1; i++) { const a = i * DT, c = H[i], dir = c.clone().sub(H[i + 1]); if (dir.lengthSq() < 1e-4) continue; dir.normalize(); const side = V(-dir.z, 0, dir.x), k = clamp(1 - a / 1.3) * k0; G.push({ p: c.clone().setY(.10), w: 1.5 + a * 6, a: k * 1.15 }); for (const j of [0, 1]) A[j].push({ p: c.clone().setY(.09).addScaledVector(side, (j ? 1 : -1) * (1 + a * 12)), w: .7 + a * 2.4, a: k * .95 }); } wakeF.set(G); wakeA.set(A[0]); wakeB.set(A[1]); }
 const kitWay = (hand, hold) => hold.clone().sub(hand).normalize().addScaledVector(UP, .9).normalize();
 function draw_drag() {
-  const t = S.s, e = S.e, h = hipD(e), q = fishD(e), pitch = tipped(e), yaw = turned(e), tug = tugAt(e), loose = e < TAUT, kick = Math.sin(e * 27), home = ease(UP_ + .1, DRAGGED - .05, e); base(t); world.visible = true; me.visible = true; [...rod, reel, reelCap].forEach((m) => { m.visible = true; });
+  const t = S.s, e = S.e, h = hipD(e), q = fishD(e), climb = ridgeY(h.z, e), pitch = tipped(e) + Math.min(.75, 1.5 * climb / RH), yaw = turned(e), tug = tugAt(e), loose = e < TAUT, kick = Math.sin(e * 27), home = ease(UP_ + .1, DRAGGED - .05, e); base(t); h.y += climb; q.y = ridgeY(q.z, e); dark_board(); world.visible = true; me.visible = true; [...rod, reel, reelCap].forEach((m) => { m.visible = true; });
   let P = e < TAUT ? lPose.shock : mixPose(lPose.shock, gPose.dig, ease(TAUT + .08, TAUT + .26, e)); P = mixPose(P, gPose.jerk, e > TAUT && e < OFF ? clamp(tug * 1.1) : 0);
   if (e > TAUT + .2 && e < OFF) { const on = (1 - clamp(tug * 1.6)) * ease(TAUT + .5, TAUT + .7, e); P = walk(P, e * 30, .8 * on); } // running backwards and getting nowhere
   P = mixPose(P, gPose.fall, ease(OFF - .1, OFF + .05, e)); P = mixPose(P, gPose.hang, ease(OFF + .08, CATCH, e)); P = mixPose(P, gPose.fly, ease(RIP - .02, RIP + .18, e));
@@ -157,57 +166,42 @@ function draw_drag() {
   if (e > OFF + .04 && e < RIP + .03) { const slip = SLIPS.reduce((s, x) => s + .15 * ease(x, x + .06, e), 0), g = POST.clone().add(V(0, .1 - .3 * slip, -.35 - slip)); P.handL = V(...P.handL).lerp(me.worldToLocal(g), ease(OFF + .04, CATCH - .04, e)).toArray(); place(P, h, pitch, yaw, roll); }
   mood(e < TAUT ? 'awe' : e < OFF ? 'grit' : e < CATCH ? 'awe' : e < SLIPS[0] ? 'grit' : e < UP_ ? 'awe' : e < DRAGGED - .3 ? 'grit' : 'calm');
   // the board lies tied up in the water off the dock; the player is dragged onto it
-  const wait = V(hipD(SCOOP).x, .12 + .08 * Math.sin(t * 2.2), hipD(SCOOP).z), on = ease(SCOOP - .05, SCOOP + .08, e); board.visible = true; board.position.copy(e < SCOOP ? wait : V(h.x, .14, h.z)); board.rotation.set(.30 * on * (1 - ease(UP_, UP_ + .4, e)) + .05 * home, .5 * (1 - on), me.rotation.z * on, 'YXZ');
-  const grip = me.localToWorld(body.palmR.clone()), hold = q.clone().setY(.15 + .15 * home), wayW = way.clone().transformDirection(me.matrixWorld).lerp(kitWay(grip, hold), home).normalize(), tip = drawRod(grip, wayW, hold.clone().sub(grip).normalize(), loose ? .08 : mix(clamp(.86 + .14 * tug + .05 * Math.sin(t * 47)), .75, home), mix(7.2, 5.6, home));
+  const wait = V(hipD(SCOOP).x, .12 + .08 * Math.sin(t * 2.2), hipD(SCOOP).z), on = ease(SCOOP - .05, SCOOP + .08, e); board.visible = true; board.position.copy(e < SCOOP ? wait : V(h.x, .14 + climb, h.z)); board.rotation.set(.30 * on * (1 - ease(UP_, UP_ + .4, e)) + .05 * home + Math.min(.75, 1.5 * climb / RH), .5 * (1 - on), me.rotation.z * on, 'YXZ');
+  const grip = me.localToWorld(body.palmR.clone()), hold = q.clone().setY(.15 + .15 * home + q.y), wayW = way.clone().transformDirection(me.matrixWorld).lerp(kitWay(grip, hold), home).normalize(), tip = drawRod(grip, wayW, hold.clone().sub(grip).normalize(), loose ? .08 : mix(clamp(.86 + .14 * tug + .05 * Math.sin(t * 47)), .75, home), mix(7.2, 5.6, home));
   const a0 = V(0, 0, -DOCK - PEEK - .95), a1 = hipD(Math.min(e, OFF - .11)).add(V(0, 0, -.95)), len = Math.max(.01, a0.z - a1.z); skids.forEach((m, i) => { m.visible = e > TAUT; m.position.set((a0.x + a1.x) / 2 + (i ? .75 : -.75), DOCK_Y + .06, (a0.z + a1.z) / 2); m.scale.set(.4, 1, Math.hypot(len, a1.x)); m.rotation.y = Math.atan2(-a1.x, len); });
-  const H = []; for (let i = 0; i < 40; i++) { const x = e - i * DT; if (x < .02) break; H.push(fishD(x)); } wakeOf(H, 1); S.fh = H; S.frel = q.clone().sub(V(h.x, 0, h.z));
+  const H = []; for (let i = 0; i < 40; i++) { const x = e - i * DT; if (x < .02) break; H.push(fishD(x)); } wakeOf(H, 1); 
   const v = q.clone().sub(fishD(e - .03)); seaU.fish.value.set(q.x, q.z, 6.4 * 3.0 * .5, .92); seaU.way.value = Math.atan2(-v.x, -v.z);
   for (const [x, at] of [[TAUT, fishD(TAUT)], [TUGS[1], fishD(TUGS[1])], [TUGS[2], fishD(TUGS[2])], [CATCH, fishD(CATCH)], [WET, hipD(WET)], [WET + .34, hipD(WET + .34)], [SCOOP, hipD(SCOOP)]]) for (const o of [0, .12]) { const a = e - x - o; if (a > 0 && a < 1) ring(at, 2 + a * 13, .85 * (1 - a)); }
   // ---- camera: behind as it bolts, in front of the heels, the whole tug of war from the side, the hand on the post, under the flight, along the water and on into the ride without a cut
-  tilt = 0; const hitW = e > WET ? Math.exp((WET - e) * 6) : 0;
+  show_ridge(e, t, h.x); tilt = 0; const hitW = e > WET ? Math.exp((WET - e) * 6) : 0;
   if (e < TAUT + .16) { from.set(4.4, DOCK_Y + 5.6, -DOCK - PEEK + 10); to.set(.6, DOCK_Y + 1.4, -DOCK - 12); fov = 54 - 6 * ease(TAUT, TAUT + .1, e); from.add(shake(t, .06 + .3 * tug)); }
   else if (e < TUGS[1]) { const u = (e - TAUT - .16) / (TUGS[1] - TAUT - .02); from.set(h.x - 3.6, DOCK_Y + .8, h.z - 7.2 + .6 * u); to.set(h.x + .1, DOCK_Y + 2.2, h.z); fov = 54; tilt = .07; from.add(shake(t, .05 + .2 * tug)); }
   else if (e < OFF + .1) { const u = (e - TUGS[1]) / (OFF - TUGS[1]); from.set(-17.5 + u, DOCK_Y + 4.4, -DOCK - 13.5 - u); to.set(-3, DOCK_Y + .5, -DOCK - 7.6 - 1.5 * u); fov = 50 - 4 * u; tilt = .03; from.add(shake(t, .05 + .25 * tug)); }
   else if (e < RIP + .05) { const u = (e - OFF) / (RIP - OFF); from.set(-17.6 + 1.6 * u, 5.2 - .5 * u, -254.6 + .5 * u); to.set(-8, 5.5, -252.2 - .3 * u); fov = 52 - 4 * u; tilt = .05 + .04 * u; from.add(shake(t, .05 + .22 * tug)); }
   else if (e < WET - .03) { const u = (e - RIP) / (WET - RIP); from.set(h.x + 5.2, 1.7, -DOCK - 27 - 3 * u); to.copy(h).add(V(0, .4, -1)); fov = mix(40, 54, u); tilt = .08; from.add(shake(t, .06)); }
-  else { const u = ease(SCOOP + .2, DRAGGED, e); from.set(h.x + 10.5, 3.0, h.z - 7.5).lerp(V(9.5, 7.6, h.z + 15.5), u); from.x += 3 * Math.sin(u * Math.PI); to.set(h.x + 1, 1.6 + .6 * ease(SCOOP, UP_, e), h.z - 1.5).lerp(V(-1.5, 2.6, h.z - 17), u * u); fov = mix(52, 66, u); tilt = .05 * (1 - u); from.add(shake(t, .03 + .4 * hitW + (e > SCOOP ? .25 * Math.exp((SCOOP - e) * 7) : 0))); }
+  else { const u = ease(SCOOP + .2, DRAGGED, e); from.set(h.x + 10.5, 3.0, h.z - 7.5).lerp(V(9.5, 7.6, h.z + 15.5), u); from.x += 3 * Math.sin(u * Math.PI); to.set(h.x + 1, 1.6 + .6 * ease(SCOOP, UP_, e), h.z - 1.5).lerp(V(-1.5, 2.6, h.z - 17), u * u); fov = mix(52, 66, u); tilt = .05 * (1 - u); const near = ease(DRAGGED - .3, INTO, e); from.y += climb * .9 - 3.6 * near; from.x -= 4 * near; to.y += climb + 13 * near; fov += 14 * near; from.add(shake(t, .5 * near * near)); from.add(shake(t, .03 + .4 * hitW + (e > SCOOP ? .25 * Math.exp((SCOOP - e) * 7) : 0))); }
   finish(me.position); line.mesh.material.uniforms.c.value.set('#ffffff').lerp(RED, loose ? 0 : (.62 + .38 * tug) * (1 - ease(WET, UP_ + .2, e))); drawLine(tip, hold.clone().add(V(Math.sin(t * 70) * .12 * (e > TAUT && e < RIP ? 1 : 0), 0, 0)), loose ? 4 * (1 - e / TAUT) : 0, from, loose ? 1.4 : e > RIP + .05 && e < WET - .03 ? .8 : mix(2.3, 2.6, home)); show_drops(); show_wood(); flush();
 }
-// the first moments of the ride still belong to the drag: same wake, same fish swinging over to its place, coins coming up out of the sea
-const JOIN = 1.5;
-function join_ride(now) {
-  const t = ride.sim.t, u = ease(0, JOIN, t), p = me.position, f = S.frel.clone().lerp(now.fish.clone().sub(V(p.x, 0, p.z)), u), q = V(p.x + f.x, Math.max(.3, f.y), p.z + f.z); S.fish = q; S.fh.unshift(q.clone().setY(0)); S.fh.length = Math.min(40, S.fh.length); wakeOf(S.fh, 1 - (window.__short ? .12 : 1) * ease(.9, 2.2, t));
-  const late = ease(.9, JOIN, t); if (kitFish) kitFish.visible = t > 1.1; const b = S.fh[1]; seaU.fish.value.set(q.x, q.z, 9.6, .92 * (1 - ease(1.1, JOIN, t))); seaU.way.value = Math.atan2(-(q.x - b.x), -(q.z - b.z)); if (late < .5) puffN = 0;
-  me.updateMatrixWorld(true); const hand = me.localToWorld(body.palmR.clone()), tip = drawRod(hand, kitWay(hand, q), q.clone().sub(hand).normalize(), .75, 5.6); line.mesh.material.uniforms.c.value.set('#ffffff'); drawLine(tip, q, 0, from, 2.6);
-  const m = new T3.Matrix4(); for (let i = 0; i < coins.count; i++) { coins.getMatrixAt(i, m); const up = ease(.25 + i * .07, .8 + i * .07, t); m.elements[13] -= 5 * (1 - up); coins.setMatrixAt(i, m); coinInk.setMatrixAt(i, m); }
-}
-
 // ---------- the wave ----------
-// rocks and crates that stand in the wall: [seconds into the ride, place on the wall 0..1, kind]
-const IN_WAY = [[3.1, .56, 'crystal'], [6.6, .44, 'rock'], [7.4, .05, 'crystal'], [12.8, .74, 'rock']];
-const shotAt = (t) => t > 1.0 && t < 2.5 ? 'rise' : S.air1 && t < S.air1 + 1.15 && t > S.air1 + .12 ? 'air' : t > S.tube0 + 1.9 && t < S.tube0 + 3.5 ? 'ahead' : undefined;
+// The ride begins inside the white water the player was dragged into: the wave is still growing when it clears. Nothing stands in the way yet: the reference clip has no obstacles.
+const SKIP = .95, GROW = 1.3; // the kit's first second, when it glides over from another scene, is not shown
+const shotAt = (t) => t > 2.5 && t < 3.55 ? 'sea' : S.air1 && t > S.air1 + .34 && t < S.air1 + 1.2 ? 'air' : S.tube0 && t > S.tube0 + 1.9 && t < S.tube0 + 2.9 ? 'ahead' : undefined;
 function draw_ride() {
-  const t = ride.sim.t, flat = window.__short; base(S.s); const wet = flat ? 0 : ease(1.0, 2.5, t); world.visible = flat || t < 1.0; [...rod, reel, reelCap].forEach((m) => { m.visible = true; }); line.mesh.material.uniforms.c.value.set('#ffffff');
-  const shot = flat ? undefined : shotAt(t), now = ride.draw(Math.max(.021, wet), shot === 'rise' ? undefined : shot); S.now = now; tilt = 0; fov = cam.fov; ride.wave.mesh.visible = !flat && t >= 1.0; if (flat || t < 2.3) join_ride(now);
-  const z = -ride.sim.r;
-  if (shot === 'rise') { const u = clamp((t - 1) / 1.5); from.set(now.pos.x + mix(15, 21, u), mix(2.6, 4.5, u), z - mix(17, 24, u)); to.set(now.pos.x - mix(1, 9, u), mix(3.2, 9.5, u), z + mix(1, 6, u)); fov = mix(50, 66, u); from.add(shake(t, .06 + .16 * u)); }
-  else if (shot === 'air') { from.set(47, 17, z - 21); to.set(now.pos.x - 1, now.pos.y + 1.5, z - 4); fov = 54; }
-  for (const o of rocks) { const a = o.r - ride.sim.r; o.g.visible = t > 1 && a > -30 && a < 230; if (!o.g.visible) continue; const c = ride.wave.surf(-o.r, mix(RD.low, RD.high, o.s)), up = ease(230, 170, a); o.g.position.copy(c.p).addScaledVector(c.n, -.6 - 7 * (1 - up)); o.g.quaternion.setFromUnitVectors(UP, c.n); for (let i = 0; i < 16; i++) { const k = (t * 1.7 + rand(i + o.r)) % 1, w = rand(i * 3) * 6.28; const q = c.p.clone().addScaledVector(c.n, .3 + 2.2 * k * (1 - k) * 2); puff(q.x, q.y + Math.sin(w) * 2.6, q.z + Math.cos(w) * 2.8 + 5 * k, .5 * (1 - k)); } }
-  if (shot === 'rise' || shot === 'air') { finish(me.position); }
-  S.tilt = tilt; show_drops(); flush();
+  const t = ride.sim.t; base(S.s); ridge.visible = false; world.visible = false; [...rod, reel, reelCap].forEach((m) => { m.visible = true; }); line.mesh.material.uniforms.c.value.set('#ffffff');
+  S.now = ride.draw(mix(.45, 1, ease(SKIP, SKIP + GROW, t)), shotAt(t)); show_drops(); flush();
 }
 
 // ---------- the catch: thrown off the lip together ----------
 // real seconds -> story seconds: full speed off the lip, almost still for the "?", slow for the reveal, then real time again for the hands and the landing
 const KEY = { out: .55, hush: 1.0, open: 2.75, hands: 4.55, down: 5.15, up: 5.75, end: 8.6 };
 const story = (e) => curve([[0, 0], [KEY.out, .55], [KEY.hush, .95], [KEY.open, .97], [4.05, 1.42], [KEY.hands, 1.95], [KEY.down, 2.5], [9, 6.35]], e);
-const HELDSIZE = 1.75, LANDX = 60, YAW = -Math.PI / 2;
+const HELDSIZE = 1.75, LANDX = 205, YAW = -Math.PI / 2;
 function rise_of(c) { const T = 2.5, g = 27, y0 = S.p0.y, v = (g * T / 2) - y0 / T; return c < T ? Math.max(.16, y0 + v * c - g * c * c / 2) : .16 + .10 * Math.sin(c * 3) - .9 * Math.exp(-(c - T) * 5) * Math.sin((c - T) * 9); }
 const riderC = (c) => V(mix(S.p0.x + 9 * ease(0, .16, c), LANDX, ease(0, 2.6, c)), rise_of(c), S.p0.z - 40 * (1 - Math.exp(-c * .62)) / .62 * .8);
-function fishC(c) { const h = riderC(1.95), a = V(4, 16, S.p0.z - 30), k = clamp((c - .42) / (1.95 - .42)); return V(mix(a.x, h.x, k), mix(a.y, h.y + 5.5, k) + 4 * 13 * k * (1 - k), mix(a.z, h.z, k)); }
+function fishC(c) { const h = riderC(1.95), a = V(S.p0.x - 6, S.p0.y - 5, S.p0.z - 30), k = clamp((c - .42) / (1.95 - .42)); return V(mix(a.x, h.x, k), mix(a.y, h.y + 5.5, k) + 4 * 13 * k * (1 - k), mix(a.z, h.z, k)); }
 function draw_catch() {
   const e = S.t, c = story(e), t = S.s, R = riderC(c), held = c > 1.95, inair = c < 2.5; base(t); world.visible = false; seaU.deepC.value = 1;
-  ride.wave.mesh.visible = true; ride.wave.mesh.scale.y = RISE = 1; ride.wave.set(0, mix(S.wz, R.z - 26, ease(.9, 2.6, c)), t * 1 + 0 * e); ride.wave.spray(1); ride.wave.mist(1);
+  ride.wave.mesh.visible = true; ride.wave.mesh.scale.y = RISE = 1; ride.wave.set(0, mix(S.wz, R.z + 90, ease(.2, 2.0, c)), t * 1 + 0 * e); ride.wave.spray(1); ride.wave.mist(1);
   const hero = e > KEY.open - .02; const F = held ? null : fishC(c);
   // the player: arms up on the rod, then open hands, then the weight comes down on them
   let P = mixPose(POSE.star, POSE.hop, .4); P = mixPose(P, POSE.haul, ease(.1, .5, c)); if (hero) { P = mixPose(P, POSE.awe, ease(KEY.open, KEY.open + .3, e)); P = mixPose(P, POSE.reach, ease(1.35, 1.8, c)); P = mixPose(P, POSE.crush, ease(2.44, 2.56, c)); P = mixPose(P, POSE.hoist, ease(KEY.up - .15, KEY.up + .05, e)); }
@@ -220,7 +214,7 @@ function draw_catch() {
   // ---- camera
   tilt = 0;
   if (e < KEY.out) { const u = e / KEY.out; from.set(R.x + 17, R.y - 8 + 5 * u, R.z - 12); to.copy(R).add(V(-1, 2.8, -2.5)); fov = 60; tilt = .06; from.add(shake(t, .12)); }
-  else if (e < KEY.hush) { const u = clamp((e - KEY.out) / (KEY.hush - KEY.out)), q = fishC(.8); from.set(35, 13 + 3 * u, q.z - 11); to.set(at.x, at.y + 1.2 - 2 * (1 - u), mix(at.z, R.z, .32)); fov = 66 - 8 * u; tilt = -.05; from.add(shake(t, .45 * (1 - u) + .1)); }
+  else if (e < KEY.hush) { const u = clamp((e - KEY.out) / (KEY.hush - KEY.out)), q = fishC(.8); from.set(at.x + 27, at.y - 6 + 3 * u, q.z - 11); to.set(at.x, at.y + 1.2 - 2 * (1 - u), mix(at.z, R.z, .32)); fov = 66 - 8 * u; tilt = -.05; from.add(shake(t, .45 * (1 - u) + .1)); }
   else if (e < KEY.open) { const u = (e - KEY.hush) / (KEY.open - KEY.hush); from.set(at.x + 13.5 - 2.5 * u, at.y - 1.6, at.z - 5 * (1 - u)); to.copy(at); fov = 54 - 5 * u; from.add(shake(t, .02 + .25 * ease(.7, 1, u))); }
   else if (e < KEY.hands) { const u = clamp(out / (KEY.hands - KEY.open)); from.set(mix(at.x + 17, R.x + 20, u), mix(at.y - 5, R.y + 2, u), mix(at.z - 6, R.z - 6, u)); to.set(mix(at.x, R.x, .15 + .4 * u), mix(at.y, R.y + 4, .15 + .5 * u), mix(at.z, R.z, .2 + .4 * u)); fov = 64; tilt = .05 * (1 - u); from.add(shake(t, .4 * Math.exp(-out * 6))); }
   else { const u = ease(KEY.hands, KEY.down + .15, e), z = ease(KEY.up - .1, KEY.up + .25, e), o = ease(KEY.up, KEY.end, e); from.set(R.x + mix(20, 18 - 1.4 * z, u), mix(R.y + 2, 3.0, u), R.z - mix(6, 2.2, u) + 4.4 * o); to.set(R.x, mix(R.y + 4, 4.9 + .9 * z, u), R.z + .2); fov = mix(62, 56, u); const h = e > KEY.down ? .6 * Math.exp((KEY.down - e) * 6) : 0; from.add(shake(t, .03 + h + (e > KEY.up ? .2 * Math.exp((KEY.up - e) * 8) : 0))); }
@@ -252,12 +246,11 @@ function step() {
   if (S.part === 'cast') { S.film += DT; if (S.film >= F0) { S.cam = [from.clone(), to.clone(), fov]; go('duel'); duel = new Duel(luck2(S.seed), .4); const p = charge_in(F0); duel.x = p.x; duel.d = -p.z - DOCK; D.cx = 0; D.cz = p.z; duel.side = p.x > 0 ? -1 : 1; bot2 = duellist(.24); hist = []; for (let i = 0; i < 40; i++) hist.push(charge_in(Math.max(RUSH, F0 - i * DT))); } }
   else if (S.part === 'duel') { step_duel(DT); if (duel.over) { S.over = duel.over; go('lull'); hist = []; } }
   else if (S.part === 'lull') { if (S.t >= LULL) { go('drag'); S.e = 0; } }
-  else if (S.part === 'drag') { step_drag(DT); if (S.e >= DRAGGED) { const r = DOCK + farD(S.e); skids.forEach((m) => { m.visible = false; }); go('ride'); ride.begin({ r, T: S.s, x: 0, y: .14, cam: { from: from.clone(), to: to.clone(), fov }, tubeAt: 6.6 }); rocks.forEach((o) => { o.r = ride.sim.r0 + RD.speed * o.at; }); } }
+  else if (S.part === 'drag') { step_drag(DT); if (S.e >= INTO) { skids.forEach((m) => { m.visible = false; }); go('ride'); ride.begin({ r: DOCK + farD(S.e) - RD.speed * SKIP, T: S.s - SKIP, x: 0, y: 0, tubeAt: 6.6 }); while (ride.sim.t < SKIP) ride.step(0, true); } }
   else if (S.part === 'ride') {
-    const s = ride.sim, done = s.last > 0 && s.phase === 'open' && s.pull < 3.6, was = s.air; ride.step(done ? -1 : 0, !done); ride.step(done ? -1 : 0, !done); if (s.t < 1.6 && S.fish) { const k = 1 - ease(.7, 1.6, s.t); churn(S.fish.clone(), Math.round(9 * k)); rooster(me.position, Math.round(7 * k)); } step_wood(DT);
+    const s = ride.sim, done = s.last > 0 && s.phase === 'open' && s.pull < 3.6, was = s.air; ride.step(done ? -1 : 0, !done); ride.step(done ? -1 : 0, !done);
     if (s.air && !was) { S.air1 ??= s.t; S.jumps = (S.jumps || 0) + 1; } if (s.phase === 'tube' && !S.tube0) S.tube0 = s.t; S.steer = s.air ? 0 : s.steer;
-    for (const o of rocks) if (Math.abs(o.r - s.r) < 1.2 && !s.air) (S.near ||= []).push([+s.t.toFixed(2), o.s, +s.s.toFixed(2)]);
-    if (done && s.air) { S.p0 = me.position.clone(); S.fish0 = S.now.fish.clone(); S.wz = ride.wave.at.z; go('catch'); rocks.forEach((o) => { o.g.visible = false; }); ride.hide(); }
+    if (done && s.air) { S.p0 = me.position.clone(); S.fish0 = S.now.fish.clone(); S.wz = ride.wave.at.z; go('catch'); ride.hide(); }
   }
 }
 const finger = () => { // where the thumb is: -1..1 across, or null
@@ -274,9 +267,9 @@ function hud() {
   const q = n?.pop, on = q && n.t - q.t < 1.2; vis('plus', on ? 1 : 0, `translate(-50%,${on ? -20 * (n.t - q.t) : 0}px) scale(${on ? pop(n.t - q.t) : 1})`); if (on) el('plus').textContent = `+${q.n}`;
   const c = p === 'catch', st = clamp((e - KEY.hush) / (KEY.open - KEY.hush)), beat = Math.pow(Math.abs(Math.sin(st * Math.PI * 3)), 6), fz = c && e >= KEY.hush && e < KEY.open; if (S.what) { el('what').style.left = `${50 + 50 * S.what.x}%`; el('what').style.top = `${50 - 50 * S.what.y}%`; }
   vis('what', fz ? ease(.08, .14, st) : 0, `translate(-50%,-50%) rotate(${7 * Math.sin(st * 60) * ease(.6, 1, st)}deg) scale(${.72 * pop(st - .08, .14) * (1 + .16 * beat + .35 * ease(.72, 1, st))})`);
-  vis('white', c ? Math.max(e > KEY.open - .001 ? .95 * (1 - ease(KEY.open, KEY.open + .2, e)) : 0, e > KEY.hush && e < KEY.hush + .12 ? .6 * (1 - (e - KEY.hush) / .12) : 0) : 0);
+  vis('white', p === 'drag' && S.e > INTO - .16 ? ease(INTO - .16, INTO - .02, S.e) : p === 'ride' ? 1 - ease(SKIP + .06, SKIP + .6, ride.sim.t) : c ? Math.max(e > KEY.open - .001 ? .95 * (1 - ease(KEY.open, KEY.open + .2, e)) : 0, e > KEY.hush && e < KEY.hush + .12 ? .6 * (1 - (e - KEY.hush) / .12) : 0) : 0);
   const r = e - KEY.open - .28; vis('rare', c && r > 0 ? 1 : 0, `translateX(-50%) rotate(-3deg) scale(${r < .17 ? mix(1.9, 1, ease(0, .17, r)) : 1 + .05 * Math.exp((.17 - r) * 8) * Math.cos((r - .17) * 40)})`); vis('name', c && e > KEY.up + .1 ? 1 : 0, `translateX(-50%) scale(${pop(e - KEY.up - .1, .3)})`);
-  vis('fade', Math.max(1 - ease(0, .3, S.s), c ? ease(KEY.end - .3, KEY.end, e) : 0, window.__short && p === 'ride' ? ease(2.5, 2.8, ride.sim.t) : 0));
+  vis('fade', Math.max(1 - ease(0, .3, S.s), c ? ease(KEY.end - .3, KEY.end, e) : 0));
 }
 function show() {
   if (S.part === 'cast') { world.visible = true; draw(R3, cam, S.film); } else if (S.part === 'duel') draw_duel(); else if (S.part === 'lull') draw_lull(); else if (S.part === 'drag') draw_drag(); else if (S.part === 'ride') draw_ride(); else draw_catch(); hud();
@@ -287,5 +280,5 @@ function show() {
   const [map, fish, wood, nature, seaT, sheet] = await Promise.all([json('map.json'), json('fish.json'), tex('trim-wood.webp', 1), tex('trim-nature.webp', 1), tex('trim-sea.webp', 1), tex('sheet-orca.webp')]); await loadMap(map, { wood, nature, sea: seaT }); new Fish('orca', fish.orca, sheet, 8.3); world.remove(groups.Lanes); delete groups.Lanes;
   C = { ...TIERS.medium, power: .92, flight: 2.3, wait: 1.5, chase: [.55, 1.1], hop: 1.55 }; set_clock(); run = { jumps: [], coins: [], blocks: [], log: [], over: null, L: { end: 1 } }; LEAP = CARD = TANK = END = DONE = FAIL = NEVER; HEAVES = []; mine = null; lay_out();
   sea.geometry = new T3.PlaneGeometry(6000, 6000, 60, 60).rotateX(-Math.PI / 2); // as two huge triangles it blinked through the foam from low cameras
-  F0 = RUSH + .80 * (TURN - RUSH); const had = new Set(scene.children); ride = WaveRide(cam); kitFish = scene.children.find((m) => !had.has(m) && m.renderOrder === 3 && m.geometry?.type === 'PlaneGeometry' && m.material.map); rocks = IN_WAY.map(([at, s, k]) => { const g = piece(k === 'rock' ? 'SeaRock' : 'CrystalSmall', k === 'rock' ? .55 : 1.0); return { at, s, g, r: 0 }; }); S.seed = 5; await document.fonts.ready; window.__show = { S, step, draw: show, D, get duel() { return duel; }, get ride() { return ride; }, info: () => R3.info.render };
+  F0 = RUSH + .80 * (TURN - RUSH); ride = WaveRide(cam); S.seed = 5; await document.fonts.ready; window.__show = { S, step, draw: show, D, get duel() { return duel; }, get ride() { return ride; }, info: () => R3.info.render };
 })().catch((e) => { console.error(e.stack); });

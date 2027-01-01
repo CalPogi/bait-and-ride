@@ -89,8 +89,11 @@ Kiel: "it lacks info on where and how far is the hook is going", "also put info 
 - **Weight:** exact kilos count up when the fish lands in the arms, rounded and short when it is hooked, so the kind stays a secret.
 - **Order:** reeling, pulls, camera, throw, weight; then the sea and the wave ride, when the Roblox water test is done. Until then the ride after the pull is the one in the game now.
 
+- **Wave ride rules** (`game/src/shared/Surf.luau`, not used by the game yet; `luau tools/studio-tests/surf_test.luau`): left climbs, right drops. Over the lip is a jump. No obstacles, as in the film. In the tube a clear stretch of wall slides up and down; outside it for 0.35 s, or too long at the foot, costs one of three hearts. 7, 12 or 16 seconds by rarity, wilder with the fish's temper. The clear stretch and the hearts are Claude's idea. Simulated: doing nothing catches 100%, 49%, 11%; players who steer nearly always win, with 0 to 2 hits. It goes in with the sea and the wave.
+
 ## Pictures of the approved film, to compare the game with
 Left to right, top to bottom: reeling and the catch at 4 pictures a second, the five pulls at 5.
 ![[reeling-film.jpg]]
 ![[five-pulls.jpg]]
+![[five-pulls-4-5.jpg]]
 ![[catch-film.jpg]]

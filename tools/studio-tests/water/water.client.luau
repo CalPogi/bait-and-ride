@@ -19,7 +19,16 @@ print("[water] start")
 local stage = Instance.new("Folder") stage.Name = "Water" stage.Parent = Workspace
 
 -- ---------- pictures ----------
-local function picture(w: number, h: number, px: (number) -> (number, number, number, number)): Content
+-- a sky and spray only draw fixed pictures, a SurfaceAppearance only takes editable ones and goes grey when its picture is freed.
+-- Editable ones eat a small memory budget, so the fixed ones free their original.
+local function still(im: EditableImage): Content
+	local ok, r, r2 = pcall(function() return (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(im)) end)
+	local got = typeof(r) == "Content" and r or typeof(r2) == "Content" and r2
+	if not ok or not got then warn("[water] fixed picture failed", r, r2) Workspace:SetAttribute("WaterStillFailed", tostring(r) .. " " .. tostring(r2)) return Content.fromObject(im) end
+	im:Destroy()
+	return got
+end
+local function picture(w: number, h: number, px: (number) -> (number, number, number, number), fixed: boolean?): Content
 	local im = AssetService:CreateEditableImage({ Size = Vector2.new(w, h) })
 	assert(im, "no memory left for pictures")
 	local b = buffer.create(w * h * 4)
@@ -28,29 +37,44 @@ local function picture(w: number, h: number, px: (number) -> (number, number, nu
 		buffer.writeu8(b, i * 4, r) buffer.writeu8(b, i * 4 + 1, g) buffer.writeu8(b, i * 4 + 2, bl) buffer.writeu8(b, i * 4 + 3, a)
 	end
 	im:WritePixelsBuffer(Vector2.zero, Vector2.new(w, h), b)
-	return Content.fromObject(im)
-end
--- sky and spray don't draw pictures that can still be edited, so turn them into fixed ones
-local function still(c: Content): Content
-	local ok, r, r2 = pcall(function() return (AssetService :: any):CreateDataModelContentAsync(c) end)
-	local got = typeof(r) == "Content" and r or typeof(r2) == "Content" and r2
-	if not ok or not got then warn("[water] fixed picture failed", r, r2) Workspace:SetAttribute("WaterStillFailed", tostring(r) .. " " .. tostring(r2)) return c end
-	return got
+	return fixed and still(im) or Content.fromObject(im)
 end
 local rd = buffer.readu8
 local nrm, wht = raw("normal"), raw("white")
-local normalMap = picture(512, 512, function(i) return rd(nrm, i * 3), rd(nrm, i * 3 + 1), rd(nrm, i * 3 + 2), 255 end)
+local BUMP = Workspace:GetAttribute("WaterBump") or 1.3 -- ripples and glitter only draw at high graphics quality; at the low levels the water is flat
+local function slope(v: number): number return clamp(128 + (v - 128) * BUMP, 0, 255) // 1 end
+local normalMap = picture(512, 512, function(i) return slope(rd(nrm, i * 3)), slope(rd(nrm, i * 3 + 1)), rd(nrm, i * 3 + 2), 255 end)
 local looks = {}
 local ROUGH = Workspace:GetAttribute("WaterRough") or 0.22
 local function look(level: string): SurfaceAppearance
 	if looks[level] then return looks[level]:Clone() end
 	local f = raw("foam" .. level)
-	local color = picture(1024, 1024, function(i) local v = rd(wht, i) return v, min(255, v * 1.015), min(255, v * 1.03), rd(f, i) end)
-	local rough = picture(1024, 1024, function(i) local v = mix(ROUGH * 255, 235, rd(f, i) / 255) // 1 return v, v, v, 255 end)
+	local faint = ({ ["0"] = 0.2, ["1"] = 0.5, ["2"] = 0.55, ["3"] = 0.75, T = 0.45 } :: any)[level] -- the film's foam lets the water through
+	local color = picture(1024, 1024, function(i) local v = rd(wht, i) return v, min(255, v * 1.015), min(255, v * 1.03), rd(f, i) * faint // 1 end)
+	local rough = picture(256, 256, function(i) local v = mix(ROUGH * 255, 235, rd(f, (i // 256) * 4096 + (i % 256) * 4) / 255) // 1 return v, v, v, 255 end)
 	local s = AssetService:CreateSurfaceAppearanceAsync({ ColorMap = color, NormalMap = normalMap, RoughnessMap = rough })
 	s.AlphaMode = Enum.AlphaMode.Overlay
 	looks[level] = s
 	return s:Clone()
+end
+
+-- a mesh that can still grow reserves 10 MB of the same budget whatever its size; a fixed-size copy about 1 MB. Point ids stay; normal and UV ids are read back.
+local function fixedMesh(m: EditableMesh, vid: { number }, nid: { number }, uid: { number }): EditableMesh
+	local fx = AssetService:CreateEditableMeshAsync(Content.fromObject(m), { FixedSize = true })
+	m:Destroy()
+	local slot, split = {}, 0
+	for a, v in vid do slot[v] = a end
+	local seen = {}
+	for _, f in fx:GetFaces() do
+		local v, n, u = fx:GetFaceVertices(f), fx:GetFaceNormals(f), fx:GetFaceUVs(f)
+		for c = 1, 3 do
+			local a = slot[v[c]]
+			if seen[a] and (nid[a] ~= n[c] or uid[a] ~= u[c]) then split += 1 end
+			seen[a], nid[a], uid[a] = true, n[c], u[c]
+		end
+	end
+	if split > 0 then warn("[water] corners with their own normal or UV", split) end
+	return fx
 end
 
 -- ---------- the numbers the sea obeys (same as the film) ----------
@@ -107,7 +131,7 @@ local KIND = {
 }
 
 -- ---------- a sheet of water ----------
-local TILE = 84
+local TILE = Workspace:GetAttribute("WaterTile") or 40
 local function water(kind: string)
 	local K = (KIND :: any)[kind]
 	local b = raw("sheet" .. kind)
@@ -119,6 +143,7 @@ local function water(kind: string)
 	local SX, SY, AM = floats(N), floats(N), floats(N)
 	local PX, PY, PZ, AR = table.create(N, 0), table.create(N, 0), table.create(N, 0), table.create(N, 0)
 	local POS, NOR, UVS = table.create(N, Vector3.zero), table.create(N, Vector3.yAxis), table.create(N, Vector2.zero)
+	for i = 1, nk do if KX[i] < 1e8 then KX[i] = clamp(KX[i], -4100, 4100) end end
 	local endK = 1
 	for i = 1, nk do if KX[i] > 1e8 then endK = i end end
 	local COL = table.create(N)
@@ -148,8 +173,17 @@ local function water(kind: string)
 		if k >= 8.4 and q > -30 and q < 170 and a > 0.12 and a < 0.9 then return "T" end
 		return a < 0.10 and "0" or a < 0.27 and "1" or a < 0.5 and "2" or "3"
 	end
-	local faces = {}
-	for j = 1, nq - 1 do for i = 1, nk - 1 do local l = levelOf(j, i) faces[l] = faces[l] or {} table.insert(faces[l], (j - 1) * nk + i) end end
+	-- a mesh may be 2048 studs across at most, so the sheet is cut into tiles of up to 1950
+	local function tiles(n: number, at: (number) -> number): { number }
+		local t, tile, lo, hi = {}, 1, at(1), at(1)
+		for i = 1, n - 1 do
+			local a, b = at(i), at(i + 1)
+			if max(hi, a, b) - min(lo, a, b) > 1950 then tile += 1 lo, hi = a, a end
+			lo, hi = min(lo, a, b), max(hi, a, b)
+			t[i] = tile
+		end
+		return t
+	end
 	local S = { state = nil :: State?, parts = {} }
 	function S.fill(s: State)
 		local run, shift = K.run(s), floor(s.z / TILE) * TILE
@@ -186,13 +220,22 @@ local function water(kind: string)
 	function S.send(first: boolean?)
 		for _, p in PIECE do
 			local ix, P, N2, U = p.ix, p.P, p.N, p.U
-			for a = 1, #ix do local n = ix[a] P[a], N2[a], U[a] = POS[n], NOR[n], UVS[n] end
+			local mid = p.mid
+			for a = 1, #ix do local n = ix[a] P[a], N2[a], U[a] = POS[n] - mid, NOR[n], UVS[n] end
 			p.mesh:BatchSetValues(p.vid, P) p.mesh:BatchSetValues(p.nid, N2) p.mesh:BatchSetValues(p.uid, U)
 		end
 	end
 	function S.build(s: State)
 		S.fill(s)
-		for level, list in faces do
+		local row = (nq // 2) * nk
+		local TX, TZ = tiles(nk, function(i) return PX[row + i] end), tiles(nq, function(j) return QS[j] end)
+		local faces = {}
+		for j = 1, nq - 1 do for i = 1, nk - 1 do local l = levelOf(j, i) .. " " .. TX[i] .. " " .. TZ[j] faces[l] = faces[l] or {} table.insert(faces[l], (j - 1) * nk + i) end end
+		for key, list in faces do
+			local level = key:sub(1, 1)
+			local lo, hi = POS[list[1]], POS[list[1]]
+			for _, n in list do for _, c in { n, n + 1, n + nk, n + nk + 1 } do lo, hi = lo:Min(POS[c]), hi:Max(POS[c]) end end
+			local mid = (lo + hi) / 2
 			local m = AssetService:CreateEditableMesh()
 			assert(m, "no memory left for meshes")
 			local map, ix, vid, nid, uid, cid = {}, {}, {}, {}, {}, {}
@@ -200,7 +243,7 @@ local function water(kind: string)
 				local a = map[n]
 				if a then return a end
 				table.insert(ix, n) a = #ix map[n] = a
-				vid[a], nid[a], uid[a], cid[a] = m:AddVertex(POS[n]), m:AddNormal(NOR[n]), m:AddUV(UVS[n]), m:AddColor(COL[n], 1)
+				vid[a], nid[a], uid[a], cid[a] = m:AddVertex(POS[n] - mid), m:AddNormal(NOR[n]), m:AddUV(UVS[n]), m:AddColor(COL[n], 1)
 				return a
 			end
 			for _, n in list do
@@ -210,17 +253,18 @@ local function water(kind: string)
 					m:SetFaceNormals(f, { nid[t[1]], nid[t[2]], nid[t[3]] }) m:SetFaceUVs(f, { uid[t[1]], uid[t[2]], uid[t[3]] }) m:SetFaceColors(f, { cid[t[1]], cid[t[2]], cid[t[3]] })
 				end
 			end
+			m = fixedMesh(m, vid, nid, uid)
 			local part = AssetService:CreateMeshPartAsync(Content.fromObject(m), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise })
 			part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow, part.DoubleSided, part.Color = "Water" .. kind .. level, true, false, false, false, false, true, Color3.new(1, 1, 1)
 			look(level).Parent = part
 			part.Parent = stage
 			table.insert(S.parts, part)
-			table.insert(PIECE, { mesh = m, ix = ix, vid = vid, nid = nid, uid = uid, P = table.create(#ix), N = table.create(#ix), U = table.create(#ix), part = part, mid = m:GetCenter() })
-			print("[water] piece", kind, level, #ix, "points", #list * 2, "triangles")
+			table.insert(PIECE, { mesh = m, ix = ix, vid = vid, nid = nid, uid = uid, P = table.create(#ix), N = table.create(#ix), U = table.create(#ix), part = part, mid = mid })
+			print("[water] piece", kind, key, #ix, "points", #list * 2, "triangles")
 		end
 	end
 	-- local space to the world: the dock's sheet lies across the view
-	function S.place(s: State) local cf = kind == "G" and CFrame.new(0, 0, s.z) or CFrame.new(0, 0, s.zc) * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(0, 0, s.z) for _, p in PIECE do p.part.CFrame = cf * CFrame.new(p.shift or Vector3.zero) end end
+	function S.place(s: State) local cf = kind == "G" and CFrame.new(0, 0, s.z) or CFrame.new(0, 0, s.zc) * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(0, 0, s.z) for _, p in PIECE do p.part.CFrame = cf * CFrame.new(p.mid) end end
 	function S.show(on: boolean) for _, p in S.parts do p.LocalTransparencyModifier = on and 0 or 1 end end
 	function S.raw() return POS, NOR, UVS, nq, nk end
 	return S
@@ -228,12 +272,15 @@ end
 
 -- ---------- light and sky ----------
 local function setLight()
+	for _, c in Lighting:GetChildren() do if c:IsA("PostEffect") or c:IsA("Atmosphere") or c:IsA("Sky") then c:Destroy() end end -- a new place comes with its own bloom
+	local tone = Instance.new("ColorGradingEffect") tone.TonemapperPreset = Enum.TonemapperPreset.Retro tone.Parent = Lighting -- keeps whites white
 	local skyObject = Instance.new("Sky")
-	for name, prop in { Ft = "SkyboxFrontContent", Bk = "SkyboxBackContent", Lf = "SkyboxLeftContent", Rt = "SkyboxRightContent", Up = "SkyboxUpContent", Dn = "SkyboxDownContent" } do
+	-- seen from inside, Roblox's left and right are swapped and its top is a quarter turn round
+	for name, prop in { Ft = "SkyboxFrontContent", Bk = "SkyboxBackContent", Lf = "SkyboxRightContent", Rt = "SkyboxLeftContent", Up = "SkyboxUpContent", Dn = "SkyboxDownContent" } do
 		local b = raw("sky" .. name)
 		local n = sqrt(buffer.len(b) / 3)
 		local S = skyObject :: any
-		S[prop] = still(picture(n, n, function(i) return rd(b, i * 3), rd(b, i * 3 + 1), rd(b, i * 3 + 2), 255 end))
+		S[prop] = picture(n, n, function(i) if name == "Up" then i = (i % n) * n + n - 1 - i // n end return rd(b, i * 3), rd(b, i * 3 + 1), rd(b, i * 3 + 2), 255 end, true)
 	end
 	skyObject.CelestialBodiesShown = false
 	skyObject.Parent = Lighting
@@ -245,10 +292,10 @@ local function setLight()
 	print("[water] sun", bt, bl, "match", best)
 	Lighting.Brightness, Lighting.ExposureCompensation = 2.2, 0
 	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(150, 160, 175), Color3.fromRGB(170, 180, 195)
-	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.8
+	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.45
 	Lighting.ColorShift_Top = Color3.fromRGB(40, 26, 8)
 	Lighting.GlobalShadows = true
-	Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = Color3.fromRGB(124, 146, 178), 60, 2600
+	Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = Color3.fromRGB(158, 156, 162), 60, 2200
 end
 
 -- ---------- rider, board, dock ----------
@@ -277,7 +324,7 @@ for _, x in { -7.6, 7.6 } do for i = 0, 2 do local p = block(Vector3.new(7, 1.6,
 
 -- ---------- spray ----------
 local puffB = raw("puff")
-local puff = still(picture(128, 128, function(i) return 255, 255, 255, rd(puffB, i) end))
+local puff = picture(128, 128, function(i) return 255, 255, 255, rd(puffB, i) end, true)
 local function spray(size: Vector3, rate: number, s0: number, s1: number, life: NumberRange, alpha: number, up: number, color: Color3): (Part, ParticleEmitter)
 	local p = block(size, Color3.new(1, 1, 1)) p.Transparency = 1
 	local e = Instance.new("ParticleEmitter")
@@ -294,8 +341,8 @@ local CREAM, WHITE = Color3.fromRGB(246, 234, 212), Color3.fromRGB(236, 238, 240
 local crash, crashE = spray(Vector3.new(44, 34, 260), 55, 12, 34, NumberRange.new(1.6, 2.8), 0.5, 14, WHITE)
 local lip, lipE = spray(Vector3.new(10, 6, 200), 60, 2, 9, NumberRange.new(0.7, 1.4), 0.45, 8, CREAM)
 local mouth, mouthE = spray(Vector3.new(90, 62, 50), 46, 30, 46, NumberRange.new(1.8, 2.8), 0.5, 3, CREAM)
-local tail, tailE = spray(Vector3.new(1.6, 0.4, 2), 70, 0.6, 2.6, NumberRange.new(0.35, 0.7), 0.75, 9, WHITE)
-tailE.LockedToPart = false tailE.Acceleration = Vector3.new(0, -30, 0)
+local tail, tailE = spray(Vector3.new(2.4, 0.4, 3), 16, 0.4, 1.5, NumberRange.new(0.35, 0.7), 0.6, 9, WHITE)
+tailE.SpreadAngle = Vector2.new(35, 35) tailE.LockedToPart = false tailE.Acceleration = Vector3.new(0, -30, 0)
 
 -- ---------- what the film did, 30 times a second ----------
 local F = raw("frames")
@@ -312,6 +359,7 @@ local wakeMesh = AssetService:CreateEditableMesh()
 local wv, wu, wn = {}, {}, {}
 for j = 1, WROWS do for i = 1, 3 do table.insert(wv, wakeMesh:AddVertex(Vector3.new(i, 0, j))) table.insert(wu, wakeMesh:AddUV(Vector2.zero)) table.insert(wn, wakeMesh:AddNormal(Vector3.yAxis)) end end
 for j = 0, WROWS - 2 do for i = 1, 2 do local a = j * 3 + i for _, t in { { a, a + 1, a + 3 }, { a + 1, a + 4, a + 3 } } do local f = wakeMesh:AddTriangle(wv[t[1]], wv[t[2]], wv[t[3]]) wakeMesh:SetFaceUVs(f, { wu[t[1]], wu[t[2]], wu[t[3]] }) wakeMesh:SetFaceNormals(f, { wn[t[1]], wn[t[2]], wn[t[3]] }) end end end
+wakeMesh = fixedMesh(wakeMesh, wv, wn, wu)
 local wakePart = AssetService:CreateMeshPartAsync(Content.fromObject(wakeMesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
 wakePart.Name, wakePart.Anchored, wakePart.CanCollide, wakePart.CanQuery, wakePart.CastShadow, wakePart.DoubleSided = "Wake", true, false, false, false, true
 do

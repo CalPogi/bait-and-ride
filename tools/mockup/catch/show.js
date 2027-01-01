@@ -232,9 +232,13 @@ const HELDSIZE = 1.75, LANDX = 205, YAW = -Math.PI / 2;
 function rise_of(c) { const T = 2.5, g = 27, y0 = S.p0.y, v = (g * T / 2) - y0 / T; return c < T ? Math.max(.16, y0 + v * c - g * c * c / 2) : .16 + .10 * Math.sin(c * 3) - .9 * Math.exp(-(c - T) * 5) * Math.sin((c - T) * 9); }
 const riderC = (c) => V(mix(S.p0.x + 9 * ease(0, .16, c), LANDX, ease(0, 2.6, c)), rise_of(c), S.p0.z - 40 * (1 - Math.exp(-c * .62)) / .62 * .8);
 function fishC(c) { const h = riderC(1.95), a = V(S.p0.x - 6, S.p0.y - 5, S.p0.z - 30), k = clamp((c - .42) / (1.95 - .42)); return V(mix(a.x, h.x, k), mix(a.y, h.y + 5.5, k) + 4 * 13 * k * (1 - k), mix(a.z, h.z, k)); }
+// the real sea has swells: how high the water stands at a place
+const water_at = (x, z) => { const G = WAVEKIT.GW; return G.at(z, G.near(z, x, 0)).p.y; };
+// on the real sea the round drops become soft lit spray
+let mistS; function soften() { mistS ||= new WAVEKIT.SP.constructor(1600); mistS.mesh.visible = true; mistS.n = 0; for (let i = 0; i < puffN; i++) { puffs.getMatrixAt(i, pm); const e = pm.elements, r = e[0]; mistS.add(e[12], e[13], e[14], r * 1.9, clamp(.55 + .25 * r), rand(i) * 6.28, clamp(e[5] / r, 1, 1.8)); } mistS.done(); puffN = 0; }
 function draw_catch() {
   const e = S.t, c = story(e), t = S.s, R = riderC(c), held = c > 1.95, inair = c < 2.5; base(t); world.visible = false; seaU.deepC.value = 1;
-  ride.wave.mesh.visible = true; ride.wave.mesh.scale.y = RISE = 1; ride.wave.set(0, mix(S.wz, R.z + 90, ease(.2, 2.0, c)), t * 1 + 0 * e); ride.wave.spray(1); ride.wave.mist(1);
+  ride.wave.mesh.visible = true; ride.wave.mesh.scale.y = RISE = 1; ride.wave.set(0, mix(S.wz, R.z + 90, ease(.2, 2.0, c)), t * 1 + 0 * e); ride.wave.spray(1); ride.wave.mist(1); sea.visible = false; const wet = water_at(R.x, R.z) * ease(1.9, 2.5, c); R.y += wet; S.wet = wet;
   const hero = e > KEY.open - .02; const F = held ? null : fishC(c);
   // the player: arms up on the rod, then open hands, then the weight comes down on them
   let P = mixPose(POSE.star, POSE.hop, .4); P = mixPose(P, POSE.haul, ease(.1, .5, c)); if (hero) { P = mixPose(P, POSE.awe, ease(KEY.open, KEY.open + .3, e)); P = mixPose(P, POSE.reach, ease(1.35, 1.8, c)); P = mixPose(P, POSE.crush, ease(2.44, 2.56, c)); P = mixPose(P, POSE.hoist, ease(KEY.up - .15, KEY.up + .05, e)); }
@@ -250,7 +254,7 @@ function draw_catch() {
   else if (e < KEY.hush) { const u = clamp((e - KEY.out) / (KEY.hush - KEY.out)), q = fishC(.8); from.set(at.x + 27, at.y - 6 + 3 * u, q.z - 11); to.set(at.x, at.y + 1.2 - 2 * (1 - u), mix(at.z, R.z, .32)); fov = 66 - 8 * u; tilt = -.05; from.add(shake(t, .45 * (1 - u) + .1)); }
   else if (e < KEY.open) { const u = (e - KEY.hush) / (KEY.open - KEY.hush); from.set(at.x + 13.5 - 2.5 * u, at.y - 1.6, at.z - 5 * (1 - u)); to.copy(at); fov = 54 - 5 * u; from.add(shake(t, .02 + .25 * ease(.7, 1, u))); }
   else if (e < KEY.hands) { const u = clamp(out / (KEY.hands - KEY.open)); from.set(mix(at.x + 17, R.x + 20, u), mix(at.y - 5, R.y + 2, u), mix(at.z - 6, R.z - 6, u)); to.set(mix(at.x, R.x, .15 + .4 * u), mix(at.y, R.y + 4, .15 + .5 * u), mix(at.z, R.z, .2 + .4 * u)); fov = 64; tilt = .05 * (1 - u); from.add(shake(t, .4 * Math.exp(-out * 6))); }
-  else { const u = ease(KEY.hands, KEY.down + .15, e), z = ease(KEY.up - .1, KEY.up + .25, e), o = ease(KEY.up, KEY.end, e); from.set(R.x + mix(20, 18 - 1.4 * z, u), mix(R.y + 2, 3.0, u), R.z - mix(6, 2.2, u) + 4.4 * o); to.set(R.x, mix(R.y + 4, 4.9 + .9 * z, u), R.z + .2); fov = mix(62, 56, u); const h = e > KEY.down ? .6 * Math.exp((KEY.down - e) * 6) : 0; from.add(shake(t, .03 + h + (e > KEY.up ? .2 * Math.exp((KEY.up - e) * 8) : 0))); }
+  else { const u = ease(KEY.hands, KEY.down + .15, e), z = ease(KEY.up - .1, KEY.up + .25, e), o = ease(KEY.up, KEY.end, e); from.set(R.x + mix(20, 18 - 1.4 * z, u), mix(R.y + 2, S.wet + 3.6, u), R.z - mix(6, 2.2, u) + 4.4 * o); to.set(R.x, mix(R.y + 4, S.wet + 4.9 + .9 * z, u), R.z + .2); fov = mix(62, 56, u); const h = e > KEY.down ? .6 * Math.exp((KEY.down - e) * 6) : 0; from.add(shake(t, .03 + h + (e > KEY.up ? .2 * Math.exp((KEY.up - e) * 8) : 0))); }
   finish(R);
   // ---- the fish and its light
   const frozen = e >= KEY.hush && e < KEY.open;
@@ -265,10 +269,10 @@ function draw_catch() {
     const back = at.clone().sub(from).normalize().multiplyScalar(5).add(at); halo.visible = rays.visible = true; halo.position.copy(back); halo.scale.setScalar(17 * g); halo.material.opacity = .8 * g; rays.position.copy(back); rays.scale.setScalar(30 * g); rays.material.rotation = t * .3; rays.material.opacity = .55 * g;
     stars.forEach((s, i) => { const a = ((t + rand(i) * 1.1) % 1.1) / 1.1, w = rand(i * 3) * 6.28 + i, d = 3.6 + 4 * a * rand(i * 5 + 1); s.visible = true; s.position.copy(at).add(V(.6, Math.sin(w) * d - a * 1.2, Math.cos(w) * d)); s.scale.setScalar((.35 + .75 * rand(i * 7)) * Math.sin(a * Math.PI) * g); });
   }
-  const dn = e - KEY.down; if (dn >= 0) { const q = V(R.x, 0, riderC(2.5).z); splash(q, dn, 5.2, 21, 150); splash(q, dn - .12, 2.4, 63, 70); for (const o of [0, .12, .3]) { const a = dn - o; if (a > 0 && a < 1.3) ring(q, 2 + a * 15, .85 * (1 - a / 1.3)); } }
+  const dn = e - KEY.down; S.dropped = V(R.x, S.wet, R.z); if (dn >= 0) { const q = V(R.x, S.wet, riderC(2.5).z); splash(q, dn, 5.2, 21, 150); splash(q, dn - .12, 2.4, 63, 70); for (const o of [0, .12, .3]) { const a = dn - o; } }
   if (!hero) { const g = me.localToWorld(body.palmR.clone()), wayW = way.clone().transformDirection(me.matrixWorld), end = c > .42 ? at : S.fish0.clone().lerp(fishC(.42), clamp(c / .42)), tip = drawRod(g, wayW, end.clone().sub(g).normalize(), .8); if (!frozen) drawLine(tip, end, 0, from, 2.4); } else line.mesh.visible = false;
   if (frozen) for (const m of [...rod, reel, reelCap]) m.visible = false;
-  show_drops(); flush();
+  show_drops(); if (mistS) mistS.mesh.visible = false; if (!frozen) soften(); flush();
 }
 const burstBall = (p) => { for (let i = 0; i < 260; i++) { const y = 1 - 2 * rr(), s = Math.sqrt(1 - y * y), w = rr() * 6.28, v = 22 + 40 * rr(); drop(V(p.x + Math.cos(w) * s * 2.4, p.y + y * 2.4, p.z + Math.sin(w) * s * 2.4), V(Math.cos(w) * s * v, y * v + 6, Math.sin(w) * s * v), .15 + .8 * Math.pow(rr(), 2.4), .9 + .5 * rr()); } };
 

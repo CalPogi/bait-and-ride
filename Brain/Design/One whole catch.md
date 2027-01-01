@@ -39,3 +39,9 @@ All share the bolt, the line snapping tight, the board in the water and the pull
 
 ## Rebuild the film
 `sh tools/mockup/catch/kit.sh OUT WAVE_KIT BUILT`, then `SITE=OUT node tools/mockup/catch/shoot.js film FRAMES_DIR PART PARTS` ffmpeg joins them at 30 a second.
+
+## On the new big wave (2027-01-01, waiting for Kiel's look)
+- Whole film, 47 s: throw 0, reeling 7.9, line goes dead 16.1, pulled off the dock 18.1, wave 25, catch 38.2. Video: `whole-catch.mp4` in the project files, folder `fishing-on-a-phone`.
+- The ride has coins and the tube, no obstacles: the reference clip has none. Kiel has not decided on that.
+- The catch stays on the real sea: launch off the lip, line pulls the fish out of the wave, "?" build-up, fish lands in the hands, splash down with the wave breaking behind. Claude's own idea, like the tug-of-war reeling.
+- The landing height follows the real swell (`water_at`), or the player sinks into it. Round cartoon drops are turned into soft spray there (`soften`).

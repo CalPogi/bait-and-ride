@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local WINDOW = 4 -- seconds of frames looked at together
 local SLOW, FAST = 1 / 32, 1 / 50 -- a typical frame longer than this goes down a level, shorter may go up
+local CRAWL = 1 / 20 -- longer than this goes straight down to the last one
 local PATIENCE = 24 -- seconds of fast frames before going back up; doubles each time that was too early
 local JOINING = 12 -- seconds after the loading screen that do not count: things are still coming in
 local LOADING = 30 -- seconds to wait at most for that screen to say it is gone (PlayerGui.LoadingDone)
@@ -20,7 +21,13 @@ local MOST = 2
 local Smooth = {
 	level = 0,
 	off = false, -- draw everything, near or far (tests)
+	-- Phones and tablets begin with less: their memory is small, and too much of it closes the game before
+	-- any frame is measured. They go up when they keep up. Screens that also have a keyboard are laptops.
+	small = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled,
 }
+if Smooth.small then
+	Smooth.level = 1
+end
 
 function Smooth.start()
 	local focused = true
@@ -75,7 +82,7 @@ function Smooth.start()
 				if good < 0 then
 					patience *= 2 -- it went up a moment ago, and that was too much
 				end
-				Smooth.level += 1
+				Smooth.level = if typical > CRAWL then MOST else Smooth.level + 1
 			end
 			good = 0
 		elseif typical < FAST and Smooth.level > 0 then

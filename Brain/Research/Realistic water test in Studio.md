@@ -141,3 +141,22 @@ Kiel: "simulate a real wave bruh". Changed, and looked at from the side with `to
 - Speed (2027-01-01). In Studio on the laptop, working out the sea took about 8 to 10 ms a frame, on calm water too; hiding the map, the spray, the HUD or the sea itself gained little (`tools/studio-tests/sea_cost.luau`). Now only the near part (170 studs round the camera, 250 ahead on the wave) is worked out every frame; ahead, behind and the sides take turns, and what lies behind the camera waits until someone looks (`Sheet.near`, `begin`, `range`). Far pieces of the wave stay where they were until their turn, or their ripples would slide to and fro.
 - Outside Studio (`tools/studio-tests/sea_bench.luau`, script time only): calm 2.8 to 1.3 ms looking out to sea, wave 4.3 to 2.3 ms; less than half the values handed to Roblox. The edge between near and far is off by at most 1.5 pixels. Not measured in Studio yet.
 - From the Studio pictures of 9bb0435: the patches came out as hard streaks that ran to one point. The film's green is almost even (5 to 10 levels of grain, ours had 15 to 25), with soft clouds. So the ripples fade further in the green (`tint`), the clouds are softer and half as long along the wave, and the green ends about halfway down.
+
+## The light sea, for weak phones and PCs (2027-01-01, checked outside Studio only)
+Kiel: "I want it to be able to play at low end phones and laptops or pcs". The approved full sea has not changed: outside Studio its points, colours and the pictures compared are the same to the last digit. What a real weak device does with either is not measured.
+
+| | Full | Light |
+|---|---|---|
+| Points, calm / wave | 57 x 57 / 98 x 50 | 31 x 31 / 37 x 27 |
+| Meshes | 203 | 61 (calm 22, wave 38, wake 1) |
+| Editable pictures | 36 MB | about 6 MB |
+| Script a frame, not compiled, calm / wave | 1.4 / 2.5 ms | 0.44 / 0.69 ms |
+| Values handed to Roblox a frame, calm / wave | 4,264 / 8,485 | 1,251 / 2,289 |
+
+- `Sea.start(true)` makes it. `Sea.lighter()` swaps to it while playing: it waits for a running catch, gives the big wave and its pictures back first, then makes the light calm sea, then the light wave. A catch that begins meanwhile is on flat water.
+- `Sea.save(0 to 2)`: needs no rebuild. From 1 on the far parts and the near colours come half as often, at 2 the near water of the calm sea moves every second frame. The wave by the rider always moves every frame.
+- The light wave keeps some rows and columns of the same calculated wave (`tools/sea/light.py` picks them, `shared/Data/WaveLight.luau`). `SeaShape.use` takes the same ones, so the board stands on what is drawn.
+- Its pictures are half as wide, and one stands for two or three of the full ones (`Pictures.pick`). The far pictures, the sky and the board's trail are the same.
+- Fewer meshes (123 to 61): the light sea ends at about 1,900 studs, because the haze is complete at 1,600; it has two far parts instead of three (`split` in `Sheet.near`); and each mesh takes as many cells of its picture as fit in 1,950 studs (`packed`). Drawing all far water with one picture would save only 3 more, but leaves flat patches with a hard edge.
+- Checks: `sea_light_test.luau` (the swap, and that the old meshes and pictures are gone), `sea_bench.luau` (time), `surfing_look.luau light` (the ride). `SEA_LIGHT=1` in front of `preview-*.py` draws it.
+- Kiel's idea (2027-01-01): hardly any wave where the mist hides it. Behind the landing the light wave keeps 6 rows of points, the full one 32, and no foam further out. Its mist there has 32 instead of 55 puffs a second, larger and denser. The full sea is as before.

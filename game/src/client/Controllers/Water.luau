@@ -238,12 +238,24 @@ local function ownLane()
 	end
 end
 
+-- The sea saves work as soon as this device is slow, and turns into the light one when that was not enough.
+local function follow()
+	while true do
+		Sea.save(Smooth.level)
+		if Smooth.level == 2 then
+			Sea.lighter()
+		end
+		task.wait(1)
+	end
+end
+
 local flat: () -> ()
 
 function Water.start()
 	if FILM then
-		local ok, why = pcall(Sea.start)
+		local ok, why = pcall(Sea.start, Smooth.small) -- phones and tablets get the light sea at once
 		if ok then
+			task.spawn(follow)
 			ownLane()
 			local player = Players.LocalPlayer :: Player
 			player:GetAttributeChangedSignal("Plot"):Connect(ownLane)

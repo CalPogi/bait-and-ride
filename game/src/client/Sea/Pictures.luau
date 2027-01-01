@@ -11,6 +11,8 @@ local DATA = script.Parent.Data
 
 local Pictures = {}
 
+Pictures.light = false -- the light sea: pictures half as wide, and fewer of them
+
 Pictures.BUSY = 0.014 -- seconds of work in one frame; less once the sea can be seen (Sea.start)
 
 -- The water's colours are painted for bright shade (ambient light 236). The islands need less (Sea.light: 165),
@@ -132,41 +134,70 @@ function Pictures.far(away: number): string?
 		elseif away > 200 then "x"
 		else nil
 end
+-- The light sea has one picture where the full one has two or three: of the lace, the glitter, the green and the foam.
+local PICK: { [string]: string } = {}
+for to, from in
+	{
+		["0"] = "a",
+		c = "b",
+		e = "dp",
+		q = "r",
+		w = "x",
+		z = "y",
+		G = "FH",
+		J = "IK",
+		M = "LN",
+		["1"] = "2",
+	}
+do
+	for one in string.gmatch(from, ".") do
+		PICK[one] = to
+	end
+end
+function Pictures.pick(level: string): string
+	return if Pictures.light then PICK[level] or level else level
+end
+
+-- A picture of half the width and height; planes: how many lie one after the other in it.
+local function halve(b: buffer, planes: number): buffer
+	local n = math.sqrt(buffer.len(b) / planes)
+	local m = n / 2
+	local out = buffer.create(m * m * planes)
+	for plane = 0, planes - 1 do
+		for y = 0, m - 1 do
+			local from, to = plane * n * n + 2 * y * n, plane * m * m + y * m
+			for x = 0, m - 1 do
+				local i = from + 2 * x
+				buffer.writeu8(
+					out,
+					to + x,
+					(
+						buffer.readu8(b, i)
+						+ buffer.readu8(b, i + 1)
+						+ buffer.readu8(b, i + n)
+						+ buffer.readu8(b, i + n + 1)
+					) // 4
+				)
+			end
+			Pictures.breathe()
+		end
+	end
+	return out
+end
+local function source(name: string, planes: number): buffer
+	local b = raw(name)
+	return if Pictures.light then halve(b, planes) else b
+end
 local small: buffer? = nil
 local function halved(): buffer
-	local out = small
-	if not out then
-		local b = raw("look0")
-		local n = math.sqrt(buffer.len(b) / 2)
-		local m = n / 2
-		out = buffer.create(m * m * 2)
-		for plane = 0, 1 do
-			for y = 0, m - 1 do
-				local from, to = plane * n * n + 2 * y * n, plane * m * m + y * m
-				for x = 0, m - 1 do
-					local i = from + 2 * x
-					buffer.writeu8(
-						out :: buffer,
-						to + x,
-						(
-							buffer.readu8(b, i)
-							+ buffer.readu8(b, i + 1)
-							+ buffer.readu8(b, i + n)
-							+ buffer.readu8(b, i + n + 1)
-						) // 4
-					)
-				end
-				Pictures.breathe()
-			end
-		end
-		small = out
-	end
-	return out :: buffer
+	local out = small or halve(source("look0", 2), 2)
+	small = out
+	return out
 end
 
 local calm: buffer? = nil
 local function ripple(): buffer
-	local out = calm or raw("lookR")
+	local out = calm or source("lookR", 1)
 	calm = out
 	return out
 end
@@ -204,14 +235,15 @@ local function patchy(n: number): buffer
 end
 
 -- shade 0 is a dark ripple, 1 is white foam. Where the picture is see-through the sheet's own colour comes out.
-local looks: { [string]: SurfaceAppearance } = {}
-function Pictures.water(level: string): SurfaceAppearance
+type Look = { look: SurfaceAppearance, images: { EditableImage } }
+local looks: { [string]: Look } = {}
+function Pictures.look(level: string): SurfaceAppearance
 	local known = looks[level]
 	if known then
-		return known:Clone()
+		return known.look:Clone()
 	end
 	local cr, cg, cb, much, lace = ripples(level)
-	local b = if lace < 1 then halved() else raw("look" .. level)
+	local b = if lace < 1 then halved() else source("look" .. level, 2)
 	local n = math.sqrt(buffer.len(b) / 2)
 	local all = n * n
 	local color: { [number]: number } = {}
@@ -229,12 +261,12 @@ function Pictures.water(level: string): SurfaceAppearance
 	local image
 	local size = Pictures.FAR[level]
 	if size then
-		local wide, thin = 512 // size, Pictures.THIN[level] or 1
+		local wide, thin = n // size, Pictures.THIN[level] or 1
 		image = draw(size, size, function(i)
-			local sum, from = 0, (i // size) * wide * 512 + (i % size) * wide
+			local sum, from = 0, (i // size) * wide * n + (i % size) * wide
 			for y = 0, wide - 1, math.max(1, wide // 16) do
 				for x = 0, wide - 1, math.max(1, wide // 16) do
-					sum += buffer.readu8(under :: buffer, from + y * 512 + x)
+					sum += buffer.readu8(under :: buffer, from + y * n + x)
 				end
 			end
 			return bit32.bor(color[0], bit32.lshift(sum * thin // math.min(wide, 16) ^ 2, 24))
@@ -242,7 +274,9 @@ function Pictures.water(level: string): SurfaceAppearance
 	elseif under and lace == 0 then -- most of them: only ripples
 		-- the brightest places between the ripples catch the sun, more in some patches than in others
 		local u = (1 - much) / 0.88 -- how green
-		local sunny = Pictures.SUNNY[level] or (if turned > 0 then 0.03 + 0.06 * (1 - u) else 0)
+		local sunny = if Pictures.light and level == "q"
+			then 0.24
+			else Pictures.SUNNY[level] or (if turned > 0 then 0.03 + 0.06 * (1 - u) else 0)
 		local SHARP = 24 -- steps of patchiness
 		local low: { [number]: number } = {}
 		local shine: { [number]: number } = {}
@@ -324,8 +358,40 @@ function Pictures.water(level: string): SurfaceAppearance
 	})
 	look.EmissiveStrength = Pictures.GLOW
 	look.AlphaMode = Enum.AlphaMode.Overlay
-	looks[level] = look
+	looks[level] = { look = look, images = { image, matte } }
 	return look:Clone()
+end
+-- For others than the sheets, who keep it for good.
+local lent: { [string]: Look } = {}
+function Pictures.water(level: string): SurfaceAppearance
+	local look = Pictures.look(level)
+	lent[level] = looks[level]
+	return look
+end
+
+-- The pictures everything is made from, unpacked: about 20 MB that nobody needs once the sea is there.
+function Pictures.rest()
+	small, calm, patterns = nil, nil, nil
+end
+
+-- From now on the light sea's pictures are made. Returns what gives the old ones' memory back, all but those in
+-- `keep`: call it once their sheets are gone.
+function Pictures.lighten(): (keep: { [string]: boolean }?) -> ()
+	local old = looks
+	looks = {}
+	Pictures.light = true
+	Pictures.rest()
+	return function(keep)
+		for level, l in old do
+			if not (keep and keep[level]) and lent[level] ~= l then
+				for _, image in l.images do
+					image:Destroy()
+				end
+				l.look:Destroy()
+				old[level] = nil
+			end
+		end
+	end
 end
 
 -- One side of the painted sky: its pixels, and its width.
@@ -360,11 +426,18 @@ function Pictures.sky(b: buffer, n: number, turned: boolean): Content
 	end))
 end
 
+local puff: Content? = nil
 function Pictures.puff(): Content
+	local known = puff
+	if known then
+		return known
+	end
 	local b = raw("puff")
-	return still(draw(128, 128, function(i)
+	local out = still(draw(128, 128, function(i)
 		return bit32.bor(0xffffff, bit32.lshift(buffer.readu8(b, i), 24))
 	end))
+	puff = out
+	return out
 end
 
 -- The film's foam (tools/mockup/surf/ocean.js, Wake; catch/burst.js, the streams), painted from noise that

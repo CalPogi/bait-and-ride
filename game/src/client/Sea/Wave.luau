@@ -6,16 +6,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
-local WaveSkin = require(ReplicatedStorage.Shared.Data.WaveSkin)
 local Pictures = require(script.Parent.Pictures)
 local Sheet = require(script.Parent.Sheet)
 
-export type Wave = SeaShape.Wave & {
-	rider: number?, -- z of the rider, for the two below
-	tube: number?, -- 0 to 1: how far inside the tube they are
-	low: number?, -- the clear stretch of wall in the tube, as the ride counts it (0 the foot, 1 the lip):
-	high: number?, -- white water shows below `low` and a heavy curtain above `high`
-}
+export type Wave = Sheet.Ride
 
 local create = vector.create
 local sin, cos, sqrt, max, min, abs, exp, floor, clamp =
@@ -29,12 +23,14 @@ local function mix(a: number, b: number, u: number): number
 	return a + (b - a) * u
 end
 
+local WaveSkin = SeaShape.SKIN
+local LIGHT = WaveSkin.COLUMNS ~= nil -- the light sea's points
 local Q, K, FLAT, X, Y = WaveSkin.Q, WaveSkin.K, WaveSkin.FLAT, WaveSkin.X, WaveSkin.Y
 local FOAM, LABEL, LANDS = WaveSkin.FOAM, WaveSkin.LABEL, WaveSkin.LANDS
 local NQ, NK = #Q, #K
 local FIRST, LAST = SeaShape.FIRST, SeaShape.LAST
 local TILE, WRAP = Sheet.TILE, Sheet.WRAP
-local REACH = { -3600, 3200 } -- the sea's edge lies inside the haze
+local REACH = if WaveSkin.COLUMNS then { -1900, 1900 } else { -3600, 3200 } -- the sea's edge lies inside the haze
 
 local column: { number } = {} -- where the flat columns are, from the crest
 for i = 1, NK do
@@ -79,6 +75,9 @@ local function levelOf(j: number, i: number): string
 		-- the white water thins out towards its outer edge, raggedly
 		local torn = math.noise(q * 0.045, K[i] * 0.9, 5)
 		foam *= clamp(1 - ease(12.4, 16, K[i]) + 0.7 * torn * ease(11, 13.5, K[i]), 0, 1)
+		if LIGHT and (q > LANDS + 130 or K[i] > 13) then
+			foam = 0 -- its large cells would end in a straight edge; the mist lies there
+		end
 	end
 	-- the tube's wall, and a good way out over the flat water, where the change of picture hardly shows
 	if
@@ -108,7 +107,7 @@ local function levelOf(j: number, i: number): string
 		then Pictures.sunny((if FLAT[i] < 1e8 then FLAT[i] else X[n] * SeaShape.H) - 85, q - 35)
 		else nil
 	if sunny then
-		return sunny
+		return if LIGHT and sunny == "p" then "o" else sunny
 	end
 	local far = Pictures.far(max(if FLAT[i] < 1e8 then abs(FLAT[i]) else 0, abs(q) - 200))
 	if foam < 0.10 and far then
@@ -136,7 +135,7 @@ do
 	while FLAT[right] > 1e8 or FLAT[right] < 300 do
 		right += 1
 	end
-	sheet:near(front, BACK, FIRST, right)
+	sheet:near(front, BACK, FIRST, right, if LIGHT then BACK else nil)
 	sheet.joined = true
 end
 local own: { any } = table.create(NQ * NK) -- each point's colour without the ride's edges
@@ -146,9 +145,14 @@ for j = 1, NQ do
 	local q = Q[j]
 	-- by the break the light comes through the upright face, whose edge is only half as high as the crest
 	local edge = 1
+	local high = WaveSkin.HIGH[j]
 	for i = FIRST, LAST do
-		if K[i] >= 8 and K[i] <= WaveSkin.HIGH[j] then
-			edge = clamp(0.92 * Y[(j - 1) * NK + i], 0.3, 1)
+		local n = (j - 1) * NK + i
+		if LIGHT and i < LAST and K[i] <= high and K[i + 1] > high then -- between two of its few columns
+			local u = (high - K[i]) / (K[i + 1] - K[i])
+			edge = clamp(0.92 * mix(Y[n], Y[n + 1], u), 0.3, 1)
+		elseif not LIGHT and K[i] >= 8 and K[i] <= high then
+			edge = clamp(0.92 * Y[n], 0.3, 1)
 		end
 	end
 	local by = ease(-70, -10, q) * (1 - ease(50, 90, q))
@@ -158,7 +162,8 @@ for j = 1, NQ do
 		local up = if FLAT[i] > 1e8 then max(0, Y[n]) else 0
 		local back = 1 - ease(7.2, 8.7, K[i])
 		-- light comes through where the wave is thin
-		local thin = min(1, up / edge) + 0.28 * math.noise(i * 0.34, q * 0.012, 3)
+		local thin = min(1, up / edge)
+			+ 0.28 * math.noise((if LIGHT then WaveSkin.COLUMNS[i] else i) * 0.34, q * 0.012, 3)
 		local g = max(ease(0.66 - 0.06 * by, 1.10, thin), ease(0.10, 0.42, thin) * back)
 			* ease(0.12, 0.42, up + (if up > 0 then 0.25 * back else 0))
 		local tube = if K[i] >= 8
@@ -185,11 +190,12 @@ end
 for n = 1, NQ * NK do
 	sheet.base[n] = own[n]
 end
+local BLUR = if LIGHT then 1 else 3
 for j = 1, NQ do
 	for i = 1, NK do
 		local sum, count = 0, 0
-		for b = max(1, j - 3), min(NQ, j + 3) do
-			for a = max(1, i - 4), min(NK, i + 4) do
+		for b = max(1, j - BLUR), min(NQ, j + BLUR) do
+			for a = max(1, i - BLUR - 1), min(NK, i + BLUR + 1) do
 				sum += green[(b - 1) * NK + a]
 				count += 1
 			end
@@ -435,11 +441,12 @@ function Wave.build(folder: Instance)
 	sprays.crash = spray(
 		folder,
 		puff,
-		Vector3.new(44, 34, 260),
-		55,
-		{ 12, 34 },
+		Vector3.new(44, 34, if LIGHT then 300 else 260),
+		-- the light sea has hardly any points under this mist (tools/sea/light.py): fewer puffs, but larger and denser
+		if LIGHT then 32 else 55,
+		if LIGHT then { 18, 42 } else { 12, 34 },
 		NumberRange.new(1.6, 2.8),
-		0.5,
+		if LIGHT then 0.62 else 0.5,
 		14,
 		WHITE_WATER
 	)
@@ -486,6 +493,14 @@ function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
 	if deep == 0 then
 		sprays.mouth.emitter:Clear()
 	end
+end
+
+function Wave.free()
+	sheet:free()
+	for _, s in sprays do
+		s.part:Destroy()
+	end
+	table.clear(sprays)
 end
 
 function Wave.hide()

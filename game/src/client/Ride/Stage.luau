@@ -33,6 +33,7 @@ local rings: { CylinderHandleAdornment } = {}
 local ringN = 0
 local away: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- put out of sight and still there: no need to move it again
 local share = 1
+Stage.share = 1 -- how much of the spray this device gets, for the emitters
 local moveParts: { BasePart }, moveTo: { CFrame } = {}, {}
 
 function Stage.make(class: string, props: { [string]: any }): any
@@ -198,6 +199,7 @@ end
 
 function Stage.begin(eye: Vector3)
 	share = SHARE[Smooth.level + 1]
+	Stage.share = share
 	Stage.eye = eye
 	ringN = 0
 	for _, set in balls do

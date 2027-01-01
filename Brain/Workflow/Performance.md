@@ -57,6 +57,11 @@ Most gain first. Nothing here changes the approved look on a device that keeps u
 6. **Fewer things every frame**: about 20 client scripts run each frame. Sleep while their thing is not on screen; drive slow ones from a timer.
 7. **One budget test for each change**: 30 frames a second on a cheap phone, and no steady growth of memory over ten catches.
 
+Added 2027-01-02, after Kiel asked for a brainstorm (ideas, none measured yet):
+- **Outlines**: about 0.59 of the map's 1.5 million triangles. Far islands could do without them, or have the line painted into their picture.
+- **Simple far islands**: a rough version far away, the full one up close. Ours or Roblox's SLIM (step 5).
+- **The same trick as behind the mist, elsewhere**: whatever spray, flash or blur covers can be rough or paused, such as the map while the fish card is open.
+
 Roblox itself skips what is outside the picture and what is hidden behind other things ([docs](https://create.roblox.com/docs/performance-optimization/improve)), so more hiding by script brings little.
 
 ## Scripts

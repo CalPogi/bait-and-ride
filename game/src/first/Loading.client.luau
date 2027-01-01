@@ -152,35 +152,37 @@ fit()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
 local function words(parent: Instance, text: string, x: number, y: number, size: number): TextLabel
+	local grow = math.max(1, size / 100) -- Roblox draws text no larger than 100: the rest is a UIScale
 	local label = make("TextLabel", parent, {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(x, y),
-		Size = UDim2.fromOffset(1400, size * 1.4),
+		Size = UDim2.fromOffset(1400 / grow, size * 1.4 / grow),
 		Font = Enum.Font.FredokaOne,
 		Text = text,
-		TextSize = size,
+		TextSize = size / grow,
 		TextColor3 = PAPER,
 		ZIndex = 5,
 	})
 	make("UIStroke", label, {
-		Thickness = math.max(2.5, size / 11),
+		Thickness = math.max(2.5, size / 11) / grow,
 		Color = LINE,
 		LineJoinMode = Enum.LineJoinMode.Round,
 	})
+	make("UIScale", label, { Scale = grow })
 	return label
 end
 
 local hang = make("Frame", top, {
 	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromOffset(836, 128),
+	Position = UDim2.fromOffset(836, 108),
 	Size = UDim2.fromOffset(900, 220),
 })
-local SIZE = 176
-words(hang, "Bait", 172, 110, SIZE)
-words(hang, "&", 430, 110, SIZE).TextColor3 = GOLD
-words(hang, "Ride", 694, 110, SIZE)
+local SIZE = 180
+words(hang, "Bait", 224, 110, SIZE)
+words(hang, "&", 439, 110, SIZE).TextColor3 = GOLD
+words(hang, "Ride", 665, 110, SIZE)
 
 local bar = make("Frame", low, {
 	BackgroundColor3 = Color3.fromHex("4a322c"),

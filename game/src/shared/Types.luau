@@ -65,6 +65,7 @@ export type Ride = {
 	id: string,
 	name: string,
 	rampMult: number,
+	style: boolean?, -- a look only: pays like the best other board the player owns
 	price: number,
 	rarity: string?,
 	limited: boolean?,
@@ -128,6 +129,7 @@ export type PlayerProfile = {
 	spirits: { [string]: boolean }, -- owned spirit ids
 	spiritsEquipped: { string },
 	styles: { [string]: boolean }, -- owned looks that change no numbers: rod skins and trails
+	wears: { [string]: string }, -- slot ("rod", "trail") → the style worn there
 	bought: { [string]: boolean }, -- one-time store items already bought
 	drawPity: { [string]: number }, -- banner id → draws since the last Legendary or better
 	seen: { [string]: boolean }, -- parts of a catch the player may skip, and "tutorial" once it is done

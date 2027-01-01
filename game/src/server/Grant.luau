@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
+local Styles = require(ReplicatedStorage.Shared.Data.Styles)
 local Sizes = require(ReplicatedStorage.Shared.Data.Sizes)
 local Catch = require(ReplicatedStorage.Shared.Catch)
 
@@ -42,7 +43,19 @@ function Grant.fish(profile: Profile, speciesId: string, sizeId: Types.SizeId?):
 	return item
 end
 
+local function giveStyle(profile: Profile, id: string)
+	profile.styles[id] = true
+	local style = Styles.byId[id]
+	if style then
+		profile.wears[style.slot] = id -- new things are put on at once
+	end
+end
+
 function Grant.give(profile: Profile, reward: Reward)
+	if reward.kind == "style" then
+		giveStyle(profile, reward.id or "")
+		return
+	end
 	if reward.kind == "coins" then
 		profile.coins += reward.amount
 	elseif reward.kind == "pearls" then
@@ -53,8 +66,6 @@ function Grant.give(profile: Profile, reward: Reward)
 		profile.ownedRods[reward.id] = true
 	elseif reward.kind == "ride" and reward.id then
 		profile.ownedRides[reward.id] = true
-	elseif reward.kind == "style" and reward.id then
-		profile.styles[reward.id] = true
 	elseif reward.kind == "bait" and reward.id then
 		profile.bait[reward.id] = (profile.bait[reward.id] or 0) + reward.amount
 	elseif reward.kind == "fish" and reward.id then

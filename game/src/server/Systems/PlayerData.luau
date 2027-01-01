@@ -98,6 +98,7 @@ function PlayerData.default(): Profile
 		spirits = {},
 		spiritsEquipped = {},
 		styles = {},
+		wears = {},
 		bought = {},
 		drawPity = {},
 		seen = {},

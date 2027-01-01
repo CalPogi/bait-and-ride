@@ -1764,6 +1764,8 @@ function Show.begin(character: Model, stand: Vector3): boolean
 		Stage.soften(fluff)
 	end
 	Props.build()
+	local wearer = Show.profile
+	Props.look(wearer and wearer.rideId, wearer and wearer.wears.rod, wearer and wearer.wears.trail)
 	Pulls.build()
 	Surfing.build()
 	task.spawn(Boil.build)
@@ -1852,10 +1854,9 @@ function Show.towing(level: Fight.Level, seed: number, tire: number, what: Types
 	jumpPay, seaCoin = {}, 0
 	local p = Show.profile
 	if p then
-		local board = Gear.rideById[p.rideId]
 		seaCoin = Economy.seaCoin(p, what)
 		for i = 1, 3 do
-			jumpPay[i] = Economy.rampCoins(p, board.rampMult, i, what)
+			jumpPay[i] = Economy.rampCoins(p, Gear.rampMult(p.rideId, p.ownedRides), i, what)
 		end
 	end
 end

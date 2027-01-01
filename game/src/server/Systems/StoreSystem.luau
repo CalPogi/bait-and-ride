@@ -69,6 +69,12 @@ local function onBuy(player: Player, raw: unknown)
 	if not item or not RateLimit.allow(player, "store", 1) then
 		return
 	end
+	local profile = PlayerData.get(player)
+	local why = if profile then StoreData.blocked(profile, item, os.time()) else nil
+	if why then
+		Net.notice(player, why)
+		return
+	end
 	if item.robloxId == 0 then
 		Net.notice(player, `{item.name} isn't on sale yet`)
 		return
@@ -118,6 +124,10 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		end
 		for _, r in item.grants :: any do
 			Grant.give(p, r)
+		end
+		-- Paid is paid: a second receipt for a one-time pack still hands everything out.
+		if item.once then
+			p.bought[item.id] = true
 		end
 		p.robuxSpent += receipt.CurrencySpent or item.robux
 	end)

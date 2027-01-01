@@ -53,6 +53,8 @@ function Grant.give(profile: Profile, reward: Reward)
 		profile.ownedRods[reward.id] = true
 	elseif reward.kind == "ride" and reward.id then
 		profile.ownedRides[reward.id] = true
+	elseif reward.kind == "style" and reward.id then
+		profile.styles[reward.id] = true
 	elseif reward.kind == "bait" and reward.id then
 		profile.bait[reward.id] = (profile.bait[reward.id] or 0) + reward.amount
 	elseif reward.kind == "fish" and reward.id then

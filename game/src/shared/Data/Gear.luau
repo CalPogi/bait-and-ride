@@ -79,7 +79,8 @@ local rides: { Ride } = {
 	{ id = "ride-hydrofoil", name = "Hydrofoil", rampMult = 3, price = 100_000_000 },
 }
 
--- Limited gear only comes from Draws (Brain/Design/Draws.md). It is never sold in the shops and
+-- Limited gear comes from Draws (Brain/Design/Draws.md) or from a pack in the Store
+-- (Brain/Design/Packs and offers.md). It is never sold in the coin shops and
 -- Rebirth keeps it. Stats sit beside the shop tiers, so a draw buys style and a head start, and
 -- the shop still reaches the same ceiling.
 local limitedRods: { Rod } = {
@@ -136,6 +137,23 @@ local limitedRides: { Ride } = {
 		rampMult = 3.25,
 		price = 0,
 		rarity = "Mythic",
+		limited = true,
+	},
+	-- From packs: looks only, so no ramp bonus.
+	{
+		id = "ride-clownfish-board",
+		name = "Clownfish Board",
+		rampMult = 1,
+		price = 0,
+		rarity = "Rare",
+		limited = true,
+	},
+	{
+		id = "ride-kraken-board",
+		name = "Kraken Board",
+		rampMult = 1,
+		price = 0,
+		rarity = "Legendary",
 		limited = true,
 	},
 }

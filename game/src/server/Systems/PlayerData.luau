@@ -97,6 +97,8 @@ function PlayerData.default(): Profile
 		boosts = {},
 		spirits = {},
 		spiritsEquipped = {},
+		styles = {},
+		bought = {},
 		drawPity = {},
 		seen = {},
 	}

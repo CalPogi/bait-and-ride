@@ -8,7 +8,7 @@ local Types = require(script.Parent.Parent.Types)
 export type StoreItem = {
 	id: string,
 	kind: "pass" | "product",
-	tab: "Passes" | "Boosts" | "Coins" | "Pearls",
+	tab: "Packs" | "Passes" | "Boosts" | "Coins" | "Pearls",
 	name: string,
 	meta: string,
 	icon: string,
@@ -16,10 +16,129 @@ export type StoreItem = {
 	robloxId: number,
 	rarity: string, -- card colour
 	tag: string?,
+	once: boolean?, -- one per player
+	newPlayers: boolean?, -- only before the first rebirth
+	endsAt: number?, -- unix time a limited pack leaves the Store; set it when the pack goes on sale
 	grants: { Types.Reward }?, -- products only
 }
 
 local items: { StoreItem } = {
+	-- Packs (Brain/Design/Packs and offers.md): everything inside is shown before buying, nothing random.
+	-- The icons are stand-ins until the pack pictures are uploaded.
+	{
+		id = "starter-pack",
+		kind = "product",
+		tab = "Packs",
+		name = "Starter Pack",
+		meta = "Clownfish Board and rod skin, 25M coins, 10 Spinners.",
+		icon = "clownfish",
+		robux = 99,
+		robloxId = 0,
+		rarity = "Rare",
+		tag = "New players",
+		once = true,
+		newPlayers = true,
+		grants = {
+			{
+				kind = "ride",
+				id = "ride-clownfish-board",
+				amount = 1,
+				label = "Board",
+				icon = "ride-clownfish-board",
+			},
+			{
+				kind = "style",
+				id = "rodskin-clownfish",
+				amount = 1,
+				label = "Rod skin",
+				icon = "rodskin-clownfish",
+			},
+			{
+				kind = "coins",
+				amount = 25_000_000,
+				label = "25M",
+				icon = "coins",
+			},
+			{
+				kind = "bait",
+				id = "bait-spinner",
+				amount = 10,
+				label = "×10",
+				icon = "bait-spinner",
+			},
+		},
+	},
+	{
+		id = "kraken-pack",
+		kind = "product",
+		tab = "Packs",
+		name = "Kraken Pack",
+		meta = "Kraken Board, rod skin and ink splash trail.",
+		icon = "kraken",
+		robux = 499,
+		robloxId = 0,
+		rarity = "Legendary",
+		tag = "Limited",
+		once = true,
+		grants = {
+			{
+				kind = "ride",
+				id = "ride-kraken-board",
+				amount = 1,
+				label = "Board",
+				icon = "ride-kraken-board",
+			},
+			{
+				kind = "style",
+				id = "rodskin-kraken",
+				amount = 1,
+				label = "Rod skin",
+				icon = "rodskin-kraken",
+			},
+			{
+				kind = "style",
+				id = "trail-ink",
+				amount = 1,
+				label = "Ink trail",
+				icon = "trail-ink",
+			},
+		},
+	},
+	{
+		id = "lucky-pack",
+		kind = "product",
+		tab = "Packs",
+		name = "Lucky Pack",
+		meta = "45 min of 2× Luck and 2× Weight, 5 Golden Lures.",
+		icon = "boost-luck",
+		robux = 199,
+		robloxId = 0,
+		rarity = "Uncommon",
+		tag = "-49%",
+		grants = {
+			{
+				kind = "boost",
+				id = "luck",
+				amount = 45,
+				label = "45 min",
+				icon = "boost-luck",
+			},
+			{
+				kind = "boost",
+				id = "weight",
+				amount = 45,
+				label = "45 min",
+				icon = "boost-weight",
+			},
+			{
+				kind = "bait",
+				id = "bait-golden-lure",
+				amount = 5,
+				label = "×5",
+				icon = "bait-golden-lure",
+			},
+		},
+	},
 	{
 		id = "vip",
 		kind = "pass",
@@ -113,28 +232,6 @@ local items: { StoreItem } = {
 		rarity = "Uncommon",
 		grants = {
 			{ kind = "boost", id = "weight", amount = 15, label = "15 min", icon = "boost-weight" },
-		},
-	},
-	{
-		id = "starter-pack",
-		kind = "product",
-		tab = "Passes",
-		name = "Starter Pack",
-		meta = "25M coins and 10 Spinners to kickstart your trip.",
-		icon = "pack-starter",
-		robux = 99,
-		robloxId = 0,
-		rarity = "Mythic",
-		tag = "One time",
-		grants = {
-			{ kind = "coins", amount = 25_000_000, label = "25M", icon = "coins" },
-			{
-				kind = "bait",
-				id = "bait-spinner",
-				amount = 10,
-				label = "×10",
-				icon = "bait-spinner",
-			},
 		},
 	},
 	{
@@ -243,7 +340,20 @@ for _, item in items do
 	end
 end
 
+-- Why this player can't buy the item now, or nil. The client greys the button with it, the server refuses with it.
+local function blocked(profile: Types.PlayerProfile, item: StoreItem, now: number): string?
+	if item.once and profile.bought[item.id] then
+		return "You already have this"
+	elseif item.newPlayers and profile.rebirths > 0 then
+		return "Only for new players"
+	elseif item.endsAt and now >= item.endsAt then
+		return "This pack is gone"
+	end
+	return nil
+end
+
 return table.freeze({
+	blocked = blocked,
 	items = items,
 	byId = byId,
 	byRobloxId = byRobloxId,

@@ -1,6 +1,6 @@
 --!strict
--- Robux store (board 4.11): Passes | Boosts | Coins | Pearls. Fish and rarities are never for sale.
--- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-store.ps1 (all four tabs), in board px.
+-- Robux store (board 4.11): Packs | Passes | Boosts | Coins | Pearls. Fish and rarities are never for sale.
+-- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-store.ps1 (Packs is newer), in board px.
 -- Passes opens on the VIP hero card with the other passes in a 3 × 2 grid beside it; the other tabs
 -- are one centred row of cards.
 
@@ -36,6 +36,7 @@ local SW_COL: { [string]: string } = {
 }
 -- name, icon layer
 local TABS = {
+	{ "Packs", "pack-starter" },
 	{ "Passes", "bw-ico-ticket" },
 	{ "Boosts", "bw-ico-boost" },
 	{ "Coins", "bw-ico-coins" },
@@ -63,6 +64,16 @@ local function priceButton(
 	if owns(p, item) then
 		Canvas.opaque(s, "pill-owned", x, y, w, h)
 		Canvas.pill(s, "check", h * 0.8, h * 0.74, "Owned", ts * 0.88, PILL_INK, cx, ty)
+		return
+	end
+	local why = StoreData.blocked(p, item, os.time())
+	if why or item.robloxId == 0 then
+		local label = if not why
+			then "Soon"
+			elseif p.bought[item.id] then "Owned"
+			else "Not available"
+		Canvas.opaque(s, "pill-owned", x, y, w, h)
+		Canvas.text(s, label, cx, ty, ts * 0.88, WHITE, PILL_INK, mw)
 		return
 	end
 	Canvas.opaque(s, "pill-green-rivet", x, y, w, h)
@@ -139,7 +150,7 @@ end
 
 function Screen.build(ctx)
 	local s = Canvas.on(ctx.body)
-	local tab = if ctx.args and ctx.args.tab then ctx.args.tab else "Passes"
+	local tab = if ctx.args and ctx.args.tab then ctx.args.tab else "Packs"
 	local profile: Profile? = nil
 
 	-- panel and close button: same placement as the Shop
@@ -148,10 +159,10 @@ function Screen.build(ctx)
 	Canvas.button(s, 1416, 56, 128, 128, ctx.close)
 	Canvas.titleSign(s, "hud-store", "Store", 830)
 
-	-- four tabs, 60 high like the Surf Shack, 14 px apart, centred on x 830 between the title sign and the cards;
+	-- the tabs, 60 high like the Surf Shack, 14 px apart, centred on x 830 between the title sign and the cards;
 	-- the selected one is teal
-	local tabW, tabH, tabY = 246, 60, 171
-	local tx0 = 830 - (4 * tabW + 3 * 14) / 2
+	local tabW, tabH, tabY = 212, 60, 171
+	local tx0 = 830 - (#TABS * tabW + (#TABS - 1) * 14) / 2
 	local woods: { [string]: Frame } = {}
 	local teals: { [string]: Frame } = {}
 	local host: Frame

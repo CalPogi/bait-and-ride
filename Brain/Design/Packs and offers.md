@@ -1,6 +1,6 @@
 # Packs and offers (packs okayed by Kiel 2027-01-02)
 
-Reasons and sources: [[Monetization]]. Picture: `assets/art/ui/generated/14-packs.png`, board 15.21. None of this is in `Store.luau` yet; the board and skin items do not exist as models yet.
+Reasons and sources: [[Monetization]]. Picture: `assets/art/ui/generated/14-packs.png`, board 15.21. The packs are in `Store.luau` since 2027-01-02 (not in Studio, not on sale: no product ids). Bought rod skins and trails are saved in the profile (`styles`) but nothing shows them yet, and the boards have no models: make those before the products get ids. Pack icons are stand-ins (clownfish, kraken, clover).
 
 | Pack | Robux | Inside | Shown to |
 |---|---|---|---|
@@ -14,3 +14,5 @@ Reasons and sources: [[Monetization]]. Picture: `assets/art/ui/generated/14-pack
 - Later: gifting, server luck 99 (Update 1), season pass (Update 2 or later).
 - Starter coins stay at 25M (Kiel). They buy the Carbon Rod at once: check the early game with real players.
 - The offer moments and the "Later" list are still proposals.
+- In code: "new players" means before the first rebirth; Starter and Kraken are one per player; the Lucky Pack adds 45 minutes to each boost. A limited pack ends at `endsAt`.
+- Pack boards have no ramp bonus, so today they pay fewer ramp coins than a better shop board. Fix it with the "boards are style only" change.

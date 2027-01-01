@@ -127,14 +127,16 @@ export type PlayerProfile = {
 	boosts: { [string]: number }, -- boost id → server time it runs out
 	spirits: { [string]: boolean }, -- owned spirit ids
 	spiritsEquipped: { string },
+	styles: { [string]: boolean }, -- owned looks that change no numbers: rod skins and trails
+	bought: { [string]: boolean }, -- one-time store items already bought
 	drawPity: { [string]: number }, -- banner id → draws since the last Legendary or better
 	seen: { [string]: boolean }, -- parts of a catch the player may skip, and "tutorial" once it is done
 }
 
 -- Something the game hands out: daily rewards, bounties, codes, store products, draws.
 export type Reward = {
-	kind: "coins" | "bait" | "fish" | "boost" | "pearls" | "spirit" | "rod" | "ride",
-	id: string?, -- bait, fish species, boost, spirit, rod or ride id
+	kind: "coins" | "bait" | "fish" | "boost" | "pearls" | "spirit" | "rod" | "ride" | "style",
+	id: string?, -- bait, fish species, boost, spirit, rod, ride or style id
 	amount: number, -- coins, bait count, pearls, or boost minutes
 	label: string, -- what the UI shows, e.g. "500K", "×10", "Free Epic fish"
 	icon: string,

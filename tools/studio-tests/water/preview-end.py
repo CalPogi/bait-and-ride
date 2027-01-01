@@ -18,7 +18,7 @@ for _,T in {%s} do local p=Vector3.new(SeaShape.HOME+198,0,-1614) local n=Vector
  local wet=SeaShape.around(w,p.X,p.Z) local e={X=p.X+17,Y=wet+3.6,Z=p.Z} p=Vector3.new(p.X,wet+4,p.Z+14)
  Wave.fill(w,e :: any,true)
  local o={} for k=1,NQ*NK do local a,u,c=sheet.at[k],sheet.uv[k],sheet.color[k] o[k]=string.format("%%.2f,%%.2f,%%.2f,%%.4f,%%.4f,%%.3f,%%.3f,%%.3f",a.x,a.y,a.z+w.z,u[1],u[2],c[1],c[2],c[3]) end
- local l={} for j=1,NQ-1 do for i=1,NK-1 do local c=levelOf(j,i) table.insert(l,if c=='O' then (if w.size>.9 then 'E' else '0') elseif c=='o' then (if w.size>.9 then 'e' else '0') else c) end end
+ local l={} for j=1,NQ-1 do for i=1,NK-1 do local c=levelOf(j,i) table.insert(l,if c=='O' then (if w.size>.9 then 'E' else '0') elseif c=='o' then (if w.size>.9 then 'e' else '0') else Pictures.pick(c)) end end
  print(NK.."|"..table.concat(o,",").."|"..table.concat(l).."|"..table.concat(lit,",").."|"..table.concat({e.X,e.Y,e.Z,p.X+ux*3.8,p.Y+uy*3.8,p.Z-14,66+10*tk},",")) end
 '''%Ts
 p=r+'tools/studio-tests/_c.luau';open(p,'w').write(s);q=subprocess.run(['/tmp/luau/luau',p],capture_output=True,text=True);os.remove(p)

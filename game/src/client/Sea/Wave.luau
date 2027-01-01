@@ -75,6 +75,9 @@ local function levelOf(j: number, i: number): string
 		-- the white water thins out towards its outer edge, raggedly
 		local torn = math.noise(q * 0.045, K[i] * 0.9, 5)
 		foam *= clamp(1 - ease(12.4, 16, K[i]) + 0.7 * torn * ease(11, 13.5, K[i]), 0, 1)
+		if LIGHT and (q > LANDS + 130 or K[i] > 13) then
+			foam = 0 -- its large cells would end in a straight edge; the mist lies there
+		end
 	end
 	-- the tube's wall, and a good way out over the flat water, where the change of picture hardly shows
 	if
@@ -437,11 +440,12 @@ function Wave.build(folder: Instance)
 	sprays.crash = spray(
 		folder,
 		puff,
-		Vector3.new(44, 34, 260),
-		55,
-		{ 12, 34 },
+		Vector3.new(44, 34, if LIGHT then 300 else 260),
+		-- the light sea has hardly any points under this mist (tools/sea/light.py): fewer puffs, but larger and denser
+		if LIGHT then 32 else 55,
+		if LIGHT then { 18, 42 } else { 12, 34 },
 		NumberRange.new(1.6, 2.8),
-		0.5,
+		if LIGHT then 0.62 else 0.5,
 		14,
 		WHITE_WATER
 	)

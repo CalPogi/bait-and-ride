@@ -4,7 +4,9 @@ import os,re,numpy as np
 s=open(os.path.dirname(os.path.abspath(__file__))+'/../../game/src/shared/Data/WaveSkin.luau').read()
 g=lambda n:np.array([float(x) for x in re.search(r'\b%s = \{(.*?)\}'%n,s,re.S)[1].split(',')])
 Q,K,F=g('Q'),g('K'),g('FLAT');nq,nk=len(Q),len(K);P=np.stack([g('X').reshape(nq,nk),g('Y').reshape(nq,nk)],-1)*60
-on=np.nonzero(F>1e8)[0];wc=np.where(K<7.6,.3,np.where(K<8,.7,np.where(K<12.3,1,.6)));wr=np.where(Q<-80,.45,np.where(Q<=120,1,.3))
+on=np.nonzero(F>1e8)[0]
+LANDS=float(re.search(r'LANDS = ([\d.]+)',s)[1]) # behind this the spray hides the white water: hardly any rows there
+wc=np.where(K<7.6,.3,np.where(K<8,.7,np.where(K<12.3,1,.6)));wr=np.where(Q<-80,.45,np.where(Q<=120,1,np.where(Q<=LANDS+20,.3,0)))
 def best(E,m):
     n=len(E);D=np.full((m,n),1e9);B=np.zeros((m,n),int);D[0,0]=0
     for k in range(1,m):
@@ -23,9 +25,9 @@ for a in range(nq):
     for b in range(a+2,nq):
         for j in range(a+1,b):t=(Q[j]-Q[a])/(Q[b]-Q[a]);R[a,b]=max(R[a,b],(np.linalg.norm(P[j]-P[a]*(1-t)-P[b]*t,axis=1)*wc).max()*wr[j])
         if Q[b]-Q[a]>max(60,.55*max(abs(Q[a]),abs(Q[b]))):R[a,b]=max(R[a,b],5) # the swell needs some rows too
-e,c=best(E,16);f,r=best(R,40);c=[int(on[i])+1 for i in c]
+e,c=best(E,16);f,r=best(R,34);c=[int(on[i])+1 for i in c]
 flat=[1,3,5,6]+[int(np.nonzero(F==v)[0][0])+1 for v in(215,250,292,400,560,940,4300)] # the flat sea beside it
-c=sorted(c+flat);r=sorted([int(i)+1 for i in r]+[int(np.argmin(abs(Q-v)))+1 for v in(-400,-186)]) # the crest far ahead bends there
+c=sorted(c+flat);r=sorted([int(i)+1 for i in r]+[int(np.argmin(abs(Q-v)))+1 for v in(-400,-186,308)]) # the crest far ahead bends there, and the white water ends near the last
 print('columns off by',e.round(2),'rows off by',f.round(2),'studs;',len(r),'x',len(c),'points')
 w=lambda a:', '.join(map(str,a))
 open(os.path.dirname(os.path.abspath(__file__))+'/../../game/src/shared/Data/WaveLight.luau','w').write(f"""-- made by tools/sea/light.py: the rows and columns of WaveSkin that the light sea keeps

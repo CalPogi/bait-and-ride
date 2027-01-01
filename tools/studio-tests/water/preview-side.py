@@ -17,7 +17,7 @@ for _,T in {%s} do local w,p,n=at(T,40) local _,_,_,sb=at(max(0,T-0.25),40)
  local ex,ey,ez,mx,my=SeaShape.face(w,p.Z+24-w.z,sb); local e={X=ex+mx*11,Y=ey+my*11+1,Z=ez}
  Wave.fill(w,e :: any,true)
  local o={} for k=1,NQ*NK do local a,u,c=sheet.at[k],sheet.uv[k],sheet.color[k] o[k]=string.format("%%.2f,%%.2f,%%.2f,%%.4f,%%.4f,%%.3f,%%.3f,%%.3f",a.x,a.y,a.z+w.z,u[1],u[2],c[1],c[2],c[3]) end
- local l={} for j=1,NQ-1 do for i=1,NK-1 do local c=levelOf(j,i) table.insert(l,if c=='O' then (if w.size>.9 then 'E' else '0') elseif c=='o' then (if w.size>.9 then 'e' else '0') else c) end end
+ local l={} for j=1,NQ-1 do for i=1,NK-1 do local c=levelOf(j,i) table.insert(l,if c=='O' then (if w.size>.9 then 'E' else '0') elseif c=='o' then (if w.size>.9 then 'e' else '0') else Pictures.pick(c)) end end
  e={X=ex+150,Y=70,Z=p.Z-120} mx,my=0,0 p=Vector3.new(ex-10,25,p.Z+110) n=Vector3.new(0,0,0)
  print(NK.."|"..table.concat(o,",").."|"..table.concat(l).."|"..table.concat(lit,",").."|"..table.concat({e.X,e.Y,e.Z,p.X+n.X*3,p.Y+n.Y*3+1,p.Z,70},",")) end
 '''%Ts

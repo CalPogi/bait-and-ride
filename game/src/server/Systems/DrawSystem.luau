@@ -77,6 +77,7 @@ local function onDraw(player: Player, rawBanner: unknown, rawCount: unknown)
 	end
 
 	local results: { { index: number, new: boolean, refund: number } } = {}
+	PlayerData.settleTank(player) -- a new spirit may raise tank income, but not for time already gone
 	local saved = PlayerData.update(player, function(p)
 		p.pearls -= cost
 		local pity = p.drawPity[banner.id] or 0

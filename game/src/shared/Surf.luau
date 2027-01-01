@@ -360,7 +360,11 @@ end
 function Surf.new(level: Level, hard: number, rnd: () -> number, from: number): Surf
 	local L = LEVELS[level]
 	local plan = Surf.plan(level, hard, rnd, from)
-	local form = { seed = rnd(), big = rnd(), steep = rnd(), wild = rnd() }
+	local function apart(): number -- more often far from the middle, so that two waves look different
+		local u = rnd() * 2 - 1
+		return 0.5 + 0.5 * math.sign(u) * abs(u) ^ 0.6
+	end
+	local form = { seed = rnd(), big = apart(), steep = apart(), wild = apart() }
 	return setmetatable(
 		{
 			L = L,

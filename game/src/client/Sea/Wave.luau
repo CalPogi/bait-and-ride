@@ -308,6 +308,29 @@ local function edges(w: Wave)
 	end
 end
 
+-- A wave with its foot further out moves the flat columns beside it along, the near ones most.
+local placed: { number } = table.clone(column)
+local aslant: { [number]: number } = bent
+local widened = 0
+local function widen(by: number)
+	if by == widened then
+		return
+	end
+	widened = by
+	local function to(x: number): number
+		return if x > 0
+			then x + by * (1 - ease(215, 1100, x))
+			else x - by * (1 - ease(-320, -1100, x))
+	end
+	for i, x in column do
+		placed[i] = to(x)
+	end
+	aslant = {}
+	for n, x in bent do
+		aslant[n] = to(x)
+	end
+end
+
 -- One train of the swell at x; r, i: its turn in this row.
 local function swell(
 	train: any,
@@ -340,12 +363,14 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 	local crestX, slide, kept = SeaShape.crestX(w), SeaShape.slide(w), SeaShape.kept(w)
 	slid = slide
 	local h0, x0 = SeaShape.crest(w, Q[middle])
-	local H, SPREAD, wide = SeaShape.H, SeaShape.SPREAD, SeaShape.wide(w.size)
+	local X = SeaShape.shape(w)
+	local H, SPREAD, wide = SeaShape.high, SeaShape.SPREAD, SeaShape.wide(w.size)
+	widen(SeaShape.wider)
 	for i = 1, NK do
 		-- on the wave itself the swell is taken at the middle row's place: it is long and low there
 		local x = if FLAT[i] > 1e8
 			then x0 + X[(middle - 1) * NK + i] * (h0 + (H - h0) * wide * SPREAD[i])
-			else column[i] + crestX
+			else crestX + placed[i]
 		flatX[i] = x
 		hush[i] = SeaShape.hush(w, x - crestX)
 		for a, q in T do
@@ -408,7 +433,7 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 			local w1, w2 = c1[i] * r1 - s1[i] * i1, c2[i] * r2 - s2[i] * i2
 			local w3, w4 = c3[i] * r3 - s3[i] * i3, c4[i] * r4 - s4[i] * i4
 			local calm = hush[i]
-			local other = bent[n]
+			local other = aslant[n]
 			if other then
 				x = crestX + other
 				calm = SeaShape.hush(w, other)
@@ -551,12 +576,12 @@ function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
 	Wave.fill(w, eye, all)
 	sheet:send(lane * CFrame.new(0, 0, w.z))
 	sheet:bare(ease(0.05, 0.9, w.size)) -- there is no foam lace in front of the big wave
-	local x = SeaShape.crestX(w)
-	stand(sprays.crash, lane * CFrame.new(x + 62, 20, w.z + LANDS + 70), w.size)
-	stand(sprays.lip, lane * CFrame.new(x + 40, 56, w.z + LANDS / 2), w.size)
+	local x, k = SeaShape.crestX(w), SeaShape.high / SeaShape.H
+	stand(sprays.crash, lane * CFrame.new(x + 62 * k, 20 * k, w.z + LANDS + 70), w.size)
+	stand(sprays.lip, lane * CFrame.new(x + 40 * k, 56 * k, w.z + LANDS / 2), w.size)
 	-- cream mist in the tube's mouth, gone well before the camera gets there on the way out
 	local deep = ease(0.9, 1, w.tube or 0)
-	stand(sprays.mouth, lane * CFrame.new(x + 92, 32, w.z - 10), w.size * deep)
+	stand(sprays.mouth, lane * CFrame.new(x + 92 * k, 32 * k, w.z - 10), w.size * deep)
 	if deep == 0 then
 		sprays.mouth.emitter:Clear()
 	end

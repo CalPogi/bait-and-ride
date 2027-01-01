@@ -34,6 +34,15 @@ until_("the full wave", function()
 	return Sea.ready
 end, 1e5)
 print("with the wave: ", now())
+do -- white water from far ahead to behind the player
+	local band = { id = 7, from = 900, long = 30, low = 0, top = 0.4, lowTurn = 0, topTurn = 0.1, seen = 1 }
+	for i = 0, 60 do
+		Sea.Froth.draw(Sea.lane(), { [8] = band }, function(r, s)
+			return vector.create(s * 40 - 20, s * 50, -r), vector.create(0.7, 0.7, 0)
+		end, 640 + i * 5, i / 30)
+	end
+	Sea.Froth.hide()
+end
 local full, most = count.bytes, 0
 local water = Sea.Pictures.water("j") -- the "?"'s ball keeps one
 ride(20)

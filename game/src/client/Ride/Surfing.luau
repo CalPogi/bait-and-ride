@@ -84,6 +84,10 @@ function Surfing.set(m: Moment, T: number, size: number)
 		Sea.ride(w)
 	end
 end
+-- The wave as it was drawn last, for the throw over the lip (Lip).
+function Surfing.wave(): SeaShape.Wave?
+	return wave
+end
 function Surfing.clear()
 	wave = nil
 	if Sea.ready then

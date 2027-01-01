@@ -590,6 +590,7 @@ end
 local from, to, fov, tilt = Vector3.zero, Vector3.zero, 60, 0
 local upward = Vector3.yAxis
 local lastPullView: Pulls.View? = nil -- the ride's camera starts from it
+local rodeFrom: Vector3? = nil -- where the player was at that moment
 local function shake(big: number)
 	from += V(sin(t * 61) * big, sin(t * 73 + 1) * big, sin(t * 53 + 2) * big * 0.5)
 end
@@ -670,7 +671,9 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 		local was = lastPullView
 		local join = ease(0, 1.9, t - ON)
 		if was and join < 1 then
-			local along = V(0, 0, Fight.RULES.start - R.r)
+			-- it goes along with the player in every direction, or a board that climbs at once leaves the picture
+			rodeFrom = rodeFrom or on.p
+			local along = on.p - (rodeFrom :: Vector3)
 			from, to = (was.from + along):Lerp(from, join), (was.to + along):Lerp(to, join)
 			fov, tilt = mix(was.fov, fov, join), was.tilt * (1 - join)
 			upward = V(0, 1, 0):Lerp(upward, join).Unit
@@ -1731,7 +1734,7 @@ function Show.begin(character: Model, stand: Vector3): boolean
 	run, caughtItem, fish, fishSmall, fishRest = nil, nil, nil, false, 1
 	reeled, cameIn = 0, 0
 	Tug.reset()
-	lastPullView = nil
+	lastPullView, rodeFrom = nil, nil
 	C, cardShown, lostShown, nowIn, whyLost, gone = TIERS.easy, false, false, nil, "away", 0
 	LANDED, cued = false, {}
 	Show.hold = false

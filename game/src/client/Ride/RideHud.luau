@@ -178,7 +178,7 @@ function RideHud.build(onSkip: () -> ())
 	end
 	for _, side in { "Left", "Right" } do
 		glow("danger" .. side, side, 0.16, Color3.fromRGB(226, 40, 20), 0)
-		glow("press" .. side, side, 0.13, Color3.new(1, 1, 1), 0.75)
+		glow("press" .. side, side, 0.13, Color3.new(1, 1, 1), 0.92)
 	end
 	for i, id in { "barT", "barB" } do
 		ui[id] = Kit.make("Frame", {

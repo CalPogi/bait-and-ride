@@ -129,6 +129,11 @@ Kiel, on the ribbons that hung off the ball's left side: "the whirlpool couldve 
 - Every kick adds speed and sends a swell up; drops tear off its side and fall back, spray circles its foot; at the end the ball drinks it up. The camera stays close, as in the film.
 - Learned from: [tornado effect](https://80.lv/articles/creating-a-tornado-in-unity/) (inner layers faster than outer, outline pushed by moving noise), [water effects](https://80.lv/articles/making-layered-water-vfx-inspired-by-avatar-the-last-airbender) (foam where water meets air, layers out of step), [waterspouts](https://education.nationalgeographic.org/resource/waterspout/) (spray ring at the foot).
 - The film above, the game's shape below (drawn outside Studio, 15 pictures a second): ![[whirlpool-film-above-game-below.jpg]]
+- **Tuned in Studio (2027-01-02).** Two layers of foam covered each other's holes and the column became a white paper tube. So now there is one layer, over the blue water inside. Large gaps are torn into it (`hole`) and travel up with the water. The foam glows at a fifth of the wake's strength and its colour is a light grey: brighter than that, all of it turns flat white. At the end the column thins out to a thread (`wide`) instead of leaving a stump, and spray hides where it enters the ball.
+- Film on top, place version 315 in the middle, now at the bottom: ![[whirlpool-film-315-now.jpg]]
+- The whole "?" at 12 pictures a second: ![[whirlpool-in-studio-12-a-second.jpg]]
+- Still different from the film: the foam is flatter white with smaller gaps, the ball is smoother and bluer, and the column's foot is below the picture (also in the film).
+- Cost: `Boil.draw` 1.9 ms a frame on Kiel's laptop while the "?" shows, full and light sea, measured just before the last light and spray changes.
 - Look at it without Studio: `tools/studio-tests/whirlpool.luau` and `whirlpool.py`.
 
 ## Losing the ride: a wipeout (2027-01-02)
@@ -136,6 +141,8 @@ Kiel, on the stiff rider on a suddenly flat sea: "wtf is this animation in this 
 - 0 to 1 s: thrown off the board, a turn and a half down the wall, the board shoots away, the lip comes down and white water closes in until the picture is white.
 - Behind the white the wave is gone and the calm sea is back, so the wave never shrinks on screen; that shrinking gave the hard straight edge between two waters.
 - 1.5 s: the head comes up beside the floating board; shakes the water off; the fish swims out to sea and jumps twice; "It got away!" at 1.9 s; the head drops.
+- In Studio at 10 pictures a second: full sea ![[wipeout-full-sea.jpg]] light sea ![[wipeout-light-sea.jpg]]
+- Seen there: when the last hit comes inside thick white water, the throw off the board is hidden behind a round white cloud. Of the fish only its wake and splashes show, not its shadow or body.
 - Check: `lune run tools/studio-tests/spill_look.luau`. Losing while reeling at the dock is as before.
 
 ## Pictures of the approved film, to compare the game with

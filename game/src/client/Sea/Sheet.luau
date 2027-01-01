@@ -123,7 +123,7 @@ function Sheet.light(self: Sheet, eye: any, all: boolean)
 			if far > 60 then
 				local to = -dot(view, LOW)
 				to = if to > 0 then to * to * to * to else 0
-				c += (HAZE + (WARM - HAZE) * to - c) * (1 - exp((60 - far) * 0.0016))
+				c += (HAZE + (WARM - HAZE) * to - c) * (1 - exp((60 - far) * 0.0008))
 			end
 			color[n] = Color3.new(min(1, c.x), min(1, c.y), min(1, c.z))
 		end
@@ -234,7 +234,8 @@ function Sheet.build(
 	end
 	for key, list in groups do
 		local level = string.sub(key, 1, 1)
-		local bare = level == "O" -- open water that loses its foam lace little by little: see Sheet.bare
+		local turned = level == "O" -- on the wave its ripples turn to lie along the crest
+		local bare = turned or level == "o" -- open water that loses its foam lace little by little: see Sheet.bare
 		if bare then
 			level = "0"
 		end
@@ -289,7 +290,8 @@ function Sheet.build(
 		if bare then
 			p.looks = { [0] = look }
 			for step = 1, Pictures.CLEAN do
-				p.looks[step] = Pictures.water(string.sub(Pictures.GREENS, step, step))
+				local letter = string.sub(Pictures.GREENS, step, step)
+				p.looks[step] = Pictures.water(if turned then string.upper(letter) else letter)
 			end
 		end
 		table.insert(self.pieces, p)

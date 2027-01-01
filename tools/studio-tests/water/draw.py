@@ -1,0 +1,35 @@
+# draw.py: draws scenes of the game's sea outside Studio, for preview-*.py. scenes: list of dict(nk= columns, v=[x,y,z,u,v,r,g,b ...],
+# lev= a level for each cell, cam=[eye, target, field of view]). The pictures are put together as client/Sea/Pictures.luau does, and like
+# Roblox's they are not smoothed with distance, so grain shows here too.
+import base64,io,json,os,subprocess,tempfile,numpy as np
+from PIL import Image
+D=os.path.dirname(os.path.abspath(__file__));G='abcdefghijklmn';CLEAN=5;FAR=dict(x=128,y=32,z=4)
+def pictures(tx):
+    L=lambda n:np.asarray(Image.open(f'{tx}/look{n}.png')).astype(float)
+    half=np.asarray(Image.open(f'{tx}/look0.png').resize((512,512),Image.BOX)).astype(float);R=L('R');out={}
+    for l in '0123T'+G+G.upper()+'xyz':
+        st=CLEAN if l in FAR else G.find(l.lower())+1;u=max(0,st-CLEAN)/(len(G)-CLEAN);much=1-.66*u;lace=1-min(1,st/CLEAN);dark=np.array([3+u,11+54*u,40+42*u])
+        if l in FAR:
+            n=FAR[l];w=512//n;sh=np.zeros((n,n));al=R.reshape(n,w,n,w).mean((1,3))
+        elif st:
+            low=R
+            if l!=l.lower():low=R+(R.T-R)*(1-lace)
+            low=low*much;o=np.where(half[...,0]<60,0,half[...,1]*lace);al=o+low*(1-o/255);sh=half[...,0]*o/np.maximum(al,1)
+        else:t=L(l);sh,al=t[...,0],t[...,1]
+        c=dark+(np.array([243,242,238])-dark)*(sh[...,None]/255);b=io.BytesIO()
+        Image.fromarray(np.concatenate([c,al[...,None]],-1).round().clip(0,255).astype('uint8'),'RGBA').save(b,'png');out[l]='data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
+    for f in('Rt','Lf','Up','Bk','Ft'):out['s'+f]='data:image/png;base64,'+base64.b64encode(open(f'{D}/data/sky-{f}.png','rb').read()).decode()
+    return out
+JS=r"""const{chromium}=require('playwright'),fs=require('fs');(async()=>{const[im,S0,out]=JSON.parse(fs.readFileSync(process.argv[2]));const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:1280,height:720}});p.on('pageerror',e=>console.log(e.message));
+await p.setContent('<body style="margin:0">');await p.addScriptTag({path:'/mnt/project-files/surf-and-boss/approved-sea/three.min.js'});
+await p.evaluate(async im=>{const T=window.THREE,R=window.R=new T.WebGLRenderer({preserveDrawingBuffer:true,antialias:true});R.setSize(1280,720);document.body.append(R.domElement);R.outputColorSpace=T.LinearSRGBColorSpace;const X=window.X={};
+for(const k in im){const i=new Image();i.src=im[k];await i.decode();const t=X[k]=new T.Texture(i);t.wrapS=t.wrapT=k[0]=='s'?1001:1000;t.flipY=false;t.premultiplyAlpha=false;if(k[0]!='s'){t.generateMipmaps=false;t.minFilter=T.LinearFilter}t.needsUpdate=true}},im);
+let k=0;for(const s of S0){await p.evaluate(s=>{const T=window.THREE,X=window.X,S=new T.Scene(),P=[],U=[],C=[];for(let i=0;i<s.v.length;i+=8){P.push(s.v[i],s.v[i+1],s.v[i+2]);U.push(s.v[i+3],s.v[i+4]);C.push(s.v[i+5],s.v[i+6],s.v[i+7])}
+const c=s.cam,cam=new T.PerspectiveCamera(c[6],1280/720,.5,9000),e=new T.Vector3(c[0],c[1],c[2]);cam.position.copy(e);cam.lookAt(c[3],c[4],c[5]);
+const sky={Rt:[[1,0,0],[0,0,1],[0,1,0]],Lf:[[-1,0,0],[0,0,-1],[0,1,0]],Bk:[[0,0,1],[-1,0,0],[0,1,0]],Ft:[[0,0,-1],[1,0,0],[0,1,0]],Up:[[0,1,0],[1,0,0],[0,0,1]]};for(const f in sky){const[d,r,u]=sky[f].map(a=>new T.Vector3(...a)),g=new T.BufferGeometry(),q=[[-1,1],[1,1],[1,-1],[-1,-1]],ps=[];for(const[a,b]of q){const w=d.clone().addScaledVector(r,a*(f=='Up'?-1:1)).addScaledVector(u,b).multiplyScalar(4000).add(e);ps.push(w.x,w.y,w.z)}g.setAttribute('position',new T.Float32BufferAttribute(ps,3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);S.add(new T.Mesh(g,new T.MeshBasicMaterial({map:X['s'+f],side:2,depthWrite:false})))}
+for(const l of new Set(s.lev)){const ix=[],nk=s.nk;for(let c=0;c<s.lev.length;c++)if(s.lev[c]==l){const j=Math.floor(c/(nk-1)),i=c%(nk-1),a=j*nk+i;ix.push(a,a+nk,a+1,a+1,a+nk,a+nk+1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(ix);
+S.add(new T.Mesh(g,new T.ShaderMaterial({side:2,uniforms:{m:{value:X[l]},e:{value:e}},vertexShader:'attribute vec3 color;varying vec3 c,w;varying vec2 u;void main(){c=color;u=uv;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 c,w;varying vec2 u;uniform sampler2D m;uniform vec3 e;void main(){vec4 t=texture2D(m,u);gl_FragColor=vec4(mix(mix(c,t.rgb,t.a),vec3(.66,.64,.64),clamp((distance(w,e)-40.)/1560.,0.,1.)),1.);}'})))}
+window.R.render(S,cam)},s);await p.screenshot({path:out+(k++)+'.png'})}await b.close()})()"""
+def draw(scenes,out,tx):
+    d=tempfile.mkdtemp();json.dump([pictures(tx),scenes,out],open(d+'/in.json','w'));open(d+'/d.js','w').write(JS)
+    q=subprocess.run(['node',d+'/d.js',d+'/in.json'],capture_output=True,text=True);print(q.stdout[-500:],q.stderr[-900:])

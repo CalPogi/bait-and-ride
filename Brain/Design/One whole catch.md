@@ -102,3 +102,6 @@ Left to right, top to bottom: reeling and the catch at 4 pictures a second, the 
 ![[five-pulls.jpg]]
 ![[five-pulls-4-5.jpg]]
 ![[catch-film.jpg]]
+
+## A and D everywhere in the run (Kiel, 2027-01-01)
+"I should be able to move A D during the run." **Why:** dead keys feel broken. So they steer from the moment the player is in the water, while the wave comes in, and at half strength while knocked over.

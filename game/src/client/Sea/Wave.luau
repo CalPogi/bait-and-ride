@@ -96,15 +96,20 @@ local function levelOf(j: number, i: number): string
 		end
 	end
 	lit /= count
-	-- green, or so far out that the calm sea has no lace there either
-	local far = FLAT[i] < 1e8 and abs(FLAT[i]) > 300 or abs(q) > 800
-	if foam < 0.27 and (lit > 0.03 or far) then
+	if foam < 0.27 and lit > 0.03 then
 		local most = #Pictures.GREENS
 		local more = (most - Pictures.CLEAN) * clamp((lit - 0.03) / 0.6, 0, 1)
 		local step = Pictures.CLEAN + more // 1
-		return string.sub(Pictures.GREENS, step, step)
+		return string.upper(string.sub(Pictures.GREENS, step, step))
 	end
-	return if foam < 0.10 then "O" elseif foam < 0.27 then "1" elseif foam < 0.5 then "2" else "3"
+	local far = Pictures.far(max(if FLAT[i] < 1e8 then abs(FLAT[i]) else 0, abs(q) - 200))
+	if foam < 0.10 and far then
+		return far
+	end
+	if foam < 0.10 then
+		return if K[i] >= 8 and Y[n] < 0.25 or FLAT[i] < 1e8 then "o" else "O"
+	end
+	return if foam < 0.27 then "1" elseif foam < 0.5 then "2" else "3"
 end
 
 local sheet = Sheet.new(NQ, NK, levelOf)
@@ -398,11 +403,11 @@ function Wave.build(folder: Instance)
 	sprays.mouth = spray(
 		folder,
 		puff,
-		Vector3.new(90, 62, 50),
-		46,
-		{ 30, 46 },
-		NumberRange.new(1.8, 2.8),
-		0.5,
+		Vector3.new(80, 50, 30),
+		34,
+		{ 12, 20 },
+		NumberRange.new(0.35, 0.7),
+		0.16,
 		3,
 		CREAM
 	)
@@ -422,7 +427,12 @@ function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
 	local x = SeaShape.crestX(w)
 	stand(sprays.crash, lane * CFrame.new(x + 62, 20, w.z + LANDS + 70), w.size)
 	stand(sprays.lip, lane * CFrame.new(x + 40, 56, w.z + LANDS / 2), w.size)
-	stand(sprays.mouth, lane * CFrame.new(x + 92, 36, w.z - 10), w.size * (w.tube or 0))
+	-- a thin haze in the tube's mouth, gone well before the camera gets there on the way out
+	local deep = ease(0.9, 1, w.tube or 0)
+	stand(sprays.mouth, lane * CFrame.new(x + 92, 32, w.z - 10), w.size * deep)
+	if deep == 0 then
+		sprays.mouth.emitter:Clear()
+	end
 end
 
 function Wave.hide()

@@ -11,6 +11,9 @@ Newest first. Each one has a date and a **Why**.
 
 - **2027-01-02: The loading screen shows the rider's rod and a hooked marlin dragging them.**
   **Why:** Kiel: "wheres the rod and the fish dragging".
+- **2027-01-02: Nobody wins a ride by doing nothing.** After 1.5 s without steering the board slides down twice as fast and lost hearts stop coming back (`idle` in `shared/Surf`). Doing nothing now loses 99 to 100% of the rides (Common was 68%); made-up players catch as much as before.
+  **Why:** Kiel: "the run is too easy". Hearts that come back (Claude's idea) let an idle player through.
+
 - **2027-01-02: The whirlpool is a rushing column of torn water, as in the film, not a turning funnel.** See [[One whole catch]].
   **Why:** Kiel, on version 315: "whirlpool animation looks shi". It turned as one stiff piece, like a screw.
 

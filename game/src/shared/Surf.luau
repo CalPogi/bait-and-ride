@@ -47,7 +47,7 @@ local W = {
 	slow = 0.55,
 	lock = 1.6, -- seconds until the wave has come in and carries the rider: no jumps before
 	climb = 1.15, -- shares of the wall a second
-	sink = 0.17, -- a board nobody steers slides down
+	sink = 0.17, -- a board nobody steers slides down, and after a while (idle) twice as fast
 	warn = 1.3, -- the lip starts to throw this long before the tube
 	deep = 36, -- how far back the rider falls into the tube
 	inside = 24,
@@ -63,6 +63,7 @@ local W = {
 	wild = 1.5, -- and how much harder in a "pull" section
 	edge = 0.05, -- white water forgives this much
 	heal = 5, -- seconds without a fall until a lost heart comes back
+	idle = 1.5, -- but not for someone who has not steered for this long
 	again = 1.9, -- seconds after a fall until white water can hurt again
 }
 Surf.RULES = W
@@ -104,6 +105,7 @@ type Fields = {
 	outside: number,
 	fell: number,
 	healed: number, -- when a heart last went or came
+	idle: number, -- seconds since the last steering
 	hearts: number,
 	got: number,
 	air: number?, -- seconds since leaving the lip
@@ -398,6 +400,7 @@ function Surf.new(level: Level, hard: number, rnd: () -> number, from: number): 
 			outside = 0,
 			fell = -9,
 			healed = 0,
+			idle = 0,
 			hearts = W.hearts,
 			got = 0,
 			air = nil,
@@ -518,9 +521,10 @@ function Surf.step(self: Surf, steer: number)
 	else
 		local want = if down
 			then -steer * W.climb * 0.5 -- knocked over, but A and D still work (Kiel, 2027-01-01)
-			else -steer * W.climb
-				- (if steer == 0 then W.sink else 0)
-				+ self.dash * W.tug * (if wild then W.wild else 1) * (0.7 + 0.6 * self.hard)
+			else -steer * W.climb - (if steer ~= 0
+				then 0
+				elseif self.idle > W.idle then 2 * W.sink
+				else W.sink) + self.dash * W.tug * (if wild then W.wild else 1) * (0.7 + 0.6 * self.hard)
 		self.v += (want - self.v) * min(1, dt * 7)
 		self.s += self.v * dt
 		if self.s < 0.02 then
@@ -575,6 +579,10 @@ function Surf.step(self: Surf, steer: number)
 		say(self, "bump", nil)
 	end
 
+	self.idle = if steer == 0 then self.idle + dt else 0
+	if self.idle > W.idle then
+		self.healed += dt
+	end
 	if self.hearts > 0 and self.hearts < W.hearts and t - self.healed > W.heal then
 		self.hearts += 1
 		self.healed = t

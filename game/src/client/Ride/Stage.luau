@@ -17,7 +17,7 @@ local BALLS =
 local SHARE = { 1, 0.7, 0.45 } -- of each size of drop, by Smooth.level
 local NEAR = 0.011 -- the biggest a drop may look: its radius for each stud from the camera
 local RINGS = 14
-local SOFT, FLUFF = 0.24, 1.9 -- from this radius a drop is a soft puff, drawn this much wider: its edge fades out
+local SOFT, FLUFF = 0.13, 1.9 -- from this radius a drop is a soft puff, drawn this much wider: its edge fades out
 
 local Stage = {}
 
@@ -141,7 +141,7 @@ function Stage.soften(puff: Content)
 		local clear = math.clamp(0.45 - 0.25 * set.radius, 0, 1) -- the film's: small drops are the clearest
 		if set.radius < SOFT then
 			for _, p in set.parts do
-				p.Transparency = clear
+				p.Transparency = clear + 0.25 -- a ball has no soft edge
 			end
 			continue
 		end

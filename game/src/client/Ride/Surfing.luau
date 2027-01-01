@@ -288,7 +288,7 @@ end
 -- ---------- water off the board, the trail, the coins ----------
 -- Soft spray behind the board and round the fish, as in the film (ride2.js, ride-kit.js). The film's drops fall
 -- back at about half the ride's speed, so they fly along with the other half.
-local clouds: { board: ParticleEmitter, fish: ParticleEmitter }? = nil
+local clouds: { board: ParticleEmitter, rail: ParticleEmitter, fish: ParticleEmitter }? = nil
 local function cloud(
 	puff: Content,
 	box: Vector3,
@@ -296,7 +296,8 @@ local function cloud(
 	life: NumberRange,
 	size: NumberSequence,
 	along: NumberRange,
-	spread: number
+	spread: number,
+	clear: number
 ): ParticleEmitter
 	local part = Stage.part({ Name = "Cloud", Size = box, Transparency = 1 })
 	local e = Instance.new("ParticleEmitter") :: any
@@ -307,7 +308,7 @@ local function cloud(
 	e.SpreadAngle = Vector2.new(spread, spread)
 	e.Acceleration = V(0, -12, 0)
 	e.Size = size
-	e.Transparency = NumberSequence.new(0.2, 1)
+	e.Transparency = NumberSequence.new(clear, 1)
 	e.Color, e.LightInfluence = ColorSequence.new(Color3.fromRGB(238, 244, 250)), 0
 	e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-60, 60)
 	e.Enabled = false
@@ -323,7 +324,7 @@ end
 local function still()
 	local c = clouds
 	if c then
-		c.board.Enabled, c.fish.Enabled = false, false
+		c.board.Enabled, c.rail.Enabled, c.fish.Enabled = false, false, false
 	end
 end
 stopClouds = still
@@ -335,8 +336,12 @@ local function mist(m: Moment, t: number, T: number, dying: number)
 	local p, face = wall(-m.r, m.s)
 	local hard = 1 + min(1, abs(m.climb)) + (if m.fell < 0.5 then 1 else 0)
 	c.board.Enabled, c.fish.Enabled = not m.air, true
-	c.board.Rate, c.fish.Rate = 70 * hard, if m.dashRun then 200 else 120
-	Stage.move(c.board.Parent :: BasePart, CFrame.new(p + face * 0.8 + V(0, 0, 3.5)))
+	c.rail.Enabled = not m.air and abs(m.climb) > 0.25 -- fine drops off the edge, only in a turn
+	c.rail.Rate = 200 * min(1, abs(m.climb))
+	c.board.Rate, c.fish.Rate = 42 * hard, if m.dashRun then 110 else 64
+	local behind = CFrame.new(p + face * 0.8 + V(0, 0, 3.5))
+	Stage.move(c.board.Parent :: BasePart, behind)
+	Stage.move(c.rail.Parent :: BasePart, behind)
 	local q, n = Surfing.fish(m, t, T, dying)
 	Stage.move(c.fish.Parent :: BasePart, CFrame.new(q + n))
 end
@@ -387,19 +392,31 @@ function Surfing.build()
 				puff,
 				V(2.5, 1, 2),
 				95,
-				NumberRange.new(0.5, 1),
+				NumberRange.new(0.35, 0.7),
 				grow(0.5, 1.4, 0.7),
 				NumberRange.new(44, 54), -- gone before it reaches the camera
-				14
+				14,
+				0.45
+			),
+			rail = cloud(
+				puff,
+				V(2, 0.6, 2.5),
+				320,
+				NumberRange.new(0.35, 0.7),
+				grow(0.34, 0.5, 0.6),
+				NumberRange.new(36, 56),
+				24,
+				0.15
 			),
 			fish = cloud(
 				puff,
 				V(4.5, 1.5, 7),
 				120,
 				NumberRange.new(0.4, 0.75),
-				grow(0.9, 2.6, 0.5),
+				grow(0.8, 2, 0.5),
 				NumberRange.new(40, 56),
-				20
+				20,
+				0.3
 			),
 		}
 	end
@@ -488,9 +505,9 @@ function Surfing.draw(
 				at = p,
 				side = V(0, 0, 1):Cross(n).Unit,
 				up = n,
-				wide = 1.1 + 3.4 * (i / 20) ^ 0.7,
+				wide = 0.6 + 3.6 * (i / 20) ^ 0.6,
 				age = i / 20,
-				far = q.r % 2600,
+				far = (q.r * 2.4) % 2600, -- so short that the holes in the foam stay round
 			})
 		end
 		Sea.wake(Sea.lane(), trail)

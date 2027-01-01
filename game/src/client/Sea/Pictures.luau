@@ -209,16 +209,19 @@ function Pictures.wake(): SurfaceAppearance
 	local a, w = raw("wakeA"), raw("wakeW")
 	local look = (AssetService :: any):CreateSurfaceAppearanceAsync({
 		ColorMap = Content.fromObject(draw(256, 512, function(i)
-			local v = buffer.readu8(w, i)
+			-- the film's foam: blue grey where it is thin, warm white where it is thick
+			local v = math.clamp((buffer.readu8(w, i) / 255 - 0.72) / 0.26, 0, 1)
 			return bit32.bor(
-				v,
-				bit32.lshift(v, 8),
-				bit32.lshift(v, 16),
+				math.round(128 + 119 * v),
+				bit32.lshift(math.round(153 + 92 * v), 8),
+				bit32.lshift(math.round(184 + 53 * v), 16),
 				bit32.lshift(buffer.readu8(a, i), 24)
 			)
 		end)),
-		EmissiveMask = Content.fromObject(draw(4, 4, function()
-			return 0xffffffff
+		EmissiveMask = Content.fromObject(draw(256, 512, function(i)
+			local v = math.clamp((buffer.readu8(w, i) / 255 - 0.72) / 0.26, 0, 1)
+			local m = math.round(90 + 110 * v) -- thin foam glows less, or all of it turns flat white
+			return bit32.bor(m, bit32.lshift(m, 8), bit32.lshift(m, 16), 0xff000000)
 		end)),
 	})
 	look.EmissiveStrength = Pictures.GLOW

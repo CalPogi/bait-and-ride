@@ -564,14 +564,23 @@ function Props.orb(at: Vector3?, u: number, tint: Color3, eye: Vector3, t: numbe
 end
 
 -- ---- light behind the catch ----
-function Props.rays(at: Vector3?, size: number, tint: Color3, shown: number, t: number)
+-- beams: how much of the rays is seen, if not as much as of the glow.
+function Props.rays(
+	at: Vector3?,
+	size: number,
+	tint: Color3,
+	shown: number,
+	t: number,
+	beams: number?
+)
 	for name, q in rayGui do
 		q.board.Enabled = at ~= nil and shown > 0.01
 		if at then
 			local s = if name == "fx-rays" then size * 1.7 else size
 			q.board.Size = UDim2.fromScale(s, s)
 			q.image.ImageColor3 = WHITE:Lerp(tint, 0.45)
-			q.image.ImageTransparency = 1 - shown * (if name == "fx-rays" then 0.6 else 0.8)
+			q.image.ImageTransparency = 1
+				- (if name == "fx-rays" then beams or shown * 0.6 else shown * 0.8)
 			q.image.Rotation = if name == "fx-rays" then t * 14 else 0
 		end
 	end

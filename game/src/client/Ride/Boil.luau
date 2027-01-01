@@ -115,7 +115,7 @@ function Boil.build()
 			return p * 7
 		end, function(_, j, i)
 			return Vector2.new((i - 1) / (ROUND - 1) * 2, (j - 1) / (ROWS - 1))
-		end, Sea.Pictures.water("2"), "Ball")
+		end, Sea.Pictures.water("n"), "Ball")
 		streams = weave(STREAMS, LONG, 2, function(g, j, i)
 			return V(
 				if i == 1 then -9 else 9,
@@ -250,7 +250,10 @@ function Boil.draw(
 			was = p
 			local side = along:Cross(toEye)
 			side = if side.Magnitude > 1e-3 then side.Unit else right
-			local half = (wide * sin(PI * v ^ 0.8) + 0.03) * ease(0, 0.2, v) * 1.25
+			local half = (wide * sin(PI * v ^ 0.8) + 0.03)
+				* ease(0, 0.2, v)
+				* 1.25
+				* ease(0, 0.3, fade)
 			streams.at[n + 1], streams.at[n + 2] = p - side * half, p + side * half
 			local c = SKY:Lerp(hot, clamp01(glow * 0.5))
 			streams.color[n + 1], streams.color[n + 2] = c, c

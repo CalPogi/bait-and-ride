@@ -89,15 +89,31 @@ local function levelOf(j: number, i: number): string
 		return "T"
 	end
 	local u = (lit[n] + lit[n + 1] + lit[n + NK] + lit[n + NK + 1]) / 4
+	-- torn foam along the lip
+	if K[i] >= 7.6 and K[i] < 8.25 and q > -75 and q < LANDS then
+		return "1"
+	end
 	if foam < 0.27 and u > 0 then
 		local step = Pictures.CLEAN + (#Pictures.GREENS - Pictures.CLEAN) * u // 1
 		return string.upper(string.sub(Pictures.GREENS, step, step))
+	end
+	-- below the sun, seen from the rider's camera
+	local sunny = if out > 0.3
+			and foam < 0.10
+			and abs(Q[j] - 35) < 1500
+		then Pictures.sunny((if FLAT[i] < 1e8 then FLAT[i] else X[n] * SeaShape.H) - 85, q - 35)
+		else nil
+	if sunny then
+		return sunny
 	end
 	local far = Pictures.far(max(if FLAT[i] < 1e8 then abs(FLAT[i]) else 0, abs(q) - 200))
 	if foam < 0.10 and far then
 		return far
 	end
 	if foam < 0.10 then
+		if K[i] >= 8 and FLAT[i] > 1e8 and Y[n] < 0.25 and abs(q) < 500 then
+			return "p" -- the wall's points of sun thin out towards the flat water
+		end
 		return if K[i] >= 8 and Y[n] < 0.25 or FLAT[i] < 1e8 then "o" else "O"
 	end
 	return if foam < 0.27 then "1" elseif foam < 0.5 then "2" else "3"
@@ -113,17 +129,18 @@ for j = 1, NQ do
 	local edge = 1
 	for i = FIRST, LAST do
 		if K[i] >= 8 and K[i] <= WaveSkin.HIGH[j] then
-			edge = clamp(1.15 * Y[(j - 1) * NK + i], 0.3, 1)
+			edge = clamp(0.92 * Y[(j - 1) * NK + i], 0.3, 1)
 		end
 	end
-	edge = mix(1, edge, ease(-70, -10, q) * (1 - ease(50, 90, q)))
+	local by = ease(-70, -10, q) * (1 - ease(50, 90, q))
+	edge = mix(1, edge, by)
 	for i = 1, NK do
 		local n = (j - 1) * NK + i
 		local up = if FLAT[i] > 1e8 then max(0, Y[n]) else 0
 		local back = 1 - ease(7.2, 8.7, K[i])
 		-- light comes through where the wave is thin
 		local thin = min(1, up / edge) + 0.28 * math.noise(i * 0.34, q * 0.012, 3)
-		local g = max(ease(0.56, 0.90, thin), ease(0.10, 0.42, thin) * back)
+		local g = max(ease(0.56 - 0.18 * by, 0.90, thin), ease(0.10, 0.42, thin) * back)
 			* ease(0.12, 0.42, up + (if up > 0 then 0.25 * back else 0))
 		local tube = if K[i] >= 8
 			then ease(20, 75, q) * (1 - ease(LANDS + 60, LANDS + 100, q))
@@ -137,7 +154,7 @@ for j = 1, NQ do
 		local navy = create(mix(0.045, 0.04, deep), mix(0.085, 0.15, deep), mix(0.20, 0.30, deep))
 		local teal = create(mix(0.025, 0.07, m), mix(0.34, 0.60, m), mix(0.40, 0.50, m))
 		teal += (create(0.20, 0.70, 0.60) - teal) * top
-		own[n] = navy + (teal - navy) * g
+		own[n] = navy + (teal * 1.25 - navy) * g -- Roblox's light takes a quarter
 		green[n] = g
 		local foot = if K[i] >= 8 and FLAT[i] > 1e8 then 1 - ease(0.2, 1.4, out) else 0
 		-- a steep face is turned away from the sun: hardly any glitter there, and little sky
@@ -416,10 +433,10 @@ function Wave.build(folder: Instance)
 		folder,
 		puff,
 		Vector3.new(80, 50, 30),
-		34,
-		{ 12, 20 },
-		NumberRange.new(0.35, 0.7),
-		0.16,
+		48,
+		{ 22, 38 },
+		NumberRange.new(0.4, 0.8),
+		0.42,
 		3,
 		CREAM
 	)
@@ -439,7 +456,7 @@ function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
 	local x = SeaShape.crestX(w)
 	stand(sprays.crash, lane * CFrame.new(x + 62, 20, w.z + LANDS + 70), w.size)
 	stand(sprays.lip, lane * CFrame.new(x + 40, 56, w.z + LANDS / 2), w.size)
-	-- a thin haze in the tube's mouth, gone well before the camera gets there on the way out
+	-- cream mist in the tube's mouth, gone well before the camera gets there on the way out
 	local deep = ease(0.9, 1, w.tube or 0)
 	stand(sprays.mouth, lane * CFrame.new(x + 92, 32, w.z - 10), w.size * deep)
 	if deep == 0 then

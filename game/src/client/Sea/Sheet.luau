@@ -379,7 +379,9 @@ function Sheet.build(
 			p.looks = { [0] = look }
 			for step = 1, Pictures.CLEAN do
 				local letter = string.sub(Pictures.GREENS, step, step)
-				p.looks[step] = Pictures.water(if turned then string.upper(letter) else letter)
+				p.looks[step] = Pictures.water(
+					if turned and step == Pictures.CLEAN then string.upper(letter) else letter
+				)
 			end
 		end
 		table.insert(self.pieces, p)

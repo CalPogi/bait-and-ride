@@ -69,7 +69,9 @@ end
 
 -- The levels of water. 0: open water with foam lace. a to n: the same at half its size, in steps nobody sees: first
 -- the lace goes (a to e, CLEAN steps), then the ripples turn green and weaker where light comes through the wave.
--- A to N: the same on the big wave, where the ripples' long streaks turn to lie along the crest.
+-- E to N: the same on the big wave, where the ripples' long streaks turn to lie along the crest, with points of sun.
+-- p, q, r: open water below the sun, with more and more of them: Roblox dims the points' own colours to about three
+-- quarters, only the picture can shine white.
 -- x, w, y, z: clean water further and further out. Roblox does not smooth these pictures with distance, so far
 -- ripples would flicker as grey grain: here they are averaged, z to one even colour.
 -- 1, 2, 3: more and more white water, T: the tube's wall.
@@ -79,12 +81,13 @@ Pictures.FAR = { x = 128, w = 64, y = 32, z = 4 }
 -- Averaged ripples cover everything evenly and would dim the sun's path. So they are this much thinner there, and the
 -- points' own colours make up for it (Pictures.level).
 Pictures.THIN = { y = 0.3, z = 0.3 } :: { [string]: number }
+Pictures.SUNNY = { p = 0.05, q = 0.14, r = 0.3 } :: { [string]: number } -- how much of it glitters
 -- u: 0 navy to 1 green. Gives the dark ripple's colour and how strong the ripples are.
 local function tint(u: number): (number, number, number, number)
-	return 3 + u, 11 + 54 * u, 40 + 42 * u, 1 - 0.66 * u
+	return 3 + 8 * u, 11 + 84 * u, 40 + 58 * u, 1 - 0.66 * u
 end
 local function ripples(level: string): (number, number, number, number, number)
-	local step = if Pictures.FAR[level]
+	local step = if Pictures.FAR[level] or Pictures.SUNNY[level]
 		then Pictures.CLEAN
 		else string.find(Pictures.GREENS, string.lower(level), 1, true) or 0
 	local u = math.max(0, step - Pictures.CLEAN) / (#Pictures.GREENS - Pictures.CLEAN)
@@ -106,6 +109,18 @@ function Pictures.level(level: string, u: number): (number, any)
 			(g * much - g0 * much0) / rest,
 			(b * much - b0 * much0) / rest
 		)
+end
+-- Which picture lies below the sun, at a place x and z from the camera (z < 0 is ahead), or nil.
+local SUNWARD = math.atan(0.62) -- Sky.SUN
+function Pictures.sunny(x: number, z: number): string?
+	local away = math.sqrt(x * x + z * z)
+	if z >= 0 or away < 24 or away > 1500 then
+		return nil
+	end
+	-- as wide as the sun at the horizon, wider close by
+	local t = math.abs(math.atan2(x, -z) - SUNWARD) / (0.07 + 7 / (away + 14))
+	t += 0.3 * math.sin(x * 12.9 + z * 78.2) -- ragged, or the steps show as straight edges
+	return if t < 0.55 then "r" elseif t < 1 then "q" elseif t < 1.7 then "p" else nil
 end
 -- How far out which of them lies. away: studs from the camera's usual place.
 function Pictures.far(away: number): string?
@@ -192,12 +207,45 @@ function Pictures.water(level: string): SurfaceAppearance
 			return bit32.bor(color[0], bit32.lshift(sum * thin // math.min(wide, 16) ^ 2, 24))
 		end)
 	elseif under and lace == 0 then -- most of them: only ripples
+		-- the brightest places between the ripples catch the sun, more in some patches than in others
+		local u = 1 - (1 - much) / 0.66
+		local sunny = Pictures.SUNNY[level] or (if turned > 0 then 0.03 + 0.06 * u else 0)
+		local SHARP = 24 -- steps of patchiness
 		local low: { [number]: number } = {}
+		local shine: { [number]: number } = {}
 		for a = 0, 255 do
-			low[a] = bit32.bor(color[0], bit32.lshift(a * much // 1, 24))
+			low[a] = a * much
+			for k = 0, SHARP do
+				local cover = math.clamp(
+					sunny * (if turned > 0 then 2.6 * (k / SHARP) ^ 2 else 0.5 + k / SHARP),
+					0,
+					0.9
+				)
+				shine[a * 32 + k] = if cover > 0.004
+					then math.clamp((1 - a / 230 - (1 - cover) ^ 3.2) / 0.3, 0, 1)
+					else 0
+			end
 		end
+		local TURN = math.pi * 2 / n
 		image = draw(n, n, function(i)
-			return low[buffer.readu8(under, if turned > 0 then (i % n) * n + i // n else i)]
+			local x, y = (i % n) * TURN, i // n * TURN
+			local patch = math.sin(x * 2 + 1.3 * math.sin(y * 3))
+					* math.sin(y * 2 + 1.1 * math.sin(x * 3 + 2))
+				+ 0.5 * math.sin(x * 7 + 2 * math.sin(y * 5)) * math.sin(y * 6 + x)
+			local k = math.clamp((patch + 1.2) / 2.4, 0, 1) * SHARP // 1
+			local at = if turned > 0 then (i % n) * n + i // n else i
+			local dark = low[buffer.readu8(under, at)]
+			-- the points are half as large as the ripples
+			local g = shine[buffer.readu8(under, (at // n * 2 % n) * n + at * 2 % n) * 32 + k]
+			if g == 0 then
+				return bit32.bor(color[0], bit32.lshift(dark // 1, 24))
+			end
+			return bit32.bor(
+				(cr + (255 - cr) * g) // 1,
+				bit32.lshift((cg + (248 - cg) * g) // 1, 8),
+				bit32.lshift((cb + (232 - cb) * g) // 1, 16),
+				bit32.lshift(math.max(dark, 255 * g) // 1, 24)
+			)
 		end)
 	else
 		image = draw(n, n, function(i)

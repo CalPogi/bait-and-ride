@@ -104,15 +104,15 @@ Kiel, after playing version 305: "the run is too easy and the wave are too consi
   - *foam*: two to five heaps of white water, each leaving another way past: up and down, stairs, anywhere, or round an island
   - *squeeze*: one long lane between white water that climbs or drops
   - *pull*: the fish drags the board up and down again and again
-- **Length:** about 13, 20 and 28 s (was 7, 12, 16), and 8, 16 and 25% faster at the end.
+- **Length:** about 14, 20 and 28 s (was 7, 12, 16), and 12, 26 and 38% faster at the end. Nearly every ride has white water.
 - **White water** is drawn by `Sea/Froth.luau`: thin along the lip and the foot at first, closing in until a second before the player is there. Jumping over it works.
 - **Hearts:** three, and one comes back after 5 s without a fall. After a jump the left key must be let go before the next, and hanging on to the lip costs hearts.
-- **Made-up players** (200 catches each), both parts together:
+- **Made-up players** (150 catches each), both parts together:
 
 | Player | Short ride | Middle | Long ride |
 |---|---|---|---|
-| Beginner | 85% | 52% | 19% |
-| Average | 100% | 93% | 80% |
+| Beginner | 82% | 48% | 18% |
+| Average | 100% | 92% | 75% |
 | Good | 100% | 100% | 100% |
 
 - Each ride has its own wave too: `form` holds its height (45 to 80 studs), steepness, wildness and where its peaks come. It is drawn more often far from the middle, so two waves look different. See [[Surf wave]].

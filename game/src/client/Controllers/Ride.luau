@@ -6,6 +6,7 @@
 -- The character itself is hidden and moved along with the ride, so other players and streaming follow.
 
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -52,7 +53,7 @@ local clearing: number? = nil -- when the fade back began
 local asked: number? = nil -- when the ride was sent to the server
 local wasReeling = false
 local pilot: any = nil
-local reelTouches: { [InputObject]: boolean } = {}
+local fingers: { InputObject } = {} -- on the screen, the last one last
 
 -- The lane straight out from the throwing line the player stands at: -Z out to sea, zero in the middle of
 -- the map.
@@ -72,8 +73,8 @@ local function laneOf(pos: Vector3): CFrame
 	return CFrame.lookAt(Vector3.zero, flat)
 end
 
--- -1 left to 1 right. The character's own move direction covers the thumbstick on a phone and a gamepad;
--- Roblox's PlayerModule moved in 2026, so nothing here may wait for it.
+-- -1 left to 1 right: the keys, the half of the screen that is pressed (the last finger wins), or the
+-- stick of a gamepad. There is no thumbstick on the screen during a catch.
 local function steer(): number
 	local x = 0
 	if
@@ -88,22 +89,36 @@ local function steer(): number
 	then
 		x -= 1
 	end
-	local b, camera = body, workspace.CurrentCamera
-	if x == 0 and b and camera then
-		x = b.humanoid.MoveDirection:Dot(camera.CFrame.RightVector)
+	local camera = workspace.CurrentCamera
+	if x ~= 0 or not camera then
+		return x
 	end
-	return math.clamp(x * 1.15, -1, 1)
+	local middle = camera.ViewportSize.X / 2
+	local finger = fingers[#fingers]
+	if finger then
+		return if finger.Position.X < middle then -1 else 1
+	end
+	if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+		return if UserInputService:GetMouseLocation().X < middle then -1 else 1
+	end
+	for _, input in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+		if input.KeyCode == Enum.KeyCode.Thumbstick1 and math.abs(input.Position.X) > 0.15 then
+			return math.clamp(input.Position.X * 1.15, -1, 1)
+		end
+	end
+	return 0
 end
 
-local function reeling(): boolean
+-- Any press, for "Pull!".
+local function pressing(): boolean
 	return UserInputService:IsKeyDown(Enum.KeyCode.Space)
 		or UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
 		or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonR2)
 		or UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.ButtonA)
-		or next(reelTouches) ~= nil
+		or #fingers > 0
 end
 
-Ride.steer, Ride.reeling = steer, reeling
+Ride.steer = steer
 
 local function hide(b: Body, on: boolean)
 	for _, p in b.parts do
@@ -138,7 +153,8 @@ local function giveBack()
 	end
 	ContextActionService:UnbindAction(STEP)
 	ProximityPromptService.Enabled = true
-	table.clear(reelTouches)
+	GuiService.TouchControlsEnabled = true
+	table.clear(fingers)
 end
 
 -- Fades to the dock, then shows the card of the fish that was caught.
@@ -179,12 +195,19 @@ local function frame(dt: number)
 	if before then
 		before(dt)
 	end
-	local side, pulling = steer(), reeling()
+	local side, pulling = steer(), pressing()
 	if RunService:IsStudio() and player:GetAttribute("TestPilot") then
 		local f = Show.fight()
 		if f and #f.log > 0 and not f.over then
-			pilot = pilot or Pilot.new(Fight, { seed = 7, late = 0.16, sure = 0.65 })
+			pilot = pilot or Pilot.new(Fight, { seed = 7, late = 0.16, dodge = 0.65 })
 			side, pulling = (pilot :: any)(f)
+			local m = f.log[#f.log] -- "worn" and "away" lose the fish while reeling, to see how that looks
+			local how = player:GetAttribute("TestPilot")
+			if m.part == "reel" and how == "worn" then
+				side = m.side
+			elseif m.part == "reel" and how == "away" then
+				side = 0
+			end
 		else
 			pilot = nil
 			pulling = os.clock() % 0.5 < 0.25 -- answers every "Pull!"
@@ -248,8 +271,9 @@ local function begin()
 	}
 	humanoid.JumpHeight, humanoid.JumpPower = 0, 0 -- also takes the jump button off a phone's screen
 	ProximityPromptService.Enabled = false
+	GuiService.TouchControlsEnabled = false -- no thumbstick: the halves of the screen steer
 	landing, ending, clearing, asked, wasReeling = nil, nil, nil, nil, true
-	table.clear(reelTouches)
+	table.clear(fingers)
 	RideHud.sheet("fade", 0)
 	State.setShowing(true)
 	ContextActionService:BindAction(STEP, function(_, state)
@@ -354,14 +378,14 @@ function Ride.start()
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.Touch and body and not processed then
-			local camera = workspace.CurrentCamera
-			if camera and input.Position.X > camera.ViewportSize.X * 0.5 then
-				reelTouches[input] = true
-			end
+			table.insert(fingers, input)
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
-		reelTouches[input] = nil
+		local i = table.find(fingers, input)
+		if i then
+			table.remove(fingers, i)
+		end
 	end)
 	RunService.RenderStepped:Connect(function()
 		local c = clearing

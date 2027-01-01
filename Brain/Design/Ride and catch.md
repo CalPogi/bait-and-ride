@@ -76,6 +76,13 @@ Numbers are in `game/src/shared/Fight.luau`. `luau tools/studio-tests/fight_test
 
 These are rules playing, not people. Real players decide the final numbers.
 
+## Pulled off the dock (2027-01-01, built, playtest still to do)
+The player never jumps or pushes off: the line goes tight and the fish takes them. One of five at random, never the same twice in a row: grabs the post, ripped off at once, belly slide, whipped side to side, runs for it. Code: `client/Ride/Pulls.luau`; the reeling's look is in `client/Ride/Tug.luau`.
+- The camera stays behind the player the whole ride and swings to the side only once the fish hangs still.
+- Weight: a rounded guess when hooked ("Feels heavy… about 10 kg"), the exact kilos counting up in the arms, "New record!" when it is one.
+- No thumbstick during a catch: the left and right half of the screen steer, or A and D.
+- Studio only: player attributes `TestPull` (1 to 5) picks the pull; `TestPilot` plays by itself, `"worn"` or `"away"` loses the fish while reeling.
+
 ## Getting on the board
 Crouch at the edge, the board bursts out of the water, a front flip in slow motion, feet meet the board in the air, slam, then the fish pulls away.
 

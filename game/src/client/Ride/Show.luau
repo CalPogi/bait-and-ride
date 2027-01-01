@@ -30,6 +30,7 @@ local Props = require(script.Parent.Props)
 local Pulls = require(script.Parent.Pulls)
 local RideHud = require(script.Parent.RideHud)
 local Stage = require(script.Parent.Stage)
+local Tug = require(script.Parent.Tug)
 
 local clamp01, mix, ease, pop, rand, curve =
 	Num.clamp01, Num.mix, Num.ease, Num.pop, Num.rand, Num.curve
@@ -367,11 +368,12 @@ end
 
 -- Hooked far out, it is reeled in to the dock; from there it drags the player out (Pulls).
 local function chargeIn(at: number): Vector3
-	local near = DOCK + 19
-	if at < TURN then -- as close as the player has reeled it
+	if at < TURN then -- it comes racing in, and then it is where the tug-of-war has it
 		local e = moment(at)
-		local left = if e then e.left else 1
-		return V(if e then e.fx else 0, -1, -(near + (LAND - near) * left ^ 1.25))
+		local dist = if e then e.dist else Fight.DUEL.from
+		local far = min(70, max(0, LAND - DOCK - dist)) * (1 - ease(RUSH, RUSH + 0.7, at))
+		local wild = if e and e.mood == "thrash" then 1.6 * sin(at * 31) else 0
+		return V((if e then e.fx else 0) + wild, -1, -(DOCK + dist + far))
 	end
 	return Pulls.fish(at - TURN, cameIn)
 end
@@ -452,7 +454,8 @@ local function glide(at: number)
 		q.left = min(1.3, p.left + 0.25 * dt)
 		q.fx = p.fx + 14 * dt * (if p.fx < p.x then -1 else 1)
 		q.ahead = p.ahead + 46 * dt
-		q.T = 0
+		q.dist = p.dist + 46 * dt
+		q.T, q.pull, q.wrong, q.mood = 0, 0, false, "turn"
 	else
 		q.fx = mix(p.fx, p.x + 1, dt * 1.6)
 		q.ahead = mix(p.ahead, 11, dt * 1.9)
@@ -557,17 +560,13 @@ local function poseAt(at: number): Doll.Pose
 		add(LEAP + HELD - 0.02, "crush", 0.10)
 		add(LEAP + HOIST - 0.12, "hoist", 0.16)
 	end
-	local e = if (at > ON or reeling(at)) and at < DONE and at < FAIL then moment(at) else nil
+	local e = if at > ON and at < DONE and at < FAIL then moment(at) else nil
 	if e and not e.f then -- leaning back shows how tight the line is
 		p = Doll.mix(
 			p,
 			POSES.haul,
 			clamp01(e.T * 1.1) * 0.85 * (if at > ON then ease(ON, ON + 0.8, at) else 1)
 		)
-		if e.part == "reel" and e.reel then -- and the crank goes round
-			p = table.clone(p)
-			p.handL += V(0, 0.16 * sin(at * 15), 0.16 * cos(at * 15))
-		end
 	end
 	p = table.clone(Doll.mix(p, POSES.heave, beat(at)))
 	local since = at - LEAP
@@ -673,25 +672,18 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 		shake(if t > PLOP then 0.22 * exp((PLOP - t) * 6) else 0)
 		return
 	end
-	if t > RUSH and t < TURN then -- behind the player: a wake on the horizon, reeled in bit by bit
-		local last = moment(t)
-		local n = 1 - ease(0, 0.6, if last then last.left else 1) -- closing in as the fish does
-		from = V(mix(4.4, 3.4, n), DOCK_Y + mix(7.6, 8.6, n), -DOCK + mix(9.5, 11, n))
-		to = V(-1.2, DOCK_Y + mix(3.4, 1, n), -DOCK - 14)
-		fov = mix(50, 60, n)
-		local e = R.e
-		if e and e.dashRun then
-			to += V(0.12 * F.p.X, 0, 0)
-			shake(0.05)
-		end
-		shake((0.03 + 0.10 * n) * 0.2)
-		return
-	end
-	if t <= RUSH then
+	if t <= TURN then -- hooked, then the tug-of-war
 		local u = 0.7 * ease(HOOK, HOOK + 0.6, t)
 		from = V(mix(-10.5, -8.4, u), DOCK_Y + mix(3.8, 2.2, u), -DOCK - mix(7.5, 8.6, u))
-		to = R.p + V(0, 2.7, -0.6)
+		to = V(0, DOCK_Y + 2.7, -DOCK - 0.6)
 		fov = 50
+		local e = moment(t)
+		if t > RUSH and e then
+			local a, b, f, tip, big = Tug.view(e, F.p, t)
+			local k = ease(RUSH, RUSH + 0.5, t)
+			from, to, fov, tilt = from:Lerp(a, k), to:Lerp(b, k), mix(fov, f, k), tip * k
+			shake(big * k)
+		end
 		return
 	end
 	if t < ON then -- the pull, and on into the ride without a cut
@@ -902,6 +894,20 @@ local function drawWater(R: Rider, F: Swimmer)
 						* (1 + abs(h.Z - from.Z) / 85)
 				)
 			end
+		end
+	end
+	if e and reeling(t) and e.mood ~= "turn" then
+		local since = e.moodAge
+		local p = chargeIn(t - since)
+		local wild = e.mood == "thrash"
+		splash(V(p.X, 0, p.Z), since, if wild then 2.6 else 2, 61, 80)
+		for _, o in { 0, 0.33, 0.66 } do
+			local a = (t * 1.5 + o) % 1
+			ring(
+				V(F.p.X, 0, F.p.Z),
+				3 + a * (if wild then 15 else 7),
+				(1 - a) * (if wild then 0.85 else 0.35)
+			)
 		end
 	end
 	if r and t > ON then
@@ -1197,6 +1203,9 @@ local function drawBobber(tip: Vector3, drawn: number, lag: number)
 	splash(p, t - BITE - 0.4, 0.8, 5, 40)
 end
 
+local function back(at: number): number -- from where they really stood to the line
+	return shiftZ * (1 - ease(0, 0.35, at))
+end
 local function draw(dt: number)
 	local d = doll :: Doll.Doll
 	local R, F = rider(min(t, LEAP + 3)), pull(min(t, LEAP))
@@ -1209,6 +1218,10 @@ local function draw(dt: number)
 	Stage.frame = Show.lane * CFrame.new(shiftX * slide, 0, 0)
 	Stage.base().CFrame = Stage.frame
 
+	local tugging = if reeling(t) then moment(t) else nil
+	if tugging then
+		Tug.step(tugging, dt)
+	end
 	shoot(R, F, leapR, leapX)
 	Stage.begin(from)
 	local since = t - LEAP
@@ -1247,6 +1260,14 @@ local function draw(dt: number)
 		local me, pose, way
 		if pulled then
 			me, pose, way = Pulls.player(t - TURN, t)
+			me, pose, way = Tug.leave(ease(0, 0.2, t - TURN), me, pose, way)
+		elseif tugging then
+			me, pose, way = Tug.player(tugging, t)
+			me = CFrame.new(0, 0, back(t)) * me
+			local k = ease(RUSH, RUSH + 0.2, t)
+			k *= 1 - ease(FAIL, FAIL + 0.15, t)
+			pose = Doll.mix(poseAt(t), pose, k)
+			pose.handL = pose.handL:Lerp(pose.handR - way * 0.62, 1 - k)
 		else
 			pose = poseAt(t)
 			way =
@@ -1258,8 +1279,7 @@ local function draw(dt: number)
 			yaw, roll = 0, 0
 		end
 		local turn = CFrame.fromEulerAnglesYXZ(R.pitch * 0.75, yaw, roll * 0.8)
-		local back = V(0, 0, shiftZ * (1 - ease(0, 0.35, t)))
-		me = me or CFrame.new(R.p + back) * turn
+		me = me or CFrame.new(R.p + V(0, 0, back(t))) * turn
 		d:put(me, pose)
 		if hero then
 			Props.hideRod()
@@ -1268,6 +1288,15 @@ local function draw(dt: number)
 			local bend, slack, red, wide, shiver = Pulls.line(t - TURN, t)
 			tip = Props.rod(d.grip, me:VectorToWorldSpace(way), (hold - d.grip).Unit, bend, d.k)
 			Props.line(tip, hold + V(shiver, 0, 0), slack, WHITE:Lerp(RED, red), wide)
+		elseif tugging then
+			local hold = V(F.p.X, 0.2, F.p.Z)
+			local bend, slack, color, wide, shiver = Tug.line(tugging, t)
+			if t > FAIL then
+				bend = 0.25 * exp((FAIL - t) * 3) * abs(cos((t - FAIL) * 24))
+			end
+			local toward = (hold - d.grip).Unit
+			tip = Props.rod(d.grip, me:VectorToWorldSpace(way), toward, bend, d.k)
+			Props.line(if t < FAIL then tip else nil, hold + V(shiver, 0, 0), slack, color, wide)
 		else
 			local toward, bend = V(0, -0.75, 0.8).Unit, 0.10
 			local hold = if t < RUSH then V(0, 0.6, -LAND) else V(F.p.X, 0.1, F.p.Z)
@@ -1293,8 +1322,6 @@ local function draw(dt: number)
 				local e = R.e
 				if t < HOOK then
 					bend = 0.10
-				elseif e and e.part == "reel" and t < FAIL then
-					bend = 0.25 + 0.65 * e.T + 0.03 * sin(t * (if e.dashRun then 47 else 9))
 				elseif t > FAIL then
 					bend = 0.25 * exp((FAIL - t) * 3) * cos((t - FAIL) * 24)
 				elseif t > LEAP then
@@ -1334,7 +1361,7 @@ local function draw(dt: number)
 									* (1 - out_(t))
 							)
 					end
-					local hot = if t > ON or reeling(t) then ease(0.8, 1, T) else 0
+					local hot = if t > ON then ease(0.8, 1, T) else 0
 					Props.line(
 						tip,
 						hold + V(sin(t * 70) * 0.10 * hot, 0, 0),
@@ -1492,16 +1519,12 @@ local function words(R: Rider, leapP: Vector3)
 	if r and e and t < min(DONE, FAIL) + 0.2 then
 		RideHud.fight(
 			e,
-			Fight.RULES.red,
 			C.feel,
-			t,
-			if e.part == "reel" then max(0, -DOCK - 19 - chargeIn(min(t, FAIL)).Z) * 10 else 0
+			if e.part == "reel"
+				then max(0, -DOCK - Fight.DUEL.near - chargeIn(min(t, FAIL)).Z) * 10
+				else 0
 		)
-		RideHud.danger(
-			if e.part == "drag"
-				then 0
-				else ease(Fight.RULES.red - 0.02, 1, e.T) * (0.75 + 0.25 * sin(t * 22))
-		)
+		RideHud.danger(if e.part == "drag" then 0 else Tug.danger(e, t))
 		text(
 			"ouch",
 			if e.hearts > 1
@@ -1620,8 +1643,12 @@ local function words(R: Rider, leapP: Vector3)
 	text(
 		"lostNote",
 		if whyLost == "snap"
-			then "Let go of the reel before the line turns red"
-			elseif whyLost == "slack" then "The line was slack for too long"
+			then "Pull away from the fish, and let go while it thrashes"
+			elseif
+				whyLost == "away"
+				and run
+				and run.part == "reel"
+			then "Hold the side it is not running to"
 			elseif whyLost == "hearts" then "You ran out of hearts. Steer around things"
 			else "It got off the hook"
 	)
@@ -1681,6 +1708,7 @@ function Show.begin(character: Model, stand: Vector3): boolean
 	HEAVES, log, steps, lastCode = {}, {}, {}, -1
 	run, caughtItem, fish, fishSmall, fishRest = nil, nil, nil, false, 1
 	reeled, cameIn = 0, 0
+	Tug.reset()
 	table.clear(passed)
 	C, cardShown, lostShown, nowIn, whyLost, gone = TIERS.easy, false, false, nil, "away", 0
 	LANDED, cued = false, {}

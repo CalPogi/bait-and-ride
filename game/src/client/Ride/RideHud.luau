@@ -135,14 +135,6 @@ local function layout()
 	end
 	uiScale.Scale = s
 	ui.canvas.Size = UDim2.fromOffset(size.X / s, size.Y / s)
-	-- on a phone the line fills the room between the thumbstick and Reel
-	local box, wide, x = ui.tension, 740, UDim.new(0.5, 20)
-	if touch() then
-		wide = math.min(740, size.X / s - 266 - 174)
-		x = UDim.new(1, -266 - wide / 2)
-	end
-	box.Size = UDim2.fromOffset(wide, 116)
-	homes.tension = UDim2.new(x, UDim.new(1, -24))
 	-- the sheets and bars cover the whole glass, also what a phone keeps free round its notch
 	local camera = workspace.CurrentCamera
 	local whole = if camera then camera.ViewportSize else size
@@ -310,76 +302,9 @@ function RideHud.build(onSkip: () -> ())
 	Kit.halo(fight)
 	keep("fight", fight)
 
-	-- keys, and the line
-	key("steerL", "A", "Steer", UDim2.new(0, 24, 1, -24), Vector2.new(0, 1), 130)
-	key("steerR", "D", "Steer", UDim2.new(0, 168, 1, -24), Vector2.new(0, 1), 130)
-	key("reel", "Reel", "", UDim2.new(1, -24, 1, -24), Vector2.one, 230)
-	local box = Kit.card({
-		Size = UDim2.fromOffset(740, 116),
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 20, 1, -24),
-		Radius = 22,
-		Parent = ui.canvas,
-	})
-	Kit.text("Line tension", 28, {
-		Font = Theme.DISPLAY,
-		Position = UDim2.fromOffset(18, 10),
-		Parent = box,
-	})
-	ui.tensionNote = Kit.text("", 28, {
-		Font = Theme.DISPLAY,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -18, 0, 10),
-		Parent = box,
-	})
-	local bar = Kit.make("Frame", {
-		BackgroundColor3 = Theme.PAPER2,
-		BackgroundTransparency = Theme.GLASS2,
-		Size = UDim2.new(1, -36, 0, 50),
-		Position = UDim2.fromOffset(18, 50),
-		ClipsDescendants = true,
-		Parent = box,
-	}, { Kit.corner(18), Kit.stroke(3) })
-	ui.pullFill = Kit.make("Frame", { BorderSizePixel = 0, Parent = bar }, {
-		Kit.corner(16),
-		Kit.make("UIGradient", {
-			Color = ColorSequence.new(Color3.fromRGB(89, 199, 232), Color3.fromRGB(95, 211, 107)),
-		}),
-	})
-	ui.gold = Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromRGB(255, 194, 40),
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = bar,
-	}, { Kit.stroke(3) })
-	ui.hot = Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromRGB(224, 51, 31),
-		BorderSizePixel = 0,
-		ZIndex = 2,
-		Parent = bar,
-	})
-	ui.needle = Kit.make("Frame", {
-		BackgroundColor3 = Theme.PAPER,
-		Size = UDim2.new(0, 14, 1, -6),
-		AnchorPoint = MIDDLE,
-		ZIndex = 3,
-		Parent = bar,
-	}, { Kit.corner(7), Kit.stroke(3) })
-	-- the time left before a line at full tension breaks: it drains along the bottom of the bar
-	ui.strain = Kit.make("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Size = UDim2.new(1, 0, 0, 12),
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0, 1),
-		BorderSizePixel = 0,
-		ZIndex = 4,
-		Visible = false,
-		Parent = bar,
-	}, { Kit.stroke(3) })
-	ui.box = box
-	Kit.halo(box)
-	keep("tension", box)
-
+	-- keys
+	key("steerL", "A", "Left", UDim2.new(0, 24, 1, -24), Vector2.new(0, 1), 130)
+	key("steerR", "D", "Right", UDim2.new(1, -24, 1, -24), Vector2.one, 130)
 	-- words over the ride
 	title("gain", "", 92, Theme.CASH, UDim2.new(1, -250, 0, 260))
 	title("gainNote", "", 40, nil, UDim2.new(1, -250, 0, 335))
@@ -496,17 +421,21 @@ function RideHud.danger(a: number)
 	end
 end
 
-local GOLD_NOTE, RED_NOTE = Color3.fromRGB(160, 90, 0), Color3.fromRGB(194, 29, 16)
 -- The catch shows one thing to do at a time: the line and Reel, or the steering keys and the hearts.
 local HEART, NO_HEART = Color3.fromRGB(226, 40, 60), Color3.fromRGB(150, 140, 128)
--- red: where the line starts to give. metres: how far the fish still is from the island.
-function RideHud.fight(e: any, red: number, feel: string, t: number, metres: number)
+-- metres: how far the fish still is from the island.
+function RideHud.fight(e: any, feel: string, metres: number)
 	local reeling = e.part == "reel"
 	RideHud.text("fightTitle", feel)
 	RideHud.text(
 		"fightNote",
 		if reeling
-			then if e.dashRun then "It is running! Let go!" else "Keep the line in the gold"
+			then if e.mood == "run"
+				then `It runs {if e.side < 0 then "left" else "right"}! Hold {if e.side < 0
+					then "right"
+					else "left"}`
+				elseif e.mood == "thrash" then "It is thrashing! Let go!"
+				else "Watch where it goes…"
 			elseif e.dashDir ~= 0 then `It is dragging you {if e.dashDir < 0
 				then "left"
 				else "right"}!`
@@ -521,56 +450,15 @@ function RideHud.fight(e: any, red: number, feel: string, t: number, metres: num
 		end
 	end
 	ui.strength.Size = UDim2.fromScale(math.min(1, e.left), 1)
-	local T = e.T
-	local zone = if T > red
-		then "red"
-		elseif T > e.high then "over"
-		elseif T >= e.low then "gold"
-		else "low"
-	ui.pullFill.Size = UDim2.fromScale(T, 1)
-	ui.gold.Position, ui.gold.Size = UDim2.fromScale(e.low, 0), UDim2.fromScale(e.high - e.low, 1)
-	ui.gold.BackgroundTransparency = if zone == "gold" then 0 else 0.15
-	ui.hot.Position, ui.hot.Size = UDim2.fromScale(red, 0), UDim2.fromScale(1 - red, 1)
-	ui.hot.BackgroundTransparency = if zone == "red" then 0 else 0.35
-	ui.needle.Position = UDim2.fromScale(T, 0.5)
-	ui.strain.Visible = e.hot > 0
-	ui.strain.Size = UDim2.new(1 - e.hot, 0, 0, 12)
-	RideHud.text(
-		"tensionNote",
-		if e.hot > 0
-			then if e.reel then "It is breaking!" else "Wait for it…"
-			elseif zone == "red" then if e.reel then "Let go!" else "Easing off"
-			elseif zone == "gold" then "Coming closer!"
-			elseif zone == "over" then "Ease off"
-			elseif e.reel then "Keep reeling"
-			else "Hold to reel"
-	)
-	ui.tensionNote.TextColor3 = if zone == "gold"
-		then GOLD_NOTE
-		elseif zone == "red" then RED_NOTE
-		else Theme.INK
-	ui.box.BackgroundColor3 = if zone == "red" then Color3.fromRGB(255, 214, 204) else Theme.PAPER
-	local shaky = zone == "red"
-	RideHud.put(
-		"tension",
-		reeling,
-		1,
-		0,
-		if shaky then math.sin(t * 67) * 5 else 0,
-		if shaky then math.sin(t * 83) * 4 else 0
-	)
-	local keys = not touch() and not reeling
+	local keys = not touch()
 	RideHud.put("steerL", keys)
 	RideHud.put("steerR", keys)
 	RideHud.lit("steerL", e.steer < -0.2)
 	RideHud.lit("steerR", e.steer > 0.2)
-	RideHud.put("reel", reeling)
-	RideHud.lit("reel", e.reel)
-	RideHud.text("reelNote", if touch() then "Hold here" else "Space or hold click")
 	RideHud.put("fight", true)
 end
 function RideHud.hideFight()
-	for _, id in { "fight", "tension", "steerL", "steerR", "reel" } do
+	for _, id in { "fight", "steerL", "steerR" } do
 		RideHud.put(id, false)
 	end
 end

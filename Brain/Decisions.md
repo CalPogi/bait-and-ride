@@ -428,3 +428,6 @@ Newest first. Each one has a date and a **Why**.
 
 - **2026-12-27: A jump pays 15% of the fish's base value (times combo, up to 3), a coin on the water 1%.** Claude's numbers, not Kiel's; tune after playtests.
   **Why:** a ride now has two to four jumps and many coins, so each must be worth less than the fish.
+
+- **2027-01-01: The whole catch is built straight into the game, without another film.** Five pulls off the dock at random, one camera behind the player until the fish stops, the distance and a landing ring on a cast, and the fish's weight. See [[Ride and catch]] and [[One whole catch]].
+  **Why:** Kiel: "dont make the video, just straight up build it and put it in the game", "maybe remove the sudden camera change while the player is in the ocean before the fish stops moving", "it lacks info on where and how far is the hook is going", "also put info on how heavy that fish is".

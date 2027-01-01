@@ -1720,6 +1720,7 @@ function Show.begin(character: Model, stand: Vector3): boolean
 		return false
 	end
 	doll = d
+	Sea.busy = true
 	local at = lane:PointToObjectSpace(stand)
 	shiftX, shiftZ = at.X, at.Z + DOCK
 	local camera = workspace.CurrentCamera
@@ -1979,6 +1980,7 @@ function Show.stop()
 	end
 	doll = nil
 	d:destroy()
+	Sea.busy = false
 	if fish then
 		fish:destroy()
 		fish = nil

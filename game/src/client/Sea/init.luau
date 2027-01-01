@@ -21,6 +21,7 @@ export type Ride = Wave.Wave
 
 local Sea = {}
 Sea.ready = false -- the big wave is there too; the calm sea shows some seconds earlier
+Sea.busy = false -- a catch is running (Ride/Show)
 Sea.puff = nil :: Content? -- a soft round puff of spray
 
 Sea.wake = Wake.draw -- the board's white trail: Sea.wake(Sea.lane(), points)
@@ -172,6 +173,9 @@ function Sea.start()
 		if not done then
 			warn("[sea] no big wave, the ride stays on flat water:", whyNot)
 			return
+		end
+		while Sea.busy do -- not in the middle of a catch: that one ends on the water it began with
+			task.wait(0.2)
 		end
 		Sea.puff = Wave.puff
 		Sea.ready = true

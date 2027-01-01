@@ -84,6 +84,8 @@ export type Sheet = typeof(setmetatable(
 		phase: number,
 		shown: boolean,
 		bald: number, -- the step of Sheet.bare
+		split: number?, -- the light sea has two far parts: left and right of the near one belong to what is ahead up to
+		-- this row, and to what is behind from it on
 		box: { number }, -- first and last row, first and last column of the near part
 		turn: number, -- which far part is worked out in this frame: 1 ahead, 2 behind, 3 left and right, more: none
 		tints: number, -- the near colours are done in so many parts
@@ -116,6 +118,7 @@ function Sheet.new(rows: number, across: number, level: (number, number) -> stri
 		phase = 0,
 		shown = true,
 		bald = 0,
+		split = nil :: number?,
 		box = { 1, rows, 1, across },
 		turn = 1,
 		tints = 3,
@@ -131,8 +134,9 @@ end
 
 -- The near part of the sheet is worked out every frame, the far part in three parts in turn: a third of the work, and
 -- two frames more or less cannot be seen there. Rows j0 to j1 and columns i0 to i1 are near.
-function Sheet.near(self: Sheet, j0: number, j1: number, i0: number, i1: number)
+function Sheet.near(self: Sheet, j0: number, j1: number, i0: number, i1: number, split: number?)
 	self.box = { j0, j1, i0, i1 }
+	self.split = split
 end
 -- At the start of each frame. all: everything now. blind: the far part (1 or 2) that nobody can see, or 0.
 function Sheet.begin(self: Sheet, all: boolean, blind: number)
@@ -156,14 +160,14 @@ function Sheet.begin(self: Sheet, all: boolean, blind: number)
 end
 -- The columns of row j that are worked out in this frame, first and last; 1, 0 for none.
 function Sheet.range(self: Sheet, j: number): (number, number)
-	local box, turn = self.box, self.turn
+	local box, turn, split = self.box, self.turn, self.split
 	local j0, j1 = box[1], box[2]
 	local ahead, behind = turn == 1 and self.blind ~= 1, turn == 2 and self.blind ~= 2
 	if self.whole or ahead and j <= j0 or behind and j >= j1 then
 		return 1, self.across
 	elseif j < j0 or j > j1 then
 		return 1, 0
-	elseif turn == 3 then
+	elseif if split then ahead and j <= split or behind and j >= split else turn == 3 then
 		return 1, self.across
 	elseif self.rest then
 		return 1, 0
@@ -371,6 +375,45 @@ local function cuts(n: number, at: (number) -> number): { number }
 	return out
 end
 
+-- As few meshes as will do: each takes cells of its group until it is as wide as a mesh may be.
+type Box = { lo: Vector3, hi: Vector3, list: { number } }
+local function packed(
+	groups: { [string]: { number } },
+	at: { any },
+	across: number
+): { [string]: { number } }
+	local out = {}
+	for key, list in groups do
+		table.sort(list, function(a, b)
+			return at[a].x < at[b].x
+		end)
+		local boxes: { Box } = {}
+		for _, n in list do
+			local lo, hi = at[n] :: Vector3, at[n] :: Vector3
+			for _, c in { n + 1, n + across, n + across + 1 } do
+				lo, hi = lo:Min(at[c]), hi:Max(at[c])
+			end
+			local found = false
+			for _, b in boxes do
+				local wide = b.hi:Max(hi) - b.lo:Min(lo)
+				if wide.X <= WIDEST and wide.Z <= WIDEST then
+					b.lo, b.hi = b.lo:Min(lo), b.hi:Max(hi)
+					table.insert(b.list, n)
+					found = true
+					break
+				end
+			end
+			if not found then
+				table.insert(boxes, { lo = lo, hi = hi, list = { n } })
+			end
+		end
+		for i, b in boxes do
+			out[`{key} {i}`] = b.list
+		end
+	end
+	return out
+end
+
 -- Makes the meshes from where the points are now: fill and light the sheet first, with the camera as high as it
 -- will get: Roblox hides a part by the box it has now. Takes many frames.
 -- x, z: how far apart the points are, along the middle row and column.
@@ -385,7 +428,7 @@ function Sheet.build(
 	local at, uv, color = self.at, self.uv, self.color
 	local cutX, cutZ = cuts(across, x), cuts(self.rows, z)
 	local groups: { [string]: { number } } = {}
-	local top, box = self.top, self.box
+	local top, box, split = self.top, self.box, self.split
 	for n = 1, self.rows * across do
 		top[n] = 4
 	end
@@ -399,13 +442,19 @@ function Sheet.build(
 			local band = if j < box[1]
 				then 1
 				elseif j >= box[2] then 2
-				elseif i < box[3] or i >= box[4] then 3
+				elseif i < box[3] or i >= box[4] then (if not split
+					then 3
+					elseif j < split then 1
+					else 2)
 				else 0
-			local key = `{level} {band} {cutX[i]} {cutZ[j]}`
+			local key = if split then `{level} {band}` else `{level} {band} {cutX[i]} {cutZ[j]}`
 			local list = groups[key] or {}
 			groups[key] = list
 			table.insert(list, (j - 1) * across + i)
 		end
+	end
+	if split then
+		groups = packed(groups, at, across)
 	end
 	for key, list in groups do
 		local level = string.sub(key, 1, 1)

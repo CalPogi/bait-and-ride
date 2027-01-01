@@ -12,7 +12,7 @@ local Sheet = require(script.Parent.Sheet)
 -- studs between points at the camera, how fast that grows, how far
 local FINE, GROW, REACH = 7, 1.17, 2900
 if Pictures.light then
-	FINE, GROW = 13, 1.34
+	FINE, GROW, REACH = 13, 1.34, 1850
 end
 local SNAP = 20 -- the grid moves in steps, or the water would seem to crawl
 
@@ -72,7 +72,7 @@ do
 	while line[last] > 170 do
 		last -= 1
 	end
-	sheet:near(first, last, first, last)
+	sheet:near(first, last, first, last, if Pictures.light then N // 2 + 1 else nil)
 	sheet.slow = true
 end
 

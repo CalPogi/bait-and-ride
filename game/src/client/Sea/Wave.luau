@@ -30,7 +30,7 @@ local FOAM, LABEL, LANDS = WaveSkin.FOAM, WaveSkin.LABEL, WaveSkin.LANDS
 local NQ, NK = #Q, #K
 local FIRST, LAST = SeaShape.FIRST, SeaShape.LAST
 local TILE, WRAP = Sheet.TILE, Sheet.WRAP
-local REACH = { -3600, 3200 } -- the sea's edge lies inside the haze
+local REACH = if WaveSkin.COLUMNS then { -1900, 1900 } else { -3600, 3200 } -- the sea's edge lies inside the haze
 
 local column: { number } = {} -- where the flat columns are, from the crest
 for i = 1, NK do
@@ -107,7 +107,7 @@ local function levelOf(j: number, i: number): string
 		then Pictures.sunny((if FLAT[i] < 1e8 then FLAT[i] else X[n] * SeaShape.H) - 85, q - 35)
 		else nil
 	if sunny then
-		return sunny
+		return if LIGHT and sunny == "p" then "o" else sunny
 	end
 	local far = Pictures.far(max(if FLAT[i] < 1e8 then abs(FLAT[i]) else 0, abs(q) - 200))
 	if foam < 0.10 and far then
@@ -135,7 +135,7 @@ do
 	while FLAT[right] > 1e8 or FLAT[right] < 300 do
 		right += 1
 	end
-	sheet:near(front, BACK, FIRST, right)
+	sheet:near(front, BACK, FIRST, right, if LIGHT then BACK else nil)
 end
 local own: { any } = table.create(NQ * NK) -- each point's colour without the ride's edges
 local touched: { number } = {} -- the points whose colour the edges changed

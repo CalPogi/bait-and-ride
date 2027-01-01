@@ -27,7 +27,7 @@ for a in range(nq):
         if Q[b]-Q[a]>max(60,.55*max(abs(Q[a]),abs(Q[b]))):R[a,b]=max(R[a,b],5) # the swell needs some rows too
 e,c=best(E,16);f,r=best(R,34);c=[int(on[i])+1 for i in c]
 flat=[1,3,5,6]+[int(np.nonzero(F==v)[0][0])+1 for v in(215,250,292,400,560,940,4300)] # the flat sea beside it
-c=sorted(c+flat);r=sorted([int(i)+1 for i in r]+[int(np.argmin(abs(Q-v)))+1 for v in(-400,-186,308)]) # the crest far ahead bends there, and the white water ends near the last
+c=sorted(c+flat);r=sorted([int(i)+1 for i in r if -2000<Q[i]<1900]+[int(np.argmin(abs(Q-1844)))+1]+[int(np.argmin(abs(Q-v)))+1 for v in(-400,-186,308)]) # the crest far ahead bends there, and the white water ends near the last
 print('columns off by',e.round(2),'rows off by',f.round(2),'studs;',len(r),'x',len(c),'points')
 w=lambda a:', '.join(map(str,a))
 open(os.path.dirname(os.path.abspath(__file__))+'/../../game/src/shared/Data/WaveLight.luau','w').write(f"""-- made by tools/sea/light.py: the rows and columns of WaveSkin that the light sea keeps

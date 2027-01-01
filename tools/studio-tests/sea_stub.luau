@@ -295,6 +295,12 @@ return function(root: string, compiled: boolean?)
 		end
 		local code = read(`{root}/{path}.luau`)
 		-- a vector of Studio's has Min, Max, Dot, Unit and Magnitude
+		code = code:gsub("([%w%.]+):Min(%b())", function(a, b)
+			return if a:match("^b%.") or b == "(at[c])" then `vector.min({a}, {b})` else nil
+		end)
+		code = code:gsub("([%w%.]+):Max(%b())", function(a, b)
+			return if a:match("^b%.") or b == "(at[c])" then `vector.max({a}, {b})` else nil
+		end)
 		code = code:gsub("lo:Min%(at%[c%]%), hi:Max%(at%[c%]%)", "vector.min(lo, at[c]), vector.max(hi, at[c])")
 		code = code:gsub("Vector3%.new%(0%.62, 0%.25, %-1%)%.Unit", "vector.normalize(vector.create(0.62, 0.25, -1))")
 		code = code:gsub("([%w%.]+)%.LookVector:Dot%b()", "0")

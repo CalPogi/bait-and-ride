@@ -1,7 +1,6 @@
 -- made by tools/sea/light.py: the rows and columns of WaveSkin that the light sea keeps
 return {
 	ROWS = {
-		1,
 		6,
 		11,
 		14,
@@ -37,7 +36,7 @@ return {
 		79,
 		85,
 		92,
-		98,
+		97,
 	},
 	COLUMNS = {
 		1,

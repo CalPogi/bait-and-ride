@@ -105,3 +105,12 @@ Kiel on the first version in the game: "still aint the same", "not even the same
 - The water fades into a cool haze, warm towards the sun; fog runs from 40 to 1600 studs.
 - Cannot be reached: ripples that bend the light one by one, as the film's shader does. Ours are painted, so close to the camera they stay softer, and the sun's path glitters less finely.
 - Not run in Studio yet.
+
+## Third look: how the wave moves (2027-01-01, drawn outside Studio only)
+Kiel: "simulate a real wave bruh". Changed, and looked at from the side with `tools/studio-tests/water/preview-side.py`:
+- The wave first rises as a low swell of full width, and only then throws its lip. Before, a tiny finished curl grew like a balloon (`SeaShape.swelling`).
+- It starts breaking about 400 studs behind the rider, and the break catches up by 5 s after the wave has come in (`SeaShape.breakAt(z, pull, since)`).
+- The crest's high and low places stay where they are in the sea, and the rider passes them.
+- The lip falls unevenly and the white water churns (`SeaShape.lip`, `SeaShape.churn`). `SeaShape.skin` and `Wave.fill` both use them, so the board stays on the water.
+- Colours after the film's formula: green only from about 0.56 of the height up, a smooth navy face without foam lace, hardly any glitter on the steep face. The green down to the foot of the "second look" came from comparing with one frame where the camera is high on the wall (0:28.5); at 0:25 and 0:34 the face is navy.
+Next: the wave's shape itself from solved water equations (`tools/sea/breaking.py`, branch claude/project-thread-hr7nff) as a new `WaveSkin.luau`.

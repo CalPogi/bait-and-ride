@@ -48,6 +48,7 @@ for j = 1, NQ do
 end
 local along: { number } = table.create(NQ * NK, 0) -- the skin's length from its foot, for a height of 1
 local green: { number } = table.create(NQ * NK, 0)
+local clean: { number } = table.create(NQ * NK, 0) -- 1: no foam lace here
 
 local rim: { number } = table.create(NQ * NK, 0) -- see Calm
 for j = 1, NQ do
@@ -66,16 +67,21 @@ local function levelOf(j: number, i: number): string
 		return "T"
 	end
 	-- taken from a wider patch than the colours, so that neighbours are never more than a step or two apart
-	local lit, count = 0, 0
+	local lit, bare, count = 0, 0, 0
 	for b = max(1, j - 3), min(NQ, j + 4) do
 		for a = max(1, i - 4), min(NK, i + 5) do
 			lit += green[(b - 1) * NK + a]
+			bare += clean[(b - 1) * NK + a]
 			count += 1
 		end
 	end
 	lit /= count
-	if foam < 0.27 and lit > 0.03 then
-		local step = clamp((lit - 0.03) / 0.045 // 1 + 1, 1, #Pictures.GREENS)
+	bare = max(bare / count, min(1, lit * 4))
+	if foam < 0.27 and bare > 0.1 then
+		local most = #Pictures.GREENS
+		local steps = Pictures.CLEAN * bare
+			+ (most - Pictures.CLEAN) * clamp((lit - 0.03) / 0.6, 0, 1)
+		local step = clamp(steps // 1, 1, most)
 		return string.sub(Pictures.GREENS, step, step)
 	end
 	return if foam < 0.10 then "0" elseif foam < 0.27 then "1" elseif foam < 0.5 then "2" else "3"
@@ -98,8 +104,8 @@ for j = 1, NQ do
 		local back = 1 - ease(7.2, 8.7, K[i])
 		-- light comes through where the wave is thin
 		local thin = up + 0.28 * math.noise(i * 0.34, q * 0.012, 3)
-		local g = max(ease(0.16, 0.62, thin), ease(0.10, 0.42, thin) * back)
-			* ease(0.08, 0.34, up + (if up > 0 then 0.25 * back else 0))
+		local g = max(ease(0.56, 0.90, thin), ease(0.10, 0.42, thin) * back)
+			* ease(0.12, 0.42, up + (if up > 0 then 0.25 * back else 0))
 		local tube = if K[i] >= 8 then ease(-45, 10, q) * (1 - ease(150, 200, q)) else 0
 		g *= 1 - 0.85 * tube * ease(8.4, 9, K[i]) -- the tube's wall is navy, only the lip stays green
 		local deep = ease(0.1, 0.5, up) * 0.8
@@ -110,8 +116,12 @@ for j = 1, NQ do
 		teal += (create(0.20, 0.70, 0.60) - teal) * top
 		own[n] = navy + (teal - navy) * g
 		green[n] = g
-		sheet.shine[n] = (1 - 0.94 * g) * (1 - tube)
-		sheet.sky[n] = (1 - 0.6 * g) * (1 - 0.88 * tube)
+		-- the face is smooth; the back keeps a little lace
+		clean[n] = (1 - 0.4 * back) * ease(0.04, 0.3, up)
+		-- a steep face is turned away from the sun: hardly any glitter there, and little sky
+		local wall = ease(0.02, 0.22, up) * (1 - back)
+		sheet.shine[n] = (1 - 0.94 * g) * (1 - tube) * (1 - 0.85 * wall)
+		sheet.sky[n] = (1 - 0.6 * g) * (1 - 0.88 * tube) * (1 - 0.6 * wall)
 	end
 end
 for n = 1, NQ * NK do
@@ -215,6 +225,7 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 	local u0 = (run - floor(run / WRAP) * WRAP) / TILE
 	local v0 = (off - floor(off / WRAP) * WRAP) / TILE
 	local shelter, shore = SeaShape.shelter, SeaShape.shore
+	local LIP, CHURN, churn = SeaShape.LIP, SeaShape.CHURN, SeaShape.churn
 	local height = max(0, eye.Y)
 	for j = 1, NQ do
 		local q = Q[j]
@@ -236,8 +247,10 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 		local rightH = 30 * out * (0.62 + 0.38 * sin(z * 0.0075 + 6.3))
 		local v = v0 + q / TILE
 		local base = (j - 1) * NK
-		local foot = cx + X[base + LAST] * mix(h, H, wide)
-		local head = cx + X[base + FIRST] * mix(h, H, wide) - along[base + FIRST] * h
+		local broad = mix(h, H, SeaShape.swelling(size, q)) -- how wide the wave is here
+		local foot = cx + X[base + LAST] * mix(broad, H, wide)
+		local head = cx + X[base + FIRST] * mix(broad, H, wide) - along[base + FIRST] * broad
+		local lip = SeaShape.lip(q, z, t) * h / H
 		local near = abs(z) < 700
 		for i = 1, NK do
 			local n = base + i
@@ -258,10 +271,14 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 				y = y * shelter(r) + shore(r, x * far, z * far, t)
 			end
 			if i >= FIRST and i <= LAST then
-				x = cx + mix(X[n] * h, X[(middle - 1) * NK + i] * H, wide * SPREAD[i])
-				at[n] = create(x, y + max(0, Y[n]) * h, q)
+				x = cx + mix(X[n] * broad, X[(middle - 1) * NK + i] * H, wide * SPREAD[i])
+				y += max(0, Y[n]) * h
+				if CHURN[n] > 0 then
+					y += CHURN[n] * h / H * churn(x, z, t)
+				end
+				at[n] = create(x + LIP[i] * lip, y, q)
 				-- a small wave's ripples lie where the calm sea's do
-				uv[n] = Vector2.new(u0 + mix(along[n] * h, x - crestX, wide) / TILE, v)
+				uv[n] = Vector2.new(u0 + mix(along[n] * broad, x - crestX, wide) / TILE, v)
 			else
 				if leftH > 0.05 or rightH > 0.05 then
 					local d = (x - leftX) / 120

@@ -139,13 +139,10 @@ local Sounds: { [string]: Sound } = {
 		effect({ 9120618797, 9120611825 }, 1.15, 0.04),
 		{ [9120618797] = { from = 0.68 }, [9120611825] = { from = 0.25, to = 1.5, level = 0.39 } }
 	),
-	spit = cut(
-		effect({ 9120502958, 9120503110 }, 0.7, 0.04),
-		{
-			[9120502958] = { from = 0.1, to = 3 },
-			[9120503110] = { from = 0.35, to = 3.2, level = 1.2 },
-		}
-	), -- out of the tube
+	spit = cut(effect({ 9120502958, 9120503110 }, 0.7, 0.04), {
+		[9120502958] = { from = 0.1, to = 3 },
+		[9120503110] = { from = 0.35, to = 3.2, level = 1.2 },
+	}), -- out of the tube
 	jump = cut(effect({ 9120718279 }, 0.45, 0.05), { [9120718279] = { from = 0.3 } }),
 	launch = cut(effect({ 9119677653 }, 4.8, 0.05), { [9119677653] = { from = 0.1, to = 3.2 } }), -- the water of a jump
 	land = cut(

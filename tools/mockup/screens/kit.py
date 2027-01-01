@@ -2,16 +2,16 @@
 
     from kit import *
     screen("Rebirth", "15.9 · Rebirth", phone("bg-dock", panel(...)))
-    python3 file.py   ->  out/Rebirth.dc.html   (python3 shoot.py Rebirth  ->  out/Rebirth.png)
+    python3 file.py   ->  out/Rebirth.dc.html   (node shoot.js Rebirth  ->  out/Rebirth.png)
 
 Sizes below are board pixels: 24 px is 12 points, the smallest text allowed. A touch target is at least 88 px.
 Everything flat is a plain rounded box with a border, so Roblox draws it with UICorner and UIStroke and loads no picture for it.
 """
 import os, json, html as _h
-INK, CREAM, PAPER, LINE = "#3B2314", "#FFF3DA", "#FFFAEE", "#E3CDA2"
-WOOD, WOOD2 = "#C4793B", "#8F5226"
-GREEN, GREEN2, ORANGE, ORANGE2, TEAL, TEAL2, RED, RED2, BLUE, BLUE2, PURPLE, PURPLE2, GREY, GREY2, YELLOW = "#55C93F", "#2F8F22", "#FF9A2E", "#C9650C", "#1DB5AE", "#0E7D78", "#F04438", "#A8231A", "#3C93F5", "#1E5FB5", "#9B5CF0", "#6531B3", "#A9A096", "#736A60", "#FFD23F"
-RARITY = {"Common": "#8C99A6", "Uncommon": "#4BB543", "Rare": "#2F8CE8", "Epic": "#9B5CF0", "Legendary": "#F2A30F", "Mythic": "#F0549A"}
+INK, WHITE = "#0E1B33", "#FFFFFF"
+GREEN, GREEN2, ORANGE, ORANGE2, TEAL, TEAL2, RED, RED2, BLUE, BLUE2, PURPLE, PURPLE2, PINK, PINK2, GREY, GREY2, YELLOW, YELLOW2 = "#3FD13B", "#1F8F27", "#FF9A24", "#C95E08", "#17C6BE", "#0B8480", "#FF4A45", "#B3201F", "#2E9BFF", "#1660C4", "#A457FF", "#6426C4", "#FF5FAE", "#C02B7C", "#8D9BB0", "#56647A", "#FFCB2E", "#DB8B06"
+MONEY = "#7CFF5B"
+RARITY = {"Common": (GREY, GREY2), "Uncommon": (GREEN, GREEN2), "Rare": (BLUE, BLUE2), "Epic": (PURPLE, PURPLE2), "Legendary": (YELLOW, YELLOW2), "Mythic": (PINK, PINK2)}
 FONT = "'Fredoka One', Fredoka, sans-serif"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -22,47 +22,51 @@ def at(x, y, inner, w=None, h=None, **k):
     if w is not None: s["width"] = w
     if h is not None: s["height"] = h
     return f'<div style="{st(**s, **k)}">{inner}</div>'
-def box(inner="", **k): return f'<div style="{st(box_sizing="border-box", **k)}">{inner}</div>'
+def box(inner="", **k): return f'<div style="{st(**{"box_sizing": "border-box", **k})}">{inner}</div>'
 def row(*kids, gap=12, align_items="center", **k): return box("".join(kids), display="flex", align_items=align_items, gap=gap, **k)
 def col(*kids, gap=12, **k): return box("".join(kids), display="flex", flex_direction="column", gap=gap, **k)
 def icon(name, s=64, **k):
     """A picture from img/: icons by name (ui-daily), fish as fish-orca."""
     return f'<img src="img/{name}.png" alt="" style="{st(display="block", width=s, height=s, object_fit="contain", flex_shrink=0, **k)}">'
-def text(t, s=28, c=INK, **k):
-    """Plain text on a light ground."""
-    return f'<span style="{st(font_size=s, line_height=1.15, color=c, white_space="nowrap", **k)}">{t}</span>'
-def big(t, s=40, c="#FFFFFF", o=INK, w=None, **k):
-    """Game text: light letters with a dark outline, for use over the world, on wood and on buttons."""
+def text(t, s=28, c=WHITE, o=INK, w=None, **k):
+    """All words: white letters with a dark outline, like every big Roblox game."""
     w = w or max(6, round(s * .2))
-    return f'<span style="{st(font_size=s, line_height=1.15, color=c, white_space="nowrap", _webkit_text_stroke=f"{w}px {o}", paint_order="stroke fill", **k)}">{t}</span>'
-def button(label, c=GREEN, d=GREEN2, pic=None, w=None, h=88, s=36, **k):
-    """A thick pressable button, darker along the bottom."""
-    inner = (icon(pic, round(s * 1.35)) if pic else "") + (big(label, s, o=INK) if label else "")
-    z = dict(width=w) if w else dict(padding="0 28px")
-    return f'<button style="{st(font_family="inherit", box_sizing="border-box", height=h, display="flex", align_items="center", justify_content="center", gap=10, background=c, border=f"5px solid {INK}", border_radius=24, box_shadow=f"inset 0 -9px 0 {d}", flex_shrink=0, **z, **k)}">{inner}</button>'
-def chip(t, bg, c="#FFFFFF", s=24, **k): return f'<span style="{st(font_size=s, line_height=1.2, color=c, background=bg, border_radius=12, padding="4px 14px", white_space="nowrap", flex_shrink=0, **k)}">{t}</span>'
-def rarity(r, s=24): return chip(r, {"Common": "#5F6B77", "Uncommon": "#2C7F26", "Rare": "#1D6CC0", "Epic": "#7A3FD1", "Legendary": "#9A6200", "Mythic": "#C22D74"}[r], s=s)
-def badge(t="!", **k): return f'<span style="{st(position="absolute", min_width=34, height=34, box_sizing="border-box", border_radius=17, background=RED, border=f"4px solid {INK}", color="#FFFFFF", font_size=22, line_height=1.15, text_align="center", **k)}">{t}</span>'
-def bar(part, w=300, h=30, c=GREEN, label=None, **k):
-    l = at(0, 0, big(label, round(h * .8), w=6), w=w - 8, h=h - 8, display="flex", align_items="center", justify_content="center") if label else ""
-    return f'<div style="{st(position="relative", width=w, height=h, box_sizing="border-box", background="#D9C7A4", border=f"4px solid {INK}", border_radius=h / 2, flex_shrink=0, **k)}"><div style="{st(width=f"{part * 100:g}%", height="100%", background=c, border_radius=h / 2)}"></div>{l}</div>'
-def roundbtn(pic, s=150, p=.66, c="rgba(255,250,238,.82)", label="", **k):
-    return f'<button aria-label="{label}" style="{st(font_family="inherit", box_sizing="border-box", width=s, height=s, border_radius="50%", padding=0, background=c, border=f"6px solid {INK}", display="flex", align_items="center", justify_content="center", flex_shrink=0, **k)}">{icon(pic, round(s * p))}</button>'
+    return f'<span style="{st(font_size=s, line_height=1.12, color=c, white_space="nowrap", _webkit_text_stroke=f"{w}px {o}", paint_order="stroke fill", stroke_linejoin="round", **k)}">{t}</span>'
+# fish scales: our answer to the studs of Grow a Garden. In Roblox it is one small see-through picture, tiled.
+def scales(s=44, o=.16, c="255,255,255"):
+    svg = f"%3Csvg xmlns='http://www.w3.org/2000/svg' width='{s}' height='{s}' viewBox='0 0 44 44' fill='none' stroke='rgba({c},{o})' stroke-width='5'%3E%3Cpath d='M0 0a22 22 0 0 0 44 0M-22 22a22 22 0 0 0 44 0M22 22a22 22 0 0 0 44 0'/%3E%3C/svg%3E"
+    return f"url(&quot;data:image/svg+xml,{svg}&quot;)"
+def paint(c, d): return f"{scales()}, linear-gradient({c}, color-mix(in srgb, {c} 62%, {d}))"
+def slab(inner, c, d, lip=9, r=22, line=6, plain=False, tag="div", **k):
+    """A solid coloured block with a thick outline, a darker lip below and a light edge on top: buttons, cards, headers."""
+    bg = f"linear-gradient({c}, color-mix(in srgb, {c} 62%, {d}))" if plain else paint(c, d)
+    return f'<{tag} style="{st(font_family="inherit", box_sizing="border-box", background=bg, border=f"{line}px solid {INK}", border_radius=r, box_shadow=f"inset 0 -{lip}px 0 {d}, inset 0 4px 0 rgba(255,255,255,.35)", flex_shrink=0, **k)}">{inner}</{tag}>'
+def button(label, c=GREEN, d=GREEN2, pic=None, w=None, h=88, s=40, sub="", **k):
+    inner = (icon(pic, round(s * 1.35)) if pic else "") + (col(text(label, s), text(sub, 26), gap=0, align_items="center") if sub else text(label, s))
+    return slab(inner, c, d, tag="button", plain=True, height=h, display="flex", align_items="center", justify_content="center", gap=10, padding="0 24px 6px", **({"width": w} if w else {}), **k)
+def rarity(r, s=26):
+    c, d = RARITY[r]; return slab(text(r, s, w=6), c, d, lip=0, r=12, line=4, plain=True, padding="0 12px", display="inline-flex")
+def badge(t="!", **k): return f'<span style="{st(position="absolute", min_width=38, height=38, box_sizing="border-box", border_radius=19, background=RED, border=f"4px solid {INK}", color=WHITE, font_size=25, line_height=1.15, text_align="center", **k)}">{t}</span>'
+def bar(part, w=300, h=40, c=GREEN, d=GREEN2, label=None, s=None, **k):
+    f = f'<div style="{st(width=f"{part * 100:g}%", height="100%", background=f"linear-gradient({c}, {d})", box_shadow="inset 0 5px 0 rgba(255,255,255,.35)", border_radius=h / 4)}"></div>'
+    l = at(0, 0, text(label, s or round(h * .72), w=7), w=w - 10, h=h - 10, display="flex", align_items="center", justify_content="center") if label else ""
+    return f'<div style="{st(position="relative", width=w, height=h, box_sizing="border-box", background="#0B1730", border=f"5px solid {INK}", border_radius=h / 3, flex_shrink=0, **k)}">{f}{l}</div>'
+def tile(pic, s=120, c="#2C6AA8", d="#1D4C80", p=.86, **k):
+    """A picture on a coloured square."""
+    return slab(icon(pic, round((s - 12) * p)), c, d, lip=0, r=20, line=5, plain=True, width=s, height=s, display="flex", align_items="center", justify_content="center", **k)
 
-def panel(title, pic, inner, w=900, h=660, x=None, y=None, right="", tabs="", pad=24):
-    """A page: cream body, one wooden header with the picture, the title, something on the right (timer, money) and the close button.
-    tabs: a column standing left of the page (see tab). inner sits under the header, inside w - 2 * pad - 12, h - 112 - pad."""
-    x = (1600 - w) // 2 if x is None else x; y = (720 - h) // 2 + 8 if y is None else y
-    head = row(icon(pic, 112, margin="-26px 0 -14px -14px"), big(title, 54), box(flex=1), right, f'<button aria-label="Close" style="{st(font_family="inherit", width=84, height=84, padding=0, border_radius=22, background=RED, border=f"5px solid {INK}", box_shadow=f"inset 0 -8px 0 {RED2}", flex_shrink=0)}">{big("X", 44)}</button>',
-               gap=16, height=100, padding="0 10px 0 24px", background=f"linear-gradient({WOOD} 0 47%, {WOOD2} 47% 50%, {WOOD} 50% 100%)", border_bottom=f"6px solid {INK}", border_radius="30px 30px 0 0")
-    body = box(inner, position="relative", height=h - 112, padding=pad, overflow="hidden", border_radius="0 0 30px 30px")
-    return at(x, y, head + body, w=w, h=h, box_sizing="border-box", background=CREAM, border=f"6px solid {INK}", border_radius=36) + (at(x - 150, y + 130, tabs, w=150, display="flex", flex_direction="column", gap=12) if tabs else "")
-def tab(pic, label, on=False, note=""):
-    """One tab of the column left of a page."""
-    return f'<button style="{st(position="relative", font_family="inherit", box_sizing="border-box", width=150, height=132, padding=0, display="flex", flex_direction="column", align_items="center", justify_content="center", gap=0, background=CREAM if on else "#D8B98A", border=f"6px solid {INK}", border_right="0" if on else f"6px solid {INK}", border_radius="28px 0 0 28px", margin_right=-6 if on else 0)}">{icon(pic, 76)}{text(label, 26)}{badge(note, left=-8, top=-8) if note else ""}</button>'
-def scroll(part=.35, pos=0, h=480):
-    """The scroll bar at the right of a list."""
-    return box(box(height=round(h * part), margin_top=round(h * pos), background=INK, border_radius=8), width=16, height=h, background="#E3CDA2", border_radius=8, flex_shrink=0)
+def panel(title, pic, inner, c, d, w=900, h=640, x=None, y=None, right="", tabs="", pad=20, body=("#2A78B8", "#174A80")):
+    """A window: a blue sea body, a bright header in the page's own colour that is wider than the body, the icon and title breaking out of it."""
+    x = (1600 - w) // 2 if x is None else x; y = (720 - h) // 2 + 16 if y is None else y
+    shut = slab(text("X", 48), RED, RED2, tag="button", r=20, plain=True, width=84, height=84, padding=0)
+    head = at(-14, 0, slab(box(width=118, flex_shrink=0) + text(title, 62, w=14, transform="rotate(-2deg)") + box(flex=1) + right + shut, c, d, r=28, line=7, height=108, display="flex", align_items="center", gap=16, padding="0 10px 6px 10px"), w=w + 28)
+    head += at(-34, -34, icon(pic, 150, transform="rotate(-8deg)"))
+    b = at(0, 80, box(inner, position="relative", height="100%", box_sizing="border-box", padding=f"{pad + 24}px {pad}px {pad}px", overflow="hidden"), w=w, h=h - 80, box_sizing="border-box", background=f"{scales(44, .05)}, linear-gradient({body[0]}, {body[1]})", border=f"7px solid {INK}", border_radius="0 0 32px 32px")
+    t = at(-132, 128, tabs, w=150, display="flex", flex_direction="column", gap=10) if tabs else ""
+    return at(x, y, t + b + head, w=w, h=h)
+def tab(pic, label, c, d, on=False, note=""):
+    return slab(icon(pic, 78) + text(label, 28 if len(label) < 8 else 25, margin_top=-10) + (badge(note, left=-8, top=-10) if note else ""), c if on else "#3A5E86", d if on else "#213C5E", tag="button", r=22, plain=True, lip=7, position="relative", width=138 if on else 124, height=116, margin_left=0 if on else 14, padding=0, display="flex", flex_direction="column", align_items="center", justify_content="center")
+def scroll(part=.35, pos=0, h=480): return box(box(height=round(h * part), margin_top=round(h * pos), background="#FFFFFF", border_radius=8), width=16, height=h, background="rgba(8,20,44,.55)", border_radius=8, flex_shrink=0)
 
 def sides():
     """What Roblox itself draws on a phone: keep clear."""

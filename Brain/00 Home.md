@@ -28,6 +28,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Art style]]: chibi sticker style and rejected directions
 - [[Screens v2]]: new play screen, shops and menus (proposal, waiting for Kiel)
 - [[Icons v2]]: the redrawn icon family (everything except fish), waiting for Kiel
+- [[Roblox menu references]]: what other Roblox games do in shops and menus
 - [[Progression]]: how rare fish are, prices and income, paced for monthly updates
 - [[Update plan]]: two years of monthly updates from February 2027
 - [[Design rules]]: rules the user has set (shops, Bag, rarities, numbers)

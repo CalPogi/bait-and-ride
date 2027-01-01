@@ -1,5 +1,7 @@
 # Icons v2: how to draw one
 
+**Version 1, no longer used. The icons now come from `fishstyle/`.**
+
 Read `iconkit.py` (the docstring and the helpers) and `sample.py` (four finished examples) first.
 
 **Goal:** one family. Kiel, the owner: "the icons aren't consistent enough so I need a redesign for all except fish". Every icon is a chunky toy that reads at 40 px on a phone.

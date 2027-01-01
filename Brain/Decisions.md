@@ -445,3 +445,8 @@ Newest first. Each one has a date and a **Why**.
 
 - **2027-01-01: The game's sea becomes the film's sea: `client/Sea` with its shape in `shared/SeaShape`.** One calm sea for the whole game with small weak waves at the islands, the big wave only in the ride, the film's sky over each player's own lane. Pictures and meshes are made on the device, so the experience needs "Allow Mesh / Image APIs".
   **Why:** Kiel: "I love the sea", "a mixed style of realistic water and cartoonish other things", "just straight up build it and put it in the game". The flat sea stays as the fallback.
+
+- **2027-01-02: Icons and screens version 2: fish sticker style, loud colours, no wood.** On the board, waiting for Kiel's okay. See [[Icons v2]] and [[Screens v2]].
+  **Why:** Kiel on version 1: "should be the same art style as the icons of fishes", "make the weahter much better", "looks redicoulous", "could be better, learn first".
+- **2027-01-02: No Sell button on the catch screen.** Only Put in tank and Keep.
+  **Why:** Kiel: "remove sell".

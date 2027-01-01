@@ -832,11 +832,16 @@ local function foam(F: Swimmer)
 			break
 		end
 		local way = if path[i + 1] then q.at - other.at else other.at - q.at
+		local wide = 1.4 + 5.8 * a
+		-- it leans with the water: lying flat, one half of it went under on a swell
+		local side = V(-way.Z, 0, way.X).Unit
+		local l, r = q.at - side * wide, q.at + side * wide
+		side += V(0, (Surfing.water(r.X, r.Z) - Surfing.water(l.X, l.Z)) / (2 * wide), 0)
 		table.insert(points, {
 			at = V(q.at.X, Surfing.water(q.at.X, q.at.Z), q.at.Z),
-			side = V(-way.Z, 0, way.X).Unit,
+			side = side,
 			up = V(0, 1, 0),
-			wide = (1.4 + 5.8 * a) * live,
+			wide = wide * live,
 			age = a / 1.4,
 			far = q.far * 1.2,
 		})

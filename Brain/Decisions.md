@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-02: The "?" ball stands on one centred whirlpool instead of loose ribbons of water.** See [[One whole catch]].
+  **Why:** Kiel: "the whirlpool couldve been better, center it".
+
 - **2027-01-02: Every ride on the wave is put together anew, longer and harder.** Sections in an order that hangs on the fish's luck, about 14, 20 and 28 seconds, white water on the wall to get past, hearts that come back after 5 s without a fall, and no more hopping along by holding one key. Coins on the water pay 2% instead of 3% of the fish, as there are more of them. See [[One whole catch]].
   **Why:** Kiel: "the run is too easy and the wave are too consistent to the point it's the same run every time the player plays, also I want it to be longer". The white water is the wave's own, not the rocks and barrels Kiel turned down; it is Claude's idea, as are the hearts coming back.
 

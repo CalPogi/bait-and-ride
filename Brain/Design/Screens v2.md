@@ -27,7 +27,15 @@ Play screen, weather card, Shop (rods, bait, boards), Store, Rebirth, Daily with
 - The bait stock left the play screen: the Shop shows it, with the time to new bait.
 - On phones a window is drawn 1.14 times as large (`Glossy.on`), because its small words were only about 8 px high. It sits half a top bar lower than the page's top, so its title is not behind Roblox's own buttons, which cover the top left 208 x 58 px. Checked on a simulated iPhone 7 and Galaxy A16 (2027-01-02): ![[screens-in-studio-2027-01-02/phone-larger.jpg]] (last row: Galaxy).
 - Settings are saved (`profile.settings`, remote `Setting`).
-- Loading: three layers that move, waiting for their upload (`RIDER` and `MARLIN` in `first/Loading`).
+- Loading: three layers that move (`RIDER` and `MARLIN` in `first/Loading`).
+
+## In Studio (2027-01-02, place version 350, saved, not published)
+Pictures: `assets/art/ui/generated/in-studio/`. All `v3-*` layers and the loading pictures are uploaded and in the place.
+
+- The hanging signs start right of Roblox's own buttons (`TopbarInset`), on ropes from the top edge. Checked at 640 to 1920 px wide and on a simulated iPhone 7; clear of the money, which shrinks to fit ("888.88B").
+- PC: six menu buttons in two columns at the left, no Run or Jump button, Shift runs. Phone: three each side, round Run (orange while on), and Roblox's jump button in our look, also after a respawn. Both hide from the cast to the end of the ride.
+- There is no claim page: a new player gets a free island by themself.
+- After a death the player stands at the hub, not on their own island.
 
 ## In Studio (2027-01-02, place version 331, saved, not published)
 Pictures: ![[screens-in-studio-2027-01-02/desktop.jpg]] ![[screens-in-studio-2027-01-02/phone.jpg]]

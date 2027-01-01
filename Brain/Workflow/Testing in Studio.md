@@ -84,6 +84,10 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - Freezes of 1 to 3 seconds in a playtest: check free memory first. With two Studio windows open the laptop had 89 MB left. (2027-01-01)
 - On a phone with a notch, `ViewportSize` leaves the notch out. `GuiService:GetInsetArea(Enum.ScreenInsets.None)` gives the whole glass. (2027-01-01)
 
+- Roblox draws text at 100 px at most, whatever `TextSize` says. For a larger title put a `UIScale` on the label. (2027-01-02)
+- After stopping Play, wait about 6 s before `SetDeviceAsync`; sooner, it fails and the test runs at desktop size. Read `GetDeviceAsync` back. (2027-01-02)
+- Two players: `StudioTestService:ExecuteMultiplayerTestAsync(2)` from Edit, in `task.spawn`; `EndTest` on its server closes it. (2027-01-02)
+
 ## Comparing with the film (2027-01-01)
 - The film is code: `tools/mockup/catch/show.js`, `realwater.js`, `patch-kit.py` and `tools/mockup/surf/ride-kit.js`. Read its numbers there instead of judging from pictures. Real film frames: `tools/studio-tests/water/film/`.
 - `patch-kit.py` changes the ride's camera after the kit: horizon tilt 0.22, not 0.6 and 0.32. The film draws 30 pictures a second, so its "0.14 a picture" is `exp(-4.5 * dt)`.

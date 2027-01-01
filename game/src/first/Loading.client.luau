@@ -16,10 +16,10 @@ local TweenService = game:GetService("TweenService")
 
 -- assets/art/ui/generated/layers. The background is two halves, which overlap by 8 px: Roblox makes a picture
 -- wider than 1024 px smaller, and it would look blurred.
-local LEFT = "" -- loading-1-background-left
-local RIGHT = "" -- loading-1-background-right
-local RIDER = "" -- loading-2-rider
-local MARLIN = "" -- loading-3-marlin
+local LEFT = "rbxassetid://94433396792686" -- loading-1-background-left
+local RIGHT = "rbxassetid://88496677749854" -- loading-1-background-right
+local RIDER = "rbxassetid://115041472205390" -- loading-2-rider
+local MARLIN = "rbxassetid://80513730344192" -- loading-3-marlin
 local FISH = "rbxassetid://90033665952146" -- clownfish
 local LINE = Color3.fromHex("14284f")
 local PAPER = Color3.new(1, 1, 1)

@@ -26,12 +26,13 @@ local Wake = {}
 
 local mesh: EditableMesh? = nil
 local part: MeshPart? = nil
-local vid: { number }, uid: { number }, nid: { number } = {}, {}, {}
+local vid: { number }, uid: { number } = {}, {}
 local at: { Vector3 }, uv: { Vector2 } = {}, {}
 
 function Wake.build(folder: Instance)
 	local m = AssetService:CreateEditableMesh()
 	assert(m, "no memory left for the wake")
+	local away = m:AddNormal(Sheet.AWAY)
 	for j = 1, ROWS do
 		for i = 1, 3 do
 			-- as big as a trail gets: Roblox decides from this box whether it can be seen
@@ -42,7 +43,6 @@ function Wake.build(folder: Instance)
 				)
 			)
 			table.insert(uid, m:AddUV(Vector2.zero))
-			table.insert(nid, m:AddNormal(Vector3.yAxis))
 		end
 	end
 	for j = 0, ROWS - 2 do
@@ -51,11 +51,11 @@ function Wake.build(folder: Instance)
 			for _, t in { { a, a + 1, a + 3 }, { a + 1, a + 4, a + 3 } } do
 				local f = m:AddTriangle(vid[t[1]], vid[t[2]], vid[t[3]])
 				m:SetFaceUVs(f, { uid[t[1]], uid[t[2]], uid[t[3]] })
-				m:SetFaceNormals(f, { nid[t[1]], nid[t[2]], nid[t[3]] })
+				m:SetFaceNormals(f, { away, away, away })
 			end
 		end
 	end
-	local fixed = Sheet.fixed(m, vid, nid, uid)
+	local fixed = Sheet.fixed(m, vid, uid)
 	local p = Sheet.part(fixed, Pictures.wake(), "Wake")
 	p.Transparency = 0.02
 	p.LocalTransparencyModifier = 1

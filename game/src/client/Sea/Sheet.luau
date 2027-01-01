@@ -17,6 +17,9 @@ local min = math.min
 
 local SUN = Sky.SUN :: any
 local SHINE, GOLD = create(0.40, 0.50, 0.66), create(1, 0.85, 0.66)
+-- The sun and the sky are painted into the colours. The meshes face away from Roblox's own sun, or it lays a
+-- grey-purple sheen over the dark water.
+local AWAY = -Sky.SUN
 local WIDEST = 1950 -- studs one mesh may reach (Roblox stops at 2048)
 
 type Piece = {
@@ -24,11 +27,9 @@ type Piece = {
 	mesh: EditableMesh,
 	index: { number }, -- which points of the grid it has
 	vid: { number },
-	nid: { number },
 	uid: { number },
 	cid: { number },
 	at: { any },
-	normal: { any },
 	uv: { any },
 	color: { any },
 	mid: any,
@@ -38,6 +39,7 @@ local Sheet = {}
 Sheet.__index = Sheet
 
 Sheet.TILE = 80 -- studs one picture covers
+Sheet.AWAY = AWAY
 
 export type Sheet = typeof(setmetatable(
 	{} :: {
@@ -48,7 +50,6 @@ export type Sheet = typeof(setmetatable(
 		base: { any }, -- the water's own colour, without the light
 		shine: { number }, -- how much of the sun it shows
 		calm: { boolean }, -- no sky shine: the green part
-		normal: { any },
 		color: { any },
 		level: (number, number) -> string, -- which picture lies on the cell at (row, across)
 		pieces: { Piece },
@@ -68,7 +69,6 @@ function Sheet.new(rows: number, across: number, level: (number, number) -> stri
 		base = table.create(n, create(0.02, 0.09, 0.26) :: any),
 		shine = table.create(n, 1),
 		calm = table.create(n, false),
-		normal = table.create(n, Vector3.yAxis :: any),
 		color = table.create(n, Color3.new() :: any),
 		level = level,
 		pieces = {} :: { Piece },
@@ -77,52 +77,50 @@ function Sheet.new(rows: number, across: number, level: (number, number) -> stri
 	}, Sheet)
 end
 
--- Normals, and the colours of a third of the rows (`all`: of every row). eye: the camera in the sheet's space.
+-- The colours of a third of the rows (`all`: of every row). eye: the camera in the sheet's space.
 function Sheet.light(self: Sheet, eye: any, all: boolean)
 	local rows, across = self.rows, self.across
 	local at, base, shine, calm = self.at, self.base, self.shine, self.calm
-	local normal, color = self.normal, self.color
+	local color = self.color
 	self.phase = (self.phase + 1) % 3
 	local phase = self.phase
 	for j = 1, rows do
+		if not all and j % 3 ~= phase then
+			continue
+		end
 		local a, b = if j > 1 then -across else 0, if j < rows then across else 0
 		local from, to = (j - 1) * across + 1, j * across
-		local paint = all or j % 3 == phase
 		for n = from, to do
 			local l, r = if n > from then n - 1 else n, if n < to then n + 1 else n
 			local up = unit(cross(at[n + b] - at[n + a], at[r] - at[l]))
-			normal[n] = up
-			if paint then
-				local view = unit(eye - at[n])
-				local f = dot(up, view)
-				if f < 0 then
-					up, f = -up, -f
-				end
-				f = 1 - f
-				local c = base[n]
-				local glint = dot(up, unit(view + SUN))
-				if not calm[n] then
-					c += (SHINE - c) * (0.03 + 0.62 * f * f * f * f)
-				end
-				if glint > 0.86 then
-					c += GOLD * (1.35 * glint ^ 34 * shine[n])
-				end
-				color[n] = Color3.new(min(1, c.x), min(1, c.y), min(1, c.z))
+			local view = unit(eye - at[n])
+			local f = dot(up, view)
+			if f < 0 then
+				up, f = -up, -f
 			end
+			f = 1 - f
+			local c = base[n]
+			local glint = dot(up, unit(view + SUN))
+			if not calm[n] then
+				c += (SHINE - c) * (0.03 + 0.62 * f * f * f * f)
+			end
+			if glint > 0.86 then
+				c += GOLD * (1.35 * glint ^ 34 * shine[n])
+			end
+			color[n] = Color3.new(min(1, c.x), min(1, c.y), min(1, c.z))
 		end
 	end
 end
 
 function Sheet.send(self: Sheet, all: boolean)
-	local at, normal, uv, color = self.at, self.normal, self.uv, self.color
+	local at, uv, color = self.at, self.uv, self.color
 	for i, p in self.pieces do
-		local index, P, N, U, mid = p.index, p.at, p.normal, p.uv, p.mid
+		local index, P, U, mid = p.index, p.at, p.uv, p.mid
 		for a, n in index do
-			P[a], N[a], U[a] = at[n] - mid, normal[n], uv[n]
+			P[a], U[a] = at[n] - mid, uv[n]
 		end
 		local mesh = p.mesh :: any
 		mesh:BatchSetValues(p.vid, P)
-		mesh:BatchSetValues(p.nid, N)
 		mesh:BatchSetValues(p.uid, U)
 		if all or i % 3 == self.phase then
 			local C = p.color
@@ -139,7 +137,6 @@ end
 function Sheet.fixed(
 	mesh: EditableMesh,
 	vid: { number },
-	nid: { number },
 	uid: { number },
 	cid: { number }?
 ): EditableMesh
@@ -154,11 +151,11 @@ function Sheet.fixed(
 		slot[v] = a
 	end
 	for _, f in copy:GetFaces() do
-		local v, n, u = copy:GetFaceVertices(f), copy:GetFaceNormals(f), copy:GetFaceUVs(f)
+		local v, u = copy:GetFaceVertices(f), copy:GetFaceUVs(f)
 		local c = if cid then copy:GetFaceColors(f) else nil
 		for i = 1, 3 do
 			local a = slot[v[i]]
-			nid[a], uid[a] = n[i], u[i]
+			uid[a] = u[i]
 			if cid and c then
 				cid[a] = c[i]
 			end
@@ -195,7 +192,8 @@ local function cuts(n: number, at: (number) -> number): { number }
 	return out
 end
 
--- Makes the meshes from where the points are now: fill and light the sheet first. Takes many frames.
+-- Makes the meshes from where the points are now: fill and light the sheet first, with the camera as high as it
+-- will get: Roblox hides a part by the box it has now. Takes many frames.
 -- x, z: how far apart the points are, along the middle row and column.
 function Sheet.build(
 	self: Sheet,
@@ -205,7 +203,7 @@ function Sheet.build(
 	z: (number) -> number
 )
 	local across = self.across
-	local at, normal, uv, color = self.at, self.normal, self.uv, self.color
+	local at, uv, color = self.at, self.uv, self.color
 	local cutX, cutZ = cuts(across, x), cuts(self.rows, z)
 	local groups: { [string]: { number } } = {}
 	for j = 1, self.rows - 1 do
@@ -227,14 +225,13 @@ function Sheet.build(
 		local mid = (lo + hi) / 2
 		local mesh = AssetService:CreateEditableMesh()
 		assert(mesh, "no memory left for the sea's meshes")
+		local away = mesh:AddNormal(AWAY)
 		local p = {
 			index = {},
 			vid = {},
-			nid = {},
 			uid = {},
 			cid = {},
 			at = {},
-			normal = {},
 			uv = {},
 			color = {},
 			mid = mid,
@@ -247,7 +244,6 @@ function Sheet.build(
 				a = #p.index
 				known[n] = a
 				p.vid[a] = mesh:AddVertex(at[n] - mid)
-				p.nid[a] = mesh:AddNormal(normal[n])
 				p.uid[a] = mesh:AddUV(uv[n])
 				p.cid[a] = mesh:AddColor(color[n], 1)
 			end
@@ -257,13 +253,13 @@ function Sheet.build(
 			local a, b, c, d = point(n), point(n + 1), point(n + across), point(n + across + 1)
 			for _, t in { { a, c, b }, { b, c, d } } do
 				local f = mesh:AddTriangle(p.vid[t[1]], p.vid[t[2]], p.vid[t[3]])
-				mesh:SetFaceNormals(f, { p.nid[t[1]], p.nid[t[2]], p.nid[t[3]] })
+				mesh:SetFaceNormals(f, { away, away, away })
 				mesh:SetFaceUVs(f, { p.uid[t[1]], p.uid[t[2]], p.uid[t[3]] })
 				mesh:SetFaceColors(f, { p.cid[t[1]], p.cid[t[2]], p.cid[t[3]] })
 			end
 			Pictures.breathe()
 		end
-		p.mesh = Sheet.fixed(mesh, p.vid, p.nid, p.uid, p.cid)
+		p.mesh = Sheet.fixed(mesh, p.vid, p.uid, p.cid)
 		p.part = Sheet.part(p.mesh, look, name)
 		p.part.LocalTransparencyModifier = if self.shown then 0 else 1
 		p.part.Parent = folder

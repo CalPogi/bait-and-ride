@@ -46,12 +46,12 @@ function Sea.setLane(cf: CFrame)
 	end
 end
 
--- The light the sheets' colours were mixed for: the sea is dark by itself, so the sun stays soft and the
--- shade bright. ponytail: the map's own 2.4 sun lays a purple sheen on navy water.
+-- The light the sheets' colours were mixed for: bright shade, without a tint. The sun does not reach the water
+-- (Sheet.AWAY), so its strength is only for the islands.
 local function light()
-	Lighting.Brightness, Lighting.ExposureCompensation = 0.9, 0
+	Lighting.Brightness, Lighting.ExposureCompensation = 1, 0
 	Lighting.Ambient, Lighting.OutdoorAmbient =
-		Color3.fromRGB(190, 198, 212), Color3.fromRGB(205, 213, 226)
+		Color3.fromRGB(226, 228, 232), Color3.fromRGB(236, 236, 238)
 	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.2
 	Lighting.ColorShift_Top = Color3.fromRGB(40, 26, 8)
 	local tone = Instance.new("ColorGradingEffect") :: any
@@ -67,7 +67,11 @@ function Sea.start()
 	folder.Name = "Sea"
 	local camera = workspace.CurrentCamera
 	local ok, why = pcall(function()
-		Calm.fill(camera.CFrame.Position, Sea.now(), true)
+		Calm.fill(
+			camera.CFrame.Position * Vector3.new(1, 0, 1) + Vector3.new(0, 200, 0),
+			Sea.now(),
+			true
+		)
 		Calm.build(folder)
 		Sky.build()
 		Wave.build(folder)

@@ -40,4 +40,14 @@ function Num.curve(points: { { number } }, x: number): number
 	return Num.mix(a[2], b[2], Num.clamp01((x - a[1]) / (b[1] - a[1])))
 end
 
+-- From a to b in an arc round c, the short way: a camera that walks round someone and never past them.
+function Num.orbit(a: Vector3, b: Vector3, c: Vector3, t: number): Vector3
+	local p, q = a - c, b - c
+	local from = math.atan2(p.X, p.Z)
+	local turn = (math.atan2(q.X, q.Z) - from + math.pi) % (2 * math.pi) - math.pi
+	local w = from + turn * t
+	local far = Num.mix(math.sqrt(p.X ^ 2 + p.Z ^ 2), math.sqrt(q.X ^ 2 + q.Z ^ 2), t)
+	return c + Vector3.new(math.sin(w) * far, Num.mix(p.Y, q.Y, t), math.cos(w) * far)
+end
+
 return table.freeze(Num)

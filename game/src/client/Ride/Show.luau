@@ -201,7 +201,7 @@ local gone = 0 -- how far the caught fish has swum in the air
 local function rate(): number
 	if t > TURN and t < ON then
 		local quiet = ease(Pulls.LULL - 0.1, Pulls.LULL + 0.1, t - TURN)
-		return mix(mix(C.quiet, C.drag, quiet), 1, ease(ON - 0.5, ON, t))
+		return mix(mix(C.quiet, C.drag, quiet), 1, ease(SLAM, SLAM + 0.3, t)) -- no hurry for the camera's swing
 	end
 	local a = t - LEAP
 	if a < 0 then
@@ -635,8 +635,9 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 		local e = moment(t)
 		if t > RUSH and e then
 			local a, b, f, tip, big = Tug.view(e, F.p, t)
-			local k = ease(RUSH, RUSH + 0.5, t)
-			from, to, fov, tilt = from:Lerp(a, k), to:Lerp(b, k), mix(fov, f, k), tip * k
+			local k = ease(RUSH, RUSH + 1, t) -- it walks round behind the player
+			from = Num.orbit(from, a, V(0, 0, -DOCK), k)
+			to, fov, tilt = to:Lerp(b, k * k), mix(fov, f, k), tip * k
 			shake(big * k)
 		end
 		return
@@ -1148,7 +1149,7 @@ local function draw(dt: number)
 
 	local tugging = if reeling(t) then moment(t) else nil
 	if tugging then
-		Tug.step(tugging, dt)
+		Tug.step(tugging, dt, t > FAIL)
 	end
 	shoot(R, F, leapR, leapX)
 	Stage.begin(from)

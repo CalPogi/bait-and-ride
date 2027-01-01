@@ -4,6 +4,7 @@
 -- the Run button and the dialogues (Kiel, 2026-12-27: "not wood"), a pressed key turns orange like Run.
 -- No arrows anywhere (Kiel, 2026-12-27): a dash is told in words, by the lit key and by the fish itself.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
@@ -109,9 +110,18 @@ local function layout()
 	uiScale.Scale = s
 	ui.canvas.Size = UDim2.fromOffset(size.X / s, size.Y / s)
 	-- the sheets and bars cover the whole glass, also what a phone keeps free round its notch
-	local camera = workspace.CurrentCamera
-	local whole = if camera then camera.ViewportSize else size
-	edge = Vector2.new(math.max(0, whole.X - size.X), math.max(0, whole.Y - size.Y))
+	local glass = GuiService:GetInsetArea(Enum.ScreenInsets.None)
+	edge = Vector2.new(
+		math.max(0, -glass.Min.X, glass.Max.X - size.X),
+		math.max(0, glass.Height - size.Y)
+	)
+	for side, id in { [0] = "Left", [1] = "Right" } do
+		for name, wide in { danger = 0.16, press = 0.13 } do
+			local f = ui[name .. id]
+			f.Position = UDim2.new(side, (2 * side - 1) * edge.X, 0, -edge.Y)
+			f.Size = UDim2.new(wide, 2 * wide * edge.X, 1, 2 * edge.Y)
+		end
+	end
 	for _, id in { "dark", "white", "fade" } do
 		ui[id].Position = UDim2.fromOffset(-edge.X, -edge.Y)
 		ui[id].Size = UDim2.new(1, 2 * edge.X, 1, 2 * edge.Y)
@@ -271,7 +281,7 @@ function RideHud.build(onSkip: () -> ())
 	title("caught", "", 60, nil, UDim2.new(0.5, 0, 1, -130))
 	title("weight", "", 76, Theme.GOLD, UDim2.new(0.5, 0, 1, -64))
 	title("record", "New record!", 54, Theme.CASH, UDim2.new(0.5, 0, 0, 200))
-	title("heavy", "", 54, nil, UDim2.new(0.5, 0, 0, 330))
+	title("heavy", "", 54, nil, UDim2.new(0.5, 0, 0, 120))
 	title("lost", "", 110, Color3.fromRGB(255, 122, 92), UDim2.new(0.5, 0, 0, 330))
 	title("lostNote", "", 36, nil, UDim2.new(0.5, 0, 0, 420))
 

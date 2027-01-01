@@ -73,3 +73,5 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - Only one playtest on this laptop at a time: a second Studio window in Play spoils another thread's speed measurements. Ask the coordinator first. (2027-01-01)
 - `video_capture` can answer "NoDeviceSupport". `ffmpeg -filter_complex "gfxcapture=hwnd=<Studio window>:max_framerate=30,hwdownload,format=bgra,format=yuv420p"` records the window instead. (2027-01-01)
 - Lint does not see a wrong field or a removed one: play one catch after every change to the ride and read the console. (2027-01-01)
+- Freezes of 1 to 3 seconds in a playtest: check free memory first. With two Studio windows open the laptop had 89 MB left. (2027-01-01)
+- On a phone with a notch, `ViewportSize` leaves the notch out. `GuiService:GetInsetArea(Enum.ScreenInsets.None)` gives the whole glass. (2027-01-01)

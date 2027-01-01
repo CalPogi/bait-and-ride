@@ -765,6 +765,24 @@ local function tipped(e: number): number
 			* (1 - ease(SCOOP, UP, e))
 		+ (if a > 0 then 0.3 * sin(a * 11) * exp(-a * 4.5) * (1 - ease(RIDE - 0.2, RIDE, e)) else 0)
 end
+-- In the water the player already steers: left and right, as far as the line lets them. Only to be seen and felt,
+-- the ride itself starts from the same place.
+local SIDE, PUSH = 9, 20 -- studs to a side, studs a second
+local side, sideV = 0, 0
+function Pulls.steer(s: number, steer: number, dt: number)
+	local e = s - LULL
+	if e < WET then
+		side, sideV = 0, 0
+		return
+	end
+	local want = steer * PUSH * (if side * steer > 0 then 1 - (side / SIDE) ^ 2 else 1)
+	sideV += ((if steer == 0 then -side * 0.8 else want) - sideV) * min(1, dt * 8)
+	side = math.clamp(side + sideV * dt, -SIDE, SIDE)
+end
+function Pulls.side(): number
+	return side
+end
+
 local function hipAt(e: number): Vector3
 	if e < RIP then
 		local h = now.hip(e)
@@ -780,7 +798,7 @@ local function hipAt(e: number): Vector3
 		then now.wet.H * abs(sin(v * PI * now.wet.n)) * (1 - 0.55 * v)
 		else 0
 	return V(
-		START.X * (1 - ease(RIP, UP + 0.2, e)),
+		START.X * (1 - ease(RIP, UP + 0.2, e)) + (if e > WET then side else 0),
 		if e < WET
 			then mix(START.Y, low(WET), u * u) + 4 * now.fly.H * u * (1 - u)
 			else low(e) + skip,
@@ -927,6 +945,10 @@ function Pulls.player(s: number, t: number): (CFrame, Pose, Vector3)
 	local way = settle(p)
 	local yaw = if e < RIP then now.yaw(e) else now.yaw(RIP) * (1 - ease(RIP, RIP + 0.22, e))
 	local roll = if now.roll then now.roll(min(e, RIP)) * (1 - ease(RIP, RIP + 0.22, e)) else 0
+	if e > WET then
+		roll -= 0.35 * sideV / PUSH
+		yaw -= 0.3 * sideV / PUSH
+	end
 	if e > RIP and e < UP then
 		roll += 0.22 * sin((e - RIP) * 9) * (1 - ease(UP - 0.15, UP, e))
 	elseif e > UP then
@@ -968,8 +990,8 @@ function Pulls.board(s: number, t: number): CFrame
 	return CFrame.new(at)
 		* CFrame.fromEulerAnglesYXZ(
 			0.30 * on * (1 - ease(UP, UP + 0.4, e)) + 0.05 * sin(home * PI),
-			0.5 * (1 - on),
-			0
+			0.5 * (1 - on) - 0.3 * on * sideV / PUSH,
+			-0.35 * on * sideV / PUSH
 		)
 end
 
@@ -1023,7 +1045,7 @@ function Pulls.view(s: number): View
 			0.06 + 0.3 * tug
 		)
 	end
-	local h = hipAt(e)
+	local h = hipAt(e) - (if e > WET then V(0.6 * side, 0, 0) else Vector3.zero) -- the camera follows only partly
 	local own = now.view(e, h, tug)
 	if own then
 		shot = { at = e, view = own, h = h }

@@ -138,6 +138,13 @@ local function frame(up: Vector3, way: Vector3): CFrame
 	return CFrame.fromMatrix(Vector3.zero, up:Cross(back).Unit, up)
 end
 
+-- Steering counts from the first moment, also while the wave is still coming in. swung: how far to the side the
+-- player was when the ride began (Pulls.side).
+Surfing.swung = 0
+local function aside(z: number, x: number, T: number): number
+	return (x - wall(z, 0.55).X + Surfing.swung) * (1 - ease(0, Surfing.LOCK, T))
+end
+
 -- m: the moment; T: seconds since the ride began; dying: 0 to 1 once it is over.
 function Surfing.place(m: Moment, T: number, dying: number): Place
 	local z, air = -m.r, m.air
@@ -146,7 +153,7 @@ function Surfing.place(m: Moment, T: number, dying: number): Place
 	local p, n = wall(z, s)
 	if Sea.ready and T < Surfing.LOCK then
 		local goal = p.X + SeaShape.SPEED * max(0, Surfing.LOCK - T)
-		p, n = under(mix(0, goal, ease(0, Surfing.LOCK, T)), z)
+		p, n = under(mix(0, goal, ease(0, Surfing.LOCK, T)) + aside(z, p.X, T), z)
 		p = p:Lerp(wall(z, s), ease(Surfing.LOCK - 0.25, Surfing.LOCK, T))
 	elseif not Sea.ready then
 		p = V(p.X * ease(0, 0.9, T), p.Y, z)

@@ -198,7 +198,9 @@ local function frame(dt: number)
 	local side, pulling = steer(), pressing()
 	if RunService:IsStudio() and player:GetAttribute("TestPilot") then
 		local f = Show.fight()
-		if f and #f.log > 0 and not f.over then
+		if side ~= 0 and f and #f.log > 0 then
+			player:SetAttribute("TestPilot", nil) -- somebody is really playing: they steer
+		elseif f and #f.log > 0 and not f.over then
 			pilot = pilot or Pilot.new(Fight, { seed = 7, late = 0.16, dodge = 0.65 })
 			side, pulling = (pilot :: any)(f)
 			local m = f.log[#f.log] -- "worn" and "away" lose the fish while reeling, to see how that looks

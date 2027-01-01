@@ -1938,6 +1938,10 @@ function Show.step(dt: number, steer: number, reel: boolean, pressed: boolean)
 		end
 		nowIn = name
 		cues()
+		if t > TURN and t < ON then
+			Pulls.steer(t - TURN, steer, t - before)
+			Surfing.swung = Pulls.side()
+		end
 		if t > ON or reeling(t) then
 			advance(steer, reel)
 			if DONE < NEVER and FAIL == NEVER and #HEAVES < #C.open then

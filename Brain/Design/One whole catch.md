@@ -45,3 +45,28 @@ All share the bolt, the line snapping tight, the board in the water and the pull
 - The ride has coins and the tube, no obstacles: the reference clip has none. Kiel has not decided on that.
 - The catch stays on the real sea: launch off the lip, line pulls the fish out of the wave, "?" build-up, fish lands in the hands, splash down with the wave breaking behind. Claude's own idea, like the tug-of-war reeling.
 - The landing height follows the real swell (`water_at`), or the player sinks into it. Round cartoon drops are turned into soft spray there (`soften`).
+
+## Realistic water, one straight shot (2027-01-01, waiting for Kiel's look)
+- Videos: `whole-catch-3.mp4` (49 s) and `five-pulls-2.mp4` (25 s), same folder. Throw 0, reeling 7.9, line goes dead 16.1, pulled off 18.1, ride 23.5, catch 39.9.
+- Water and sky of the wave kit in every scene (`realwater.js`); everything else stays cartoon.
+- No cut between drag and ride: the player is towed over flat water, the big wave comes in from the left and lifts them.
+- Pull 4 is now "Whipped side to side"; "Over the rope" is gone (Kiel: "change the over the rope in 5 pulls").
+- "?" build-up (`burst.js`): a ball of sea water on a spout, three kicks that change its colour by rarity, sucked in, then it bursts. Claude's own idea.
+
+### Wave numbers
+- 1 stud = 0.28 m, so gravity is 35 studs/s².
+- Open sea: five wave trains, third-order Stokes shape (sharp tops, flat valleys), speed = sqrt(g L / 2 pi).
+
+| Length (studs) | Speed (studs/s) |
+|---|---|
+| 230 | 35.8 |
+| 150 | 28.9 |
+| 96 | 23.1 |
+| 61 | 18.4 |
+| 39 | 14.7 |
+
+- Steepness about 0.02, far under the breaking limit of 1/7, so the open sea has no white caps.
+- Big wave: 60 studs (about 17 m), 69 studs/s, from sqrt(2.28 g h). Shore wave: 8 studs, 25 studs/s.
+- Foam only where a wave breaks. The water surface stays in place while the wave passes through it, so it streams up the face.
+- Not physics: the curl and tube follow Kiel's clip, and the rider's jumps are timed for the film.
+- Not tested: how close Roblox gets to this water, and phones.

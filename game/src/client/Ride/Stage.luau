@@ -13,10 +13,11 @@ local ease, rand = Num.ease, Num.rand
 
 local AWAY = CFrame.new(0, -300, 0)
 local BALLS =
-	{ { 0.07, 150 }, { 0.13, 190 }, { 0.24, 130 }, { 0.40, 80 }, { 0.68, 40 }, { 1.25, 24 } } -- radius, how many
+	{ { 0.07, 150 }, { 0.13, 190 }, { 0.24, 110 }, { 0.40, 80 }, { 0.68, 40 }, { 1.25, 24 } } -- radius, how many
 local SHARE = { 1, 0.7, 0.45 } -- of each size of drop, by Smooth.level
 local NEAR = 0.011 -- the biggest a drop may look: its radius for each stud from the camera
 local RINGS = 14
+local SOFT, FLUFF = 0.24, 2.7 -- from this radius a drop is a soft puff, drawn this much wider: its edge fades out
 
 local Stage = {}
 
@@ -25,7 +26,9 @@ Stage.eye = Vector3.zero -- the camera, in the lane's space
 
 local folder: Folder? = nil
 local base: Part -- things that need a part to hang on
-local balls: { { radius: number, parts: { BasePart }, used: number, last: number } } = {}
+type Balls = { radius: number, parts: { BasePart }, used: number, last: number }
+local balls: { Balls } = {}
+local soft = false
 local rings: { CylinderHandleAdornment } = {}
 local ringN = 0
 local away: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- put out of sight and still there: no need to move it again
@@ -102,7 +105,7 @@ function Stage.open(frame: CFrame)
 	f = make("Folder", { Name = "RideStage", Parent = workspace })
 	folder = f
 	base = Stage.part({ Name = "Base", Size = Vector3.one, Transparency = 1, CFrame = frame })
-	balls, rings = {}, {}
+	balls, rings, soft = {}, {}, false
 	table.clear(away)
 	for _, q in BALLS do
 		local set = { radius = q[1], parts = {} :: { BasePart }, used = 0, last = 0 }
@@ -125,6 +128,38 @@ function Stage.open(frame: CFrame)
 			Visible = false,
 			Parent = base,
 		})
+	end
+end
+
+-- With the sea's picture of a puff the larger drops turn from hard balls into soft spray, as in the film.
+function Stage.soften(puff: Content)
+	if soft then
+		return
+	end
+	soft = true
+	for _, set in balls do
+		if set.radius < SOFT then
+			continue
+		end
+		for i, p in set.parts do
+			p.Transparency = 1
+			local wide = 2 * set.radius * FLUFF
+			local gui = make("BillboardGui", {
+				Adornee = p,
+				LightInfluence = 0,
+				Size = UDim2.fromScale(wide, wide),
+				Parent = p,
+			})
+			make("ImageLabel", {
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(1, 1),
+				ImageContent = puff,
+				ImageColor3 = Color3.fromRGB(240, 246, 252),
+				ImageTransparency = 0.1,
+				Rotation = i * 67 % 360,
+				Parent = gui,
+			})
+		end
 	end
 end
 

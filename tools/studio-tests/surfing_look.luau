@@ -13,7 +13,7 @@ local Props = setmetatable({ STARS = 0, rod = function(grip) return grip end }, 
 local service = { GetService = function(_, name) return if name == "ReplicatedStorage" then offline.node("") else {} end }
 local load = offline.load(
 	{ game = service, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Enum = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return 0 end }) end }) },
-	{ ["client/Sea"] = Sea, ["client/Ride/Stage"] = Stage, ["client/Ride/Props"] = Props, ["client/Fish/FishModel"] = {}, ["client/Ride/Doll"] = {
+	{ ["client/Sea"] = Sea, ["client/Ride/Stage"] = Stage, ["client/Ride/Props"] = Props, ["client/Ride/Boil"] = { KICKS = { 0.17, 0.42, 0.62 }, LAST = 0.78, ready = false, hide = nothing }, ["client/Fish/FishModel"] = {}, ["client/Ride/Doll"] = {
 		mix = function(a, b, t)
 			local q = {}
 			for k, v in a do
@@ -86,7 +86,7 @@ for n, level in { "easy", "medium", "hard", "hard" } do
 	local turned = 0
 	for i = 0, math.floor(Lip.finish * 60) do
 		local e = i / 60
-		local v, p, at = Lip.draw(e, 1 / 60, doll, { small = small, hold = 2.9, below = 1, above = 1 })
+		local v, p, at = Lip.draw(e, 1 / 60, doll, { small = small, hold = 2.9, below = 1, above = 1, long = 5 })
 		for _, q in { v.from, v.to, v.up, p, at } do
 			assert(q.X == q.X and q.Y == q.Y and q.Z == q.Z, `not a number at {e}`)
 		end

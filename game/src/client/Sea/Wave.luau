@@ -135,6 +135,7 @@ do -- where green meets rippled water both start from the dark ripple's colour, 
 end
 
 local Wave = {}
+Wave.puff = nil :: Content?
 Wave.sheet = sheet
 
 local C, S = { {}, {}, {}, {} } :: { { number } }, { {}, {}, {}, {} } :: { { number } }
@@ -334,6 +335,7 @@ function Wave.build(folder: Instance)
 		return Q[j]
 	end)
 	local puff = Pictures.puff()
+	Wave.puff = puff
 	sprays.crash = spray(
 		folder,
 		puff,

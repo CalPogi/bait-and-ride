@@ -179,20 +179,22 @@ def shark():
     extrude(body, .38, color=GREY, bevel=.17, group="shark")
     def on(piece, color, lift=0, group="belly"):
         extrude(piece, .08, loc=(0, -.19 - lift, 0), color=color, bevel=.02, group=group)
-    inner = core(body, .08)
-    belly = [p for p in loop([(.2, 1.35), (-.02, .7), (.02, -.1), (.12, -.95)], 8)]
-    side = [p for p in inner if p[0] > .05 and -.95 < p[1] < 1.35]
-    side.sort(key=lambda p: p[1])
-    on(soften(belly + side, .03, 2), WHITE)
-    mouth = [(-.02, 1.02), (.9, 1.08), (.9, .34), (.4, .5)]
-    mouth = clip(soften(mouth, .1), core(body, .05))
-    on(mouth, "B81F2E", .025, "mouth")
-    for a, b, c in [((.1, 1.04), (.32, 1.05), (.24, .78)), ((.34, 1.05), (.56, 1.06), (.45, .76)), ((.2, .7), (.38, .57), (.38, .86)), ((.4, .56), (.58, .5), (.52, .8))]:
-        on(soften([a, b, c], .025), WHITE, .06, "teeth")
+    # a big red open mouth with one white band of three fat teeth along its top
+    on(clip(soften([(-.16, .98), (.9, 1.14), (.9, -.05), (.14, .36)], .12), core(body, .03)), "B81F2E", .025, "mouth")
+    top = lambda x: 1.0 + .12 * x
+    band_ = [(-.03, top(0) + .06), (.66, top(.66) + .06), (.66, top(.66) - .07)]
+    for i in (2, 1, 0):
+        x0 = .02 + i * .21
+        band_ += [(x0 + .21, top(x0) - .07), (x0 + .105, top(x0) - .4)]
+    band_ += [(-.03, top(0) - .07)]
+    on(soften(band_, .025, 2), WHITE, .06, "teeth")
     ball((.17, .08, .17), loc=(-.08, -.23, 1.13), color=WHITE, group="eye")
     ball((.1, .06, .1), loc=(-.06, -.3, 1.14), color=INK, group="pupil")
-    for z in (.45, .13, -.19):
-        tube(curve([(-.42, -.22, z + .1), (-.28, -.23, z), (-.18, -.22, z - .12)], 6), .045, color=DARK, group=f"gill{z}")
+    for z in (.52, .22):
+        tube(curve([(-.46, -.22, z + .1), (-.32, -.23, z), (-.22, -.22, z - .12)], 6), .05, color=DARK, group=f"gill{z}")
+    # what makes it a board: a fat stripe down the deck and a small fin under the tail
+    on(clip(soften([(-.36, -.98), (-.06, -.98), (-.06, .02), (-.36, .02)], .08), core(body, .07)), ORANGE, .03, "stripe")
+    extrude(soften([(.2, -.3), (.62, -.62), (.94, -1.16), (.52, -1.04), (.2, -1.0)], .14), .18, loc=(0, -.06, 0), color=ORANGE, bevel=.06)
     diag(47)
 
 @icon("ride-rainbow-board")
@@ -264,21 +266,17 @@ def fog():
 
 @icon("wx-aurora")
 def aurora():
-    # three flat ribbons of light waving together, side by side; the tops step up and down like folds of a curtain
-    def curtain(x, top, color, light, y, w=.62):
-        sway = lambda z: x + .24 * math.sin(3.4 * z + .5) + .12 * z
-        half = lambda z: w / 2 * (.78 + .22 * (z + .6) / (top + .6))
-        zs = np.linspace(-.6, top - .16, 9)
-        t = top - .16
-        hem = [(sway(top) + half(top) * .55, top - .02), (sway(top), top - .04), (sway(top) - half(top) * .55, top + .1)]
-        pts = [(sway(z) + half(z), z) for z in zs] + hem + [(sway(z) - half(z), z) for z in zs[::-1]]
-        extrude(loop(pts, 6), .16, loc=(0, y, 0), color=color, bevel=.05, glow=.12, group=f"ray{x}")
-        tube([(sway(z) - .05, y - .09, z) for z in np.linspace(-.5, top - .22, 30)], .055, color=light, glow=.25, group=f"ray{x}")
-    curtain(-.66, 1.05, GREEN, "B6F7A8", -.02)
-    curtain(0, 1.45, TEAL, "9FF2E6", .06)
-    curtain(.66, 1.2, PURPLE, "D9BCFF", -.02)
-    hill = loop([(-1.25, -.8), (-.72, -.4), (-.2, -.5), (.38, -.22), (.95, -.46), (1.25, -.8), (.7, -.98), (0, -1.0), (-.7, -.98)], 8)
-    extrude(hill, .5, loc=(0, -.28, 0), color=WHITE, bevel=.1)
+    # a little night-sky slab: broad green and purple ribbons of light, one star, snow below
+    sky = soften([(-1.2, -1.2), (1.2, -1.2), (1.2, 1.2), (-1.2, 1.2)], .45, 10)
+    extrude(sky, .4, color="1B2A5E", bevel=.12)
+    def ribbon(z, h, color, phase, lift):
+        q = clip(band(z, h, .2, phase, .22, 2.6), core(sky, .1))
+        extrude(q, .1, loc=(0, -.2 - lift, 0), color=color, bevel=.03, glow=.3, group=color)
+    ribbon(.42, .36, "5CF07A", 2.6, 0)
+    ribbon(-.14, .32, "A861FF", 2.6, .01)
+    extrude(star(.27, .45, soft=.08), .12, loc=(-.62, -.25, .82), color=WHITE, bevel=.04, glow=.4)
+    snow = loop([(-1.18, -.72), (-.6, -.48), (-.05, -.68), (.55, -.4), (1.18, -.66), (1.08, -1.08), (.6, -1.19), (-.6, -1.19), (-1.08, -1.08)], 8)
+    extrude(snow, .22, loc=(0, -.26, 0), color=WHITE, bevel=.08)
 
 @icon("wx-blood-moon")
 def bloodmoon():

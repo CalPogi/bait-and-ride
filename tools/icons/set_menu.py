@@ -126,13 +126,17 @@ def sell():
 @icon("ui-surf")
 def surf():
     before = len(parts())
-    def side(z): return .56 * max(0, 1 - (z / 1.5) ** 2) ** .72 * (1 - .06 * z)
-    zs = np.linspace(-1.42, 1.5, 40)
-    board = [(side(z), z) for z in zs] + [(-side(z), z) for z in zs[::-1][1:]]
-    extrude(board, .28, color=TEAL, bevel=.11)
-    zs2 = np.linspace(-1.2, 1.28, 30)
-    extrude([(side(z) * .5, z) for z in zs2] + [(-side(z) * .5, z) for z in zs2[::-1]], .12, loc=(0, -.14, 0), color=YELLOW, bevel=.04)
-    extrude(soften([(-.5, -.12), (.5, .2), (.5, -.14), (-.5, -.46)], .03), .1, loc=(0, -.19, .05), color=WHITE, bevel=.03)
+    def side(z): return .66 * max(0, 1 - (z / 1.55) ** 2) ** .68 * (1 - .06 * z)
+    zs = np.linspace(-1.47, 1.55, 44)
+    # a red fin by the tail, well clear of the rail
+    extrude(soften([(-.3, -.55), (-1.14, -1.4), (-.76, -1.46), (-.2, -1.2)], .14), .18, loc=(0, .08, 0), color=RED, bevel=.06)
+    extrude([(side(z), z) for z in zs] + [(-side(z), z) for z in zs[::-1][1:]], .3, color=TEAL, bevel=.12)
+    # two fat diagonal stripes, cut to the board
+    for z0, c in ((-.18, ORANGE), (-.72, WHITE)):
+        xs = np.linspace(-1, 1, 14)
+        edge = lambda dz: [(x * side(z0 + dz + .45 * x * .6) * .9, z0 + dz + .45 * x * .6) for x in xs]
+        extrude(edge(-.17) + edge(.17)[::-1], .1, loc=(0, -.15, 0), color=c, bevel=.03, group=f"d{c}")
+    extrude([(-.09, -1.3), (.09, -1.3), (.09, 1.36), (-.09, 1.36)], .1, loc=(0, -.17, 0), color=YELLOW, bevel=.04)
     spin(parts()[before:], (0, 40, 0))
 
 @icon("ui-bag")
@@ -186,14 +190,17 @@ def clock():
 
 @icon("ui-cast")
 def cast():
-    # eye, long shank, round bend, barbed point
-    ring(.19, .095, loc=(.3, 0, 1.12), color=STEEL, group="h")
-    bend = [(.3 - .56 + .56 * math.cos(t), 0, -.5 + .56 * math.sin(t)) for t in np.linspace(0, -math.pi, 30)]
-    pts = [(.3, 0, z) for z in np.linspace(.92, -.45, 12)] + bend + [(-.82, 0, z) for z in np.linspace(-.42, .08, 8)]
-    tube(pts, [.14] * 45 + [.13, .11, .09, .05, .03], color=STEEL, group="h", gloss=.7)
-    tube([(-.82, 0, .02), (-.55, 0, -.34)], [.1, .03], color=STEEL, group="h")
-    ball((.34, .34, .44), loc=(.3, -.02, .34), color=ORANGE)
-    cyl(.355, .17, loc=(.3, -.02, .34), color=WHITE, bevel=.03)
+    # a very fat hook: eye, shank, wide round bend, barbed point; a big float on the shank
+    before = len(parts())
+    cx, R = -.32, .75
+    ring(.24, .14, loc=(cx + R, 0, 1.44), color=STEEL, group="h")
+    bend = [(cx + R * math.cos(t), 0, -.5 + R * math.sin(t)) for t in np.linspace(0, -math.pi, 30)]
+    pts = [(cx + R, 0, z) for z in np.linspace(1.12, -.45, 14)] + bend + [(cx - R, 0, z) for z in np.linspace(-.42, .2, 8)]
+    tube(pts, [.24] * 48 + [.22, .17, .09, .04], color=STEEL, group="h", gloss=.7)
+    tube([(cx - R, 0, .1), (cx - R + .44, 0, -.33)], [.17, .04], color=STEEL, group="h")
+    def half(a0, a1, color): lathe([(.6 * math.sin(a), -.7 * math.cos(a)) for a in np.linspace(a0, a1, 16)], loc=(cx + R, -.04, .42), color=color)
+    half(0, math.pi / 2, WHITE); half(math.pi / 2, math.pi, RED)
+    spin(parts()[before:], (0, 24, 0))
 
 @icon("soc-discord")
 def discord():
@@ -238,9 +245,10 @@ def tap():
     before = len(parts())
     tube([(-.3, 0, -.2), (-.3, 0, .92)], .25, color=WHITE, group="palm")
     box((1.3, .56, .92), loc=(.1, .02, -.45), color=WHITE, bevel=.27, group="palm")
-    for x, z in ((.14, .12), (.52, .05), (.82, -.1)):
-        tube([(x, -.05, z - .5), (x, -.05, z)], .2, color=WHITE)
-    tube([(-.92, -.12, -.15), (-.68, -.12, -.5), (-.35, -.12, -.72)], .21, color=WHITE)
+    # the curled fingers are part of the palm (bumpy top, no lines between); only the thumb gets a line
+    for x, z in ((.14, .2), (.5, .1), (.82, -.08)):
+        tube([(x, -.05, z - .5), (x, -.05, z)], .21, color=WHITE, group="palm")
+    tube([(-.92, -.16, -.15), (-.68, -.16, -.5), (-.3, -.16, -.7)], .22, color=WHITE)
     box((1.16, .66, .42), loc=(.1, .02, -1.08), color=SKY, bevel=.12)
     spin(parts()[before:], (0, -22, 0))
 
@@ -294,5 +302,14 @@ def invite():
 def star_():
     extrude(star(1.2, .54), .5, color=GOLD, bevel=.16)
     extrude(star(.6, .54), .14, loc=(0, -.26, -.02), color=YELLOW, bevel=.06)
+
+@icon("ui-camera")
+def camera():
+    """A film camera for the camera shake switch."""
+    box((1.5, .7, 1.05), loc=(-.15, 0, -.2), color=NAVY, bevel=.2)
+    cyl(.42, .3, loc=(-.55, 0, .62), rot=(90, 0, 0), color=SKY, bevel=.1); cyl(.42, .3, loc=(.28, 0, .62), rot=(90, 0, 0), color=SKY, bevel=.1)
+    cyl(.14, .4, loc=(-.55, 0, .62), rot=(90, 0, 0), color=WHITE); cyl(.14, .4, loc=(.28, 0, .62), rot=(90, 0, 0), color=WHITE)
+    extrude([(.55, -.35), (1.05, -.65), (1.05, .25), (.55, -.05)], .5, color=ORANGE, bevel=.06)
+    cyl(.13, .2, loc=(-.6, -.36, -.2), rot=(90, 0, 0), color=RED)
 
 if __name__ == "__main__": main()

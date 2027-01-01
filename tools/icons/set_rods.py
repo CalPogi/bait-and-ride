@@ -75,10 +75,13 @@ def driftwood():
 def fiberglass():
     base(BLUE, WHITE, BLUE, reel=WHITE, hub=BLUE, lc=BLUE, lc2=WHITE)
     for t in (.2, .3): band(t, WHITE, rad(t) + .025, .07)
-    # two big clean line guides on the back
-    for t in (.54, .84):
-        p = off(t, rad(t) + .14)
-        ring(.14, .07, loc=p, color=WHITE)
+    # two small steel line guides: short feet with narrow loops, seen almost side on
+    for t in (.52, .84):
+        p, d, n = at(t)
+        foot = p + n * rad(t) * .7; mid = p + n * (rad(t) + .25)
+        tube([tuple(foot), tuple(p + n * (rad(t) + .08))], .07, color=GREY, group=f"g{t}")
+        pts = [tuple(mid + n * .17 * math.sin(a) + d * .095 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)]
+        tube(pts, .06, color=GREY, closed=True, group=f"g{t}")
 
 def branch(t, h, lean, color):
     a = np.array(off(t, .05)); n = at(t)[2]; d = at(t)[1]
@@ -187,17 +190,18 @@ FLAME = [(0, -.3), (.26, -.14), (.24, .12), (.1, .24), (.08, .08), (0, .28), (-.
 
 @icon("rod-magma")
 def magma():
-    rock = "4B3440"
-    base(rock, rock, ORANGE, reel=rock, hub=ORANGE, lure="drop", lc=ORANGE, line=ORANGE, radii=(.23, .21, .15))
-    # flames on the back
-    for t, s, a in [(.42, 1.05, 12), (.76, .9, 6)]:
-        p = off(t, rad(t) + .14 * s)
-        extrude(loop([(x * s, z * s) for x, z in FLAME], 6), .2, loc=p, rot=(0, -a, 0), color=ORANGE, glow=.35, bevel=.06)
-        extrude(loop([(x * s * .5, z * s * .5) for x, z in FLAME], 6), .14, loc=(p[0] + .02, -.12, p[2] - .07), rot=(0, -a, 0), color=YELLOW, glow=.6, bevel=.04)
-    # one fat glowing crack along the pole
-    pts = [off(t, k * rad(t), rad(t) * .97) for t, k in [(.1, 0), (.2, .4), (.3, -.3), (.42, .35), (.53, -.3), (.65, .35), (.76, -.25), (.88, .25), (.97, 0)]]
-    tube(pts, .05, color=ORANGE, glow=1.2, group="crack")
-    tube([(-.98, -.29, -.93), (-.88, -.29, -.93), (-.84, -.29, -.8), (-.72, -.29, -.78)], .045, color=ORANGE, glow=1.2, group="crack")
+    rock = "4B2E38"
+    base(rock, rock, ORANGE, reel=rock, hub=YELLOW, lure="drop", lc=ORANGE, line=ORANGE, radii=(.29, .27, .19))
+    # two fat flames on the back: orange with a yellow heart
+    for t, s, a in [(.38, 1.8, 20), (.75, 1.55, 10)]:
+        p = off(t, rad(t) + .24 * s)
+        g = f"fl{t}"
+        extrude(loop([(x * s * 1.15, z * s) for x, z in FLAME], 6), .24, loc=(p[0], .04, p[2]), rot=(0, -a, 0), color="FF6A10", glow=.45, bevel=.08, group=g)
+        extrude(loop([(x * s * .68, z * s * .62) for x, z in FLAME], 6), .16, loc=(p[0] + .02, -.14, p[2] - .08 * s), rot=(0, -a, 0), color=YELLOW, glow=.75, bevel=.05, group=g)
+    # wide glowing lava cracks along the pole
+    pts = [off(t, k * rad(t), rad(t) * .9) for t, k in [(.08, -.1), (.22, .6), (.36, -.55), (.5, .55), (.64, -.55), (.78, .5), (.94, -.1)]]
+    tube(pts, [.12, .14, .14, .14, .13, .11, .075], color="FFAA0C", glow=.8, group="crack")
+    tube([(-1.0, -.3, -.93), (-.86, -.3, -.96), (-.82, -.3, -.77), (-.68, -.3, -.76)], .1, color="FFAA0C", glow=.8, group="crack")
 
 def planet_reel():
     c = np.array((.08, -.2, -.55))
@@ -275,31 +279,28 @@ def t2():
 
 @icon("tank-3-big")
 def t3():
-    w, h = 2.6, 1.55
+    # wide and plain: wooden rim, one plant, one fish
+    w, h = 2.9, 1.45
     block(w, h)
-    box((w + .2, 1.1, .28), loc=(0, 0, -.09), color=WOOD, bevel=.1)
-    box((w + .2, 1.1, .26), loc=(0, 0, h + .07), color=WOOD, bevel=.1)
-    sprig(-.7, .28, .76, PINK, -.5)
-    weed(.82, .28, .86, GREEN, -.5)
-    weed(1.05, .28, .55, LEAF, -.53, .09)
-    ball((.27, .16, .17), loc=(-.28, -.48, .33), color=GREY)
-    fish(.2, -.55, .86, 1.05)
-    glint(-1.1, 1.2, .36, -.47)
+    box((w + .22, 1.12, .32), loc=(0, 0, -.1), color=WOOD, bevel=.1)
+    box((w + .22, 1.12, .3), loc=(0, 0, h + .09), color=WOOD, bevel=.1)
+    weed(-.85, .18, 1.02, GREEN, -.52, .15)
+    fish(.38, -.55, .72, 1.5)
+    glint(-1.24, 1.08, .34, -.47)
 
 @icon("tank-4-reef")
 def t4():
-    w, h = 2.6, 1.8
+    # taller, gold corners, crowded with big red and purple corals
+    w, h = 2.4, 2.15
     block(w, h)
-    for x in (-w / 2 - .06, w / 2 + .06): box((.26, 1.08, h + .2), loc=(x, 0, h / 2), color=WOOD, bevel=.1)
-    for z in (-.08, h + .08): box((w + .42, 1.14, .3), loc=(0, 0, z), color=WOOD, bevel=.12)
-    for x in (-w / 2 - .06, w / 2 + .06):
-        for z in (-.08, h + .08): ball(.13, loc=(x, -.6, z), color=GOLD, gloss=.75)
-    sprig(-.72, .28, .9, PINK, -.52, 1.1)
-    sprig(.74, .28, .76, PURPLE, -.52, 1.05)
-    weed(1.02, .28, 1.05, GREEN, -.47)
-    for x, z, r in [(-.14, .36, .2), (.16, .34, .17), (.02, .5, .15)]: ball(r, loc=(x, -.52, z), color=YELLOW)
-    fish(.05, -.56, 1.12)
-    glint(-1.04, 1.42, .34, -.47)
+    for z in (-.1, h + .1): box((w + .22, 1.12, .32), loc=(0, 0, z), color=WOOD, bevel=.1)
+    for x in (-w / 2 - .03, w / 2 + .03):
+        box((.2, 1.06, h + .1), loc=(x, 0, h / 2), color=GOLD, bevel=.07, gloss=.75)
+        for z in (-.1, h + .1): box((.48, 1.22, .48), loc=(x, 0, z), color=GOLD, bevel=.14, gloss=.75)
+    sprig(-.52, .26, 1.4, RED, -.54, 1.4)
+    sprig(.54, .26, 1.08, PURPLE, -.57, 1.4)
+    fish(.46, -.56, 1.68, 1.1)
+    glint(-.92, 1.82, .26, -.47)
 
 @icon("tank-5-deep")
 def t5():
@@ -324,22 +325,20 @@ def t5():
 
 @icon("tank-6-dome")
 def t6():
-    R = 1.3
-    lathe([(0, 0)] + [(R * math.cos(a), R * 1.32 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 30)], color=GLASS)
-    lathe([(0, 0), (R * 1.012, 0), (R * .985, .26), (0, .3)], color=SAND)
-    # gold pedestal
-    lathe([(0, -.56), (1.45, -.56), (1.5, -.44), (1.36, -.36), (1.32, -.18), (1.44, -.1), (1.42, .04), (1.3, .08), (0, .08)], color=GOLD, gloss=.7, bevel=.03)
-    ring(1.35, .055, loc=(0, 0, -.27), rot=(90, 0, 0), color=RED)
-    extrude(scallop(.34), .16, loc=(0, -1.46, -.25), color=CREAM, bevel=.05)
-    for x in (-.78, .78): ball(.13, loc=(x, -1.17, -.27), color=SKY, gloss=.8)
-    # crown knob
-    lathe([(0, 1.65), (.5, 1.65), (.46, 1.81), (.2, 1.89), (0, 1.9)], color=GOLD, bevel=.03)
-    ball(.2, loc=(0, 0, 2.04), color=GOLD, gloss=.75)
-    sprig(-.6, .24, .7, PINK, -1.18, 1.0)
-    sprig(.6, .24, .56, PURPLE, -1.18, .9)
-    weed(.9, .24, .78, GREEN, -1.0)
-    for x, z, r in [(-.16, .34, .18), (.12, .33, .15), (0, .46, .13)]: ball(r, loc=(x, -1.26, z), color=YELLOW)
-    fish(.05, -1.25, 1.18, 1.1)
-    tube(curve([(-.9, -.74, .9), (-.72, -.74, 1.3), (-.44, -.76, 1.53)]), .06, color=FOAM)
+    R, H = 1.75, 2.15
+    lathe([(0, 0)] + [(R * math.cos(a), H * math.sin(a)) for a in np.linspace(0, math.pi / 2, 30)], color=GLASS)
+    lathe([(0, 0), (R * 1.012, 0), (R * .985, .3), (0, .34)], color=SAND)
+    # low gold base
+    lathe([(0, -.34), (1.86, -.34), (1.92, -.2), (1.9, -.02), (1.8, .06), (0, .06)], color=GOLD, gloss=.7, bevel=.03)
+    ring(1.9, .055, loc=(0, 0, -.15), rot=(90, 0, 0), color=RED)
+    # knob on top
+    lathe([(0, H - .03), (.52, H - .06), (.46, H + .13), (.2, H + .22), (0, H + .23)], color=GOLD, bevel=.03)
+    ball(.23, loc=(0, 0, H + .4), color=GOLD, gloss=.75)
+    sprig(-.82, .3, .94, PINK, -1.62, 1.35)
+    sprig(.72, .3, .74, PURPLE, -1.65, 1.25)
+    weed(1.24, .3, .98, GREEN, -1.3, .12)
+    for x, z, r in [(-.18, .42, .22), (.17, .4, .18), (0, .58, .16)]: ball(r, loc=(x, -1.74, z), color=YELLOW)
+    fish(.1, -1.6, 1.4, 1.6)
+    tube(curve([(-1.32, -1.0, 1.0), (-1.1, -1.0, 1.55), (-.68, -1.02, 1.9)]), .08, color=FOAM)
 
 if __name__ == "__main__": main()

@@ -1,5 +1,5 @@
 -- Writes the "?"'s ball and whirlpool (client/Ride/Boil) as triangles, to look at them outside Studio:
---   lune run tools/studio-tests/whirlpool.luau OUT; lune run tools/studio-tests/foam_picture.luau OUT/foam
+--   lune run tools/studio-tests/whirlpool.luau OUT [FROM TO]; lune run tools/studio-tests/foam_picture.luau OUT/foam
 --   python3 tools/studio-tests/whirlpool.py OUT
 local fs = require("@lune/fs")
 local out = require("@lune/process").args[1]
@@ -52,11 +52,16 @@ local Boil = load("client/Ride/Boil")
 Boil.build()
 assert(Boil.ready, "not built")
 local glows = { roblox.Color3.fromRGB(120, 200, 255), roblox.Color3.fromRGB(110, 220, 140), roblox.Color3.fromRGB(90, 150, 255), roblox.Color3.fromRGB(190, 110, 255) }
-for shot, u in { 0.12, 0.45, 0.7, 0.88 } do
+-- from=0.3 to=0.64: ten moments evenly between those
+local first, last = tonumber(require("@lune/process").args[2]) or 0.3, tonumber(require("@lune/process").args[3]) or 0.633
+for shot = 1, 10 do
+	local u = first + (last - first) * (shot - 1) / 9
 	table.clear(puffs)
-	local at, eye = V.new(0, 30, 0), V.new(20, 26, -8)
+	local at = V.new(0, 30, 0)
+	local w = 0.62 + 0.38 * u
+	local eye = at + V.new(math.cos(w) * 20, 1.2 * u - 3.2, -math.sin(w) * 20)
 	local before = os.clock()
-	Boil.draw(u, at, 12, glows, eye, u * 2)
+	Boil.draw(u, at, 0, glows, eye, u * 2)
 	if shot == 1 then
 		print(`{math.round((os.clock() - before) * 1e5) / 100} ms outside Studio`)
 	end

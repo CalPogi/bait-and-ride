@@ -1,17 +1,17 @@
-"""Draws what whirlpool.luau wrote: OUT/whirlpool.png, four moments of the "?". A rough stand-in for Roblox."""
+"""Draws what whirlpool.luau wrote: OUT/whirlpool.png, ten moments of the "?". A rough stand-in for Roblox."""
 import sys, numpy as np
 from PIL import Image
-out = sys.argv[1]; W, H = 420, 620
+out = sys.argv[1]; W, H = 300, 300
 raw = np.fromfile(f"{out}/foam-white.bin", np.uint8)
 thick, pale = raw[:512*256].reshape(512, 256)/255, raw[512*256:].reshape(512, 256)/255
-eye = np.array([20., 26, -8]); to = np.array([0, 25., 0])
+eye = np.array([14.3, 27.6, -14]); to = np.array([0, 28., 0])
 f = to-eye; f /= np.linalg.norm(f); r = np.cross(f, [0, 1, 0]); r /= np.linalg.norm(r); up = np.cross(r, f)
-S = H/2/np.tan(np.radians(34))
+S = H/2/np.tan(np.radians(27))
 def project(p):
     d = p-eye; z = d@f
     return W/2+(d@r)/z*S, H/2-(d@up)/z*S, z
 sheets = []
-for shot in range(1, 5):
+for shot in range(1, 11):
     img = np.zeros((H, W, 3)); g = np.linspace(0, 1, H)[:, None]
     img[:] = (np.array([.10, .16, .32])*(1-g)+np.array([.03, .09, .22])*g)[:, None]
     layers = []
@@ -33,7 +33,7 @@ for shot in range(1, 5):
             i, j = (q[:, 4] % 1*512).astype(int) % 512, (q[:, 3] % 1*256).astype(int) % 256
             al = thick[i, j]*q[:, 8]; v = pale[i, j][:, None]
             tex = np.array([150, 166, 186])/255+np.array([96, 75, 44])/255*v
-            col = tex*q[:, 5:8]*1.15
+            col = tex*q[:, 5:8]*1.1
         else:
             al = (.8 if name == "Ball" else .85)*q[:, 8]; col = q[:, 5:8]*(.8+.2*np.sin(q[:, 3:4]*40)*np.sin(q[:, 4:5]*30))
         img[Y[m], X[m]] = img[Y[m], X[m]]*(1-al[:, None])+np.clip(col, 0, 1)*al[:, None]
@@ -43,4 +43,4 @@ for shot in range(1, 5):
         Y, X = np.ogrid[:H, :W]; a = np.clip(1-((X-x)**2+(Y-y)**2)/s**2, 0, 1)[..., None]*.7
         img = img*(1-a)+a
     sheets.append(img)
-Image.fromarray((np.clip(np.hstack(sheets), 0, 1)*255).astype(np.uint8)).save(f"{out}/whirlpool.png")
+Image.fromarray((np.clip(np.vstack([np.hstack(sheets[:5]), np.hstack(sheets[5:])]), 0, 1)*255).astype(np.uint8)).save(f"{out}/whirlpool.png")

@@ -28,7 +28,7 @@ function Prices.load(items: { StoreData.StoreItem }, done: () -> ())
 				then Enum.InfoType.GamePass
 				else Enum.InfoType.Product
 			local ok, info =
-				pcall(MarketplaceService.GetProductInfo, MarketplaceService, item.robloxId, kind)
+				pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, item.robloxId, kind)
 			local price = if ok and type(info) == "table" then info.PriceInRobux else nil
 			if type(price) ~= "number" then
 				asked[item.id] = nil -- try again the next time the page opens

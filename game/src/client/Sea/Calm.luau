@@ -26,6 +26,15 @@ do
 end
 local N = #line
 
+-- Beyond the haze the sheet is one flat colour: there it is raised to the camera's height, so that its edge
+-- lies on the horizon from anywhere and never shows.
+local rim: { number } = table.create(N * N, 0)
+for j = 1, N do
+	for i = 1, N do
+		rim[(j - 1) * N + i] = SeaShape.rim(line[i], line[j])
+	end
+end
+
 local Calm = {}
 
 local sheet = Sheet.new(N, N, function()
@@ -60,7 +69,7 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 	-- the ripples drift slowly with the long swell
 	local u0 = (cx - floor(cx / tile) * tile - (t * 2.2) % tile) / tile
 	local v0 = (cz - floor(cz / tile) * tile + (t * 0.7) % tile) / tile
-	local n = 0
+	local n, height = 0, max(0, eye.Y)
 	for j = 1, N do
 		local z = cz + line[j]
 		local p = T1.kz * z - T1.w * t + T1.ph
@@ -98,7 +107,7 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 			else
 				base[n] = NAVY
 			end
-			at[n] = create(line[i], y, line[j])
+			at[n] = create(line[i], y + rim[n] * height, line[j])
 			uv[n] = Vector2.new(u0 + line[i] / tile, v)
 		end
 	end

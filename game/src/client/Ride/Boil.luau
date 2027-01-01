@@ -25,14 +25,16 @@ Boil.ready = false
 
 local WAYS = { V(0.55, 0.25, -0.8).Unit, V(0.75, -0.15, 0.65).Unit, V(0.62, 0.72, -0.3).Unit }
 local ROWS, ROUND = 18, 26 -- of the ball
-local LAYERS, LONG, TURNS = 2, 22, 25 -- of the funnel: dark water, and the foam that winds up around it
+local LAYERS, LONG, TURNS = 1, 24, 31 -- of the funnel: blue water, and the torn foam that rushes up around it. One layer
+-- of foam: two of them cover each other's holes, and the column turns into a white tube
 -- The foam's pictures side by side round the column, how often they wind round it on the way up, and how many studs
 -- of height one picture covers: large torn patches, as in the film
-local BANDS, TWIST, PATCH = 4, 0.35, 15
+local BANDS, TWIST, PATCH = 2, 0.45, 8
 local CLIMB = 24 -- studs a second the water goes up
 local DEEP, CLEAR, SKY =
 	Color3.new(0.02, 0.15, 0.30), Color3.new(0.06, 0.56, 0.60), Color3.new(0.50, 0.76, 0.90)
 local WHITE = Color3.new(1, 1, 1)
+local SHADE, FOAM = Color3.new(0.14, 0.33, 0.45), Color3.new(0.62, 0.68, 0.72) -- of the foam: brighter and it is flat white
 
 type Mesh = {
 	part: MeshPart,
@@ -44,6 +46,7 @@ type Mesh = {
 	color: { Color3 },
 	rest: { Vector2 }, -- where each point lies on the picture
 	uv: { Vector2 },
+	thick: { number }, -- how much of its picture shows, 0 to 1
 }
 local ball: Mesh
 local funnel: Mesh
@@ -64,7 +67,8 @@ local function weave(
 	local mesh = AssetService:CreateEditableMesh()
 	assert(mesh, "no memory left for the ball of water")
 	local away = mesh:AddNormal(Sheet.AWAY)
-	local m = { vid = {}, uid = {}, cid = {}, at = {}, color = {}, rest = {}, uv = {} } :: any
+	local m =
+		{ vid = {}, uid = {}, cid = {}, at = {}, color = {}, rest = {}, uv = {}, thick = {} } :: any
 	for g = 1, grids do
 		for j = 1, rows do
 			for i = 1, across do
@@ -124,6 +128,8 @@ function Boil.build()
 		end, function(_, j, i)
 			return Vector2.new((i - 1) / (ROUND - 1) * 2, (j - 1) / (ROWS - 1))
 		end, Sea.Pictures.water("j"), "Ball")
+		local foam = Sea.Pictures.wake()
+		foam.EmissiveStrength *= 0.2 -- it is seen against the dark: with the wake's glow it is flat white, like paper
 		funnel = weave(LAYERS, LONG, TURNS, function(g, j, i)
 			local w = (i - 1) / (TURNS - 1) * 2 * PI
 			return V(cos(w) * 13, mix(-32, 6, (j - 1) / (LONG - 1)), sin(w) * 13)
@@ -133,15 +139,13 @@ function Boil.build()
 			local there = math.abs((round * BANDS) % 2 - 1)
 			-- one whole picture higher once round, so that the foam winds and never looks mirrored
 			return Vector2.new(0.16 + 0.68 * there, g * 0.31 + round)
-		end, Sea.Pictures.wake(), "Whirlpool")
+		end, foam, "Whirlpool")
 		for g = 0, LAYERS - 1 do -- it has no edge: it thins out into the sea and into the ball
 			for j = 0, LONG - 1 do
 				local v = j / (LONG - 1)
 				for i = 1, TURNS do
-					funnel.mesh:SetColorAlpha(
-						funnel.cid[(g * LONG + j) * TURNS + i],
-						ease(0, 0.16, v) * (1 - ease(0.93, 1, v)) * (if g == 0 then 1 else 0.6)
-					)
+					funnel.thick[(g * LONG + j) * TURNS + i] = ease(0, 0.16, v)
+						* (1 - ease(0.93, 1, v))
 				end
 			end
 		end
@@ -268,7 +272,7 @@ function Boil.draw(
 	local gone = ease(Boil.LAST + 0.04, 0.97, u)
 	local top = -0.6 * tall * size
 	local foot = mix(math.clamp(sea - at.Y, -34, top - 6), top - 0.5, gone ^ 1.5)
-	local wide = 0.6 * size * thin * (1 - 0.35 * gone)
+	local wide = 0.68 * size * thin * (1 - gone) ^ 0.7 -- at the end it runs out to a thread, not to a stump
 	local rush = 0 -- seconds the kicks have added, only ever more
 	for i, k in KICKS do
 		local a = (u - k) * 2
@@ -280,8 +284,8 @@ function Boil.draw(
 	local up = CLIMB * run
 	-- w: round it, h: studs up in the water itself
 	local function lumps(w: number, h: number): number
-		return 0.10 * sin(2 * w + h * 0.42)
-			+ 0.08 * sin(3 * w - h * 0.71 + 1.3)
+		return 0.13 * sin(2 * w + h * 0.42)
+			+ 0.10 * sin(3 * w - h * 0.71 + 1.3)
 			+ 0.07 * sin(h * 0.93 + 2.1 * sin(w))
 			+ 0.05 * sin(5 * w + h * 1.37 + 4)
 	end
@@ -304,7 +308,7 @@ function Boil.draw(
 			end
 			r += if g == 0 then -0.16 elseif g == 1 then 0 else 0.22
 			-- it swings like a hose, but both ends stay under the ball's middle
-			local sway = sin(PI * v) * (1 - 0.6 * gone)
+			local sway = sin(PI * v) * (1 - gone)
 			local cx = sway * (0.75 * sin(t * 3.1 - v * 4) + 0.3 * sin(t * 5.3 + v * 7))
 			local cz = sway * 0.75 * cos(t * 2.6 - v * 3.5)
 			for i = 0, TURNS - 1 do
@@ -324,7 +328,13 @@ function Boil.draw(
 					m.color[n] = c:Lerp(SKY, 0.5 * (1 - math.abs(front)) ^ 3)
 				else
 					-- lumps that stand out catch the light; the sides are in shade
-					local c = SKY:Lerp(WHITE, clamp01(0.75 + 0.5 * front + 1.6 * lump))
+					local c = SHADE:Lerp(FOAM, clamp01(0.4 + 0.6 * front + 2.5 * lump))
+					-- torn open in large patches that travel up with the water, where the blue inside shows
+					local h = y - up
+					local hole = sin(2 * w + 0.9 * h + 1.5 * sin(0.47 * h))
+							* sin(0.8 * h - 3 * w + 2)
+						+ 0.35 * sin(5 * w + 1.9 * h)
+					m.mesh:SetColorAlpha(m.cid[n], m.thick[n] * (1 - 0.9 * ease(0.04, 0.3, hole)))
 					m.color[n] = c:Lerp(hot, clamp01(glow * 0.16))
 				end
 				local rest = m.rest[n]
@@ -363,6 +373,17 @@ function Boil.draw(
 			at.Y + foot + 0.3 + 1.2 * rand(j * 17) * (1 + sin(t * 6 + j)),
 			at.Z + sin(w) * far,
 			(0.35 + 0.5 * rand(j * 19)) * (1 - gone)
+		)
+	end
+
+	for j = 1, 16 do -- and where it shoots into the ball, so that no edge shows there
+		local w = j * 2.4 + run * 3
+		local d = wide * (0.75 + 0.5 * rand(j * 41))
+		Stage.puff(
+			at.X + cos(w) * d,
+			at.Y + top - 0.25 * size + 0.9 * sin(t * 9 + j * 1.7),
+			at.Z + sin(w) * d,
+			(0.3 + 0.45 * rand(j * 43)) * (1 - gone)
 		)
 	end
 

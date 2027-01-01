@@ -14,6 +14,9 @@ Newest first. Each one has a date and a **Why**.
 
 - **2027-01-02: The loading screen shows the rider's rod and a hooked marlin dragging them.**
   **Why:** Kiel: "wheres the rod and the fish dragging".
+- **2027-01-02: The top of the wave is one smooth green, on the full and the light sea.** The lip has no foam picture of its own any more; only the spray makes it white. ![[wave-top-kiel-before-after.jpg]] (Kiel's picture, the same spot drawn outside Studio, and after the fix.)
+  **Why:** Kiel: "wtf is this", "whole ride, the top of the wave looks like that". Part of the crest used the dark open-sea foam picture, with hard edges, and the light sea's large cells made it a wide band. Check the wave from above too: `AIR=12 SEA_LIGHT=1 python3 tools/studio-tests/water/preview-ride.py`.
+
 - **2027-01-02: Nobody wins a ride by doing nothing.** After 1.5 s without steering the board slides down twice as fast and lost hearts stop coming back (`idle` in `shared/Surf`). Doing nothing now loses 99 to 100% of the rides (Common was 68%); made-up players catch as much as before.
   **Why:** Kiel: "the run is too easy". Hearts that come back (Claude's idea) let an idle player through.
 

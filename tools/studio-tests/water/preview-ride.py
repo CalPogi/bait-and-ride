@@ -1,4 +1,4 @@
-# ride.py OUTPREFIX texdir T1,T2..
+# ride.py OUTPREFIX texdir T1,T2..   texdir: tools/studio-tests/water/data. AIR=12: from above the lip, as in a jump. SEA_LIGHT=1: the light sea
 import re,subprocess,json,sys,os
 r='/home/user/bait-and-ride/';o=sys.argv[1];tx=sys.argv[2];Ts=sys.argv[3]
 s=open(r+'game/src/client/Sea/Wave.luau').read();s=s[:s.index('-- ---------- spray')]
@@ -12,6 +12,7 @@ s=s.replace('local Sheet = require(script.Parent.Sheet)\n','').replace('local cr
 s=s.replace('eye: Vector3','eye: any').replace('Vector2.new','(function(a,b) return {a,b} end)')
 d=open(r+'tools/studio-tests/sea_drive.client.luau').read()
 s+='\nlocal Vector3={new=function(x,y,z) return {X=x,Y=y,Z=z} end}\nlocal function smooth(a,b,x) return ease(a,b,x) end\n'+d[d.index('local function at(T, t0)'):d.index('local clock, began')]
+s+='\nlocal AIR='+os.environ.get('AIR','nil')
 s+='''
 for _,T in {%s} do local w,p,n=at(T,40)
  -- the game's own camera (Surfing.view), at rest
@@ -22,10 +23,11 @@ for _,T in {%s} do local w,p,n=at(T,40)
  e.Y=max(e.Y,SeaShape.around(w,e.X,e.Z)+2.5)
  Wave.fill(w,e :: any,true)
  local o={} for k=1,NQ*NK do local a,u,c=sheet.at[k],sheet.uv[k],sheet.color[k] o[k]=string.format("%%.2f,%%.2f,%%.2f,%%.4f,%%.4f,%%.3f,%%.3f,%%.3f",a.x,a.y,a.z+w.z,u[1],u[2],c[1],c[2],c[3]) end
+ if AIR then local top,ty=SeaShape.face(w,p.Z-w.z,1) local px,py=top+4,ty+AIR e={X=px+2,Y=py+5,Z=p.Z+24} p={X=px-1,Y=py-2,Z=p.Z} end
  local l={} for j=1,NQ-1 do for i=1,NK-1 do local c=levelOf(j,i) table.insert(l,if c=='O' then (if w.size>.9 then 'E' else '0') elseif c=='o' then (if w.size>.9 then 'e' else '0') else Pictures.pick(c)) end end
  print(NK.."|"..table.concat(o,",").."|"..table.concat(l).."|"..table.concat(lit,",").."|"..table.concat({e.X,e.Y,e.Z,p.X+ux*3.8,p.Y+uy*3.8,p.Z-14,66+10*tk},",")) end
 '''%Ts
-p=r+'tools/studio-tests/_c.luau';open(p,'w').write(s);q=subprocess.run(['/tmp/luau/luau',p],capture_output=True,text=True);os.remove(p)
+p=r+'tools/studio-tests/_c'+str(os.getpid())+'.luau';open(p,'w').write(s);q=subprocess.run([os.environ.get('LUAU','luau'),p],capture_output=True,text=True);os.remove(p)
 S=[]
 for l in q.stdout.strip().split('\n'):
     if l.count('|')<4: sys.exit(l[-500:]+q.stderr[-1500:])

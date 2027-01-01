@@ -51,6 +51,7 @@ Sheet.TILE = 40 -- studs one picture covers
 Sheet.WRAP = 160 -- where the sheets start counting again: a whole number of pictures
 Sheet.AWAY = AWAY
 Sheet.normal = AWAY :: any
+Sheet.still = false -- only in tests: see Sea's TestSea
 Sheet.drift = 0 -- studs the ripples have slid under the waves ridden so far
 
 export type Sheet = typeof(setmetatable(
@@ -165,6 +166,9 @@ function Sheet.look(look: any)
 end
 
 function Sheet.send(self: Sheet, all: boolean)
+	if Sheet.still then
+		return
+	end
 	local at, uv, color = self.at, self.uv, self.color
 	for i, p in self.pieces do
 		local index, P, U, mid = p.index, p.at, p.uv, p.mid

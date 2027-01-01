@@ -26,6 +26,13 @@ Sea.puff = nil :: Content? -- a soft round puff of spray
 
 Sea.wake = Wake.draw -- the board's white trail: Sea.wake(Sea.lane(), points)
 
+-- Studio only, for tools/studio-tests/sea_cost.luau: the workspace attribute TestSea leaves one thing out, to see
+-- what it costs ("still": the sheets, "unsent": moving their meshes, "sink": lowering the map's water).
+local STUDIO = RunService:IsStudio()
+local function without(what: string): boolean
+	return STUDIO and workspace:GetAttribute("TestSea") == what
+end
+
 local lane = CFrame.identity
 local riding: Wave.Wave? = nil
 
@@ -123,9 +130,14 @@ local function sink()
 		lower(middle.X + spots[n].X, middle.Z + spots[n].Z)
 		done += 1
 		if done % 4 == 0 then -- a small part of each frame: the near ones once round in about 3 seconds
-			task.wait()
+			debug.profileend()
+			repeat
+				task.wait()
+			until not without("sink")
+			debug.profilebegin("Sink")
 		end
 	end
+	debug.profilebegin("Sink")
 	while true do
 		local eye = workspace.CurrentCamera.CFrame
 		local look = eye.LookVector * Vector3.new(1, 0, 1)
@@ -191,6 +203,11 @@ function Sea.start()
 		local eye = lane:PointToObjectSpace(view.Position)
 		Sheet.look(lane:VectorToObjectSpace(view.LookVector))
 		local w = if Sea.ready then riding else nil
+		if without("still") and (w ~= nil) == onWave then
+			return
+		end
+		Sheet.still = without("unsent")
+		debug.profilebegin("Sea")
 		if (w ~= nil) ~= onWave then
 			onWave = w ~= nil
 			cut = true
@@ -207,6 +224,7 @@ function Sea.start()
 		else
 			Calm.step(lane, eye, Sea.now(), cut)
 		end
+		debug.profileend()
 	end)
 end
 

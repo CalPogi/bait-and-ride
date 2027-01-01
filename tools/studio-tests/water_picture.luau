@@ -10,10 +10,7 @@ local start = assert(src:find("local since = 0", 1, true))
 src = src:sub(start)
 local from = assert(src:find("local function raw(", 1, true))
 local to = assert(src:find("Pictures.raw = raw", 1, true))
-src = "local Pictures = { GLOW = 0.47, BUSY = 1e9 }\n"
-	.. src:sub(1, from - 1)
-	.. "local raw = RAW\n"
-	.. src:sub(to)
+src = "local Pictures = { GLOW = 0.47, BUSY = 1e9 }\n" .. src:sub(1, from - 1) .. "local raw = RAW\n" .. src:sub(to)
 
 local AssetService = {
 	CreateEditableImage = function(_, o)
@@ -37,9 +34,11 @@ local Pictures = luau.load(src, {
 		RAW = function(name)
 			return buffer.fromstring(fs.readFile(dir .. "/" .. name))
 		end,
-		Content = { fromObject = function(x)
-			return x
-		end },
+		Content = {
+			fromObject = function(x)
+				return x
+			end,
+		},
 		Enum = { AlphaMode = { Overlay = 1 } },
 		Vector2 = {
 			zero = 0,

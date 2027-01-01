@@ -1217,7 +1217,7 @@ local function draw(dt: number)
 
 	local tugging = if reeling(t) then moment(t) else nil
 	if tugging then
-		Tug.step(tugging, dt)
+		Tug.step(tugging, dt, t > FAIL)
 	end
 	shoot(R, F, leapR, leapX)
 	Stage.begin(from)

@@ -51,9 +51,10 @@ local function go(a: number, b: number, rate: number, dt: number): number
 	return mix(a, b, 1 - exp(-rate * dt))
 end
 
-function Tug.step(e: Fight.Moment, dt: number)
+-- lost: the fish is gone, so the camera comes back to the player.
+function Tug.step(e: Fight.Moment, dt: number, lost: boolean)
 	local wild = e.mood == "thrash"
-	local hand = if abs(e.steer) < 0.3 then 0 else math.sign(e.steer)
+	local hand = if lost or abs(e.steer) < 0.3 then 0 else math.sign(e.steer)
 	if e.mood ~= mood then
 		mood = e.mood
 		kick = if wild then 1 elseif mood == "run" then 0.8 else kick
@@ -64,7 +65,7 @@ function Tug.step(e: Fight.Moment, dt: number)
 	hot = go(hot, if e.wrong then 1 else 0, 12, dt)
 	bend =
 		go(bend, if wild then (if hand ~= 0 then 0.95 else 0.22) else 0.55 + 0.45 * e.pull, 12, dt)
-	across = go(across, e.fx, 3.2, dt)
+	across = go(across, if lost then 0 else e.fx, 3.2, dt)
 	near = clamp01((Fight.DUEL.from - e.dist) / (Fight.DUEL.from - Fight.DUEL.near))
 	slide = go(slide, -0.55 * (1 - e.pull) * (if mood == "run" then 1 else 0.3), 4, dt)
 	crank += dt * 12 * e.pull

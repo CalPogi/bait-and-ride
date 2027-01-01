@@ -183,12 +183,29 @@ local ARM = {
 	{ SLIPS[2] + 0.08, 1.9 },
 	{ 9, 1.93 },
 }
+-- The dock gives with the post: pulled after the hand, it shudders at every jerk and springs back.
+local LETS_GO = 3.22
+local function postLean(e: number): number
+	if e < CATCH then
+		return 0
+	elseif e > LETS_GO then
+		return 0.2 * exp((LETS_GO - e) * 3) * cos((e - LETS_GO) * 27)
+	end
+	local function wobble(x: number, much: number): number
+		return if e > x then much * exp((x - e) * 4.5) * sin((e - x) * 24) else 0
+	end
+	return 0.13 * ease(CATCH, CATCH + 0.1, e)
+		+ wobble(CATCH, 0.08)
+		+ wobble(SLIPS[1], 0.07)
+		+ wobble(SLIPS[2], 0.07)
+		+ 0.07 * ease(LETS_GO - 0.35, LETS_GO, e)
+end
 local function gripAt(e: number): Vector3
 	local slipped = 0
 	for _, x in SLIPS do
 		slipped += 0.3 * ease(x, x + 0.08, e)
 	end
-	return POST + V(-0.15, -0.05 - 0.25 * slipped, 0.42 - 1.5 * slipped)
+	return POST + V(-0.15, -0.05 - 0.25 * slipped, 0.42 - 1.5 * slipped - postLean(e) * 2.1)
 end
 local YAW = 1.4
 local function hangAt(e: number): Vector3
@@ -896,6 +913,9 @@ function Pulls.player(s: number, t: number): (CFrame, Pose, Vector3)
 	if e > UP - 0.1 and e < UP + 0.5 then
 		p.handL += V(0, 0.5 * sin(e * 24) * (1 - ease(UP, UP + 0.45, e)), 0)
 	end
+	if e > 0 and e < WET then -- the head is left behind at every jerk
+		p.nod += 0.4 * tugAt(e)
+	end
 	if e > RIP then -- the rod points along the line, not into the water
 		p.rodE = mix(
 			p.rodE,
@@ -1045,6 +1065,40 @@ function Pulls.view(s: number): View
 	return q
 end
 
+-- ---------- the dock that gives ----------
+-- Posts and planks are one mesh, so the whole end of the dock moves with the post, on this screen only.
+local dock: { [BasePart]: CFrame } = {}
+local function dockBack()
+	for part, home in dock do
+		part.CFrame = home
+	end
+	table.clear(dock)
+end
+local function giveDock(e: number)
+	if not now.post or e < CATCH or e > RIP + 1.3 then
+		if next(dock) then
+			dockBack()
+		end
+		return
+	end
+	if not next(dock) then
+		local map = workspace:FindFirstChild("Map")
+		local mid = (Stage.frame * CFrame.new(0, 0, -DOCK + 18)).Position
+		for _, p in if map then map:GetDescendants() else {} do
+			if p:IsA("MeshPart") and (p.Name == "Dock_W" or p.Name == "Outline") then
+				local d = p.Position - mid
+				if V(d.X, 0, d.Z).Magnitude < 9 and p.Size.Z > 30 and p.Size.Z < 45 then
+					dock[p] = p.CFrame
+				end
+			end
+		end
+	end
+	local give = Stage.frame:VectorToWorldSpace(V(0, 0, -2.1 * postLean(e)))
+	for part, home in dock do
+		part.CFrame = home + give
+	end
+end
+
 -- ---------- chips, dust, drops, scrapes ----------
 local CHIPS, DUST = 90, 44
 local WOODS = { "f0b35c", "b5652b", "6b3a1e", "ffd08a" }
@@ -1090,6 +1144,7 @@ function Pulls.effects(before: number, s: number, dt: number, cameIn: number)
 	local function hit(x: number): boolean
 		return was < x and e >= x and e - was < 0.3
 	end
+	giveDock(e)
 	local p = Pulls.fish(s, cameIn)
 	if dt > 0 and e - was < 0.3 then
 		if e < 0 then
@@ -1230,6 +1285,7 @@ end
 
 -- Chips and dust out of sight.
 function Pulls.clear()
+	dockBack()
 	table.clear(bits)
 	for _, list in { chips, dust, scrapes } do
 		for _, p in list do

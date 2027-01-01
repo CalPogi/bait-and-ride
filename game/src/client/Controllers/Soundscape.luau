@@ -153,7 +153,7 @@ local function rideSounds()
 	Audio.loop("heart-loop", heart)
 	Audio.loop("wind-loop", if h then h.air else 0, if h and h.boil > 0 then 0.7 else 1)
 	Audio.loop("boil-loop", if h then h.boil else 0)
-	Audio.muffle(math.floor(tube * 20 + 0.5) / 20)
+	Audio.muffle(math.floor(math.max(tube, if h then h.under else 0) * 20 + 0.5) / 20)
 	-- quiet when the line goes dead, and while the fish stops fighting, so that what follows lands
 	local quiet = h ~= nil and h.quiet
 	Audio.music(

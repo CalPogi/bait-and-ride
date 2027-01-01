@@ -5,7 +5,16 @@ Newest first. Each one has a date and a **Why**.
 - **2027-01-02: Every moment of the new catch gets its own sound.** The wave, the tube, white water, each of the five pulls, the "?" and the splash down, still only real recordings from Roblox's library. Which ones is Claude's pick. See [[Sound]].
   **Why:** Kiel: "sfx could be improve as well", and the new catch was mostly silent.
 
-- **2027-01-02: Every ride on the wave is put together anew, longer and harder.** Sections in an order that hangs on the fish's luck, about 13, 20 and 28 seconds, white water on the wall to get past, hearts that come back after 5 s without a fall, and no more hopping along by holding one key. Coins on the water pay 2% instead of 3% of the fish, as there are more of them. See [[One whole catch]].
+- **2027-01-02: One coin design in the whole game, also on the wave.** Gold with a raised star, as on the new screens; the star is not confirmed by Kiel yet, so it is one list of corners (`MARK` in `client/Ride/Surfing.luau`).
+  **Why:** Kiel: "only one coin design in the whole game pls".
+
+- **2027-01-02: A lost ride ends in a wipeout.** The wave breaks over the player, who comes up beside the board and watches the fish leave. See [[One whole catch]].
+  **Why:** Kiel, on the picture of the rider standing stiffly on a flat sea: "wtf is this animation in this state".
+
+- **2027-01-02: The "?" ball stands on one centred whirlpool instead of loose ribbons of water.** See [[One whole catch]].
+  **Why:** Kiel: "the whirlpool couldve been better, center it".
+
+- **2027-01-02: Every ride on the wave is put together anew, longer and harder.** Sections in an order that hangs on the fish's luck, about 14, 20 and 28 seconds, white water on the wall to get past, hearts that come back after 5 s without a fall, and no more hopping along by holding one key. Coins on the water pay 2% instead of 3% of the fish, as there are more of them. See [[One whole catch]].
   **Why:** Kiel: "the run is too easy and the wave are too consistent to the point it's the same run every time the player plays, also I want it to be longer". The white water is the wave's own, not the rocks and barrels Kiel turned down; it is Claude's idea, as are the hearts coming back.
 
 - **2027-01-01: Every ride gets its own wave.** Height, steepness, and where its peaks and dips come differ from ride to ride; the film's wave is the middle one. See [[Surf wave]].

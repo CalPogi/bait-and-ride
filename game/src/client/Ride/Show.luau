@@ -31,6 +31,7 @@ local POSES = require(script.Parent.Poses)
 local Props = require(script.Parent.Props)
 local Pulls = require(script.Parent.Pulls)
 local RideHud = require(script.Parent.RideHud)
+local Spill = require(script.Parent.Spill)
 local Stage = require(script.Parent.Stage)
 local Surfing = require(script.Parent.Surfing)
 local Tug = require(script.Parent.Tug)
@@ -1267,11 +1268,47 @@ local function drawLip(d: Doll.Doll, dt: number): (Rider, Vector3)
 	return { p = p, r = -p.Z, yaw = 0, pitch = 0, roll = 0, head = 0, on = nil, e = nil }, seen
 end
 
+-- A ride on the big wave that was lost: see Spill.
+local spillOn = false
+local function spilling(): boolean
+	local e = log[#log]
+	return FAIL < NEVER and t >= FAIL and FAIL > ON and e ~= nil and e.part == "wave" and Sea.ready
+end
+local function drawSpill(d: Doll.Doll): (Rider, Vector3)
+	local e = t - FAIL
+	Stage.frame = Show.lane
+	Stage.base().CFrame = Stage.frame
+	Stage.begin(from)
+	if not spillOn then
+		spillOn = true
+		local m = moment(FAIL) :: Fight.Moment
+		local on = Surfing.place(m, FAIL - ON, 0)
+		Spill.begin({
+			me = on.me,
+			board = on.board,
+			pose = poseAt(FAIL),
+			moment = m,
+			at = FAIL - ON,
+			view = { from = from, to = to, up = upward, fov = fov },
+		})
+	end
+	Props.smudge(nil, 0, 1, 0, e)
+	local view = Spill.draw(e, d)
+	from, to, upward, fov, tilt = view.from, view.to, view.up, view.fov, 0
+	Stage.finish()
+	film()
+	local p = Spill.at(e)
+	return { p = p, r = -p.Z, yaw = 0, pitch = 0, roll = 0, head = 0, on = nil, e = nil }, p
+end
+
 local function draw(dt: number)
 	local d = doll :: Doll.Doll
 	passed = dt
 	if t >= LIP then
 		return drawLip(d, dt)
+	end
+	if spilling() then
+		return drawSpill(d)
 	end
 	local start = if t > LEAVE and #log > 0 then moment(max(t, ON)) else nil
 	if start and t < LEAP + FREEZE[1] then -- the flash of the burst hides the change back to the calm sea
@@ -1645,6 +1682,9 @@ local function words(R: Rider, leapP: Vector3)
 			flash = max(flash, 0.9 * (1 - ease(FREEZE[2], FREEZE[2] + 0.16, since)))
 		end
 	end
+	if spilling() then
+		flash = Spill.white(t - FAIL)
+	end
 	RideHud.sheet("white", flash)
 	put(
 		"rare",
@@ -1669,7 +1709,7 @@ local function words(R: Rider, leapP: Vector3)
 	put("weight", shownKg, if weighed > COUNT then 1 + 0.22 * exp((COUNT - weighed) * 9) else 1)
 	put("record", shownKg and isRecord and weighed > COUNT, pop(weighed - COUNT, 0.3), 3)
 	-- it got away
-	local lost = t - FAIL - 0.15
+	local lost = t - FAIL - (if spilling() then Spill.words else 0.15)
 	text("lost", if whyLost == "snap" then "The line snapped!" else "It got away!")
 	text(
 		"lostNote",
@@ -1680,9 +1720,7 @@ local function words(R: Rider, leapP: Vector3)
 				and run
 				and run.part == "reel"
 			then "Hold the side it is not running to"
-			elseif
-				whyLost == "hearts"
-			then "You ran out of hearts. In the tube, stay between the white water and the curtain"
+			elseif whyLost == "hearts" then "You ran out of hearts. Steer past the white water"
 			else "It got off the hook"
 	)
 	put("lost", lost > 0, pop(lost), -3)
@@ -1748,7 +1786,7 @@ function Show.begin(character: Model, stand: Vector3): boolean
 	LETGO, FLY, PLOP, BITE, HOOK = NEVER, NEVER, NEVER, NEVER, NEVER
 	RUSH, TURN, LEAVE, SLAM, ON = NEVER, NEVER, NEVER, NEVER, NEVER
 	DONE, FAIL, LEAP, CARD, ENDED = NEVER, NEVER, NEVER, NEVER, NEVER
-	LIP, lipOn = NEVER, false
+	LIP, lipOn, spillOn = NEVER, false, false
 	isRecord = false
 	HEAVES, log, steps, lastCode = {}, {}, {}, -1
 	run, caughtItem, fish, fishSmall, fishRest = nil, nil, nil, false, 1
@@ -1876,6 +1914,9 @@ function Show.where(): CFrame?
 	if lipOn then
 		return Stage.cf(CFrame.new(Lip.at(t - LIP) + V(0, 3, 0)))
 	end
+	if spillOn then
+		return Stage.cf(CFrame.new(Spill.at(t - FAIL) + V(0, 3, 0)))
+	end
 	local R = rider(min(t, LEAP + 3))
 	return Stage.cf(CFrame.new(R.p + V(0, 3, 0)) * CFrame.Angles(0, R.head, 0))
 end
@@ -1964,7 +2005,16 @@ local function cues()
 		cue("flap", "lipup", LIP + Lip.up, 0.7)
 		weighing(LIP + Lip.down, (Lip.up - Lip.down) * COUNT / (HOIST - HELD))
 	end
-	cue("lost", "lost", FAIL + 0.35)
+	if spilling() then
+		cue("lip-crash", "buried", FAIL + 0.45)
+		cue("thrash", "up", FAIL + Spill.rise)
+		for i, at in Spill.leaps do
+			cue("tug", "off" .. i, FAIL + at, 0.5 - 0.15 * i)
+		end
+		cue("lost", "lost", FAIL + Spill.words)
+	else
+		cue("lost", "lost", FAIL + 0.35)
+	end
 end
 
 -- What goes on and on right now, for Controllers/Soundscape. Everything from 0 to 1.
@@ -1976,9 +2026,11 @@ export type Heard = {
 	wave: number,
 	air: number,
 	boil: number,
+	under: number, -- the player is under water
 }
 function Show.heard(): Heard
-	local h: Heard = { quiet = false, line = 0, scrape = 0, board = 0, wave = 0, air = 0, boil = 0 }
+	local h: Heard =
+		{ quiet = false, line = 0, scrape = 0, board = 0, wave = 0, air = 0, boil = 0, under = 0 }
 	if not doll or Show.hold then
 		return h
 	end
@@ -2001,6 +2053,11 @@ function Show.heard(): Heard
 	elseif t > ON and e and t < ENDED then
 		h.board = if e.air then 0 else 1
 		h.air = if e.air then 1 else 0.15
+	elseif spilling() then
+		local x = t - FAIL
+		h.under = ease(0.5, Spill.under, x) * (1 - ease(Spill.rise - 0.1, Spill.rise + 0.1, x))
+		h.boil = h.under
+		h.wave = 1 - 0.85 * ease(Spill.under, Spill.rise, x) -- it has gone by
 	elseif t >= ENDED and TURN < NEVER then
 		h.board = 1 - dying(t)
 	elseif t > LEAP + FREEZE[1] and t < LEAP + FREEZE[2] then
@@ -2062,7 +2119,7 @@ function Show.step(dt: number, steer: number, reel: boolean, pressed: boolean)
 	if t >= CARD and not cardShown then
 		cardShown = true
 		Show.onCard()
-	elseif t > FAIL + 2.6 and not lostShown then
+	elseif t > FAIL + (if spilling() then Spill.finish else 2.6) and not lostShown then
 		lostShown = true
 		Show.onLost()
 	end
@@ -2084,6 +2141,7 @@ function Show.stop()
 	Surfing.clear()
 	Boil.hide()
 	Lip.clear()
+	Spill.clear()
 	Pulls.clear()
 	Stage.begin(Vector3.zero)
 	Props.clear()

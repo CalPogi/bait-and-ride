@@ -22,6 +22,7 @@ Kiel: "sfx could be improve as well". The new catch had no sound for the big wav
 | Jump | whoosh, water and wind, then a flat slap |
 | "?" | everything hushed: wind, churning water, a thump for each of the fish's three kicks, air sucked in, then the burst |
 | Catch | the fish flaps, a deep splash down, ticks while the kilos count up, a chime for a record |
+| Lost ride | a tumble, the lip crashes down, everything muffled and bubbling while under water, a splash coming up, the fish jumping away |
 | Got away | a short clarinet phrase |
 
 - Times of the pulls: `Pulls.hits()` and `Pulls.scrapes()`. What goes on and on: `Show.heard()`. One-offs: `cues()` in `Ride/Show` and the events of the fight.

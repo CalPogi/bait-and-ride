@@ -66,7 +66,7 @@ for _, name in { "Caught", "DrawResult", "Notice", "ProfileChanged" } do
 end
 local V, CF = roblox.Vector3, roblox.CFrame
 local Sea: any = quiet({ ready = true, lane = function() return CF.new() end })
-Sea.Wake, Sea.Froth = quiet(), quiet()
+Sea.Wake, Sea.Froth = quiet(), quiet({ BANDS = 2 })
 Sea.now = function() return clock end
 local Stage = quiet({ part = function() return quiet({ IsDescendantOf = function() return true end }) end, cf = function(c) return c end, neon = function(c) return c end })
 local FishModel = quiet({

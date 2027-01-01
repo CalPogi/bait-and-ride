@@ -7,6 +7,7 @@
 -- Where the film's sea cannot run (Sea.ready is false) the same ride happens on flat water: up the wall
 -- becomes left, down becomes right.
 
+local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Fight = require(ReplicatedStorage.Shared.Fight)
@@ -91,9 +92,11 @@ function Surfing.wave(): SeaShape.Wave?
 	return wave
 end
 local stopClouds: () -> ()
+local hideCoins: () -> ()
 function Surfing.clear()
 	wave = nil
 	stopClouds()
+	hideCoins()
 	if Sea.ready then
 		Sea.ride(nil)
 		Sea.Wake.hide()
@@ -349,6 +352,12 @@ local clouds: {
 	crest: ParticleEmitter,
 }? =
 	nil
+-- soft foam standing up from the white water (Sea/Froth), one for each place in its mesh: the wall ahead is seen
+-- almost along its face, so what lies flat on it shows too late
+local heaps: { ParticleEmitter } = {}
+local heapTurn = 0 -- each is put in its place every fourth frame
+local HEAPS = 65 -- puffs a second from each
+local STANDS = 3.5 -- studs in front of the wall: the white water itself is about that thick
 local function cloud(
 	puff: Content,
 	box: Vector3,
@@ -386,6 +395,9 @@ local function still()
 	if c then
 		c.board.Enabled, c.rail.Enabled, c.fish.Enabled, c.crest.Enabled =
 			false, false, false, false
+	end
+	for _, e in heaps do
+		e.Enabled = false
 	end
 end
 stopClouds = still
@@ -447,7 +459,55 @@ local function spray(moment: (number) -> Moment, T: number, t: number)
 	end
 end
 
-type Gold = { gold: BasePart, rim: BasePart }
+-- The game's one coin (Kiel, 2027-01-01: "only one coin design in the whole game"): bright ring, orange gold face,
+-- and a raised star on both sides. MARK draws the star: another mark is another list of corners.
+type Gold = { gold: BasePart, rim: BasePart, mark: BasePart? }
+local MARK: { Vector2 } = {}
+for i = 0, 9 do
+	local w, long = i * PI / 5, if i % 2 == 0 then 0.92 else 0.44
+	MARK[i + 1] = Vector2.new(sin(w) * long, cos(w) * long)
+end
+local MARK_THICK = 0.66
+local markMade: BasePart? = nil
+local function mark(): BasePart?
+	if markMade then
+		return markMade:Clone()
+	end
+	local ok, part = pcall(function(): BasePart
+		local mesh = AssetService:CreateEditableMesh()
+		assert(mesh, "no memory left")
+		local sides = {}
+		for side = 1, 2 do
+			local x = (if side == 1 then 0.5 else -0.5) * MARK_THICK
+			local rim = {}
+			for i, c in MARK do
+				rim[i] = mesh:AddVertex(V(x, c.Y, c.X))
+			end
+			sides[side] = { middle = mesh:AddVertex(V(x, 0, 0)), rim = rim }
+		end
+		local a, b = sides[1], sides[2]
+		for i = 1, #MARK do
+			local j = i % #MARK + 1
+			mesh:AddTriangle(a.middle, a.rim[j], a.rim[i])
+			mesh:AddTriangle(b.middle, b.rim[i], b.rim[j])
+			mesh:AddTriangle(a.rim[i], a.rim[j], b.rim[j])
+			mesh:AddTriangle(a.rim[i], b.rim[j], b.rim[i])
+		end
+		local q = AssetService:CreateMeshPartAsync(Content.fromObject(mesh), {
+			CollisionFidelity = Enum.CollisionFidelity.Box,
+		})
+		q.Name, q.Anchored, q.CastShadow, q.DoubleSided = "Mark", true, false, true
+		q.CanCollide, q.CanQuery, q.CanTouch = false, false, false
+		q.Material = Enum.Material.Neon
+		q.Color = Stage.neon(Color3.fromHex("fde51e"))
+		return q
+	end)
+	if not ok then
+		return nil -- without mesh permission the coin is plain
+	end
+	markMade = part
+	return part:Clone()
+end
 local gold: { Gold } = {}
 local COINS = 26
 function Surfing.build()
@@ -495,20 +555,41 @@ function Surfing.build()
 				0.3
 			),
 		}
+		for i = 1, Sea.Froth.BANDS do
+			local e = cloud(
+				puff,
+				Vector3.one,
+				HEAPS,
+				NumberRange.new(0.5, 0.9),
+				grow(3, 7, 0.35),
+				NumberRange.new(3, 10), -- away from the wall
+				20,
+				0.12
+			)
+			e.EmissionDirection = Enum.NormalId.Top
+			heaps[i] = e
+		end
 	end
+	local folder = Stage.folder()
 	for i = 1, COINS do
 		if not gold[i] or not gold[i].gold.Parent then
+			local star = mark()
+			if star then
+				star.Parent = folder
+			end
 			gold[i] = {
+				mark = star,
 				gold = Stage.part({
 					Shape = Enum.PartType.Cylinder,
 					Size = V(0.5, 2.3, 2.3),
-					Color = Stage.neon(Color3.fromHex("ffcb2e")),
+					Color = Stage.neon(Color3.fromHex("f9a90a")),
 					Material = Enum.Material.Neon, -- its face is upright, so shade makes it dull
 				}),
 				rim = Stage.part({
 					Shape = Enum.PartType.Cylinder,
 					Size = V(0.4, 2.8, 2.8),
-					Color = Color3.fromHex("c9760c"),
+					Color = Stage.neon(Color3.fromHex("f7c80c")),
+					Material = Enum.Material.Neon,
 				}),
 			}
 		end
@@ -533,12 +614,22 @@ local function coins(w: Surf.Surf?, r: number, t: number, size: number)
 				* CFrame.Angles(0, t * 3 + i * 0.3, 0)
 			Stage.move(gold[used].gold, cf)
 			Stage.move(gold[used].rim, cf)
+			if gold[used].mark then
+				Stage.move(gold[used].mark :: BasePart, cf)
+			end
 		end
 	end
 	for i = used + 1, #gold do
 		Stage.hide(gold[i].gold)
 		Stage.hide(gold[i].rim)
+		if gold[i].mark then
+			Stage.hide(gold[i].mark :: BasePart)
+		end
 	end
+end
+
+hideCoins = function()
+	coins(nil, 0, 0, 0)
 end
 
 -- The white water to get past. It lies thin along the lip and the foot at first, then it comes down and up the wall
@@ -584,6 +675,29 @@ local function froth(w: Surf.Surf?, r: number, t: number)
 				band(0, mix(-0.1, 0, come), mix(0.06, f.low, come))
 				band(1, mix(0.94, f.top, come), mix(1.1, 1, come))
 			end
+		end
+	end
+	heapTurn += 1
+	for i, e in heaps do
+		local b = bands[i]
+		-- what lies above the player stays in the picture longer
+		local gone = if b and b.low > 0.5 then 16 else 4
+		e.Enabled = b ~= nil and b.seen > 0.5 and b.from + b.long > r - gone and Sea.ready
+		if b and e.Enabled and (i + heapTurn) % 4 == 0 then
+			local far, up = b.from + b.long / 2, (b.lowTurn + b.topTurn) / 4
+			local foot, n = wall(-far, clamp01(b.low + up))
+			local head, m = wall(-far, clamp01(b.top + up))
+			local part = e.Parent :: BasePart
+			local size = V(max(1, (head - foot).Magnitude - 3), 0.5, b.long * 0.8)
+			if (part.Size - size).Magnitude > 1 then
+				part.Size = size
+			end
+			local face = (n + m).Unit
+			Stage.move(
+				part,
+				CFrame.fromMatrix((foot + head) / 2 + face * STANDS, (foot - head).Unit, face)
+			)
+			e.Rate = HEAPS * Stage.share * math.clamp(size.X * size.Z / 400, 0.3, 1.6)
 		end
 	end
 	if Sea.ready then

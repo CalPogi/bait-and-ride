@@ -668,7 +668,7 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 		local q = Surfing.view(e, on, waveSize(t), passed)
 		from, to, fov, upward = q.from, q.to, q.fov, q.up
 		local was = lastPullView
-		local join = ease(0, 1.2, t - ON)
+		local join = ease(0, 1.9, t - ON)
 		if was and join < 1 then
 			local along = V(0, 0, Fight.RULES.start - R.r)
 			from, to = (was.from + along):Lerp(from, join), (was.to + along):Lerp(to, join)

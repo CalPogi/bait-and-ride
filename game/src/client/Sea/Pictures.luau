@@ -67,12 +67,12 @@ local function still(image: EditableImage): Content
 end
 
 -- The dark ripples: their colour and how much of them is drawn. Navy, and weaker where green shines through the
--- wave: a (a little green) to h (all green) are the open water's picture at half its size, each a bit weaker than
+-- wave: a (a little green) to n (all green) are the open water's picture at half its size, each a bit weaker than
 -- the one before, so that green goes over into navy in steps nobody sees.
-Pictures.GREENS = "abcdefgh"
+Pictures.GREENS = "abcdefghijklmn"
 local function ripples(level: string): (number, number, number, number)
 	local u = (string.find(Pictures.GREENS, level, 1, true) or 0) / #Pictures.GREENS
-	return 3 + u, 11 + 40 * u, 40 + 34 * u, 1 - 0.68 * u
+	return 3 + u, 11 + 40 * u, 40 + 34 * u, 1 - 0.68 * u ^ 1.3
 end
 local small: buffer? = nil
 local function halved(): buffer
@@ -128,9 +128,7 @@ function Pictures.water(level: string): SurfaceAppearance
 	end
 	local image = draw(n, n, function(i)
 		local shade, alpha = buffer.readu8(b, i), buffer.readu8(b, all + i)
-		if shade < 60 then
-			alpha = alpha * much // 1
-		end
+		alpha = alpha * (if shade < 60 then much else 0.3 + 0.7 * much) // 1 -- and less foam on the green
 		return bit32.bor(color[shade], bit32.lshift(alpha, 24))
 	end)
 	local matte = draw(4, 4, function()

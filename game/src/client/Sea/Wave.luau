@@ -68,14 +68,14 @@ local function levelOf(j: number, i: number): string
 	-- taken from a wider patch than the colours, so that neighbours are never more than a step or two apart
 	local lit, count = 0, 0
 	for b = max(1, j - 3), min(NQ, j + 4) do
-		for a = max(1, i - 3), min(NK, i + 4) do
+		for a = max(1, i - 4), min(NK, i + 5) do
 			lit += green[(b - 1) * NK + a]
 			count += 1
 		end
 	end
 	lit /= count
-	if foam < 0.27 and lit > 0.05 then
-		local step = clamp((lit - 0.05) / 0.07 // 1 + 1, 1, #Pictures.GREENS)
+	if foam < 0.27 and lit > 0.03 then
+		local step = clamp((lit - 0.03) / 0.045 // 1 + 1, 1, #Pictures.GREENS)
 		return string.sub(Pictures.GREENS, step, step)
 	end
 	return if foam < 0.10 then "0" elseif foam < 0.27 then "1" elseif foam < 0.5 then "2" else "3"

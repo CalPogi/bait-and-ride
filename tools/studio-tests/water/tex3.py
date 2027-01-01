@@ -16,16 +16,17 @@ def ripples(h,s=61):
 tear=rank(noise(60,90,3,37)+.6*noise(140,200,1,38))
 # lace: torn lines between rounded holes, in patches with ragged edges
 def lace(cx,cy,s,w,thick):
-    e=cells(cx,cy,s,w)+.30*(tear-.5);return ss(-.015,.025,thick*(.25+.75*ss(.2,.8,noise(11,13,3,s+6)))-e)
+    e=cells(cx,cy,s,w)+.30*(tear-.5);return ss(-.03,.05,thick*(.25+.75*ss(.2,.8,noise(11,13,3,s+6)))-e)
 # broken streaks
 def torn(cx,cy,cover,s,w=.10):
     l=ridge(warp(noise(cx,cy,5,s+1),w,s+5));f=warp(noise(cx*4,cy*4,4,s+2),w*.5,s+7);h=np.clip(cells(cx*3,cy*3,s+3,.05),0,1)
     r=rank(rank(noise(3,3,3,s))*.55+rank(l)*.75+rank(f)*.55-.35*ss(.25,.8,h));return ss(1-cover-.018,1-cover+.03,r)*np.clip(.55+.45*(r-(1-cover))/max(cover,.02)+.35*(rank(f)-.5),.35,1)
+from scipy.ndimage import gaussian_filter
 def save(n,bright,foam,dark,foamA):
-    d=dark*(1-bright);f=foam*foamA;a=np.maximum(d,f);c=f/np.maximum(f,d+.02)*(.84+.16*noise(50,50,2,40))*(f>.02)
+    d=dark*(1-bright);f=gaussian_filter(foam,.8,mode='wrap')*foamA;a=np.maximum(d,f);c=f/np.maximum(f,d+.02)*(.84+.16*noise(50,50,2,40))*(f>.02)
     Image.fromarray((np.clip(np.stack([c,a],-1),0,1)*255).astype('uint8'),'LA').save(f'{out}/look{n}.png');print(n,'foam',(f>.3).mean().round(3),'dark',d.mean().round(2))
 where=rank(warp(noise(4,6,5,31),.12,32));patch=ss(.40,.74,where+.18*(tear-.5))
-f=np.maximum(lace(15,30,41,.09,.19)*np.minimum(1,patch*1.6),.75*lace(34,62,51,.05,.20)*ss(.50,.80,where+.15*(rank(noise(13,19,3,35))-.5)))
+f=np.maximum(lace(15,30,41,.09,.19)*np.minimum(1,patch*1.6),.75*lace(34,62,51,.05,.23)*ss(.28,.72,where+.15*(rank(noise(13,19,3,35))-.5)))
 f*=(.55+.45*ss(.10,.55,rank(noise(48,80,3,39))))*(.80+.20*ss(.05,.35,cells(110,150,47,.02))) # bubbles leave small holes
 W=ripples(2);save('0',W,f,.76,.92)
 S=ripples(1);save('1',S,torn(7,8,.12,25),.84,.72);save('2',S,torn(7,8,.30,35),.75,.8);save('3',S,torn(7,8,.68,45),.5,.9)

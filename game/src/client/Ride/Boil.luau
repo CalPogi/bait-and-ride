@@ -27,7 +27,7 @@ local WAYS = { V(0.55, 0.25, -0.8).Unit, V(0.75, -0.15, 0.65).Unit, V(0.62, 0.72
 local ROWS, ROUND = 18, 26 -- of the ball
 local STREAMS, LONG = 6, 20
 local DEEP, CLEAR, SKY =
-	Color3.new(0.02, 0.15, 0.30), Color3.new(0.05, 0.46, 0.52), Color3.new(0.50, 0.76, 0.90)
+	Color3.new(0.02, 0.15, 0.30), Color3.new(0.06, 0.56, 0.60), Color3.new(0.50, 0.76, 0.90)
 local WHITE = Color3.new(1, 1, 1)
 
 type Mesh = {
@@ -115,7 +115,7 @@ function Boil.build()
 			return p * 7
 		end, function(_, j, i)
 			return Vector2.new((i - 1) / (ROUND - 1) * 2, (j - 1) / (ROWS - 1))
-		end, Sea.Pictures.water("e"), "Ball")
+		end, Sea.Pictures.water("j"), "Ball")
 		streams = weave(STREAMS, LONG, 2, function(g, j, i)
 			return V(
 				if i == 1 then -9 else 9,
@@ -210,7 +210,7 @@ function Boil.draw(
 		local q = p * (1 + a)
 		for i, way in WAYS do
 			local d = max(0, p:Dot(way))
-			q += way * (amp[i] * d ^ 5 * 1.25) - p * (amp[i] * 0.16 * (1 - d))
+			q += way * (amp[i] * d ^ 5 * 0.8) - p * (amp[i] * 0.16 * (1 - d))
 		end
 		ball.at[n] = V(q.X * thin, q.Y * tall, q.Z * thin) * size
 		local v = max(0, p:Dot(toEye))

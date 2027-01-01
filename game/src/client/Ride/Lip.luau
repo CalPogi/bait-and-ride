@@ -164,17 +164,17 @@ local function bank(on: boolean, w: Sea.Ride)
 		return
 	end
 	if not c or not c:IsDescendantOf(workspace) then
-		local part = Stage.part({ Name = "Cloud", Size = V(40, 46, 150), Transparency = 1 })
+		local part = Stage.part({ Name = "Cloud", Size = V(60, 34, 150), Transparency = 1 })
 		local e = Instance.new("ParticleEmitter") :: any
 		e.TextureContent = puffs
 		e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
 		e.EmissionDirection = Enum.NormalId.Top
 		e.Rate, e.Lifetime, e.Speed = 34, NumberRange.new(2.4, 3.6), NumberRange.new(2, 6)
-		e.Size = NumberSequence.new(30, 46)
+		e.Size = NumberSequence.new(24, 40)
 		e.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.2, 0.25),
-			NumberSequenceKeypoint.new(0.7, 0.35),
+			NumberSequenceKeypoint.new(0.2, 0.45),
+			NumberSequenceKeypoint.new(0.7, 0.55),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		e.Color, e.LightInfluence = ColorSequence.new(Color3.fromRGB(240, 242, 244)), 0.1
@@ -184,7 +184,7 @@ local function bank(on: boolean, w: Sea.Ride)
 		cloud, c = e, e
 	end
 	local e = c :: ParticleEmitter
-	Stage.move(e.Parent :: BasePart, CFrame.new(SeaShape.crestX(w) + 50, 26, riderZ(DOWN) + 165))
+	Stage.move(e.Parent :: BasePart, CFrame.new(SeaShape.crestX(w) + 120, 24, riderZ(DOWN) + 150))
 	e.Enabled = true
 end
 

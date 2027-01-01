@@ -274,7 +274,7 @@ end
 -- blue: for the streams of the "?", green blue water shows in the holes.
 function Pictures.wake(blue: boolean?): SurfaceAppearance
 	local WIDE, LONG = 256, 512
-	local ACROSS, ALONG = if blue then 5 else 7, if blue then 8 else 20 -- holes in one picture
+	local ACROSS, ALONG = if blue then 6 else 9, if blue then 12 else 27 -- holes in one picture
 	local dice = Random.new(7)
 	local spots: { Vector2 } = {}
 	for i = 1, ACROSS * ALONG do
@@ -300,7 +300,7 @@ function Pictures.wake(blue: boolean?): SurfaceAppearance
 			-- periodic along the trail, so that the picture repeats without a seam
 			local patch = math.sin(v * 2 * math.pi + 1) * 0.5
 				+ math.sin(v * 6 * math.pi + u * 5) * 0.5
-			local k = if blue then 0.5 + 0.12 * patch else side * (0.66 + 0.14 * patch)
+			local k = if blue then 0.5 + 0.12 * patch else side * (0.72 + 0.13 * patch)
 			local over = k - (0.92 - away * 1.25)
 			local foam = math.clamp(over / 0.16, 0, 1)
 			foam = foam * foam * (3 - 2 * foam)

@@ -2,6 +2,8 @@
 
 New play screen, shops and menus, drawn with [[Icons v2]]. What they were learned from: [[Roblox menu references]].
 
+**Newest: version 3, generated with ChatGPT, is the look to follow (Kiel: "I love the rest"). Play screen, Rebirth, bait shop and weather card are done, pictures in `assets/art/ui/generated/`; the other screens still show version 2. Still to fix: the candy-shaped fish on the pellets can, and the old top buttons behind Rebirth and Shop.**
+
 **Status 2027-01-02 (Manila): version 2 is on the design board, section 15, waiting for Kiel's okay. Nothing in the game or Studio, nothing uploaded.** Checked as pictures at 800 x 360 points, never on a real phone or in Roblox. Version 1 (cream pages, brown wood) was turned down: "looks redicoulous", "same with the other panels".
 
 Look

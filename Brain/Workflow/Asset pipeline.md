@@ -23,6 +23,8 @@
 ## Lessons from 2027-01-02: whole screens
 - One chat for every screen ("Roblox Fishing Screenshot Image"), our fish icons attached to the first message, then "keep exactly this style, these icons". Rebirth kept the play screen's icons.
 - Pictures so far and the prompts: `assets/art/ui/generated/` (screen captures, about 990 px wide; the originals of 1672 x 941 are still in the chat).
+- The free account made 5 pictures, then stopped for 24 hours.
+- Ask for a clear side view with eye, fins and tail whenever a small fish is drawn on something: otherwise it comes out as a wrapped candy.
 - Type a prompt with JS into the `contenteditable` box, after closing the picture viewer. A reference picture can be dropped in from a tab's screenshot.
 
 Related: [[Art style]]

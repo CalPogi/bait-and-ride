@@ -102,7 +102,7 @@ local function levelOf(j: number, i: number): string
 	local foam = (FOAM[n] + FOAM[n + 1] + FOAM[n + NK] + FOAM[n + NK + 1]) / 4
 	local q = (Q[j] + Q[j + 1]) / 2
 	local out = X[n] - X[(j - 1) * NK + feet[j]] -- past the foot of the wall
-	if K[i] >= 8.4 and (q <= 45 or out >= 0.5 and q < LANDS + 30) then
+	if K[i] >= 8.4 and (q <= 45 or out >= 0.5 and q < LANDS + 30) or K[i] < 8.4 and q < LANDS then
 		foam = 0 -- not broken yet, or the lip has not come down there: smooth
 	elseif q >= LANDS + 30 and foam > 0 then
 		-- the white water thins out towards its outer edge, raggedly
@@ -136,10 +136,8 @@ local function levelOf(j: number, i: number): string
 		) / 4
 	end
 	local u = (lit[n] + lit[n + 1] + lit[n + NK] + lit[n + NK + 1]) / 4
-	-- torn foam along the lip
-	if K[i] >= 7.6 and K[i] < 8.25 and q > -75 and q < LANDS then
-		return "1"
-	end
+	-- No picture of its own for the lip: the open sea's torn foam there was a dark band with hard edges across the
+	-- green top of the wave, and a wide one on the light sea. The spray (sprays.lip) makes the lip white.
 	if foam < 0.27 and u > 0 then
 		local step = Pictures.CLEAN + (#Pictures.GREENS - Pictures.CLEAN) * u // 1
 		return string.upper(string.sub(Pictures.GREENS, step, step))

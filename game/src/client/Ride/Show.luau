@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Catch = require(ReplicatedStorage.Shared.Catch)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Fight = require(ReplicatedStorage.Shared.Fight)
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
@@ -177,7 +178,7 @@ local POWER, LAND, LANDED = 0, DOCK + 60, false
 local HEAVES: { number } = {}
 local C: Tier = TIERS.easy
 local glows: { Color3 } = GLOWS.Common
-local seaCoin, jumpPay = 0, {} :: { number }
+local seaCoin, jumpPay = 0, 0
 local run: Fight.Fight? = nil
 local log: { Fight.Moment } = {}
 local steps: { number } = {} -- the presses, for the server
@@ -1626,16 +1627,16 @@ local function words(R: Rider, leapP: Vector3)
 		end
 		local jump = if what and what.name == "jump" then r.jumps[what.p] else nil
 		if what then
-			local combo = if jump then min(jump.combo, 3) else 1
-			text("gain", `+{Format.short(if jump then jumpPay[combo] or 0 else seaCoin * what.p)}`)
+			local paid = not jump or what.p <= Config.RAMP_PAID
+			text("gain", `+{Format.short(if jump then jumpPay else seaCoin * what.p)}`)
 			text(
 				"gainNote",
 				if not jump
 					then "Out of the tube!"
-					elseif combo > 1 then `Big air! Combo ×{combo}`
+					elseif jump.combo > 1 then `Big air! Combo ×{jump.combo}`
 					else "Big air!"
 			)
-			RideHud.flash("gain", since_ - 0.2, 1.6, -5)
+			RideHud.flash("gain", if paid then since_ - 0.2 else -1, 1.6, -5)
 			RideHud.flash("gainNote", since_ - 0.28, 1.5, -5)
 		else
 			put("gain", false)
@@ -1855,13 +1856,11 @@ function Show.towing(level: Fight.Level, seed: number, tire: number, what: Types
 	RUSH = max(t + 0.28, HOOK + C.chase)
 	local r = Fight.new(level, seed, tire, true)
 	run, log = r, r.log
-	jumpPay, seaCoin = {}, 0
+	jumpPay, seaCoin = 0, 0
 	local p = Show.profile
 	if p then
 		seaCoin = Economy.seaCoin(p, what)
-		for i = 1, 3 do
-			jumpPay[i] = Economy.rampCoins(p, Gear.rampMult(p.rideId, p.ownedRides), i, what)
-		end
+		jumpPay = Economy.rampCoins(p, Gear.rampMult(p.rideId, p.ownedRides), 1, what)
 	end
 end
 function Show.caught(item: Types.FishItem, record: boolean)

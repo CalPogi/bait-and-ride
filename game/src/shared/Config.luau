@@ -38,9 +38,9 @@ return table.freeze({
 	RIDE_TIMEOUT = 240,
 
 	-- Coins on the ride.
-	-- Each ramp pays this share of the towed fish's rarity base value (× ride × combo).
-	RAMP_SHARE = 0.25,
-	RAMP_MAX_COMBO = 3,
+	-- Each jump over the lip pays this share of the towed fish's rarity base value (× board).
+	RAMP_SHARE = 0.35,
+	RAMP_PAID = 3, -- only so many jumps of a ride pay, or jumping all the time beats fishing
 	-- Each coin on the water pays this share.
 	SEA_COIN_SHARE = 0.02,
 })

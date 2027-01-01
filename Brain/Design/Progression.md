@@ -1,6 +1,6 @@
 # Progression
 
-How rare fish are, what things cost and how fast coins come in, set so one update lasts about a month. **Status 2026-12-28: in the Studio place since version 225, not published. Tested there on a throwaway save: 20,000 catches at two distances, the prices, one catch and one rebirth. How long a month takes is by simulation only.** Numbers are Claude's, for Kiel to change.
+How rare fish are, what things cost and how fast coins come in, set so one update lasts about a month. **Status 2027-01-02: the first numbers are in the Studio place since version 225; the ones for the wave ride below are in code only. How long a month takes is by simulation.** Numbers are Claude's, for Kiel to change.
 
 Kiel, 2026-12-27: "progression like how rare things are, how many can u make, etc. that will make the players play a month coz Im planning to make the updates monthly". Read as: rarity odds, coins earned, and how many fish and rebirths a player gets.
 
@@ -9,11 +9,12 @@ A player who gives the game about an hour a day finishes the main road (5 rebirt
 
 | Player | Minutes a day | Rebirth 1 | Rebirth 3 | Rebirth 5 | All gear | Ocean dome | After 30 days |
 |---|---|---|---|---|---|---|---|
-| Typical | 17 | day 8 | day 24 | day 56 | after 60 | after 60 | 1,020 bites, 14 Legendary, 1 Mythic |
-| Regular | 35 | day 5 | day 16 | day 37 | day 42 | day 47 | 2,060 bites, 31 Legendary, 2 Mythic |
-| Fan | 65 | day 3 | day 9 | day 25 | day 29 | day 31 | 3,760 bites, 59 Legendary, 5 Mythic |
-| Grinder | 180 | day 1 | day 4 | day 11 | day 12 | day 14 | 10,270 bites, 190 Legendary, 19 Mythic |
-| Fan with the coin, VIP and luck passes | 65 | day 2 | day 5 | day 13 | day 16 | day 18 | 3,690 bites, 66 Legendary, 5 Mythic |
+| Typical | 17 | day 11 | day 25 | day 56 | after 60 | after 60 | 680 bites, 10 Legendary |
+| Regular | 35 | day 7 | day 19 | day 40 | day 46 | day 50 | 1,370 bites, 14 Legendary |
+| Fan | 65 | day 4 | day 12 | day 26 | day 30 | day 33 | 2,520 bites, 34 Legendary, 2 Mythic |
+| Fan who jumps three times on every ride | 65 | day 3 | day 8 | day 20 | day 24 | day 27 | 2,510 bites, 35 Legendary, 3 Mythic |
+| Grinder | 180 | day 2 | day 5 | day 12 | day 14 | day 15 | 6,890 bites, 122 Legendary, 12 Mythic |
+| Fan with the coin, VIP and luck passes | 65 | day 2 | day 6 | day 14 | day 16 | day 17 | 2,490 bites, 41 Legendary, 4 Mythic |
 
 Half of the made-up players are there by that day. Before this change every kind of player had all of it by day 1 to 3.
 
@@ -39,7 +40,7 @@ One bite in how many, before luck. The border of each water is in `Data/Rarities
 - **Luck multiplies these.** +25% luck makes Epic, Legendary and Mythic 1.25 times as likely, and Rare half as much more. Luck from every source adds up; what is over +100% counts half. Rebirth gives no luck.
 - **Everything stacked** (best rod, Golden Lure, Bubble Wisp, Lucky Charm, 2x Luck boost: +220%) makes a Mythic 1 in 348 instead of 1 in 664, and a Legendary 1 in 35 instead of 1 in 66.
 - Storm makes Epic 1.3 times as likely and Blood Moon Mythic twice, as their cards always said.
-- An average player loses about 1 in 25 Legendary and Mythic catches in the two-part catch ([[Ride and catch]]). These are made-up players; check again once Kiel has played it.
+- An average made-up player loses about 1 in 5 Legendary and Mythic fish on the wave, a beginner 3 in 4 ([[One whole catch]]). No real player has been measured.
 - The waters of the first two updates are filled in and switch on with `Config.RELEASED_UPDATE`. They hold only their own fish, from Uncommon up: [[Update plan]].
 
 ## What a fish makes
@@ -48,11 +49,11 @@ One bite in how many, before luck. The border of each water is in `Data/Rarities
 | Sells for (unchanged) | 40K | 200K | 900K | 4M | 20M | 100M |
 | In the tank, a second | 2 | 11 | 50 | 220 | 1,100 | 5,500 |
 
-A fish earns its own price in the tank in about five hours. Over a month a fan's coins come 54% from the tank, 34% from ramps and coins on the ride, 12% from selling.
+A fish earns its own price in the tank in about five hours. Over a month a fan's coins come 67% from the tank, 21% from the ride, 12% from selling.
 
 ## What a ride pays
-- **A ramp** pays 25% of what the fish sells for, times the ride's bonus and the combo (up to 3). **A coin on the water** pays 3%. Both are in `Config.luau`.
-- They were 15% and 1%. The two-part catch has no ramps for Common and Uncommon, fewer for the rest, and about half the coins, and a catch takes longer. With the old shares a fan finished around day 36.
+- **A jump over the lip** pays 35% of what the fish sells for, times the board's bonus. Only the first three jumps of a ride pay. **A coin on the wave** pays 2%. In `Config.luau`.
+- Jumps used to pay 25% times the combo (up to 3), without an end. A made-up player who jumps whenever they can made 7 to 9 jumps a ride, and with the Hydrofoil earned over ten times the fish's price, even for a fish that got away. Coins would have run away with the month.
 
 ## Rebirth
 - **Resets:** coins (also those waiting in the tank), rods, rides, bait and the fish in the Bag.
@@ -62,9 +63,9 @@ A fish earns its own price in the tank in about five hours. Over a month a fan's
 - The page used to promise a "Title" that did not exist; that card now shows the spirit slot.
 
 ## What things cost
-- **Rebirth 1 to 5:** 500M, 1.5B, 4B, 10B, 25B coins and 30, 35, 40, 45, 50 species. After that each costs 2.5 times the last, with 55 species, and never stops.
-- **Tanks:** 50K, 2M, 100M (Rebirth 1), 1B (Rebirth 3), 12B (Rebirth 5).
-- **Rods:** Storm 2B and Leviathan 10B; the rest are as they were. Reach: Fiberglass 4.2 km, Carbon 5.7, Trident and Magma 7.7.
+- **Rebirth 1 to 5:** 400M, 1B, 2.5B, 6B, 14B coins and 30, 35, 40, 45, 50 species. After that each costs 2.5 times the last, with 55 species, and never stops.
+- **Tanks:** 50K, 2M, 100M (Rebirth 1), 1B (Rebirth 3), 7B (Rebirth 5).
+- **Rods:** Storm 2B and Leviathan 6B; the rest are as they were. Reach: Fiberglass 4.2 km, Carbon 5.7, Trident and Magma 7.7.
 - **Rides:** Hydrofoil 100M; the rest are as they were.
 - **Bait, one cast:** Bread 5K, Pellets 15K, Spinner 30K, Fly 100K, Crankbait 200K, Popper 400K, Chum 600K, Jig 800K, Golden Lure 2M. Their luck: +5, 10, 15, 20, 25, 35, 15, 40 and 60%. Each about pays for itself in the water a player is in when they can afford it, except the Golden Lure, which is for hunting Mythics.
 - **Easy bounty:** any size but Small, about 1 in 20 casts in Common water (was about 1 in 60).

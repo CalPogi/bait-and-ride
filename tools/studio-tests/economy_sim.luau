@@ -24,17 +24,24 @@ for _, s in Fish.list do
 end
 
 -- Rides measured by fight_test.luau: chance to catch, jumps and coins, on easy, medium and hard water.
--- Seconds are a whole catch (Brain/Design/Ride and catch.md) plus the time to walk, sell and look around.
-local SECONDS = { 18 + 8, 31 + 8, 44 + 8 }
-local AVERAGE =
-	{ catch = { 1, 0.99, 0.96 }, jumps = { 0, 1.7, 2.8 }, coins = { 4.2, 8.9, 11.5 } }
-local GOOD = { catch = { 1, 1, 0.99 }, jumps = { 0, 1.6, 2.7 }, coins = { 4.6, 9.1, 10.7 } }
+-- Seconds: reeling and riding from the same test, then casting, the bite and the catch scene, then the time
+-- to walk, sell and look around.
+local SECONDS = { 22 + 12 + 8, 29 + 17 + 8, 38 + 22 + 8 }
+local AVERAGE = { catch = { 0.98, 0.94, 0.78 }, jumps = { 0.9, 1.1, 1.5 }, coins = { 12.1, 17.6, 20.4 } }
+local GOOD = { catch = { 1, 1, 1 }, jumps = { 0.4, 0.4, 0.5 }, coins = { 21.7, 33.9, 49.1 } }
 -- Minutes a day: the middle, top 25% and top 10% of Roblox players (Brain/Research/Playtime and pacing.md).
 local KINDS = {
 	{ id = "typical", minutes = 17, perfect = 0.4, skill = AVERAGE },
 	{ id = "regular", minutes = 35, perfect = 0.5, skill = AVERAGE },
 	{ id = "fan", minutes = 65, perfect = 0.6, skill = AVERAGE },
 	{ id = "grinder", minutes = 180, perfect = 0.75, skill = GOOD },
+	-- goes for the lip on every ride, three jumps, as more don't pay
+	{
+		id = "jumper",
+		minutes = 65,
+		perfect = 0.6,
+		skill = { catch = { 1, 0.95, 0.9 }, jumps = { 3, 3, 3 }, coins = GOOD.coins },
+	},
 	{
 		id = "payer",
 		minutes = 65,
@@ -66,8 +73,7 @@ local function play(kind: any, seed: number): any
 		tankSlots = Tanks.sizes[1].holds,
 	}
 	local rod, ride, bait, baitLeft = 1, 1, Gear.baits[1], 0
-	local log: any =
-		{ at = {}, casts = 0, caught = {}, earned = { fish = 0, ride = 0, tank = 0, gifts = 0 } }
+	local log: any = { at = {}, casts = 0, caught = {}, earned = { fish = 0, ride = 0, tank = 0, gifts = 0 } }
 	local day, recent, luckLeft = 1, 0, 0
 	local function mark(what: string)
 		log.at[what] = log.at[what] or day
@@ -162,11 +168,7 @@ local function play(kind: any, seed: number): any
 					pool[i] = 0
 					local b = Gear.baits[i + 1]
 					-- worth it when it costs less than about what its luck adds to a catch
-					if
-						b.price < recent * b.luck * 0.6
-						and b.price * 10 < p.coins * 0.5
-						and b.luck > bait.luck
-					then
+					if b.price < recent * b.luck * 0.6 and b.price * 10 < p.coins * 0.5 and b.luck > bait.luck then
 						bait = b
 					end
 					break

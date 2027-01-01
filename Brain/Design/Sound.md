@@ -8,7 +8,7 @@ What the game sounds like and where it lives. In code since 2026-12-27 with a fi
 - **The player:** `client/Audio.luau`: `play`, `loop`, `place` (in the world) and `music`. Three groups: Music, Ambience, Effects.
 - **When:** `Controllers/Soundscape.luau` decides. The catch gives its moments through `Show.onCue`, the ride through the fight's own events. Buttons and pages play theirs in `Ui/Kit`, `Ui/Canvas` and `Ui/Router`, the draw in `Ui/DrawReveal`.
 
-## What the catch sounds like (2027-01-02, in code, not in Studio yet)
+## What the catch sounds like (2027-01-02, in Studio since that day, not published)
 Kiel: "sfx could be improve as well". The new catch had no sound for the big wave, the tube, white water, most of the pull off the dock, or the splash at the end, and a fall still sounded like a crash into wood. Now:
 
 | Moment | Heard |
@@ -27,7 +27,7 @@ Kiel: "sfx could be improve as well". The new catch had no sound for the big wav
 
 - Times of the pulls: `Pulls.hits()` and `Pulls.scrapes()`. What goes on and on: `Show.heard()`. One-offs: `cues()` in `Ride/Show` and the events of the fight.
 - `lune run tools/studio-tests/sound_test.luau all` plays whole catches outside Studio and lists what is heard when.
-- **Chosen by name and description only.** Volumes of the new ones are guesses until measured in Studio. Weakest finds: the tube (a flood and a hollow rumble), heels on wood (a log dragged over wood), running steps (thuds on wood), the fish in the "?".
+- **Chosen by name and description only.** Volumes are set from measurements, not by ear. Weakest finds: the tube (a flood and a hollow rumble), heels on wood (a log dragged over wood), running steps (thuds on wood), the fish in the "?".
 
 ## Music follows the moment
 1. Calm on the islands, in menus and while waiting for a bite.
@@ -48,12 +48,15 @@ Kiel: "sfx could be improve as well". The new catch had no sound for the big wav
 - Short sounds need fine sampling: Studio gave about 15 samples a second, which missed the peak of clicks. Playing at `PlaybackSpeed` 0.2 fixed that.
 - Loudness of the recordings, before volume: calm songs average 94 to 189, ride songs 213 to 252, sea 52, waterfall 143, campfire 6. Peaks of effects run from 16 (`coins`) to 791 (one `ramp`).
 - Aimed for, as peak × volume before the group: buttons and pages 50 to 65, coins, buying and casting 75 to 125, hits and pulls 100 to 180, leap out of the water, burst and win sounds 180 to 250. Music averages about 40 (calm) and 60 (ride) before its group.
+- 2027-01-02, the new ones: small sounds aim at 50 to 90, hits and pulls 100 to 170, water and crashes 170 to 240, chimes 80 to 120; loops as average x volume: wave and tube 70, hollow 35, wind 30, foam 45, line 35, scrape 50. All 97 recordings loaded.
+- The quiet recording of `tumble` (peak 16, 9119679789) is out; it uses `water-hit`'s second recording instead. `creak` is very quiet (peak 8) and plays at volume 9. `scrape-loop` and `boil-loop` are uneven: only their fullest part is looped (4.6 s and 1.6 s).
 - Silence or a weak start was cut from 26 recordings, up to 4.6 s (`draw-open`). All 60 recordings loaded.
 
 ## Learned
 - `PreloadAsync` alone is not enough: a recording that no live Sound holds is let go, and its next play starts about 0.5 s late. `Audio.fetch` keeps one voice per effect.
 - `Play()` on a playing Sound restarts it but does not fire `Played`, so a log of `Played` misses repeats.
 - The sound work costs about 0.02 ms a frame.
-- Not heard in Studio yet: `away`, `win-medium`, and everything new of 2027-01-02.
+- Played on 2027-01-02: one Common and three Legendary catches won, one snapped line. Not played there: the wipeout (all hearts lost on the wave), `heart-loop`, `thrash`, `away`, `win-medium`, and pulls 2, 4 and 5.
+- A new player's tutorial holds the ride even when its ScreenGui is off: press "Skip tutorial" before a test catch. Holding the mouse or a key switches `TestPilot` off.
 
 Related: [[UI motion]], [[Gameplay in the game]], [[Ride and catch]]

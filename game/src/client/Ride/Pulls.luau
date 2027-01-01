@@ -656,12 +656,12 @@ local PULLS: { Pull } = {
 			return p
 		end,
 		view = function(e, h, tug)
-			if e > SCOOP + 0.2 then
+			if e > SCOOP + 0.05 then
 				return nil
 			end
 			local u, a, w =
 				ease(1.3, WET + 0.25, e),
-				ease(SCOOP - 0.5, SCOOP + 0.2, e),
+				ease(SCOOP - 0.5, SCOOP + 0.05, e),
 				ease(TAUT + 0.16, 1.3, e)
 			return view(
 				V(
@@ -977,9 +977,11 @@ end
 
 -- The camera: in front while it is quiet, one shot of its own for each way, then along the water and round
 -- behind the player into the ride, without a cut.
+local shot: { at: number, view: View, h: Vector3 }? = nil -- a pull's own last shot
 function Pulls.view(s: number): View
 	local e = s - LULL
 	if e < 0 then
+		shot = nil
 		local d, quake = curve(LULL_OUT, s), ease(1.5, 1.95, s)
 		local n = ease(1.1, LULL, s)
 		return view(
@@ -1003,21 +1005,23 @@ function Pulls.view(s: number): View
 	local h = hipAt(e)
 	local own = now.view(e, h, tug)
 	if own then
+		shot = { at = e, view = own, h = h }
 		return own
 	end
-	local u, sd = ease(SCOOP + 0.2, RIDE, e), if now.left then -1 else 1
+	local u, sd = ease(SCOOP + 0.05, RIDE, e), if now.left then -1 else 1
 	local f = if now.left then ease(RIP, RIP + 0.22, e) else 1
-	local arc = sin(u * PI)
-	local from = V(h.X + 10.5 * sd, mix(4.9, 3, f), h.Z - mix(4, 7.5, f)):Lerp(
+	local from = Num.orbit(
+		V(h.X + 10.5 * sd, mix(4.9, 3, f), h.Z - mix(4, 7.5, f)),
 		V(0, 10.35, h.Z + 16),
+		V(h.X, 0, h.Z),
 		u
-	) + V(3 * sd * arc, 0, if now.left then 7 * arc else 0)
+	)
 	local to = V(
 		h.X + sd,
 		mix(h.Y + 0.6, 1.6 + 0.6 * ease(SCOOP, UP, e), ease(RIP + 0.1, WET + 0.1, e)),
 		h.Z - 1.5
 	):Lerp(V(0, 1.5, h.Z - 16), u * u)
-	return view(
+	local q = view(
 		from,
 		to,
 		mix(52, 68, u),
@@ -1030,6 +1034,15 @@ function Pulls.view(s: number): View
 				* (1 - u)
 			+ 0.018 * u
 	)
+	-- in the water there is no cut: the last shot glides into this one (Kiel, 2027-01-01)
+	local a = shot
+	if a and e < a.at + 0.55 then
+		local g, move = ease(a.at, a.at + 0.55, e), h - a.h
+		q.from = Num.orbit(a.view.from + move, q.from, V(h.X, 0, h.Z), g)
+		q.to = (a.view.to + move):Lerp(q.to, g)
+		q.fov, q.tilt = mix(a.view.fov, q.fov, g), mix(a.view.tilt, q.tilt, g)
+	end
+	return q
 end
 
 -- ---------- chips, dust, drops, scrapes ----------

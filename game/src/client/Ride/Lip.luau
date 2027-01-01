@@ -286,10 +286,12 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 			n, hit = 0, 0
 		end
 		local a = mix(0.62, 1, ease(0, 1, u))
-		local far_ = mix(23, 19.5, u) - 1.7 * n - 1.6 * ease(LAST, 0.97, u)
-		from = at + V(cos(a) * far_, 1.2 * u - 3.2, -sin(a) * far_)
-		to = at:Lerp(middle, 0.3 * (1 - ease(0.1, 1, u)))
-		fov, tilt = 56 - 4 * u, 0.05 * cos(n * PI) * -ease(0, 0.1, u)
+		-- at first the whole whirlpool down to the sea, then in on the ball as the fish fights
+		local wide = if Lip.asks then 1 - ease(0.3, 0.8, u) else 0
+		local far_ = mix(23, 19.5, u) - 1.7 * n - 1.6 * ease(LAST, 0.97, u) + 11 * wide
+		from = at + V(cos(a) * far_, 1.2 * u - 3.2 + 6 * wide, -sin(a) * far_)
+		to = at:Lerp(middle, 0.3 * (1 - ease(0.1, 1, u))) - V(0, 9 * wide, 0)
+		fov, tilt = 56 - 4 * u + 8 * wide, 0.05 * cos(n * PI) * -ease(0, 0.1, u)
 		if e < SETTLE then
 			local k, was = ease(0, SETTLE, e), start.view
 			local arc = sin(PI * k)

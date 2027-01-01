@@ -2,7 +2,7 @@
 import sys, numpy as np
 from PIL import Image
 out = sys.argv[1]; W, H = 420, 620
-raw = np.fromfile(f"{out}/foam-blue.bin", np.uint8)
+raw = np.fromfile(f"{out}/foam-white.bin", np.uint8)
 thick, pale = raw[:512*256].reshape(512, 256)/255, raw[512*256:].reshape(512, 256)/255
 eye = np.array([20., 26, -8]); to = np.array([0, 25., 0])
 f = to-eye; f /= np.linalg.norm(f); r = np.cross(f, [0, 1, 0]); r /= np.linalg.norm(r); up = np.cross(r, f)
@@ -32,7 +32,7 @@ for shot in range(1, 5):
         if name == "Whirlpool":
             i, j = (q[:, 4] % 1*512).astype(int) % 512, (q[:, 3] % 1*256).astype(int) % 256
             al = thick[i, j]*q[:, 8]; v = pale[i, j][:, None]
-            tex = np.array([22, 120, 140])/255+np.array([222, 129, 112])/255*v
+            tex = np.array([150, 166, 186])/255+np.array([96, 75, 44])/255*v
             col = tex*q[:, 5:8]*1.15
         else:
             al = (.8 if name == "Ball" else .85)*q[:, 8]; col = q[:, 5:8]*(.8+.2*np.sin(q[:, 3:4]*40)*np.sin(q[:, 4:5]*30))

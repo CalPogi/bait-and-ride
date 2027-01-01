@@ -125,6 +125,7 @@ Four catches in Studio, each about 3 s into the ride.
 Kiel, on the ribbons that hung off the ball's left side: "the whirlpool couldve been better, center it".
 - One round funnel straight under the ball: wide and flat on the sea, a narrow neck, closing round the ball's underside. Dark water inside, two layers of foam streaks winding up around it, spray where it stands on the sea.
 - Every kick of the fish runs up it as a bulge; at the end the ball drinks it up.
+- The camera starts wide and high enough to show its foot on the sea, then moves in on the ball as the fish fights.
 - Look at it without Studio: `tools/studio-tests/whirlpool.luau` and `whirlpool.py`.
 
 ## Losing the ride: a wipeout (2027-01-02)

@@ -26,7 +26,7 @@ Boil.ready = false
 local WAYS = { V(0.55, 0.25, -0.8).Unit, V(0.75, -0.15, 0.65).Unit, V(0.62, 0.72, -0.3).Unit }
 local ROWS, ROUND = 18, 26 -- of the ball
 local LAYERS, LONG, TURNS = 2, 22, 28 -- of the funnel: dark water, and the foam that winds up around it
-local BANDS, TWIST = 3, 2.2 -- streaks of foam side by side, and how often they wind round on the way up
+local BANDS, TWIST = 4, 1.9 -- streaks of foam side by side, and how often they wind round on the way up
 local DEEP, CLEAR, SKY =
 	Color3.new(0.02, 0.15, 0.30), Color3.new(0.06, 0.56, 0.60), Color3.new(0.50, 0.76, 0.90)
 local WHITE = Color3.new(1, 1, 1)
@@ -129,14 +129,14 @@ function Boil.build()
 			-- whole streaks, so that the picture meets itself at the back; closer together as the funnel narrows
 			local n = if g == 1 then BANDS - 1 else BANDS
 			return Vector2.new(round * n + TWIST * v ^ 0.7 * n + g * 0.37, v * 1.6 + g * 0.31)
-		end, Sea.Pictures.wake(true), "Whirlpool")
+		end, Sea.Pictures.wake(), "Whirlpool")
 		for g = 0, LAYERS - 1 do -- it has no edge: it thins out into the sea and into the ball
 			for j = 0, LONG - 1 do
 				local v = j / (LONG - 1)
 				for i = 1, TURNS do
 					funnel.mesh:SetColorAlpha(
 						funnel.cid[(g * LONG + j) * TURNS + i],
-						ease(0, 0.16, v) * (1 - ease(0.8, 1, v))
+						ease(0, 0.16, v) * (1 - ease(0.8, 1, v)) * (if g == 0 then 0.9 else 0.5)
 					)
 				end
 			end

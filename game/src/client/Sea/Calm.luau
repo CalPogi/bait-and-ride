@@ -1,0 +1,121 @@
+--!strict
+--!native
+-- The sea of the whole game: SeaShape.height on a grid that goes along with the camera, fine close by and
+-- coarse far out.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
+local Sheet = require(script.Parent.Sheet)
+
+local FINE, GROW, REACH = 7, 1.17, 2900 -- studs between points at the camera, how fast that grows, how far
+local SNAP = 20 -- the grid moves in steps, or the water would seem to crawl
+
+local create = vector.create
+local sin, cos, sqrt, max, floor = math.sin, math.cos, math.sqrt, math.max, math.floor
+
+local line: { number } = { 0 }
+do
+	local x, step = 0, FINE
+	while x < REACH do
+		x += step
+		step *= GROW
+		table.insert(line, x)
+		table.insert(line, 1, -x)
+	end
+end
+local N = #line
+
+local Calm = {}
+
+local sheet = Sheet.new(N, N, function()
+	return "0"
+end)
+Calm.sheet = sheet
+
+local NAVY, GREEN = create(0.02, 0.09, 0.26), create(0.05, 0.46, 0.45)
+local C, S = { {}, {}, {}, {} } :: { { number } }, { {}, {}, {}, {} } :: { { number } } -- each train, by column
+local midX, midZ = 0, 0
+
+-- eye: the camera in the lane's space
+function Calm.fill(eye: Vector3, t: number, all: boolean)
+	local cx, cz = floor(eye.X / SNAP + 0.5) * SNAP, floor(eye.Z / SNAP + 0.5) * SNAP
+	all = all or cx ~= midX or cz ~= midZ
+	midX, midZ = cx, cz
+	local T = SeaShape.TRAINS
+	local T1, T2, T3, T4 = T[1], T[2], T[3], T[4]
+	for a, q in T do
+		local c, s = C[a], S[a]
+		for i = 1, N do
+			local p = q.kx * (cx + line[i])
+			c[i], s[i] = cos(p), sin(p)
+		end
+	end
+	local c1, c2, c3, c4, s1, s2, s3, s4 = C[1], C[2], C[3], C[4], S[1], S[2], S[3], S[4]
+	local a1, a2, a3, a4, b1, b2, b3, b4 = T1.a, T2.a, T3.a, T4.a, T1.b, T2.b, T3.b, T4.b
+	local flat = b1 + b2 + b3 + b4
+	local shelter, shore = SeaShape.shelter, SeaShape.shore
+	local at, uv, base = sheet.at, sheet.uv, sheet.base
+	local tile = Sheet.TILE
+	-- the ripples drift slowly with the long swell
+	local u0 = (cx - floor(cx / tile) * tile - (t * 2.2) % tile) / tile
+	local v0 = (cz - floor(cz / tile) * tile + (t * 0.7) % tile) / tile
+	local n = 0
+	for j = 1, N do
+		local z = cz + line[j]
+		local p = T1.kz * z - T1.w * t + T1.ph
+		local r1, i1 = cos(p), sin(p)
+		p = T2.kz * z - T2.w * t + T2.ph
+		local r2, i2 = cos(p), sin(p)
+		p = T3.kz * z - T3.w * t + T3.ph
+		local r3, i3 = cos(p), sin(p)
+		p = T4.kz * z - T4.w * t + T4.ph
+		local r4, i4 = cos(p), sin(p)
+		local v = v0 + line[j] / tile
+		for i = 1, N do
+			n += 1
+			local x = cx + line[i]
+			local w1, w2 = c1[i] * r1 - s1[i] * i1, c2[i] * r2 - s2[i] * i2
+			local w3, w4 = c3[i] * r3 - s3[i] * i3, c4[i] * r4 - s4[i] * i4
+			local y = w1 * (a1 + 2 * b1 * w1)
+				+ w2 * (a2 + 2 * b2 * w2)
+				+ w3 * (a3 + 2 * b3 * w3)
+				+ w4 * (a4 + 2 * b4 * w4)
+				- flat
+			local r = sqrt(x * x + z * z)
+			if r < 700 then
+				y *= shelter(r)
+				if r > 235 then
+					local far = 1 / max(r, 1)
+					local crest = shore(r, x * far, z * far, t)
+					y += crest
+					-- light shines through the top of the small waves
+					local thin = if crest > 0.8 then (crest - 0.8) * 0.4 else 0
+					base[n] = NAVY + (GREEN - NAVY) * thin
+				else
+					base[n] = NAVY
+				end
+			else
+				base[n] = NAVY
+			end
+			at[n] = create(line[i], y, line[j])
+			uv[n] = Vector2.new(u0 + line[i] / tile, v)
+		end
+	end
+	sheet:light(create(eye.X - cx, eye.Y, eye.Z - cz), all)
+end
+
+function Calm.build(folder: Instance)
+	local function at(i: number): number
+		return line[i]
+	end
+	sheet:build(folder, "Sea", at, at)
+end
+
+function Calm.step(lane: CFrame, eye: Vector3, t: number, all: boolean)
+	Calm.fill(eye, t, all)
+	sheet:send(all)
+	sheet:place(lane * CFrame.new(midX, 0, midZ))
+end
+
+return Calm

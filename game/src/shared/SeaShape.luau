@@ -1,0 +1,188 @@
+--!strict
+--!native
+-- The shape of the sea and of the big wave, as in the film Kiel approved (tools/mockup/catch/realwater.js).
+-- Only numbers: no Roblox services, so the server and the tests can use it too. Everything is in the lane's
+-- space (see client/Ride/Stage): -Z straight out to sea, +X to the right, Y up from still water, zero in the
+-- middle of the map. `t` is the sea's clock in seconds; on a client take it from Sea.now().
+--
+--   SeaShape.height(x, z, t)   the open sea, with the small weak waves that run in to the islands
+--   SeaShape.skin(w, q, k)     a place on the big wave: x, y, z
+--   SeaShape.face(w, q, s)     the same by the ride's own measure: s is 0 at the foot of the wall, 1 at the lip
+
+local WaveSkin = require("./Data/WaveSkin") -- by path, so plain luau can run the tests
+
+local sin, cos, sqrt, exp, abs, floor, max, min, clamp =
+	math.sin, math.cos, math.sqrt, math.exp, math.abs, math.floor, math.max, math.min, math.clamp
+local TAU = math.pi * 2
+
+local function ease(a: number, b: number, x: number): number
+	local u = clamp((x - a) / (b - a), 0, 1)
+	return u * u * (3 - 2 * u)
+end
+local function mix(a: number, b: number, u: number): number
+	return a + (b - a) * u
+end
+
+local SeaShape = {}
+
+local DOCK, H = 247, 60
+local GRAVITY = 9.81 / 0.28 -- a stud is 0.28 m
+SeaShape.H = H
+SeaShape.SPEED = sqrt(GRAVITY * 2.28 * H) -- how fast a breaking wave this high runs, studs a second
+SeaShape.HOME = -14.14 -- x of the crest during the ride
+
+-- ---------- the open sea: four wave trains, each at the speed its length gives it ----------
+type Train = { a: number, b: number, kx: number, kz: number, w: number, ph: number }
+local TRAINS: { Train } = {}
+for i, v in { { 230, 2.3, 0 }, { 150, 1.5, 0.34 }, { 96, 1, -0.42 }, { 61, 0.6, 0.62 } } do
+	local k = TAU / v[1]
+	TRAINS[i] = {
+		a = v[2],
+		b = 0.5 * k * v[2] * v[2], -- makes the tops sharper than the troughs
+		kx = k * cos(v[3]),
+		kz = k * sin(v[3]),
+		w = sqrt(GRAVITY * k),
+		ph = (i - 1) * 2.1,
+	}
+end
+SeaShape.TRAINS = TRAINS
+
+local function open(x: number, z: number, t: number): number
+	local y = 0
+	for _, T in TRAINS do
+		local c = cos(T.kx * x + T.kz * z - T.w * t + T.ph)
+		y += c * (T.a + 2 * T.b * c) - T.b
+	end
+	return y
+end
+
+-- How much of the swell is left: little among the islands, all of it far out. r: studs from the middle.
+function SeaShape.shelter(r: number): number
+	return mix(0.1, 1, ease(290, 680, r))
+end
+
+-- Small weak waves that run in to the islands. ix, iz: x / r and z / r, which way it is from the middle.
+local GAP, RUN = 230, 24 -- studs between two of them, studs a second
+function SeaShape.shore(r: number, ix: number, iz: number, t: number): number
+	if r < 235 or r > 700 then
+		return 0
+	end
+	local bend = r + 22 * sin(3 * ix + 4 * iz + 1) + 9 * sin(11 * ix - 6 * iz)
+	local u = (bend + RUN * t) / GAP
+	local n = floor(u + 0.5)
+	local d = (u - n) * GAP -- from the nearest crest; more is further out
+	local wide = if d < 0 then 24 else 42 -- steeper on the side it runs to
+	local y = exp(-(d / wide) ^ 2) * ease(700, 500, bend) * ease(240, 300, r)
+	return 2.6 * y * (0.62 + 0.38 * sin(2.3 * n + 5 * ix - 3 * iz))
+end
+
+function SeaShape.height(x: number, z: number, t: number): number
+	local r = sqrt(x * x + z * z)
+	local far = 1 / max(r, 1)
+	return SeaShape.shelter(r) * open(x, z, t) + SeaShape.shore(r, x * far, z * far, t)
+end
+
+-- ---------- the big wave ----------
+export type Wave = {
+	z: number, -- where along the lane it is breaking
+	t: number, -- the sea's clock
+	lock: number, -- the moment on that clock when it reaches the rider; before, it comes in from the left
+	size: number, -- 0: not there, 1: full
+}
+
+-- The crest stands at this x. It runs in until `lock`; from then on the view travels with it.
+function SeaShape.crestX(w: Wave): number
+	return SeaShape.HOME - SeaShape.SPEED * max(0, w.lock - w.t)
+end
+-- How far the sea has slid under the wave since then.
+function SeaShape.slide(w: Wave): number
+	return SeaShape.SPEED * max(0, w.t - w.lock)
+end
+-- q: studs along the crest from where it breaks (+ is where it has broken). Gives its height and its x.
+function SeaShape.crest(w: Wave, q: number): (number, number)
+	local a = 1 - ease(-70, 120, abs(q - 60) - 190)
+	local h = mix(0.96 + 0.26 * sin(q * 0.0125 + 1) + 0.07 * sin(q * 0.029), 1, a)
+	local out = ease(-DOCK - 5, -DOCK - 130, q + w.z) * clamp(w.size, 0, 1)
+	return H * (1 + (h - 1) * 0.3) * mix(0.03, 1, out),
+		SeaShape.crestX(w) + 0.4 * mix(26 * sin(q * 0.0062 + 0.6), 0, a)
+end
+-- What the wave leaves of the swell around it, by x from the crest.
+function SeaShape.hush(w: Wave, fromCrest: number): number
+	return mix(1, mix(0.12, 1, ease(60, 330, abs(fromCrest - 40))), clamp(w.size, 0, 1))
+end
+
+-- The sea around the wave, where the wave's own skin is not counted.
+function SeaShape.around(w: Wave, x: number, z: number): number
+	local r = sqrt(x * x + z * z)
+	local far = 1 / max(r, 1)
+	return SeaShape.shelter(r)
+			* SeaShape.hush(w, x - SeaShape.crestX(w))
+			* open(x + SeaShape.slide(w), z, w.t)
+		+ SeaShape.shore(r, x * far, z * far, w.t)
+end
+
+local Q, K, FLAT, SX, SY = WaveSkin.Q, WaveSkin.K, WaveSkin.FLAT, WaveSkin.X, WaveSkin.Y
+local NK = #K
+local first, last = NK, 1 -- the columns on the wave itself
+for i = 1, NK do
+	if FLAT[i] > 1e8 then
+		first, last = min(first, i), i
+	end
+end
+SeaShape.FIRST, SeaShape.LAST = first, last
+
+local function slot(list: { number }, v: number, from: number, to: number): (number, number)
+	v = clamp(v, list[from], list[to])
+	local a, b = from, to
+	while b - a > 1 do
+		local m = (a + b) // 2
+		if list[m] <= v then
+			a = m
+		else
+			b = m
+		end
+	end
+	return a, (v - list[a]) / max(1e-6, list[b] - list[a])
+end
+
+-- k: 0 to 8 up the back, 8 to 16 from the lip down the open face.
+function SeaShape.skin(w: Wave, q: number, k: number): (number, number, number)
+	local j, u = slot(Q, q, 1, #Q)
+	local i, v = slot(K, k, first, last)
+	local a, b = (j - 1) * NK + i, j * NK + i
+	local x = mix(mix(SX[a], SX[a + 1], v), mix(SX[b], SX[b + 1], v), u)
+	local y = mix(mix(SY[a], SY[a + 1], v), mix(SY[b], SY[b + 1], v), u)
+	local h, cx = SeaShape.crest(w, q)
+	x = cx + x * h
+	return x, max(0, y) * h + SeaShape.around(w, x, w.z + q), w.z + q
+end
+
+-- s: 0 at the foot of the wall, 1 at the lip. `low` and `high` are the same places in k (the film's numbers).
+local LOW, HIGH = 13.8, 8.5
+function SeaShape.toK(s: number): number
+	return mix(LOW, HIGH, s)
+end
+-- A place on the wall and which way it faces there: x, y, z and the normal's x, y, z.
+function SeaShape.face(
+	w: Wave,
+	q: number,
+	s: number
+): (number, number, number, number, number, number)
+	local k = SeaShape.toK(s)
+	local x, y, z = SeaShape.skin(w, q, k)
+	local ax, ay, az = SeaShape.skin(w, q, k - 0.25)
+	local bx, by, bz = SeaShape.skin(w, q, k + 0.25)
+	local cx, cy, cz = SeaShape.skin(w, q - 4, k)
+	local dx, dy, dz = SeaShape.skin(w, q + 4, k)
+	local ux, uy, uz = bx - ax, by - ay, bz - az -- down the face
+	local vx, vy, vz = dx - cx, dy - cy, dz - cz -- along the crest
+	local nx, ny, nz = vy * uz - vz * uy, vz * ux - vx * uz, vx * uy - vy * ux
+	local l = 1 / max(1e-6, sqrt(nx * nx + ny * ny + nz * nz))
+	return x, y, z, nx * l, ny * l, nz * l
+end
+-- Where the wave must break for a rider at z: pull is 0 on the open wall, 36 deep in the tube.
+function SeaShape.breakAt(z: number, pull: number): number
+	return z - mix(-92, 42, ease(0, 36, pull))
+end
+
+return SeaShape

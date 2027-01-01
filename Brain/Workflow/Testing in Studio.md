@@ -19,6 +19,7 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 
 ## Gotchas
 - `ScaleType.Slice` on our bars crops them and leaves a seam. `Canvas.capped` draws three pieces instead, with the middle reaching 2 px under both ends; without that overlap a hairline shows.
+- Studio's own graphics level can drop to 1 to 4 on the laptop, which hides ripple maps and sun glitter. To raise it for a shot, set `settings().Rendering.QualityLevel`; to put it back, call `StudioDeviceSimulatorService:SetSimulatorControlAsync("Performance", "graphics-mode", "Selected device")`. Writing Automatic alone is undone within a second. (2027-01-01)
 - Scripts sent through the MCP must escape non-ASCII characters (`tools/ui-match/mcp.ps1` does). Otherwise symbols such as the infinity sign arrive garbled.
 - New mock art: add it to `tools/ui-match/layer-paths.txt`, then `make-layers.ps1 -Prepare`, `upload.ps1`, `make-layers.ps1 -Lua`.
 - PowerShell 5: read files with `[IO.File]::ReadAllText`, not `Get-Content -Raw`.
@@ -69,3 +70,6 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - Without it Studio loads and saves the real profile. Before a test catch, copy the `Profile` remote's table; afterwards set the changed fields back with `ServerStorage.TestProfile:Invoke(field, value)` on the server, then compare. (2026-12-27)
 - The "Fishing spot" card hides when its place is behind the camera: turn the camera out to sea before calling it missing. (2026-12-27)
 - Hiding `PlayerGui.Tutorial` while it still runs can freeze a ride until its 4-minute limit. Hide it before the first cast. (2026-12-28)
+- Only one playtest on this laptop at a time: a second Studio window in Play spoils another thread's speed measurements. Ask the coordinator first. (2027-01-01)
+- `video_capture` can answer "NoDeviceSupport". `ffmpeg -filter_complex "gfxcapture=hwnd=<Studio window>:max_framerate=30,hwdownload,format=bgra,format=yuv420p"` records the window instead. (2027-01-01)
+- Lint does not see a wrong field or a removed one: play one catch after every change to the ride and read the console. (2027-01-01)

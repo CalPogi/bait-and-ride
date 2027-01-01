@@ -212,7 +212,7 @@ function Stage.splash(at: Vector3, a: number, big: number, seed: number, n: numb
 end
 
 -- A flat ring on the water. a: how strong, 0 to 1.
-function Stage.ring(at: Vector3, r: number, a: number)
+function Stage.ring(at: Vector3, r: number, a: number, color: Color3?)
 	if a <= 0.01 or r <= 0 or ringN >= #rings then
 		return
 	end
@@ -221,6 +221,7 @@ function Stage.ring(at: Vector3, r: number, a: number)
 	q.CFrame = CFrame.new(at.X, 0.16, at.Z) * CFrame.Angles(math.pi / 2, 0, 0)
 	q.Radius, q.InnerRadius = r, r * 0.9
 	q.Transparency = 1 - math.min(1, a)
+	q.Color3 = color or Color3.new(1, 1, 1)
 	q.Visible = true
 end
 

@@ -1,0 +1,354 @@
+--!strict
+--!native
+-- The big wave of the ride, with the sea around it, on one sheet. Where the water is comes from
+-- shared/SeaShape (same numbers, worked out here by rows and columns because every point moves every frame).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
+local WaveSkin = require(ReplicatedStorage.Shared.Data.WaveSkin)
+local Pictures = require(script.Parent.Pictures)
+local Sheet = require(script.Parent.Sheet)
+
+export type Wave = SeaShape.Wave & {
+	rider: number?, -- z of the rider, for the two below
+	tube: number?, -- 0 to 1: how far inside the tube they are
+	low: number?, -- the clear stretch of wall in the tube, as the ride counts it (0 the foot, 1 the lip):
+	high: number?, -- white water shows below `low` and a heavy curtain above `high`
+}
+
+local create = vector.create
+local sin, cos, sqrt, max, min, abs, exp, floor, clamp =
+	math.sin, math.cos, math.sqrt, math.max, math.min, math.abs, math.exp, math.floor, math.clamp
+
+local function ease(a: number, b: number, x: number): number
+	local u = clamp((x - a) / (b - a), 0, 1)
+	return u * u * (3 - 2 * u)
+end
+local function mix(a: number, b: number, u: number): number
+	return a + (b - a) * u
+end
+
+local Q, K, FLAT, X, Y, FOAM =
+	WaveSkin.Q, WaveSkin.K, WaveSkin.FLAT, WaveSkin.X, WaveSkin.Y, WaveSkin.FOAM
+local NQ, NK = #Q, #K
+local FIRST, LAST = SeaShape.FIRST, SeaShape.LAST
+local TILE = Sheet.TILE
+local REACH = { -3600, 3200 } -- the sea's edge lies inside the haze
+
+local column: { number } = {} -- where the flat columns are, from the crest
+for i = 1, NK do
+	column[i] = clamp(FLAT[i], REACH[1], REACH[2])
+end
+local middle = 1 -- the row at the break
+for j = 1, NQ do
+	if abs(Q[j]) < abs(Q[middle]) then
+		middle = j
+	end
+end
+local along: { number } = table.create(NQ * NK, 0) -- the skin's length from its foot, for a height of 1
+local green: { number } = table.create(NQ * NK, 0)
+
+local function levelOf(j: number, i: number): string
+	local n = (j - 1) * NK + i
+	local foam = (FOAM[n] + FOAM[n + 1] + FOAM[n + NK] + FOAM[n + NK + 1]) / 4
+	local q = (Q[j] + Q[j + 1]) / 2
+	if K[i] >= 8.4 and q > -30 and q < 170 and foam > 0.12 and foam < 0.9 then
+		return "T"
+	end
+	if foam < 0.27 and max(green[n], green[n + 1], green[n + NK], green[n + NK + 1]) > 0.1 then
+		return "C"
+	end
+	return if foam < 0.10 then "0" elseif foam < 0.27 then "1" elseif foam < 0.5 then "2" else "3"
+end
+
+local sheet = Sheet.new(NQ, NK, levelOf)
+local own: { any } = table.create(NQ * NK) -- each point's colour without the ride's edges
+local touched: { number } = {} -- the points whose colour the edges changed
+
+for j = 1, NQ do
+	local q = Q[j]
+	for i = LAST - 1, FIRST, -1 do
+		local n = (j - 1) * NK + i
+		local rise = max(0, Y[n + 1]) - max(0, Y[n])
+		along[n] = along[n + 1] - sqrt((X[n + 1] - X[n]) ^ 2 + rise * rise)
+	end
+	for i = 1, NK do
+		local n = (j - 1) * NK + i
+		local up = if FLAT[i] > 1e8 then max(0, Y[n]) else 0
+		local back = 1 - ease(7.2, 8.7, K[i])
+		-- light comes through where the wave is thin
+		local thin = up + 0.2 * math.noise(i * 0.34, q * 0.012, 3)
+		local g = max(ease(0.56, 0.90, thin), ease(0.10, 0.42, thin) * back)
+			* ease(0.12, 0.42, up + (if up > 0 then 0.25 * back else 0))
+		local deep = ease(0.1, 0.5, up) * 0.8
+		local m = ease(0.35, 0.95, thin + 0.15 * back)
+		local top = ease(0.86, 1.02, up) * 0.7
+		local navy = create(mix(0.02, 0.03, deep), mix(0.09, 0.15, deep), mix(0.26, 0.32, deep))
+		local teal = create(mix(0.025, 0.07, m), mix(0.34, 0.60, m), mix(0.40, 0.50, m))
+		teal += (create(0.20, 0.70, 0.60) - teal) * top
+		own[n] = navy + (teal - navy) * g
+		green[n] = g
+		local tube = if K[i] >= 8 then ease(-45, 10, q) * (1 - ease(150, 200, q)) else 0
+		sheet.shine[n] = (1 - 0.6 * g) * (1 - 0.75 * tube)
+	end
+end
+do -- where green meets rippled water both start from the dark ripple's colour, so no seam shows
+	local ripple = table.create(NQ * NK, false)
+	for j = 1, NQ - 1 do
+		for i = 1, NK - 1 do
+			local n = (j - 1) * NK + i
+			local list = if levelOf(j, i) == "C" then sheet.calm else ripple
+			list[n], list[n + 1], list[n + NK], list[n + NK + 1] = true, true, true, true
+		end
+	end
+	for n = 1, NQ * NK do
+		if sheet.calm[n] then
+			sheet.shine[n] = 0
+			if ripple[n] and FOAM[n] < 0.27 then
+				own[n] = create(0.016, 0.078, 0.235)
+			end
+		end
+		sheet.base[n] = own[n]
+	end
+end
+
+local Wave = {}
+Wave.sheet = sheet
+
+local C, S = { {}, {}, {}, {} } :: { { number } }, { {}, {}, {}, {} } :: { { number } }
+local flatX: { number } = table.create(NK, 0) -- where each column is, and how much swell it keeps
+local hush: { number } = table.create(NK, 0)
+
+-- White water below the clear stretch of the tube's wall and a pale curtain above it, near the rider.
+local WHITE, CURTAIN = create(0.93, 0.95, 0.96), create(0.62, 0.78, 0.84)
+local function edges(w: Wave)
+	for _, n in touched do
+		sheet.base[n] = own[n]
+	end
+	table.clear(touched)
+	local tube, low, high, rider = w.tube or 0, w.low, w.high, w.rider
+	if tube < 0.02 or not low or not high or not rider then
+		return
+	end
+	local here = rider - w.z
+	local k0, k1 = SeaShape.toK(0), SeaShape.toK(1)
+	for j = 1, NQ do
+		local near = 1 - ease(50, 95, abs(Q[j] - here + 25)) -- a little more ahead than behind
+		if near <= 0 then
+			continue
+		end
+		for i = FIRST, LAST do
+			if K[i] < 8 then
+				continue
+			end
+			local s = (K[i] - k0) / (k1 - k0)
+			local under, over = ease(low + 0.03, low - 0.05, s), ease(high - 0.03, high + 0.05, s)
+			local a = max(under, over) * near * tube * 0.9
+			if a > 0.01 then
+				local n = (j - 1) * NK + i
+				sheet.base[n] = own[n] + ((if under > over then WHITE else CURTAIN) - own[n]) * a
+				table.insert(touched, n)
+			end
+		end
+	end
+end
+
+-- eye: the camera in the lane's space
+function Wave.fill(w: Wave, eye: Vector3, all: boolean)
+	edges(w)
+	local T = SeaShape.TRAINS
+	local T1, T2, T3, T4 = T[1], T[2], T[3], T[4]
+	local a1, a2, a3, a4, b1, b2, b3, b4 = T1.a, T2.a, T3.a, T4.a, T1.b, T2.b, T3.b, T4.b
+	local flat = b1 + b2 + b3 + b4
+	local t, size = w.t, clamp(w.size, 0, 1)
+	local crestX, slide = SeaShape.crestX(w), SeaShape.slide(w)
+	local h0, x0 = SeaShape.crest(w, Q[middle])
+	for i = 1, NK do
+		-- on the wave itself the swell is taken at the middle row's place: it is long and low there
+		local x = if FLAT[i] > 1e8 then x0 + X[(middle - 1) * NK + i] * h0 else column[i] + crestX
+		flatX[i] = x
+		hush[i] = SeaShape.hush(w, x - crestX)
+		for a, q in T do
+			local p = q.kx * (x + slide)
+			C[a][i], S[a][i] = cos(p), sin(p)
+		end
+	end
+	local c1, c2, c3, c4, s1, s2, s3, s4 = C[1], C[2], C[3], C[4], S[1], S[2], S[3], S[4]
+	local at, uv = sheet.at, sheet.uv
+	local run = crestX + slide
+	local u0 = (run - floor(run / TILE) * TILE) / TILE
+	local v0 = (w.z - floor(w.z / TILE) * TILE) / TILE
+	local shelter, shore = SeaShape.shelter, SeaShape.shore
+	for j = 1, NQ do
+		local q = Q[j]
+		local z = w.z + q
+		local h, cx = SeaShape.crest(w, q)
+		local p = T1.kz * z - T1.w * t + T1.ph
+		local r1, i1 = cos(p), sin(p)
+		p = T2.kz * z - T2.w * t + T2.ph
+		local r2, i2 = cos(p), sin(p)
+		p = T3.kz * z - T3.w * t + T3.ph
+		local r3, i3 = cos(p), sin(p)
+		p = T4.kz * z - T4.w * t + T4.ph
+		local r4, i4 = cos(p), sin(p)
+		-- the other ridges of the swell, to the left and the right
+		local out = ease(-397, -667, z) * size
+		local leftX, rightX =
+			crestX - 940 + 34 * sin(z * 0.0042 + 2), crestX + 980 + 34 * sin(z * 0.0042 + 3)
+		local leftH = 34 * out * (0.62 + 0.38 * sin(z * 0.0075 + 4.2))
+		local rightH = 30 * out * (0.62 + 0.38 * sin(z * 0.0075 + 6.3))
+		local v = v0 + q / TILE
+		local base = (j - 1) * NK
+		local foot = cx + X[base + LAST] * h
+		local head = cx + X[base + FIRST] * h - along[base + FIRST] * h
+		local near = abs(z) < 700
+		for i = 1, NK do
+			local n = base + i
+			local x = flatX[i]
+			local w1, w2 = c1[i] * r1 - s1[i] * i1, c2[i] * r2 - s2[i] * i2
+			local w3, w4 = c3[i] * r3 - s3[i] * i3, c4[i] * r4 - s4[i] * i4
+			local y = hush[i]
+				* (
+					w1 * (a1 + 2 * b1 * w1)
+					+ w2 * (a2 + 2 * b2 * w2)
+					+ w3 * (a3 + 2 * b3 * w3)
+					+ w4 * (a4 + 2 * b4 * w4)
+					- flat
+				)
+			if near then
+				local r = sqrt(x * x + z * z)
+				local far = 1 / max(r, 1)
+				y = y * shelter(r) + shore(r, x * far, z * far, t)
+			end
+			if i >= FIRST and i <= LAST then
+				at[n] = create(cx + X[n] * h, y + max(0, Y[n]) * h, q)
+				uv[n] = Vector2.new(u0 + along[n] * h / TILE, v)
+			else
+				if leftH > 0.05 or rightH > 0.05 then
+					local d = (x - leftX) / 120
+					if d > -3 and d < 3 then
+						y += leftH * exp(-d * d)
+					end
+					d = (x - rightX) / 130
+					if d > -3 and d < 3 then
+						y += rightH * exp(-d * d)
+					end
+				end
+				at[n] = create(x, y, q)
+				uv[n] = Vector2.new(u0 + (x - (if i < FIRST then head else foot)) / TILE, v)
+			end
+		end
+	end
+	sheet:light(create(eye.X, eye.Y, eye.Z - w.z), all)
+end
+
+-- ---------- spray ----------
+local WHITE_WATER, CREAM = Color3.fromRGB(236, 238, 240), Color3.fromRGB(246, 234, 212)
+type Spray = { part: Part, emitter: ParticleEmitter, rate: number }
+local sprays: { [string]: Spray } = {}
+
+local function spray(
+	folder: Instance,
+	puff: Content,
+	box: Vector3,
+	rate: number,
+	size: { number },
+	life: NumberRange,
+	seen: number,
+	up: number,
+	color: Color3
+): Spray
+	local part = Instance.new("Part")
+	part.Name = "Spray"
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+	part.Transparency, part.Size = 1, box
+	local e = Instance.new("ParticleEmitter") :: any
+	e.TextureContent = puff
+	e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
+	e.Rate, e.Lifetime, e.LockedToPart = rate, life, true
+	e.Speed, e.EmissionDirection = NumberRange.new(up * 0.4, up), Enum.NormalId.Top
+	e.Size = NumberSequence.new(size[1], size[2])
+	e.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 1 - seen),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	e.Color, e.LightInfluence = ColorSequence.new(color), 0.2
+	e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-25, 25)
+	e.Enabled = false
+	e.Parent = part
+	part.Parent = folder
+	return { part = part, emitter = e, rate = rate }
+end
+
+function Wave.build(folder: Instance)
+	local w: Wave = { z = -900, t = 30, lock = 0, size = 1 }
+	Wave.fill(w, Vector3.new(60, 40, -860), true)
+	sheet:show(false)
+	sheet:build(folder, "Wave", function(i)
+		return sheet.at[(middle - 1) * NK + i].x
+	end, function(j)
+		return Q[j]
+	end)
+	local puff = Pictures.puff()
+	sprays.crash = spray(
+		folder,
+		puff,
+		Vector3.new(44, 34, 260),
+		55,
+		{ 12, 34 },
+		NumberRange.new(1.6, 2.8),
+		0.5,
+		14,
+		WHITE_WATER
+	)
+	sprays.lip = spray(
+		folder,
+		puff,
+		Vector3.new(10, 6, 200),
+		60,
+		{ 2, 9 },
+		NumberRange.new(0.7, 1.4),
+		0.45,
+		8,
+		CREAM
+	)
+	sprays.mouth = spray(
+		folder,
+		puff,
+		Vector3.new(90, 62, 50),
+		46,
+		{ 30, 46 },
+		NumberRange.new(1.8, 2.8),
+		0.5,
+		3,
+		CREAM
+	)
+end
+
+local function stand(s: Spray, cf: CFrame, much: number)
+	s.part.CFrame = cf
+	s.emitter.Enabled = much > 0.1
+	s.emitter.Rate = s.rate * much
+end
+
+function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
+	Wave.fill(w, eye, all)
+	sheet:send(all)
+	sheet:place(lane * CFrame.new(0, 0, w.z))
+	local x = SeaShape.crestX(w)
+	stand(sprays.crash, lane * CFrame.new(x + 62, 20, w.z + 170), w.size)
+	stand(sprays.lip, lane * CFrame.new(x + 2, 60, w.z - 30), w.size)
+	stand(sprays.mouth, lane * CFrame.new(x + 92, 36, w.z - 30), w.size * (w.tube or 0))
+end
+
+function Wave.hide()
+	sheet:show(false)
+	for _, s in sprays do
+		s.emitter.Enabled = false
+		s.emitter:Clear()
+	end
+end
+
+return Wave

@@ -55,7 +55,9 @@ Most gain first. Nothing here changes the approved look on a device that keeps u
 4. **Streaming**: radius 600 now. Try less on phones, and check what pops in.
 5. **SLIM** ([docs](https://create.roblox.com/docs/workspace/streaming/slim)): Roblox makes light versions of far models by itself. Only for models that never move, needs Team Create and an upload to Roblox, so Kiel's yes.
 6. **Fewer things every frame**: about 20 client scripts run each frame. Sleep while their thing is not on screen; drive slow ones from a timer.
-7. **One budget test for each change**: 30 frames a second on a cheap phone, and no steady growth of memory over ten catches.
+7. **Cheaper outlines**: they are more than a third of the map's triangles. Far islands could go without, or have them painted on.
+8. **More of the smoke trick**: what spray, a flash or a card covers can be rough or paused, like the map behind the fish card.
+9. **One budget test for each change**: 30 frames a second on a cheap phone, and no steady growth of memory over ten catches.
 
 Roblox itself skips what is outside the picture and what is hidden behind other things ([docs](https://create.roblox.com/docs/performance-optimization/improve)), so more hiding by script brings little.
 

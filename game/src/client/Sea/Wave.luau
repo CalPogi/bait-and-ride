@@ -111,6 +111,7 @@ end
 local ownShine, ownSky = table.clone(sheet.shine), table.clone(sheet.sky)
 
 local Wave = {}
+Wave.puff = nil :: Content?
 Wave.sheet = sheet
 
 local C, S = { {}, {}, {}, {} } :: { { number } }, { {}, {}, {}, {} } :: { { number } }
@@ -323,6 +324,7 @@ function Wave.build(folder: Instance)
 		return Q[j]
 	end)
 	local puff = Pictures.puff()
+	Wave.puff = puff
 	sprays.crash = spray(
 		folder,
 		puff,

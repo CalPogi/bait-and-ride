@@ -84,6 +84,10 @@ function Surfing.set(m: Moment, T: number, size: number)
 		Sea.ride(w)
 	end
 end
+-- The wave as it was drawn last, for the throw over the lip (Lip).
+function Surfing.wave(): SeaShape.Wave?
+	return wave
+end
 function Surfing.clear()
 	wave = nil
 	if Sea.ready then
@@ -395,7 +399,7 @@ function Surfing.draw(
 			local p, n = wall(-q.r, q.s)
 			table.insert(trail, {
 				at = p,
-				side = Vector3.zAxis:Cross(n).Unit,
+				side = V(0, 0, 1):Cross(n).Unit,
 				up = n,
 				wide = 1.1 + 3.4 * (i / 20) ^ 0.7,
 				age = i / 20,

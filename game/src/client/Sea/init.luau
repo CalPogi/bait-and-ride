@@ -16,8 +16,11 @@ local Sky = require(script.Sky)
 local Wake = require(script.Wake)
 local Wave = require(script.Wave)
 
+export type Ride = Wave.Wave
+
 local Sea = {}
 Sea.ready = false
+Sea.puff = nil :: Content? -- a soft round puff of spray
 
 Sea.wake = Wake.draw -- the board's white trail: Sea.wake(Sea.lane(), points)
 
@@ -49,16 +52,60 @@ end
 -- The light the sheets' colours were mixed for: bright shade, without a tint. The sun does not reach the water
 -- (Sheet.AWAY), so its strength is only for the islands.
 local function light()
-	Lighting.Brightness, Lighting.ExposureCompensation = 1, 0
+	Lighting.Brightness, Lighting.ExposureCompensation = 2.2, 0
 	Lighting.Ambient, Lighting.OutdoorAmbient =
-		Color3.fromRGB(226, 228, 232), Color3.fromRGB(236, 236, 238)
+		Color3.fromRGB(150, 146, 146), Color3.fromRGB(165, 160, 158) -- brighter burns out sand and clothes
 	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.2
-	Lighting.ColorShift_Top = Color3.fromRGB(40, 26, 8)
+	Lighting.ColorShift_Top = Color3.fromRGB(70, 42, 12)
 	local tone = Instance.new("ColorGradingEffect") :: any
 	tone.TonemapperPreset = Enum.TonemapperPreset.Retro -- keeps whites white
 	tone.Parent = Lighting
 	local terrain = workspace.Terrain
 	terrain.WaterWaveSize, terrain.WaterReflectance, terrain.WaterTransparency = 0, 0, 1 -- stays for swimming
+	terrain.WaterColor = Color3.fromRGB(5, 23, 66)
+end
+
+-- The map's own water lies flat at 0, and would cover every trough of the swell. So it is lowered, on this
+-- player's screen only: a little by the islands, where people swim and the swell stays above -0.7, and to
+-- -6 further out. Never done: the map streams in, and its water with it.
+local BLOCK, EDGE, SWIM = 64, 1024, 350
+local CHANNELS = { "SolidMaterial", "SolidOccupancy", "LiquidOccupancy" }
+local function sink()
+	local terrain = workspace.Terrain :: any
+	local done = 0
+	while true do
+		for x = -EDGE, EDGE - BLOCK, BLOCK do
+			for z = -EDGE, EDGE - BLOCK, BLOCK do
+				local region =
+					Region3.new(Vector3.new(x, -8, z), Vector3.new(x + BLOCK, 0, z + BLOCK))
+				local cells = terrain:ReadVoxelChannels(region, 4, CHANNELS)
+				local water, changed = cells.LiquidOccupancy, false
+				for i, slab in water do
+					for j, row in slab do
+						for k, w in row do
+							local near = Vector3.new(x + i * 4 - 2, 0, z + k * 4 - 2).Magnitude
+								< SWIM
+							local most = if near then (if j == 2 then 0.8 else 1) else 1 - j / 2
+							if w > most + 0.02 then
+								row[k], changed = most, true
+							end
+						end
+					end
+				end
+				if changed then
+					terrain:WriteVoxelChannels(region, 4, {
+						SolidMaterial = cells.SolidMaterial,
+						SolidOccupancy = cells.SolidOccupancy,
+						LiquidOccupancy = water,
+					})
+				end
+				done += 1
+				if done % 4 == 0 then -- a small part of each frame, once round in about 5 seconds
+					task.wait()
+				end
+			end
+		end
+	end
 end
 
 -- Takes a few seconds, spread over many frames. Errors when Roblox has no memory or no permission for it.
@@ -82,8 +129,10 @@ function Sea.start()
 		error(why)
 	end
 	light()
+	task.spawn(sink)
 	folder.Parent = workspace
 	Sky.face(lane)
+	Sea.puff = Wave.puff
 	Sea.ready = true
 	local wasAt = Vector3.zero
 	local onWave = false

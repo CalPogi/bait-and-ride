@@ -8,10 +8,12 @@ local nothing = function() end
 local Sea = { ready = true, now = function() return now end, ride = nothing, lane = function() return roblox.CFrame.new() end, wake = nothing, Wake = { hide = nothing } }
 local part = setmetatable({}, { __newindex = nothing, __index = function() return nil end })
 local Stage = { puff = nothing, splash = nothing, move = nothing, hide = nothing, neon = function(c) return c end, part = function() return part end }
+Stage.begin, Stage.cf, Stage.folder = nothing, function(c) return c end, nothing
+local Props = setmetatable({ STARS = 0, rod = function(grip) return grip end }, { __index = function() return nothing end })
 local service = { GetService = function(_, name) return if name == "ReplicatedStorage" then offline.node("") else {} end }
 local load = offline.load(
 	{ game = service, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Enum = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return 0 end }) end }) },
-	{ ["client/Sea"] = Sea, ["client/Ride/Stage"] = Stage, ["client/Ride/Doll"] = {
+	{ ["client/Sea"] = Sea, ["client/Ride/Stage"] = Stage, ["client/Ride/Props"] = Props, ["client/Ride/Boil"] = { KICKS = { 0.17, 0.42, 0.62 }, LAST = 0.78, ready = false, hide = nothing }, ["client/Fish/FishModel"] = {}, ["client/Ride/Doll"] = {
 		mix = function(a, b, t)
 			local q = {}
 			for k, v in a do
@@ -22,7 +24,9 @@ local load = offline.load(
 	} }
 )
 local Fight, SeaShape, Surfing, Pilot = load("shared/Fight"), load("shared/SeaShape"), load("client/Ride/Surfing"), load("client/Ride/Pilot")
+local Lip = load("client/Ride/Lip")
 local worst, jump, under = 0, 0, 0
+local lipBody, lipCamera, lipWet, lipLow = 0, 0, 0, 99
 for n, level in { "easy", "medium", "hard", "hard" } do
 	local f, play = Fight.new(level, n * 77 + 5, 1, true), Pilot.new(Fight, { seed = n, late = 0.2, jumps = 1 })
 	while not f.over and f.steps < 7200 do
@@ -58,7 +62,57 @@ for n, level in { "easy", "medium", "hard", "hard" } do
 		local wet = Surfing.water(view.from.X, view.from.Z)
 		under += if view.from.Y < wet then 1 else 0
 	end
+	if f.over ~= "tired" then
+		print(`{level}: lost, no throw to look at`)
+		continue
+	end
+	-- the throw over the lip: it must go on from the ride without a cut, and land on the water
+	local m = table.clone(f.log[#f.log])
+	m.s, m.climb = 0.96, 1
+	local T = (#f.log - first) / 120
+	Surfing.set(m, T, 1)
+	local on, view = Surfing.place(m, T, 0), nil
+	for _ = 1, 30 do
+		view = Surfing.view(m, on, 1, 1 / 30)
+	end
+	local doll = { k = 1, grip = on.p + roblox.Vector3.new(0, 3, 0), put = nothing }
+	Lip.begin(level, {
+		me = on.me, board = on.board, pose = Surfing.pose(m, 1), fish = Surfing.fish(m, T, T, 0), wave = Surfing.wave(),
+		view = { from = view.from, to = view.to, up = view.up, fov = view.fov, tilt = 0 },
+	}, {})
+	local was, cam = on.me.Position, view.from
+	local small = n % 2 == 0
+	local sight = (view.to - view.from).Unit
+	local turned = 0
+	for i = 0, math.floor(Lip.finish * 60) do
+		local e = i / 60
+		local v, p, at = Lip.draw(e, 1 / 60, doll, { small = small, hold = 2.9, below = 1, above = 1, long = 5 })
+		for _, q in { v.from, v.to, v.up, p, at } do
+			assert(q.X == q.X and q.Y == q.Y and q.Z == q.Z, `not a number at {e}`)
+		end
+		if math.abs(e - Lip.open) > 0.05 then -- the burst is a cut on purpose
+			lipBody, lipCamera = math.max(lipBody, (p - was).Magnitude), math.max(lipCamera, (v.from - cam).Magnitude)
+			turned = math.max(turned, math.deg(math.acos(math.clamp(sight:Dot((v.to - v.from).Unit), -1, 1))))
+		end
+		sight = (v.to - v.from).Unit
+		local w = Surfing.wave()
+		lipWet += if v.from.Y < SeaShape.around(w, v.from.X, v.from.Z) - 3 then 1 else 0
+		lipLow = math.min(lipLow, (at - v.from).Magnitude)
+		was, cam = p, v.from
+		if n == 3 and i % 30 == 0 then
+			print(string.format("%.1f s  player %4d %3d %5d  fish %4d %3d %5d  camera %4d %3d %5d  fov %d", e, p.X, p.Y, p.Z, at.X, at.Y, at.Z, v.from.X, v.from.Y, v.from.Z, v.fov))
+		end
+	end
+	local w, p = Surfing.wave(), Lip.at(Lip.finish) -- the wave's own skin there must be as high as the sea the board floats on
+	for i = 0, 200 do
+		local x, y = SeaShape.skin(w, p.Z - w.z, i * 0.1)
+		if math.abs(x - p.X) < 12 then
+			assert(math.abs(y - SeaShape.around(w, x, p.Z)) < 1.5, `the wave stands {y} high where the board lands`)
+		end
+	end
+	print(string.format("%s: largest turn of the camera in one frame %.1f degrees", level, turned))
 end
 print(string.format("largest move of the board between two frames %.1f studs, of the camera %.1f", worst, jump))
 print(`frames with the camera under water: {under}`)
 assert(worst < 9 and jump < 9 and under == 0)
+print(string.format("thrown over the lip: largest move in a frame, player %.1f, camera %.1f; nearest the fish comes %.1f; camera in the water %d", lipBody, lipCamera, lipLow, lipWet))

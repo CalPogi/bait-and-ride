@@ -230,7 +230,9 @@ function Surfing.fish(m: Moment, t: number, T: number, dying: number): (Vector3,
 end
 
 -- ---------- the camera ----------
--- Behind the player, leaning with the wall, close in the tube, further back in the air. It lags a little.
+-- Behind the player, leaning with the wall, close in the tube, further back in the air. It lags a little, and
+-- the horizon stays nearly level. All numbers are the approved film's (ride-kit.js with patch-kit.py, 30 pictures
+-- a second).
 export type View = { from: Vector3, to: Vector3, up: Vector3, fov: number, shake: number }
 local camFrom, camTo, camUp = Vector3.zero, Vector3.zero, UP
 local fresh = true
@@ -241,7 +243,7 @@ function Surfing.view(m: Moment, at: Place, size: number, dt: number): View
 	local air = if m.air then sin(PI * clamp01(m.air / Surf.RULES.air)) else 0
 	local tk = ease(4, 24, m.deep)
 	local climb = math.clamp(m.climb, -1, 1)
-	local up = UP:Lerp(at.n, 0.32 * (1 - air)).Unit
+	local up = UP:Lerp(at.n, 0.22 * (1 - air)).Unit
 	local way = V(-climb * 0.22 + 0.1 * tk, 0.12 * climb - 0.16 * air, -1).Unit
 	local mid = at.p + up * 2.6 + V(0, 0, m.r) -- from here on along with the player
 	local wantFrom = mid - way * (mix(21, 20, tk) + 5 * air) + up * (4.6 + 2 * air)
@@ -250,9 +252,9 @@ function Surfing.view(m: Moment, at: Place, size: number, dt: number): View
 		fresh = false
 		camFrom, camTo, camUp = wantFrom, wantTo, up
 	else
-		camFrom = camFrom:Lerp(wantFrom, 1 - exp(-9 * dt))
-		camTo = camTo:Lerp(wantTo, 1 - exp(-11 * dt))
-		camUp = camUp:Lerp(up, 1 - exp(-7.7 * dt))
+		camFrom = camFrom:Lerp(wantFrom, 1 - exp(-4.5 * dt))
+		camTo = camTo:Lerp(wantTo, 1 - exp(-5.6 * dt))
+		camUp = camUp:Lerp(up, 1 - exp(-3.8 * dt))
 	end
 	local from, to = camFrom - V(0, 0, m.r), camTo - V(0, 0, m.r)
 	local w = wave
@@ -277,9 +279,9 @@ function Surfing.view(m: Moment, at: Place, size: number, dt: number): View
 	return {
 		from = from,
 		to = to,
-		up = UP:Lerp(camUp, 0.6).Unit,
+		up = UP:Lerp(camUp, 0.22).Unit,
 		fov = mix(66, 76, tk),
-		shake = 0.02 + 0.05 * tk + 0.5 * max(0, 1 - m.fell / 0.6),
+		shake = 0.05 + 0.1 * tk + 0.5 * max(0, 1 - m.fell / 0.6),
 	}
 end
 
@@ -333,7 +335,7 @@ local function mist(m: Moment, t: number, T: number, dying: number)
 	local p, face = wall(-m.r, m.s)
 	local hard = 1 + min(1, abs(m.climb)) + (if m.fell < 0.5 then 1 else 0)
 	c.board.Enabled, c.fish.Enabled = not m.air, true
-	c.board.Rate, c.fish.Rate = 95 * hard, if m.dashRun then 200 else 120
+	c.board.Rate, c.fish.Rate = 70 * hard, if m.dashRun then 200 else 120
 	Stage.move(c.board.Parent :: BasePart, CFrame.new(p + face * 0.8 + V(0, 0, 3.5)))
 	local q, n = Surfing.fish(m, t, T, dying)
 	Stage.move(c.fish.Parent :: BasePart, CFrame.new(q + n))
@@ -386,8 +388,8 @@ function Surfing.build()
 				V(2.5, 1, 2),
 				95,
 				NumberRange.new(0.5, 1),
-				grow(0.7, 1.9, 0.7),
-				NumberRange.new(34, 50),
+				grow(0.5, 1.4, 0.7),
+				NumberRange.new(44, 54), -- gone before it reaches the camera
 				14
 			),
 			fish = cloud(

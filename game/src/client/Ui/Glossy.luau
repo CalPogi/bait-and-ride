@@ -20,6 +20,7 @@ Glossy.INK = INK
 local WHITE = "ffffff"
 local K = 1672 / 1600
 local EDGE = 14
+local ZOOM = 1.14
 
 Glossy.paint = table.freeze({
 	green = { top = "5ee04a", low = "1ea321", edge = "0f5a1c" },
@@ -52,14 +53,20 @@ Glossy.rarity = table.freeze({
 	Other = { paint = "red", chip = "8c1226" }, -- Divine, Secret
 }) :: { [string]: { paint: string, chip: string } }
 
--- A surface on a canvas page (ctx.body) in picture px.
-function Glossy.on(body: GuiObject): Surface
+-- A surface on a canvas page (ctx.body) in picture px. On a phone a window is drawn larger, up to the top and
+-- bottom of the page, so that its words can be read; whole: the page needs the full picture, so it is not.
+function Glossy.on(body: GuiObject, whole: boolean?): Surface
 	local f = Instance.new("Frame")
 	f.Name = "Glossy"
 	f.BackgroundTransparency = 1
 	f.Size = UDim2.fromOffset(1600, 900)
 	local scale = Instance.new("UIScale")
 	scale.Scale = K
+	if not whole and Canvas.isPhone() then
+		scale.Scale = K * ZOOM
+		-- the middle of the window stays in the middle, its icon comes up to the top edge
+		f.Position = UDim2.fromOffset(836 - 804 * K * ZOOM, 6 - 40 * K * ZOOM)
+	end
 	scale.Parent = f
 	f.Parent = body
 	return Canvas.on(f)

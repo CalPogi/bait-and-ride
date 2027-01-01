@@ -25,6 +25,7 @@ Play screen, weather card, Shop (rods, bait, boards), Store, Rebirth, Daily with
 
 - The play screen has no Bag in the picture; the game keeps it at the end of the hotbar.
 - The bait stock left the play screen: the Shop shows it, with the time to new bait.
+- On phones a window is drawn 1.14 times as large (`Glossy.on`), because its small words were only about 8 px high. Not in Studio yet (2027-01-02).
 - Settings are saved (`profile.settings`, remote `Setting`).
 - Loading: three layers that move, waiting for their upload (`RIDER` and `MARLIN` in `first/Loading`).
 

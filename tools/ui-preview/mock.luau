@@ -66,3 +66,5 @@ local function js(v) local t=typeof(v)
  if t=="Instance" then return "null" elseif t=="Vector2" then return `[{v.X},{v.Y}]` elseif t=="Color3" then return `[{v.R*255},{v.G*255},{v.B*255}]` elseif t=="UDim2" then return `[{v.X.Scale},{v.X.Offset},{v.Y.Scale},{v.Y.Offset}]` elseif t=="UDim" then return `[{v.Scale},{v.Offset}]` elseif t=="Enum" then return `"{v.n}"` elseif t=="Seq" then local o={} for _,k in v.k do table.insert(o,`[{k[1]},{js(k[2])}]`) end return "["..table.concat(o,",").."]"
  elseif t=="string" then return '"'..string.gsub(string.gsub(v,"\\","\\\\"),'"','\\"')..'"' elseif t=="number" or t=="boolean" then return tostring(v) end return "null" end
 local function dump(o) local a={} for k,v in o._p do if k~="Parent" then table.insert(a,`"{k}":{js(v)}`) end end local c={} for _,k in o._k do table.insert(c,dump(k)) end return `\{"c":"{o._c}","p":\{{table.concat(a,",")}\},"k":[{table.concat(c,",")}]}` end
+
+if workspace==nil then workspace={} end

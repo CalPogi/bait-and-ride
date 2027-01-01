@@ -1,3 +1,4 @@
+workspace={CurrentCamera={ViewportSize=Vector2.new(VW,VH)},GetServerTimeNow=function() return 1000 end}
 NumberRange={new=function(a,b) return {Min=a,Max=b or a} end}
 local function vec(x,y,z) return {X=x,Y=y,Z=z} end Vector3={new=vec,zero=vec(0,0,0),one=vec(1,1,1)}
 CACHE["client/Actions"]={send=function(r,...) print("SEND",r,...) end}

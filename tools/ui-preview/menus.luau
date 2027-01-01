@@ -1,7 +1,7 @@
 local function vec(x,y,z) return {X=x,Y=y,Z=z} end Vector3={new=vec,zero=vec(0,0,0),one=vec(1,1,1)}
 NumberRange={new=function(a,b) return {Min=a,Max=b or a} end}
 CACHE["client/Actions"]={send=function(r,...) print("SEND",r,...) end}
-workspace={GetServerTimeNow=function() return 1000 end}
+workspace={CurrentCamera={ViewportSize=Vector2.new(VW,VH)},GetServerTimeNow=function() return 1000 end}
 local RS={BaitStock="bait-spinner:6,bait-fly:3,bait-jig:2,bait-bread:1",BaitRestockAt=1270}
 services.ReplicatedStorage=setmetatable({GetAttribute=function(_,k) return RS[k] end},{__index=function() return path("shared") end})
 local fish={} for i,f in require(path("shared/Data/Fish")).list do if i%3>0 then fish[f.id]={count=1,bestKg=3} end end

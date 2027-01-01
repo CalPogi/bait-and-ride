@@ -1032,7 +1032,7 @@ function Pulls.view(s: number): View
 	local f = if now.left then ease(RIP, RIP + 0.22, e) else 1
 	local from = Num.orbit(
 		V(h.X + 10.5 * sd, mix(4.9, 3, f), h.Z - mix(4, 7.5, f)),
-		V(0, 10.35, h.Z + 16),
+		V(9.5, 7.6, h.Z + 15.5),
 		V(h.X, 0, h.Z),
 		u
 	)
@@ -1040,11 +1040,11 @@ function Pulls.view(s: number): View
 		h.X + sd,
 		mix(h.Y + 0.6, 1.6 + 0.6 * ease(SCOOP, UP, e), ease(RIP + 0.1, WET + 0.1, e)),
 		h.Z - 1.5
-	):Lerp(V(0, 1.5, h.Z - 16), u * u)
+	):Lerp(V(-1.5, 2.6, h.Z - 17), u * u)
 	local q = view(
 		from,
 		to,
-		mix(52, 68, u),
+		mix(52, 66, u),
 		0.05 * sd * (1 - u),
 		(
 			0.03

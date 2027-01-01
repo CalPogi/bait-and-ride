@@ -32,7 +32,7 @@ Screen.title = "Shop"
 Screen.canvas = true
 
 local WHITE, INK = "ffffff", Glossy.INK
-local TABS = { { "Rods", "bw-ico-rod" }, { "Bait", "bait-shrimp" }, { "Boards", "bw-ico-surf" } }
+local TABS = { { "Rods", "bw-ico-rod" }, { "Bait", "v3-worm" }, { "Boards", "bw-ico-surf" } }
 -- Shop order → rarity. Gear has none of its own.
 local TIERS: { [string]: { string } } = {
 	Rods = {

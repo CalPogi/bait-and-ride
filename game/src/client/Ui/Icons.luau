@@ -3,6 +3,8 @@
 -- Generated from the upload of assets/art/icons (204 icons). Any id missing here
 -- falls back to a coloured placeholder with the item's initials (see Kit.icon).
 
+local Layers = require(script.Parent.Layers)
+
 local Icons: { [string]: string } = {
 	["abyssal-leviathan"] = "rbxassetid://120289076948376",
 	["angelfish"] = "rbxassetid://127758759681317",
@@ -234,9 +236,35 @@ local Icons: { [string]: string } = {
 	["page-ref-shop"] = "rbxassetid://85882044139880",
 }
 
--- Board-4 look: the plain coin everywhere is the anchor coin from the board.
-if Icons["bw-ico-coin"] then
-	Icons["coins"] = Icons["bw-ico-coin"]
+-- The glossy icons of 2027-01-02 live in Ui/Layers, under these names too: every screen shows the same ones.
+for _, name in
+	{
+		"bw-ico-coin",
+		"bw-coin-star",
+		"coins-pouch",
+		"coins-chest",
+		"bw-ico-index",
+		"bw-ico-daily",
+		"bw-ico-rewards",
+		"bw-ico-draws",
+		"bw-ico-rebirth",
+		"bw-ico-shop",
+		"bw-ico-tank",
+		"pearl",
+		"bw-ico-rod",
+		"bw-ico-surf",
+		"wx-storm",
+		"wx-sunny",
+		"wx-rain",
+		"wx-fog",
+	}
+do
+	local layer = Layers[name]
+	if layer then
+		Icons[name] = layer.id
+	end
 end
+-- a single coin where the old screens ask for "coins"
+Icons["coins"] = Icons["bw-ico-coin"]
 
 return Icons

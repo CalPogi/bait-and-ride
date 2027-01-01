@@ -68,7 +68,7 @@ function HudParts.sign(text: string, icon: string, kind: string, k: number): Tex
 		rope(s, 168)
 		s.z = 1
 		Glossy.slab(s, name, 4, 0, w - 8, h - 4, Glossy.paint[kind], 26, 9)
-		Canvas.fit(s, icon, 46, 46, 104, 104)
+		Canvas.fit(s, icon, 40, 46, 98, 98)
 	end
 	Canvas.text(s, text, 146, 50, 43, WHITE, INK, 108)
 	return b

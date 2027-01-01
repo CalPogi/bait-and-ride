@@ -44,3 +44,9 @@ Differs from the pictures until the `v3-*` layers are uploaded: no fish scales, 
 Mockups: `tools/mockup/screens/` (`README.md` has the rules). Before building, compare Screens/Rebirth, Screens/Tank and Ui/Canvas in the Studio place with the repo: they differ.
 
 Related: [[HUD]], [[Loading screen]], [[Design rules]]
+
+## New icons in code (2027-01-02)
+- `tools/cut_sheet.py` cuts whole icons off the flat blue sheets (`6-icon-sheet`, `11-coin`) into `assets/art/ui/generated/icons/`.
+- They are uploaded once as `v3-<name>`. In `layers-manifest.json` an old name with `"from": "v3-..."` draws the new picture, so every screen, old ones too, shows the same icon. `Ui/Icons.luau` takes those ids from `Ui/Layers.luau`.
+- Not used: the crown coin, the anchor coin stack (one star coin design only), jump arrow, rainbow and moon.
+- Still old: lock, bag, bounties, golden hour, blood moon, aurora, meteor, Store tickets and passes, and every button and panel (drawn in code until their pictures are made).

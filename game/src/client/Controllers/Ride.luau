@@ -321,6 +321,8 @@ end
 
 function Ride.start()
 	State.listen()
+	-- the jump home after a catch loads the map back in, and Roblox's box for that flashed behind the fish card
+	GuiService:SetGameplayPausedNotificationEnabled(false)
 	RideHud.build(Show.skip)
 	Show.onSeen = function(name)
 		Actions.send(Remotes.Seen, name)

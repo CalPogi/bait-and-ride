@@ -73,7 +73,7 @@ for w in W:
     ang[ang<-90]+=360
     j=[i for i in np.nonzero(f)[0] if ang[i]>=10];l=max(j) if j else len(ks)-6
     u=l
-    while u-1>=0 and ks[u-1]>=8.3 and ang[u-1]<122 and ang[u-1]>14:u-=1
+    while u-1>=0 and ks[u-1]>=8.3 and ang[u-1]<122 and ang[u-1]>18:u-=1
     lo.append(ks[l]);hi.append(ks[u])
 sm=lambda a:np.convolve(np.pad(np.array(a),8,mode='edge'),np.hanning(19)[1:-1]/np.hanning(19).sum(),'valid')
 lo,hi=sm(lo),sm(hi)

@@ -122,3 +122,7 @@ Kiel: "simulate a real wave bruh". Changed, and looked at from the side with `to
 - The break moves from -20 (open wall) to 105 (tube) nearly evenly with the pull, and has caught up with the rider 3 s after the ride begins.
 - Foam and ripples hang on the water itself (`LABEL`), so they are drawn up the face with it.
 - From the Studio pictures of ffe79b4: the sun's glitter is now a strip under the sun, and far water has no foam lace.
+- What looked like white lace with dark holes all over the wave was not foam: where lace had been thinned out, the bright base showed without its dark ripples. So the ripples are kept apart (`lookR`) and come out under the lace.
+- Steps a to n of the water's picture: a to e take the lace away, f to n go to green. In front of the big wave the lace goes in five steps while the wave grows (`Sheet.bare`); around the dock it lies close by and mostly to the left, as in the film.
+- All pictures now cover 80 studs. At 160 the water by the dock was blurred.
+- On the open wall the rider is 36 studs ahead of the break: nearer, the top of the real wave is flat, and the camera looks down from it.

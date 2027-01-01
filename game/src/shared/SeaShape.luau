@@ -315,7 +315,7 @@ end
 function SeaShape.breakAt(z: number, pull: number, since: number?): number
 	local behind = if since then 300 * (1 - ease(-1.6, 1.4, since)) * (1 - ease(0, 36, pull)) else 0
 	local u = clamp(pull / 36, 0, 1) -- nearly even, or the board would be thrown down the wall on the way in
-	return z - mix(-20, 105, mix(u, ease(0, 1, u), 0.25)) + behind
+	return z - mix(-36, 105, mix(u, ease(0, 1, u), 0.25)) + behind
 end
 
 return SeaShape

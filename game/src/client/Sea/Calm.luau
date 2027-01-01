@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
+local Pictures = require(script.Parent.Pictures)
 local Sheet = require(script.Parent.Sheet)
 
 local FINE, GROW, REACH = 7, 1.17, 2900 -- studs between points at the camera, how fast that grows, how far
@@ -37,8 +38,16 @@ end
 
 local Calm = {}
 
-local sheet = Sheet.new(N, N, function()
-	return "0"
+-- Foam lace lies close by, most of it left of the dock as in the film; far out only the ripples are left.
+local function ease(a: number, b: number, x: number): number
+	local u = math.clamp((x - a) / (b - a), 0, 1)
+	return u * u * (3 - 2 * u)
+end
+local sheet = Sheet.new(N, N, function(j, i)
+	local x, z = (line[i] + line[i + 1]) / 2, (line[j] + line[j + 1]) / 2
+	local bare = max(ease(110, 420, sqrt(x * x + z * z)), ease(-45, 40, x))
+	local step = floor(Pictures.CLEAN * bare + 0.5)
+	return if step < 1 then "0" else string.sub(Pictures.GREENS, step, step)
 end)
 Calm.sheet = sheet
 

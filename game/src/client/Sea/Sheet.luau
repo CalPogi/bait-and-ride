@@ -36,15 +36,14 @@ type Piece = {
 	uv: { any },
 	color: { any },
 	mid: any,
-	wide: boolean,
+	looks: { [number]: SurfaceAppearance }?, -- only for Sheet.bare
 }
 
 local Sheet = {}
 Sheet.__index = Sheet
 
 Sheet.TILE = 80 -- studs one picture covers
-Sheet.WRAP = 160 -- and after how many the pictures of WIDE repeat: they are drawn for twice the size
-local WIDE = "0" .. Pictures.GREENS
+Sheet.WRAP = 160 -- where the sheets start counting again: a whole number of pictures
 Sheet.AWAY = AWAY
 Sheet.drift = 0 -- studs the ripples have slid under the waves ridden so far
 
@@ -62,6 +61,7 @@ export type Sheet = typeof(setmetatable(
 		pieces: { Piece },
 		phase: number,
 		shown: boolean,
+		bald: number, -- the step of Sheet.bare
 	},
 	Sheet
 ))
@@ -81,6 +81,7 @@ function Sheet.new(rows: number, across: number, level: (number, number) -> stri
 		pieces = {} :: { Piece },
 		phase = 0,
 		shown = true,
+		bald = 0,
 	}, Sheet)
 end
 
@@ -134,7 +135,7 @@ function Sheet.send(self: Sheet, all: boolean)
 	for i, p in self.pieces do
 		local index, P, U, mid = p.index, p.at, p.uv, p.mid
 		for a, n in index do
-			P[a], U[a] = at[n] - mid, if p.wide then uv[n] * 0.5 else uv[n]
+			P[a], U[a] = at[n] - mid, uv[n]
 		end
 		local mesh = p.mesh :: any
 		mesh:BatchSetValues(p.vid, P)
@@ -233,7 +234,11 @@ function Sheet.build(
 	end
 	for key, list in groups do
 		local level = string.sub(key, 1, 1)
-		local look, wide = Pictures.water(level), string.find(WIDE, level, 1, true) ~= nil
+		local bare = level == "O" -- open water that loses its foam lace little by little: see Sheet.bare
+		if bare then
+			level = "0"
+		end
+		local look = Pictures.water(level)
 		local lo, hi = at[list[1]] :: Vector3, at[list[1]] :: Vector3
 		for _, n in list do
 			for _, c in { n, n + 1, n + across, n + across + 1 } do
@@ -253,7 +258,6 @@ function Sheet.build(
 			uv = {},
 			color = {},
 			mid = mid,
-			wide = wide,
 		} :: any
 		local known: { [number]: number } = {}
 		local function point(n: number): number
@@ -263,7 +267,7 @@ function Sheet.build(
 				a = #p.index
 				known[n] = a
 				p.vid[a] = mesh:AddVertex(at[n] - mid)
-				p.uid[a] = mesh:AddUV(if wide then uv[n] * 0.5 else uv[n])
+				p.uid[a] = mesh:AddUV(uv[n])
 				p.cid[a] = mesh:AddColor(color[n], 1)
 			end
 			return a
@@ -282,6 +286,12 @@ function Sheet.build(
 		p.part = Sheet.part(p.mesh, look, name)
 		p.part.LocalTransparencyModifier = if self.shown then 0 else 1
 		p.part.Parent = folder
+		if bare then
+			p.looks = { [0] = look }
+			for step = 1, Pictures.CLEAN do
+				p.looks[step] = Pictures.water(string.sub(Pictures.GREENS, step, step))
+			end
+		end
 		table.insert(self.pieces, p)
 	end
 end
@@ -289,6 +299,23 @@ end
 function Sheet.place(self: Sheet, cf: CFrame)
 	for _, p in self.pieces do
 		p.part.CFrame = cf * CFrame.new(p.mid)
+	end
+end
+
+-- How much of the lace is gone on the cells of level "O", in steps nobody sees. much: 0 to 1.
+function Sheet.bare(self: Sheet, much: number)
+	local step = math.round(much * Pictures.CLEAN)
+	if step == self.bald then
+		return
+	end
+	self.bald = step
+	for _, p in self.pieces do
+		local looks = p.looks
+		if looks then
+			for i, look in looks do
+				look.Parent = if i == step then p.part else nil
+			end
+		end
 	end
 end
 

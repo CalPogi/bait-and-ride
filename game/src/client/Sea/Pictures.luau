@@ -75,10 +75,10 @@ local function ripples(level: string): (number, number, number, number, number)
 	local step = string.find(Pictures.GREENS, level, 1, true) or 0
 	local u = math.max(0, step - Pictures.CLEAN) / (#Pictures.GREENS - Pictures.CLEAN)
 	return 3 + u,
-		11 + 40 * u,
-		40 + 34 * u,
-		1 - 0.68 * u ^ 1.3,
-		1 - 0.9 * math.min(1, step / Pictures.CLEAN)
+		11 + 54 * u,
+		40 + 42 * u,
+		1 - 0.15 * math.min(1, step / Pictures.CLEAN) - 0.35 * u,
+		1 - math.min(1, step / Pictures.CLEAN)
 end
 local small: buffer? = nil
 local function halved(): buffer
@@ -112,6 +112,13 @@ local function halved(): buffer
 	return out :: buffer
 end
 
+local calm: buffer? = nil
+local function ripple(): buffer
+	local out = calm or raw("lookR")
+	calm = out
+	return out
+end
+
 -- shade 0 is a dark ripple, 1 is white foam. Where the picture is see-through the sheet's own colour comes out.
 local looks: { [string]: SurfaceAppearance } = {}
 function Pictures.water(level: string): SurfaceAppearance
@@ -132,9 +139,17 @@ function Pictures.water(level: string): SurfaceAppearance
 			bit32.lshift(math.round(cb + (238 - cb) * c), 16)
 		)
 	end
+	-- where there is less lace, the ripples under it show: laid over each other here, lace on ripples
+	local under = if lace < 1 then ripple() else nil
 	local image = draw(n, n, function(i)
 		local shade, alpha = buffer.readu8(b, i), buffer.readu8(b, all + i)
-		alpha = alpha * (if shade < 60 then much else lace) // 1
+		if under then
+			local low = buffer.readu8(under, i) * much
+			local over = if shade < 60 then 0 else alpha * lace
+			alpha = over + low * (1 - over / 255)
+			shade = if alpha > 1 then (shade * over / alpha) // 1 else 0
+			alpha = alpha // 1
+		end
 		return bit32.bor(color[shade], bit32.lshift(alpha, 24))
 	end)
 	local matte = draw(4, 4, function()

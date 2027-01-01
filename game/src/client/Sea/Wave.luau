@@ -47,7 +47,6 @@ for j = 1, NQ do
 	end
 end
 local green: { number } = table.create(NQ * NK, 0)
-local clean: { number } = table.create(NQ * NK, 0) -- 1: no foam lace here
 
 local rim: { number } = table.create(NQ * NK, 0) -- see Calm
 for j = 1, NQ do
@@ -72,15 +71,15 @@ local function levelOf(j: number, i: number): string
 	local n = (j - 1) * NK + i
 	local foam = (FOAM[n] + FOAM[n + 1] + FOAM[n + NK] + FOAM[n + NK + 1]) / 4
 	local q = (Q[j] + Q[j + 1]) / 2
-	if K[i] >= 8.4 and q <= 15 then
-		foam = 0 -- the face has not broken yet: smooth
+	local out = X[n] - X[(j - 1) * NK + feet[j]] -- past the foot of the wall
+	if K[i] >= 8.4 and (q <= 15 or out >= 0.5 and q < LANDS + 30) then
+		foam = 0 -- not broken yet, or the lip has not come down there: smooth
 	end
 	-- the tube's wall, and a good way out over the flat water, where the change of picture hardly shows
-	local out = X[n] - X[(j - 1) * NK + feet[j]]
 	if
 		K[i] >= 8.4
 		and FLAT[i] > 1e8
-		and out < 0.7
+		and out < 0.5
 		and q > 15
 		and q < LANDS + 75
 		and foam > 0.12
@@ -89,24 +88,23 @@ local function levelOf(j: number, i: number): string
 		return "T"
 	end
 	-- taken from a wider patch than the colours, so that neighbours are never more than a step or two apart
-	local lit, bare, count = 0, 0, 0
+	local lit, count = 0, 0
 	for b = max(1, j - 3), min(NQ, j + 4) do
 		for a = max(1, i - 4), min(NK, i + 5) do
 			lit += green[(b - 1) * NK + a]
-			bare += clean[(b - 1) * NK + a]
 			count += 1
 		end
 	end
 	lit /= count
-	bare = max(bare / count, min(1, lit * 4))
-	if foam < 0.27 and bare > 0.1 then
+	-- green, or so far out that the calm sea has no lace there either
+	local far = FLAT[i] < 1e8 and abs(FLAT[i]) > 300 or abs(q) > 800
+	if foam < 0.27 and (lit > 0.03 or far) then
 		local most = #Pictures.GREENS
-		local steps = Pictures.CLEAN * bare
-			+ (most - Pictures.CLEAN) * clamp((lit - 0.03) / 0.6, 0, 1)
-		local step = clamp(steps // 1, 1, most)
+		local more = (most - Pictures.CLEAN) * clamp((lit - 0.03) / 0.6, 0, 1)
+		local step = Pictures.CLEAN + more // 1
 		return string.sub(Pictures.GREENS, step, step)
 	end
-	return if foam < 0.10 then "0" elseif foam < 0.27 then "1" elseif foam < 0.5 then "2" else "3"
+	return if foam < 0.10 then "O" elseif foam < 0.27 then "1" elseif foam < 0.5 then "2" else "3"
 end
 
 local sheet = Sheet.new(NQ, NK, levelOf)
@@ -126,6 +124,8 @@ for j = 1, NQ do
 		local tube = if K[i] >= 8
 			then ease(-40, 50, q) * (1 - ease(LANDS + 60, LANDS + 100, q))
 			else 0
+		local out = if FLAT[i] > 1e8 then X[n] - X[(j - 1) * NK + feet[j]] else 9 -- past the foot of the wall
+		tube *= 1 - ease(0.6, 2, out)
 		g *= 1 - 0.85 * tube * ease(8.4, 9, K[i]) -- the tube's wall is navy, only the lip stays green
 		local deep = ease(0.1, 0.5, up) * 0.8
 		local m = ease(0.35, 0.95, thin + 0.15 * back)
@@ -135,17 +135,11 @@ for j = 1, NQ do
 		teal += (create(0.20, 0.70, 0.60) - teal) * top
 		own[n] = navy + (teal - navy) * g
 		green[n] = g
-		-- the face is smooth; the back keeps a little lace
-		-- and so is the water it draws in at its foot; far out the lace is too small to see
-		local foot = if K[i] >= 8 and FLAT[i] > 1e8
-			then 1 - ease(0.2, 1.4, X[n] - X[(j - 1) * NK + feet[j]])
-			else 0
-		local far = if FLAT[i] < 1e8 then ease(200, 560, abs(FLAT[i])) else 0
-		clean[n] = max((1 - 0.4 * back) * ease(0.04, 0.3, up), foot, far)
+		local foot = if K[i] >= 8 and FLAT[i] > 1e8 then 1 - ease(0.2, 1.4, out) else 0
 		-- a steep face is turned away from the sun: hardly any glitter there, and little sky
 		local wall = max(ease(0.02, 0.22, up) * (1 - back), 0.8 * foot)
 		sheet.shine[n] = (1 - 0.94 * g) * (1 - tube) * (1 - 0.85 * wall)
-		sheet.sky[n] = (1 - 0.6 * g) * (1 - 0.88 * tube) * (1 - 0.6 * wall)
+		sheet.sky[n] = (1 - 0.6 * g) * (1 - 0.88 * tube) * (1 - 0.75 * wall)
 	end
 end
 for n = 1, NQ * NK do
@@ -423,6 +417,7 @@ end
 function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
 	Wave.fill(w, eye, all)
 	sheet:send(all)
+	sheet:bare(ease(0.05, 0.9, w.size)) -- there is no foam lace in front of the big wave
 	sheet:place(lane * CFrame.new(0, 0, w.z))
 	local x = SeaShape.crestX(w)
 	stand(sprays.crash, lane * CFrame.new(x + 62, 20, w.z + LANDS + 70), w.size)

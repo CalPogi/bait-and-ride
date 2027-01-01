@@ -1,4 +1,4 @@
-# python tex3.py [OUTDIR] : look{0,1,2,3,T}.png, the water's pictures (after the film's shader in approved-sea/wave.js; replaces tex2.py).
+# python tex3.py [OUTDIR] : look{0,1,2,3,T,R}.png, the water's pictures (after the film's shader in approved-sea/wave.js; replaces tex2.py).
 # Two bytes a pixel: shade (0 navy .. 255 white foam) and alpha. U runs up the wave, V along it. 0 covers 160 studs, the others 80.
 import numpy as np,os,sys
 from PIL import Image
@@ -25,10 +25,11 @@ from scipy.ndimage import gaussian_filter
 def save(n,bright,foam,dark,foamA):
     d=dark*(1-bright);f=gaussian_filter(foam,.8,mode='wrap')*foamA;a=np.maximum(d,f);c=f/np.maximum(f,d+.02)*(.84+.16*noise(50,50,2,40))*(f>.02)
     Image.fromarray((np.clip(np.stack([c,a],-1),0,1)*255).astype('uint8'),'LA').save(f'{out}/look{n}.png');print(n,'foam',(f>.3).mean().round(3),'dark',d.mean().round(2))
-where=rank(warp(noise(4,6,5,31),.12,32));patch=ss(.40,.74,where+.18*(tear-.5))
+where=rank(warp(noise(4,6,5,31),.12,32));patch=ss(.30,.64,where+.18*(tear-.5))
 f=np.maximum(lace(15,30,41,.09,.19)*np.minimum(1,patch*1.6),.75*lace(34,62,51,.05,.23)*ss(.28,.72,where+.15*(rank(noise(13,19,3,35))-.5)))
 f*=(.55+.45*ss(.10,.55,rank(noise(48,80,3,39))))*(.80+.20*ss(.05,.35,cells(110,150,47,.02))) # bubbles leave small holes
 W=ripples(2);save('0',W,f,.76,.92)
+Image.fromarray((.76*(1-W)*255).clip(0,255).astype('uint8')).resize((N//2,N//2),Image.BOX).save(f'{out}/lookR.png') # the ripples of 0 alone, for water without lace
 S=ripples(1);save('1',S,torn(7,8,.12,25),.84,.72);save('2',S,torn(7,8,.30,35),.75,.8);save('3',S,torn(7,8,.68,45),.5,.9)
 # the tube's wall: navy, drawn into long thin streaks up the wall
 L=rank(.5*ridge(warp(noise(12,90,2,71),.06,72))+.5*ridge(warp(noise(24,190,1,73),.04,75))+.5*noise(4,8,3,74))**2

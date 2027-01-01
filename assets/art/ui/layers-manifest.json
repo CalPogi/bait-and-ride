@@ -346,9 +346,6 @@
 {"name": "bw-ico-rebirth", "from": "v3-rebirth", "path": "assets/art/ui/generated/icons/rebirth.png", "w": 380, "h": 378, "srcW": 380, "srcH": 378, "o": [2, 4, 374, 371]},
 {"name": "v3-bag", "path": "assets/art/ui/generated/icons/bag.png", "w": 353, "h": 381, "srcW": 353, "srcH": 381, "o": [4, 4, 347, 374]},
 {"name": "hud-store", "from": "v3-bag", "path": "assets/art/ui/generated/icons/bag.png", "w": 353, "h": 381, "srcW": 353, "srcH": 381, "o": [4, 4, 347, 374]},
-{"name": "v3-stall", "path": "assets/art/ui/generated/icons/stall.png", "w": 392, "h": 372, "srcW": 392, "srcH": 372, "o": [3, 3, 386, 366]},
-{"name": "hud-ico-shop", "from": "v3-stall", "path": "assets/art/ui/generated/icons/stall.png", "w": 392, "h": 372, "srcW": 392, "srcH": 372, "o": [3, 3, 386, 366]},
-{"name": "bw-ico-shop", "from": "v3-stall", "path": "assets/art/ui/generated/icons/stall.png", "w": 392, "h": 372, "srcW": 392, "srcH": 372, "o": [3, 3, 386, 366]},
 {"name": "v3-tank", "path": "assets/art/ui/generated/icons/tank.png", "w": 405, "h": 373, "srcW": 405, "srcH": 373, "o": [3, 2, 400, 367]},
 {"name": "hud-ico-tank", "from": "v3-tank", "path": "assets/art/ui/generated/icons/tank.png", "w": 405, "h": 373, "srcW": 405, "srcH": 373, "o": [3, 2, 400, 367]},
 {"name": "bw-ico-tank", "from": "v3-tank", "path": "assets/art/ui/generated/icons/tank.png", "w": 405, "h": 373, "srcW": 405, "srcH": 373, "o": [3, 2, 400, 367]},
@@ -370,5 +367,9 @@
 {"name": "v3-wx-rain", "path": "assets/art/ui/generated/icons/rain.png", "w": 426, "h": 409, "srcW": 426, "srcH": 409, "o": [3, 3, 420, 402]},
 {"name": "wx-rain", "from": "v3-wx-rain", "path": "assets/art/ui/generated/icons/rain.png", "w": 426, "h": 409, "srcW": 426, "srcH": 409, "o": [3, 3, 420, 402]},
 {"name": "v3-wx-fog", "path": "assets/art/ui/generated/icons/fog.png", "w": 421, "h": 342, "srcW": 421, "srcH": 342, "o": [4, 4, 413, 334]},
-{"name": "wx-fog", "from": "v3-wx-fog", "path": "assets/art/ui/generated/icons/fog.png", "w": 421, "h": 342, "srcW": 421, "srcH": 342, "o": [4, 4, 413, 334]}
+{"name": "wx-fog", "from": "v3-wx-fog", "path": "assets/art/ui/generated/icons/fog.png", "w": 421, "h": 342, "srcW": 421, "srcH": 342, "o": [4, 4, 413, 334]},
+{"name": "v3-stall-tilt", "path": "assets/art/ui/generated/icons/stall-tilt.png", "w": 480, "h": 495, "srcW": 480, "srcH": 495, "o": [10, 11, 463, 476]},
+{"name": "hud-ico-shop", "from": "v3-stall-tilt", "path": "assets/art/ui/generated/icons/stall-tilt.png", "w": 480, "h": 495, "srcW": 480, "srcH": 495, "o": [10, 11, 463, 476]},
+{"name": "bw-ico-shop", "from": "v3-stall-tilt", "path": "assets/art/ui/generated/icons/stall-tilt.png", "w": 480, "h": 495, "srcW": 480, "srcH": 495, "o": [10, 11, 463, 476]},
+{"name": "v3-rope", "path": "assets/art/ui/generated/icons/rope.png", "w": 200, "h": 525, "srcW": 200, "srcH": 525, "o": [18, 0, 164, 516]}
 ]

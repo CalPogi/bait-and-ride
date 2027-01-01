@@ -13,7 +13,6 @@ type Surface = Canvas.Surface
 local HudParts = {}
 
 local WHITE, INK = "ffffff", Glossy.INK
-local ROPE, ROPE_DARK = Color3.fromHex("e0a84f"), Color3.fromHex("5a3510")
 
 -- The new picture once it is there, until then one of today's.
 local function art(name: string, now: string): string
@@ -37,21 +36,9 @@ local function button(w: number, h: number, k: number): (TextButton, Surface)
 	return b, Canvas.on(inside)
 end
 
+-- The rope with its knot, in front of the plank: the picture's knot sits on the plank's top edge.
 local function rope(s: Surface, x: number)
-	local function piece(y: number, w: number, h: number, radius: number)
-		local f = Kit.make("Frame", {
-			BackgroundColor3 = ROPE,
-			BorderSizePixel = 0,
-			Position = UDim2.fromOffset(x - w / 2, y),
-			Size = UDim2.fromOffset(w, h),
-			ZIndex = 1,
-			Parent = s.root,
-		})
-		Kit.corner(radius).Parent = f
-		Kit.stroke(3, ROPE_DARK).Parent = f
-	end
-	piece(-70, 11, 78, 2)
-	piece(-12, 24, 22, 10) -- the knot
+	Canvas.img(s, "v3-rope", x - 20, -83, 40, 105)
 end
 
 -- A sign hanging from two ropes, its picture breaking out at the left. Its top edge is the plank's: the ropes
@@ -64,13 +51,12 @@ function HudParts.sign(text: string, icon: string, kind: string, k: number): Tex
 	if Layers["v3-" .. name] then
 		Canvas.opaque(s, "v3-" .. name, 0, -70, w, h + 70)
 	else
+		Glossy.slab(s, name, 4, 0, w - 8, h - 4, Glossy.paint[kind], 34, 9)
 		rope(s, 44)
 		rope(s, 168)
-		s.z = 1
-		Glossy.slab(s, name, 4, 0, w - 8, h - 4, Glossy.paint[kind], 26, 9)
 		Canvas.fit(s, icon, 40, 46, 98, 98)
 	end
-	Canvas.text(s, text, 146, 50, 43, WHITE, INK, 108)
+	Canvas.text(s, text, 146, 50, 41, WHITE, INK, 108)
 	return b
 end
 

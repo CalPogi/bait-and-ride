@@ -25,7 +25,7 @@ Play screen, weather card, Shop (rods, bait, boards), Store, Rebirth, Daily with
 
 - The play screen has no Bag in the picture; the game keeps it at the end of the hotbar.
 - The bait stock left the play screen: the Shop shows it, with the time to new bait.
-- On phones a window is drawn 1.14 times as large (`Glossy.on`), because its small words were only about 8 px high. Not in Studio yet (2027-01-02).
+- On phones a window is drawn 1.14 times as large (`Glossy.on`), because its small words were only about 8 px high. It sits half a top bar lower than the page's top, so its title is not behind Roblox's own buttons, which cover the top left 208 x 58 px. Checked on a simulated iPhone 7 and Galaxy A16 (2027-01-02): ![[screens-in-studio-2027-01-02/phone-larger.jpg]] (last row: Galaxy).
 - Settings are saved (`profile.settings`, remote `Setting`).
 - Loading: three layers that move, waiting for their upload (`RIDER` and `MARLIN` in `first/Loading`).
 
@@ -37,7 +37,7 @@ Checked in Play with `TestSave`, on desktop and simulated iPhone 7 and Galaxy A1
 - On phones the Run button covered the Bag. It is now up and left of the jump button.
 - Auto-Collect's line was too small to read: now "Collects tank coins".
 
-Differs from the pictures until the `v3-*` layers are uploaded: no fish scales, Run is a word instead of the winged shoe, no icon in the Settings header. Also: the Shop header is green, not teal; the play screen and shops show the anchor coin, rides the star coin; no weekend sign; no rod and bait swap panels; the catch card's rays look green for Common and Rare. The new loading screen is not in the place. The smallest words on phones are about 8 px ("Rod skin", "Ink trail", the Index's rarity chips).
+Differs from the pictures until the `v3-*` layers are uploaded: no fish scales, Run is a word instead of the winged shoe, no icon in the Settings header. Also: the Shop header is green, not teal; the play screen and shops show the anchor coin, rides the star coin; no weekend sign; no rod and bait swap panels; the new loading screen is not in the place. The smallest words on phones are about 8 px ("Rod skin", "Ink trail", the Index's rarity chips).
 
 **Still open:** rebirth resets boards today and whether it should is Kiel's open choice; boards still change stats. Shark and Galaxy Board prices (80M, 1B) are placeholders.
 

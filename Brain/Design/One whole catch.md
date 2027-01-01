@@ -145,6 +145,7 @@ Kiel, on the stiff rider on a suddenly flat sea: "wtf is this animation in this 
 - 1.5 s: the head comes up beside the floating board; shakes the water off; the fish swims out to sea and jumps twice; "It got away!" at 1.9 s; the head drops.
 - In Studio at 10 pictures a second: full sea ![[wipeout-full-sea.jpg]] light sea ![[wipeout-light-sea.jpg]]
 - The first 1.2 s since version 338, the throw is seen before the white: ![[wipeout-first-1-2-s.jpg]] A straight edge between two waters still shows for about 0.3 s, low in the picture, just before the white.
+- With the white from 0.56 s (2027-01-02, a Rare lost on hearts, every picture of a 30-a-second recording): the throw and the tumble are seen, and that edge no longer shows. In the last 0.1 s the spray cloud's lower side is cut straight where it meets the water, faint behind the white.
 - Seen in version 326: when the last hit comes inside thick white water, the throw off the board is hidden behind a round white cloud. Of the fish only its wake and splashes show, not its shadow or body.
 - Check: `lune run tools/studio-tests/spill_look.luau`. Losing while reeling at the dock is as before.
 

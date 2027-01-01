@@ -7,6 +7,8 @@
 -- on top. Until the picture `v3-<name>` is uploaded and in Ui/Layers, the piece is drawn with plain frames in
 -- the same place, size and colour, so a page works before its art is there.
 
+local GuiService = game:GetService("GuiService")
+
 local Canvas = require(script.Parent.Canvas)
 local Layers = require(script.Parent.Layers)
 
@@ -64,8 +66,12 @@ function Glossy.on(body: GuiObject, whole: boolean?): Surface
 	scale.Scale = K
 	if not whole and Canvas.isPhone() then
 		scale.Scale = K * ZOOM
-		-- the middle of the window stays in the middle, its icon comes up to the top edge
-		f.Position = UDim2.fromOffset(836 - 804 * K * ZOOM, 6 - 40 * K * ZOOM)
+		-- the middle of the window stays in the middle. The page leaves a strip as high as Roblox's top bar free
+		-- at the bottom (Ui/Router): half of it goes above, so that the title is not behind Roblox's buttons
+		local view = (workspace.CurrentCamera :: Camera).ViewportSize
+		local bar = GuiService.TopbarInset.Height
+		local drop = bar / 2 / math.min(view.X / 1672, (view.Y - bar) / 941)
+		f.Position = UDim2.fromOffset(836 - 804 * K * ZOOM, 6 + drop - 40 * K * ZOOM)
 	end
 	scale.Parent = f
 	f.Parent = body

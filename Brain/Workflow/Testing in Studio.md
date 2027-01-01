@@ -34,6 +34,9 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 
 - A ScrollingFrame's `CanvasSize` in Scale counts from its parent's size, not its own. Scroll every list to its end in a check. (2027-01-02)
 - `TestPilot` has to be set on the client, and a click or key of yours clears it. (2027-01-02)
+- Never `require` `Ui/Router` from the tool: it loads a second copy, whose window then covers every picture. `PlayerGui.Screens.TestOpen` is there from the start. (2027-01-02)
+- Before a test catch as a new player, press "Skip tutorial" on the dock. With the guide only hidden, its lesson holds the ride still while reeling. (2027-01-02)
+- To lose a ride on hearts: set `TestRarity` to Rare on the server, let `TestPilot` reel, then hold D once the player is over 120 studs out. Letting go of the keys on a Common's wave still caught the fish. (2027-01-02)
 
 ## Clicking and phone sizes
 - `user_mouse_input` counts y from below Roblox's top bar: subtract 58 from the y seen in a screenshot.

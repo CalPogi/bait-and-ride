@@ -81,11 +81,11 @@ Pictures.FAR = { x = 128, w = 64, y = 32, z = 4 }
 -- Averaged ripples cover everything evenly and would dim the sun's path. So they are this much thinner there, and the
 -- points' own colours make up for it (Pictures.level).
 Pictures.THIN = { y = 0.3, z = 0.3 } :: { [string]: number }
-Pictures.BLOTS = 0.85 -- how dark the patches in the green are
+Pictures.BLOTS = 0.55 -- how dark the patches in the green are
 Pictures.SUNNY = { p = 0.05, q = 0.14, r = 0.3 } :: { [string]: number } -- how much of it glitters
 -- u: 0 navy to 1 green. Gives the dark ripple's colour and how strong the ripples are.
 local function tint(u: number): (number, number, number, number)
-	return 3 + 8 * u, 11 + 84 * u, 40 + 58 * u, 1 - 0.66 * u
+	return 3 + 8 * u, 11 + 84 * u, 40 + 58 * u, 1 - 0.88 * u
 end
 local function ripples(level: string): (number, number, number, number, number)
 	local step = if Pictures.FAR[level] or Pictures.SUNNY[level]
@@ -188,10 +188,11 @@ local function patchy(n: number): buffer
 			local x = h / n * TAU
 			local sun = sin(x * 2 + 1.3 * sin(y * 3)) * sin(y * 2 + 1.1 * sin(x * 3 + 2))
 				+ 0.5 * sin(x * 7 + 2 * sin(y * 5)) * sin(y * 6 + x)
-			local dark = sin(x + 1.5 * sin(y * 2 + 1) + 0.6 * sin(x * 3 + y * 4))
-					* sin(y * 2 + 1.4 * sin(x * 2) + 0.5 * sin(x * 5 - y * 3))
-				+ 0.45 * sin(x * 5 + 2 * sin(y * 4 + 1)) * sin(y * 7 + 2 * sin(x * 3))
-				+ 0.25 * sin(x * 13 + 2 * sin(y * 9)) * sin(y * 15 + 2 * sin(x * 7))
+			-- x runs up the wave and y along it, where the face is seen at a low angle: twice as short, or they
+			-- turn into streaks
+			local dark = sin(x + 1.5 * sin(y * 3 + 1) + 0.6 * sin(x * 2 + y * 4))
+					* sin(y * 4 + 1.4 * sin(x * 2) + 0.5 * sin(x * 3 - y * 3))
+				+ 0.35 * sin(x * 3 + 2 * sin(y * 5 + 1)) * sin(y * 7 + 2 * sin(x * 3))
 			local i = (v * n + h) * 2
 			buffer.writeu8(out, i, math.clamp((sun + 1.2) / 2.4, 0, 1) * 255 // 1)
 			buffer.writeu8(out, i + 1, math.clamp((dark + 1.2) / 2.4, 0, 1) * 255 // 1)
@@ -240,7 +241,7 @@ function Pictures.water(level: string): SurfaceAppearance
 		end)
 	elseif under and lace == 0 then -- most of them: only ripples
 		-- the brightest places between the ripples catch the sun, more in some patches than in others
-		local u = (1 - much) / 0.66 -- how green
+		local u = (1 - much) / 0.88 -- how green
 		local sunny = Pictures.SUNNY[level] or (if turned > 0 then 0.03 + 0.06 * (1 - u) else 0)
 		local SHARP = 24 -- steps of patchiness
 		local low: { [number]: number } = {}
@@ -259,7 +260,7 @@ function Pictures.water(level: string): SurfaceAppearance
 			end
 		end
 		local patches = patchy(n)
-		-- the green has big dark patches with ragged edges, fewer where it is brightest
+		-- the green has soft dark clouds, fewer where it is brightest
 		local blots = if turned > 0 and u > 0
 			then Pictures.BLOTS * math.min(1, u * 4) * (1 - 0.45 * u)
 			else 0
@@ -272,9 +273,10 @@ function Pictures.water(level: string): SurfaceAppearance
 			local g = shine[buffer.readu8(under, (at // n * 2 % n) * n + at * 2 % n) * 32 + k]
 			if blots > 0 and g < 0.5 then
 				local grain = buffer.readu8(under, at)
-				local d = (buffer.readu8(patches, i * 2 + 1) / 255 - 0.56 + grain / 255 * 0.22)
-					/ 0.2
-				d = math.clamp(d, 0, 1) * blots
+				local d = (buffer.readu8(patches, i * 2 + 1) / 255 - 0.45 + grain / 255 * 0.05)
+					/ 0.5
+				d = math.clamp(d, 0, 1)
+				d = d * d * (3 - 2 * d) * blots
 				if d > 0 then
 					local a = dark + (math.max(dark, 150 + grain * 0.35) - dark) * d
 					return bit32.bor(

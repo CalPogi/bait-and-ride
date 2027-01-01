@@ -144,7 +144,7 @@ for j = 1, NQ do
 		local back = 1 - ease(7.2, 8.7, K[i])
 		-- light comes through where the wave is thin
 		local thin = min(1, up / edge) + 0.28 * math.noise(i * 0.34, q * 0.012, 3)
-		local g = max(ease(0.64 - 0.12 * by, 1.02, thin), ease(0.10, 0.42, thin) * back)
+		local g = max(ease(0.66 - 0.06 * by, 1.10, thin), ease(0.10, 0.42, thin) * back)
 			* ease(0.12, 0.42, up + (if up > 0 then 0.25 * back else 0))
 		local tube = if K[i] >= 8
 			then ease(20, 75, q) * (1 - ease(LANDS + 60, LANDS + 100, q))

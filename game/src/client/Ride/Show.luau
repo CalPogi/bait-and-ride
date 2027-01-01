@@ -74,7 +74,6 @@ type Tier = {
 	still: number,
 	pace: number,
 	lift: number,
-	feel: string,
 }
 local TIERS: { [string]: Tier } = {
 	easy = {
@@ -89,7 +88,6 @@ local TIERS: { [string]: Tier } = {
 		still = 0,
 		pace = 1.9,
 		lift = 1.5,
-		feel = "Something small",
 	},
 	medium = {
 		chase = 0.65,
@@ -103,7 +101,6 @@ local TIERS: { [string]: Tier } = {
 		still = 0.75,
 		pace = 1.5,
 		lift = 1.4,
-		feel = "Something strong",
 	},
 	hard = {
 		chase = 0.7,
@@ -117,7 +114,6 @@ local TIERS: { [string]: Tier } = {
 		still = 1.6,
 		pace = 1.12,
 		lift = 1,
-		feel = "Something huge!",
 	},
 }
 -- The light under the water: white, then one colour better with every pull.
@@ -1508,31 +1504,12 @@ local function words(R: Rider, leapP: Vector3)
 	put("bang", bit, pop(t - BITE), sin(t * 30) * 5)
 	text("hook", if touch then "Tap now to hook it!" else "Click now to hook it!")
 	put("hook", bit, 1 + 0.06 * sin(t * 16))
-	-- quiet moments
-	local quiet = t > TURN + 0.5 and t < TURN + Pulls.LULL
-	local wait = t - DONE
-	text("hush", if quiet then "It went quiet…" else "It stopped fighting…")
-	put("hush", quiet or (wait > 0.5 and wait < C.tug and C.tug > 1))
 	-- the ride
-	-- once it is lost the bar stays where it broke; it dropped to empty before "The line snapped!" came up
-	local e = if t > FAIL then moment(FAIL) else R.e
+	local e = R.e
 	if r and e and t < min(DONE, FAIL) + 0.2 then
-		RideHud.fight(
-			e,
-			C.feel,
-			if e.part == "reel"
-				then max(0, -DOCK - Fight.DUEL.near - chargeIn(min(t, FAIL)).Z) * 10
-				else 0
-		)
+		RideHud.press(if t < min(DONE, FAIL) then e.steer else 0)
+		RideHud.lives(if e.part == "drag" then e.hearts else nil)
 		RideHud.danger(if e.part == "drag" then 0 else Tug.danger(e, t))
-		text(
-			"ouch",
-			if e.hearts > 1
-				then `Ouch! {e.hearts} hearts left`
-				elseif e.hearts == 1 then "Ouch! Last heart!"
-				else "Ouch!"
-		)
-		RideHud.flash("ouch", if e.bump then e.bump else -1, 0.9, -5)
 		local smash = -1
 		for _, o in r.blocks do
 			if o.kind == "crates" and o.hit and t - ON - o.hit < 0.9 then
@@ -1566,14 +1543,11 @@ local function words(R: Rider, leapP: Vector3)
 			put("gain", false)
 			put("gainNote", false)
 		end
-		local line, name = zoneAt(R.r)
-		text("zone", `{name} water`)
-		RideHud.fill("zone", Rarities.byId[name].color)
-		RideHud.flash("zone", if line > 0 then (R.r - line) / 46 else -1, 1.5)
 	else
-		RideHud.hideFight()
+		RideHud.press(0)
+		RideHud.lives(nil)
 		RideHud.danger(0)
-		for _, id in { "ouch", "smash", "gain", "gainNote", "zone" } do
+		for _, id in { "smash", "gain", "gainNote" } do
 			put(id, false)
 		end
 	end

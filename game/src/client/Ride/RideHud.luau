@@ -97,33 +97,6 @@ local function title(
 	)
 end
 
-local function key(id: string, name: string, note: string, at: UDim2, anchor: Vector2, wide: number)
-	local b = Kit.card({
-		Size = UDim2.fromOffset(wide, 116),
-		AnchorPoint = anchor,
-		Position = at,
-		Radius = 28,
-		Parent = ui.canvas,
-	})
-	Kit.text(name, 44, {
-		Font = Theme.DISPLAY,
-		AnchorPoint = MIDDLE,
-		Position = UDim2.fromScale(0.5, 0.38),
-		Parent = b,
-	})
-	ui[id .. "Note"] = Kit.text(note, 20, {
-		AnchorPoint = MIDDLE,
-		Position = UDim2.fromScale(0.5, 0.76),
-		Parent = b,
-	})
-	Kit.halo(b)
-	keep(id, b)
-end
-function RideHud.lit(id: string, on: boolean)
-	ui[id].BackgroundColor3 = if on then Theme.ORANGE1 else Theme.PAPER
-	ui[id].BackgroundTransparency = if on then Theme.PRESSED else Theme.GLASS
-end
-
 local function layout()
 	local size = gui.AbsoluteSize
 	if size.X < 1 then
@@ -174,13 +147,13 @@ function RideHud.build(onSkip: () -> ())
 		})
 	end
 	sheet("dark", Color3.fromRGB(3, 28, 56), 1)
-	for _, side in { "Left", "Right" } do -- red at the edges when the line is about to break
-		local id = "danger" .. side
+	-- red at both edges when the line is about to break, white at the one that is pressed
+	local function glow(id: string, side: string, wide: number, color: Color3, clear: number)
 		ui[id] = Kit.make("Frame", {
-			Size = UDim2.fromScale(0.16, 1),
+			Size = UDim2.fromScale(wide, 1),
 			AnchorPoint = Vector2.new(if side == "Left" then 0 else 1, 0),
 			Position = UDim2.fromScale(if side == "Left" then 0 else 1, 0),
-			BackgroundColor3 = Color3.fromRGB(226, 40, 20),
+			BackgroundColor3 = color,
 			BorderSizePixel = 0,
 			ZIndex = 1,
 			Visible = false,
@@ -188,10 +161,14 @@ function RideHud.build(onSkip: () -> ())
 		}, {
 			Kit.make("UIGradient", {
 				Transparency = if side == "Left"
-					then NumberSequence.new(0, 1)
-					else NumberSequence.new(1, 0),
+					then NumberSequence.new(clear, 1)
+					else NumberSequence.new(1, clear),
 			}),
 		})
+	end
+	for _, side in { "Left", "Right" } do
+		glow("danger" .. side, side, 0.16, Color3.fromRGB(226, 40, 20), 0)
+		glow("press" .. side, side, 0.13, Color3.new(1, 1, 1), 0.45)
 	end
 	for i, id in { "barT", "barB" } do
 		ui[id] = Kit.make("Frame", {
@@ -228,100 +205,42 @@ function RideHud.build(onSkip: () -> ())
 	title("waiting", "", 34, nil, UDim2.new(0.5, 0, 1, -62))
 	title("bang", "!", 220, Theme.GOLD, UDim2.new(0.5, 0, 0, 340))
 	title("hook", "", 54, nil, UDim2.new(0.5, 0, 1, -80))
-	title("hush", "", 40, nil, UDim2.new(0.5, 0, 1, -130))
 
-	-- the fight card
-	local fight = Kit.card({
-		Size = UDim2.fromOffset(720, 140),
+	-- three hearts for the drag, drawn from round shapes: the fonts have no heart
+	local lives = Kit.make("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(122, 34),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 20),
-		Radius = 22,
+		Position = UDim2.new(0.5, 0, 0, 26),
 		Parent = ui.canvas,
 	})
-	Kit.make("Frame", {
-		BackgroundColor3 = Theme.PAPER2,
-		BackgroundTransparency = Theme.GLASS2,
-		Size = UDim2.fromOffset(100, 118),
-		Position = UDim2.fromOffset(11, 11),
-		Parent = fight,
-	}, {
-		Kit.corner(16),
-		Kit.title(
-			"???",
-			34,
-			Theme.GOLD,
-			{ AnchorPoint = MIDDLE, Position = UDim2.fromScale(0.5, 0.5) }
-		),
-	})
-	ui.fightTitle = Kit.text("", 29, {
-		Font = Theme.DISPLAY,
-		Position = UDim2.fromOffset(126, 10),
-		Parent = fight,
-	})
-	ui.fightNote = Kit.text("", 20, { Position = UDim2.fromOffset(126, 46), Parent = fight })
-	local tub = Kit.make("Frame", {
-		BackgroundColor3 = Color3.fromRGB(230, 220, 196),
-		Size = UDim2.new(1, -144, 0, 22),
-		Position = UDim2.fromOffset(126, 76),
-		ClipsDescendants = true,
-		Parent = fight,
-	}, { Kit.corner(11) })
-	ui.strength = Kit.make("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BorderSizePixel = 0,
-		Parent = tub,
-	}, { Kit.corner(11), Kit.gradient(Color3.fromRGB(255, 179, 107), Color3.fromRGB(226, 85, 15)) })
-	ui.metres = Kit.text("", 22, { -- while reeling it in
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromOffset(126, 118),
-		Visible = false,
-		Parent = fight,
-	})
-	-- three hearts, drawn from round shapes: the fonts have no heart
-	ui.lives = {}
+	ui.hearts = {}
 	for i = 1, 3 do
-		local heart = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(30, 28),
-			Position = UDim2.fromOffset(126 + (i - 1) * 40, 104),
-			Visible = false,
-			Parent = fight,
-		})
-		for k, q in { { 9, 9, 0 }, { 21, 9, 0 }, { 15, 14, 45 } } do
-			Kit.make("Frame", {
-				Size = UDim2.fromOffset(17, 17),
-				AnchorPoint = MIDDLE,
-				Position = UDim2.fromOffset(q[1], q[2]),
-				Rotation = q[3],
-				BorderSizePixel = 0,
-				Parent = heart,
-			}, if k < 3 then { Kit.round() } else {})
+		ui.hearts[i] = {}
+		for _, grow in { 7, 0 } do -- the dark outline first
+			for k, q in { { 9, 9, 0 }, { 21, 9, 0 }, { 15, 14, 45 } } do
+				local piece = Kit.make("Frame", {
+					Size = UDim2.fromOffset(17 + grow, 17 + grow),
+					AnchorPoint = MIDDLE,
+					Position = UDim2.fromOffset(q[1] + 4 + (i - 1) * 42, q[2] + 4),
+					Rotation = q[3],
+					BackgroundColor3 = Theme.LINE,
+					BorderSizePixel = 0,
+					ZIndex = if grow > 0 then 1 else 2,
+					Parent = lives,
+				}, if k < 3 then { Kit.round() } else { Kit.corner(if grow > 0 then 5 else 2) })
+				if grow == 0 then
+					table.insert(ui.hearts[i], piece)
+				end
+			end
 		end
-		ui.lives[i] = heart
 	end
-	Kit.halo(fight)
-	keep("fight", fight)
+	keep("lives", lives)
 
-	-- keys
-	key("steerL", "A", "Left", UDim2.new(0, 24, 1, -24), Vector2.new(0, 1), 130)
-	key("steerR", "D", "Right", UDim2.new(1, -24, 1, -24), Vector2.one, 130)
 	-- words over the ride
 	title("gain", "", 92, Theme.CASH, UDim2.new(1, -250, 0, 260))
 	title("gainNote", "", 40, nil, UDim2.new(1, -250, 0, 335))
-	title("ouch", "", 66, Color3.fromRGB(255, 122, 92), UDim2.new(0.5, 0, 0, 330))
 	title("smash", "", 66, Theme.GOLD, UDim2.new(0.5, 0, 0, 330))
-	local zone = Kit.make("TextLabel", {
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 50),
-		AnchorPoint = MIDDLE,
-		Position = UDim2.new(0.5, 0, 0, 200),
-		Font = Theme.DISPLAY,
-		TextSize = 31,
-		TextColor3 = Theme.INK,
-		Parent = ui.canvas,
-	}, { Kit.round(), Kit.stroke(3), Kit.pad(28, 5) })
-	keep("zone", zone)
-
 	-- build-up and catch
 	local ask = Kit.make("Frame", {
 		BackgroundColor3 = Theme.LINE,
@@ -393,7 +312,19 @@ function RideHud.open(on: boolean)
 		for id in homes do
 			ui[id].Visible = false
 		end
-		for _, id in { "dark", "white", "fade", "barT", "barB", "dangerLeft", "dangerRight" } do
+		for _, id in
+			{
+				"dark",
+				"white",
+				"fade",
+				"barT",
+				"barB",
+				"dangerLeft",
+				"dangerRight",
+				"pressLeft",
+				"pressRight",
+			}
+		do
 			ui[id].Visible = false
 		end
 		ui.skip.Visible = false
@@ -421,45 +352,19 @@ function RideHud.danger(a: number)
 	end
 end
 
--- The catch shows one thing to do at a time: the line and Reel, or the steering keys and the hearts.
+-- Kiel: "Too much input". Reeling shows nothing but the glow on the half that is pressed (the line, the
+-- rod and the body say the rest); the drag shows the three hearts. New players get words from the tutorial.
 local HEART, NO_HEART = Color3.fromRGB(226, 40, 60), Color3.fromRGB(150, 140, 128)
--- metres: how far the fish still is from the island.
-function RideHud.fight(e: any, feel: string, metres: number)
-	local reeling = e.part == "reel"
-	RideHud.text("fightTitle", feel)
-	RideHud.text(
-		"fightNote",
-		if reeling
-			then if e.mood == "run"
-				then `It runs {if e.side < 0 then "left" else "right"}! Hold {if e.side < 0
-					then "right"
-					else "left"}`
-				elseif e.mood == "thrash" then "It is thrashing! Let go!"
-				else "Watch where it goes…"
-			elseif e.dashDir ~= 0 then `It is dragging you {if e.dashDir < 0
-				then "left"
-				else "right"}!`
-			else "Hold on until it is worn out"
-	)
-	RideHud.text("metres", `{math.ceil(metres / 10) * 10} m to your island`)
-	ui.metres.Visible = reeling
-	for i, heart in ui.lives do
-		heart.Visible = not reeling
-		for _, piece in heart:GetChildren() do
-			piece.BackgroundColor3 = if i <= e.hearts then HEART else NO_HEART
-		end
-	end
-	ui.strength.Size = UDim2.fromScale(math.min(1, e.left), 1)
-	local keys = not touch()
-	RideHud.put("steerL", keys)
-	RideHud.put("steerR", keys)
-	RideHud.lit("steerL", e.steer < -0.2)
-	RideHud.lit("steerR", e.steer > 0.2)
-	RideHud.put("fight", true)
+function RideHud.press(steer: number)
+	ui.pressLeft.Visible = steer < -0.2
+	ui.pressRight.Visible = steer > 0.2
 end
-function RideHud.hideFight()
-	for _, id in { "fight", "steerL", "steerR" } do
-		RideHud.put(id, false)
+function RideHud.lives(left: number?)
+	RideHud.put("lives", left ~= nil)
+	for i, heart in ui.hearts do
+		for _, piece in heart do
+			piece.BackgroundColor3 = if left and i <= left then HEART else NO_HEART
+		end
 	end
 end
 

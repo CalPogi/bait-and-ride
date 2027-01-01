@@ -1,5 +1,5 @@
 // One whole catch, cast to landing, as one film stepped 30 times a second: __show.step() then __show.draw().
-// Cast, hook and the leap onto the board are the approved film's (film.js, its own clock); reeling is duel.js; the wave is the wave kit; the catch off the lip is here.
+// Cast, hook and the leap onto the board are the approved film's, cameras included (film.js, its own clock); reeling is duel.js; the wave is the wave kit; the catch off the lip is here.
 RD.tube = 4.3;
 const DT = 1 / 30, el = (id) => document.getElementById(id), vis = (id, on, tf) => { const e = el(id); e.style.opacity = on; e.style.visibility = on > .01 ? 'visible' : 'hidden'; if (tf !== undefined) e.style.transform = tf; };
 const W0 = -.62; // the finger's usual place is on the right; -1..1 across the screen
@@ -7,17 +7,6 @@ const S = { part: 'cast', t: 0, film: 0, s: 0, finger: null, ride: null };
 let R3, cam, ride, duel, bot2, hist = [], F0, F1, rocks = [];
 const luck2 = (s) => () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 screen = () => {}; // the old film's own screen stays off
-
-// ---------- the throw: beside the hook the whole way, then low on the water where it comes down ----------
-const shoot0 = shoot;
-shoot = (t, R, F) => {
-  if (t >= FLY + SIDE && t < PLOP - .16) {
-    const b = flyAt(t), u = clamp((t - FLY - SIDE) / (PLOP - .16 - FLY - SIDE)), in_ = ease(0, .22, u), out = ease(.62, 1, u);
-    from.set(b.x + mix(mix(12.5, 21, in_), 10, out), Math.max(3, b.y + mix(mix(-1, 2.5, in_), 5, out)), b.z + mix(mix(-6, 1.5, in_), 15, out)); to.copy(b).add(V(mix(0, 0, out), mix(.4, -1.5, out), mix(-3.5, -10, out))); fov = mix(56, 62, Math.sin(u * Math.PI)); tilt = mix(-.07, .05, u); from.add(shake(t, .05)); return;
-  }
-  shoot0(t, R, F);
-  if (t > RUSH && t < TURN) tilt = 0;
-};
 
 // ---------- what every hand-made scene needs first ----------
 function base(t) {
@@ -76,7 +65,7 @@ function draw_duel() {
   // behind the shoulder, swinging with the fish; when it thrashes, down on the water beside it with the player hanging on beyond
   const thr = g.mood === 'thrash' && g.m > .06; tilt = 0; const sh = .03 + .10 * w + .3 * D.hot + .22 * D.kick;
   if (thr) { cutT += DT; const sg = p.x > 0 ? 1 : -1; from.set(p.x + sg * (13 - cutT * 3), 5.6, p.z - 13 + cutT * 3); to.set(mix(p.x, 0, .4), 3.4, mix(p.z, -DOCK, .4)); fov = 44; tilt = .07 * sg; from.add(shake(t, .16 + .3 * D.kick)); }
-  else { cutT = 0; const near = clamp((56 - g.d) / 37); from.set(3.6 - D.cx * .20, DOCK_Y + mix(6.6, 7.6, near), -DOCK + mix(10.5, 11.5, near)); to.set(D.cx * .42, DOCK_Y + mix(2.2, .4, near), -DOCK - 14); fov = mix(47, 60, near) - 4 * w; tilt = -.05 * L + .02 * D.hot * Math.sin(t * 40); from.add(shake(t, sh)); }
+  else { cutT = 0; const near = clamp((56 - g.d) / 37); from.set(4.8 * Math.tanh(D.cx / 7), DOCK_Y + mix(6.6, 7.6, near), -DOCK + mix(10.5, 11.5, near)); to.set(D.cx * .42, DOCK_Y + mix(2.2, .4, near), -DOCK - 14); fov = mix(47, 60, near) - 4 * w; tilt = -.05 * L + .02 * D.hot * Math.sin(t * 40); from.add(shake(t, sh)); }
   if (S.t < .5) { const k = ease(0, .5, S.t); from.lerpVectors(S.cam[0], from, k); to.lerpVectors(S.cam[1], to, k); fov = mix(S.cam[2], fov, k); }
   finish(me.position); drawLine(tip, hold.clone().add(V(Math.sin(t * 70) * .14 * clamp(strain), 0, 0)), th > .5 && !D.steer ? 1.6 : 0, from, 1.5 + 1.1 * w + .8 * D.hot); show_drops(); flush();
 }
@@ -186,7 +175,7 @@ function hud() {
   vis('what', fz ? ease(.08, .14, st) : 0, `translate(-50%,-50%) rotate(${7 * Math.sin(st * 60) * ease(.6, 1, st)}deg) scale(${.72 * pop(st - .08, .14) * (1 + .16 * beat + .35 * ease(.72, 1, st))})`);
   vis('white', c ? Math.max(e > KEY.open - .001 ? .95 * (1 - ease(KEY.open, KEY.open + .2, e)) : 0, e > KEY.hush && e < KEY.hush + .12 ? .6 * (1 - (e - KEY.hush) / .12) : 0) : 0);
   const r = e - KEY.open - .28; vis('rare', c && r > 0 ? 1 : 0, `translateX(-50%) rotate(-3deg) scale(${r < .17 ? mix(1.9, 1, ease(0, .17, r)) : 1 + .05 * Math.exp((.17 - r) * 8) * Math.cos((r - .17) * 40)})`); vis('name', c && e > KEY.up + .1 ? 1 : 0, `translateX(-50%) scale(${pop(e - KEY.up - .1, .3)})`);
-  vis('fade', Math.max(1 - ease(0, .3, S.s), c ? ease(KEY.end - .3, KEY.end, e) : 0));
+  vis('fade', Math.max(1 - ease(0, .3, S.s), c ? ease(KEY.end - .3, KEY.end, e) : 0, window.__short && p === 'ride' ? ease(.72, .98, ride.sim.t) : 0));
 }
 function show() {
   if (S.part === 'cast' || S.part === 'drag') { world.visible = true; draw(R3, cam, S.film); } else if (S.part === 'duel') draw_duel(); else if (S.part === 'lull') draw_lull(); else if (S.part === 'ride') draw_ride(); else draw_catch(); hud();

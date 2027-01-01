@@ -1,5 +1,8 @@
 # Fishing on a phone
 
+> **Turned down by Kiel, 2027-01-01 (Manila).** The throw lacked the side view and the camera on the hook, the reeling was "ass", the player must stand on the board, the wave was missing and the catch had no thrill. What replaces it: [[One whole catch]]. The list of wishes and the bare screen below still hold; the hold-and-let-go reel and the belly drag do not.
+
+
 **Proposal, 2026-12-31. Not in the game: Kiel wants to see it on the design board and say yes first** (section 13; playable: https://claude.ai/artifact/Jr7LP3vLBjpqwWZYFFF21V). If approved it replaces "The fight" in [[Ride and catch]].
 
 Kiel's list after playing on an Android phone: no Run and Jump while casting, press anywhere, only the power bar, less input and a better mechanic in reeling, a bare tow screen, a player who looks dragged along against their will, more difficulty that is not based on rarity, and steering by pressing the left or right of the screen.

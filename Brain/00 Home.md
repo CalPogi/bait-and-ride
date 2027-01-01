@@ -30,6 +30,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Design rules]]: rules the user has set (shops, Bag, rarities, numbers)
 - [[Stall keepers]]: the NPC at each hub stall you talk to, and how to add one
 - [[Fishing on a phone]]: proposal of 2026-12-31 for casting, reeling, the tow and difficulty, waiting for Kiel
+- [[One whole catch]]: the catch from throw to landing, tug-of-war reeling (proposal, replaces the phone version)
 - [[Ride and catch]], [[Gameplay in the game]]: the line tension fight, the board jump and the build-up to a catch
 
 ## Research

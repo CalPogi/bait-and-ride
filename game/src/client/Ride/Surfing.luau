@@ -352,6 +352,7 @@ local clouds: {
 -- soft foam standing up from the white water (Sea/Froth), one for each place in its mesh: the wall ahead is seen
 -- almost along its face, so what lies flat on it shows too late
 local heaps: { ParticleEmitter } = {}
+local heapTurn = 0 -- each is put in its place every fourth frame
 local HEAPS = 65 -- puffs a second from each
 local STANDS = 3.5 -- studs in front of the wall: the white water itself is about that thick
 local function cloud(
@@ -608,10 +609,11 @@ local function froth(w: Surf.Surf?, r: number, t: number)
 			end
 		end
 	end
+	heapTurn += 1
 	for i, e in heaps do
 		local b = bands[i]
 		e.Enabled = b ~= nil and b.seen > 0.5 and b.from + b.long > r - 4 and Sea.ready
-		if b and e.Enabled then
+		if b and e.Enabled and (i + heapTurn) % 4 == 0 then
 			local far, up = b.from + b.long / 2, (b.lowTurn + b.topTurn) / 4
 			local foot, n = wall(-far, clamp01(b.low + up))
 			local head, m = wall(-far, clamp01(b.top + up))

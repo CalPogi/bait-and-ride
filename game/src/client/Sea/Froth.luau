@@ -15,7 +15,9 @@ local BANDS, ROWS, ACROSS, LAYERS = 10, 7, 5, 2
 local SHIFT = 2 -- columns from the lower layer to the upper one
 local PLACES = ACROSS + SHIFT * (LAYERS - 1) -- columns of the band as a whole
 local HIGH = 4.2 -- studs a heap stands out from the wall
-local NEAR = 70 -- studs ahead: nearer ones follow the water every frame, the others every fourth
+-- Each place on the wall costs about 10 microseconds to look up: up to NEAR studs ahead it is done every frame, up to
+-- FAR every third, beyond that every sixth, and only for every second column.
+local NEAR, FAR = 35, 100
 
 export type Band = {
 	id: number, -- the same for the same white water, every frame
@@ -114,7 +116,9 @@ function Froth.draw(lane: CFrame, bands: { [number]: Band }, wall: Wall, rider: 
 		end
 		local fresh = shown[b] ~= band.id
 		shown[b] = band.id
-		local look = fresh or band.from - rider < NEAR or (turn + b) % 4 == 0
+		local ahead = band.from - rider
+		local every = if ahead < NEAR then 1 elseif ahead < FAR then 3 else 6
+		local look = fresh or (turn + b) % every == 0
 		local length = 30
 		for j = 1, ROWS do
 			local along = (j - 1) / (ROWS - 1)
@@ -122,9 +126,13 @@ function Froth.draw(lane: CFrame, bands: { [number]: Band }, wall: Wall, rider: 
 			local low = band.low + band.lowTurn * along
 			local top = band.top + band.topTurn * along
 			if look then
-				for i = 1, PLACES do
+				for i = 1, PLACES, 2 do
 					local n = place(b, j, i)
 					base[n], out[n] = wall(r, low + (top - low) * (i - 1) / (PLACES - 1))
+					if i > 1 then
+						base[n - 1] = (base[n - 2] + base[n]) / 2
+						out[n - 1] = (out[n - 2] + out[n]) / 2
+					end
 				end
 			end
 			local first = place(b, j, 1)

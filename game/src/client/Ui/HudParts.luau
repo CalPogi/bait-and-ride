@@ -36,16 +36,19 @@ local function button(w: number, h: number, k: number): (TextButton, Surface)
 	return b, Canvas.on(inside)
 end
 
--- The rope with its knot, in front of the plank: the picture's knot sits on the plank's top edge.
+-- The rope, in front of the plank: its round end lies on the plank, just under the top edge.
 local function rope(s: Surface, x: number)
-	Canvas.img(s, "v3-rope", x - 20, -83, 40, 105)
+	Canvas.img(s, "v3-rope", x - 20, -83, 40, 108)
 end
 
 -- A sign hanging from two ropes, its picture breaking out at the left. Its top edge is the plank's: the ropes
 -- run up out of the button, past the top of the screen.
-HudParts.SIGN = Vector2.new(208, 106)
+HudParts.SIGN = Vector2.new(208, 106) -- with the longest word
+local WORD = 43
 function HudParts.sign(text: string, icon: string, kind: string, k: number): TextButton
-	local w, h = HudParts.SIGN.X, HudParts.SIGN.Y
+	-- the plank is as wide as its word, so the word always stands right beside the picture
+	local long = Canvas.textW(text, WORD)
+	local w, h = 100 + long + 18, HudParts.SIGN.Y
 	local b, s = button(w, h, k)
 	local name = "sign-" .. string.lower(text)
 	if Layers["v3-" .. name] then
@@ -53,10 +56,10 @@ function HudParts.sign(text: string, icon: string, kind: string, k: number): Tex
 	else
 		Glossy.slab(s, name, 4, 0, w - 8, h - 4, Glossy.paint[kind], 34, 9)
 		rope(s, 44)
-		rope(s, 168)
+		rope(s, w - 40)
 		Canvas.fit(s, icon, 40, 46, 98, 98)
 	end
-	Canvas.text(s, text, 146, 50, 41, WHITE, INK, 108)
+	Canvas.text(s, text, 98 + long / 2, 50, WORD, WHITE, INK)
 	return b
 end
 

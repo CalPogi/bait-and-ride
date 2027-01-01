@@ -368,8 +368,11 @@
 {"name": "wx-rain", "from": "v3-wx-rain", "path": "assets/art/ui/generated/icons/rain.png", "w": 426, "h": 409, "srcW": 426, "srcH": 409, "o": [3, 3, 420, 402]},
 {"name": "v3-wx-fog", "path": "assets/art/ui/generated/icons/fog.png", "w": 421, "h": 342, "srcW": 421, "srcH": 342, "o": [4, 4, 413, 334]},
 {"name": "wx-fog", "from": "v3-wx-fog", "path": "assets/art/ui/generated/icons/fog.png", "w": 421, "h": 342, "srcW": 421, "srcH": 342, "o": [4, 4, 413, 334]},
-{"name": "v3-stall-tilt", "path": "assets/art/ui/generated/icons/stall-tilt.png", "w": 480, "h": 495, "srcW": 480, "srcH": 495, "o": [10, 11, 463, 476]},
-{"name": "hud-ico-shop", "from": "v3-stall-tilt", "path": "assets/art/ui/generated/icons/stall-tilt.png", "w": 480, "h": 495, "srcW": 480, "srcH": 495, "o": [10, 11, 463, 476]},
-{"name": "bw-ico-shop", "from": "v3-stall-tilt", "path": "assets/art/ui/generated/icons/stall-tilt.png", "w": 480, "h": 495, "srcW": 480, "srcH": 495, "o": [10, 11, 463, 476]},
-{"name": "v3-rope", "path": "assets/art/ui/generated/icons/rope.png", "w": 200, "h": 525, "srcW": 200, "srcH": 525, "o": [18, 0, 164, 516]}
+{"name": "v3-stall-tilt", "path": "assets/art/ui/generated/icons/stall-tilt.png", "w": 480, "h": 495, "srcW": 480, "srcH": 495, "o": [20, 23, 453, 464]},
+{"name": "hud-ico-shop", "from": "v3-stall-tilt", "path": "assets/art/ui/generated/icons/stall-tilt.png", "w": 480, "h": 495, "srcW": 480, "srcH": 495, "o": [20, 23, 453, 464]},
+{"name": "bw-ico-shop", "from": "v3-stall-tilt", "path": "assets/art/ui/generated/icons/stall-tilt.png", "w": 480, "h": 495, "srcW": 480, "srcH": 495, "o": [20, 23, 453, 464]},
+{"name": "v3-rope", "path": "assets/art/ui/generated/icons/rope.png", "w": 200, "h": 540, "srcW": 200, "srcH": 540, "o": [45, 0, 110, 527]},
+{"name": "v3-round", "path": "assets/art/ui/generated/icons/round.png", "w": 438, "h": 438, "srcW": 438, "srcH": 438, "o": [6, 6, 426, 426]},
+{"name": "v3-round-on", "path": "assets/art/ui/generated/icons/round-on.png", "w": 438, "h": 438, "srcW": 438, "srcH": 438, "o": [6, 6, 426, 426]},
+{"name": "v3-jump", "path": "assets/art/ui/generated/icons/jump.png", "w": 336, "h": 360, "srcW": 336, "srcH": 360, "o": [14, 8, 308, 344]}
 ]

@@ -18,6 +18,8 @@ local function play(name,weather,fish)
  for i,m in {{"Index","bw-ico-index"},{"Daily","bw-ico-daily"},{"Rewards","bw-ico-rewards"}} do put(P.side(m[1],m[2],.95),14,70+i*140) end
  if fish then local c=P.weatherCard(weather,fish,1,function() end) put(c,1096,154) else
  for i,m in {{"Pets","bw-ico-draws"},{"Rebirth","bw-ico-rebirth"},{"Store","hud-store"}} do put(P.side(m[1],m[2],.95),1450,70+i*140) end end
+ local C=require(path("client/Ui/Canvas")) local c=C.on(b) -- as Controllers/Run draws them
+ for _,r in {{1452,"v3-run",.74},{1592,"v3-jump",.6}} do C.fit(c,"v3-round",r[1],862,124,124) C.fit(c,r[2],r[1],862,124*r[3],124*r[3]) end
  shot(name,b)
 end
 local W=require(path("shared/Data/Weather")) local F=require(path("shared/Data/Fish"))

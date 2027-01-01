@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-01: No camera cuts on the sea until the fish stops.** One camera behind the player through the whole ride, then a smooth swing to the side. See [[One whole catch]].
+  **Why:** Kiel: "maybe remove the sudden camera change while the player is in the ocean before the fish stops moving".
+
 - **2027-01-01: Realistic water and sky in the whole game, everything else stays cartoon.** Every sea uses the big wave's water and its sky; islands, player, fish and menus keep their cartoon look. Shown as a film, not in the game. See [[One whole catch]].
   **Why:** Kiel: "the water in the ride in the big wave should match the whole water of the game", "so a mixed style of realistic water and cartoonish other things", "make the sky like that in the whole game as well".
 

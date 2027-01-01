@@ -71,8 +71,14 @@ All share the bolt, the line snapping tight, the board in the water and the pull
 - Not physics: the curl and tube follow Kiel's clip, and the rider's jumps are timed for the film.
 - Not tested: how close Roblox gets to this water, and phones.
 
-## Two pulls redone (2027-01-01, waiting for Kiel's look)
-Kiel: "make the run for it pull animation better. same with grabs the post". Videos: `two-pulls-redone.mp4`, `five-pulls-3.mp4`, same folder. The approved film still shows the older post grab.
+## Two pulls redone (approved 2027-01-01: "that works")
+Kiel: "make the run for it pull animation better. same with grabs the post". Videos: `two-pulls-redone.mp4`, `five-pulls-3.mp4`, same folder.
 - **Grabs the post** (3.2 s on the dock): dragged past the corner post, hooks it with one arm, dead stop. The body whips out like a pendulum round the hand, then hangs stretched between post and fish. The grip goes elbow, wrist, fingertips, one jerk of the fish each. Looks at the hand, at the fish, at the hand again. The post leans with the pull and springs back when the fingers go. One side for the camera the whole way.
 - **Runs for it** (1.6 s on the dock): chest torn forward, legs chase it. Every step is planted and does not slide. Heels brake once and lose, three longer steps, the last foot finds no dock. Falls at real gravity while the legs keep going, then runs over the water onto the board. No crouch and no push-off, or it reads as a jump.
 - For both: face, hat and rod change with each beat; no cut after the first second.
+
+## One camera on the sea (2027-01-01, `whole-catch-4.mp4`, waiting for Kiel's look)
+Kiel: "maybe remove the sudden camera change while the player is in the ocean before the fish stops moving".
+- From the drag until the fish hangs still in the "?" ball there is no cut. The camera stays behind the player for the whole ride, jumps and tube included.
+- At the last jump it swings round to the side in 1.7 s, at the speed of the jump, and is there when the fish stops.
+- The only jump left after that is the burst that shows the fish. Use the same rule in the game.

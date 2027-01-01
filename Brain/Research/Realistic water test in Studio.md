@@ -113,4 +113,12 @@ Kiel: "simulate a real wave bruh". Changed, and looked at from the side with `to
 - The crest's high and low places stay where they are in the sea, and the rider passes them.
 - The lip falls unevenly and the white water churns (`SeaShape.lip`, `SeaShape.churn`). `SeaShape.skin` and `Wave.fill` both use them, so the board stays on the water.
 - Colours after the film's formula: green only from about 0.56 of the height up, a smooth navy face without foam lace, hardly any glitter on the steep face. The green down to the foot of the "second look" came from comparing with one frame where the camera is high on the wall (0:28.5); at 0:25 and 0:34 the face is navy.
-Next: the wave's shape itself from solved water equations (`tools/sea/breaking.py`, branch claude/project-thread-hr7nff) as a new `WaveSkin.luau`.
+
+## The calculated wave fitted in (2027-01-01, drawn outside Studio only)
+`WaveSkin.luau` now comes from the solved water equations (`tools/sea/breaking.py`, `tools/sea/skin.py`). What fitting it in taught:
+- The lip's edge (k = 8) must be measured along the water from a fixed end, not from the highest point: that point jumps when the lip forms, and the edge then showed a spike.
+- Columns belong where the water bends. Spaced evenly, the hollow of the tube had visible corners.
+- `s` (the rider's height on the wall) goes in even steps along the water (`SeaShape.toK`, and `toS` back), or the board is thrown up to 30 studs in a thirtieth of a second. Now at most 9.0 (`surfing_look.luau`).
+- The break moves from -20 (open wall) to 105 (tube) nearly evenly with the pull, and has caught up with the rider 3 s after the ride begins.
+- Foam and ripples hang on the water itself (`LABEL`), so they are drawn up the face with it.
+- From the Studio pictures of ffe79b4: the sun's glitter is now a strip under the sun, and far water has no foam lace.

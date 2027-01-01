@@ -6,7 +6,10 @@ import os,re,sys,numpy as np
 D=os.path.dirname(os.path.abspath(__file__));P=D+'/../../game/src/shared/Data/WaveSkin.luau'
 H,TALL,LOW,RUN,G=60,1.35,-.25,78,9.81/.28   # crest height in studs; trough to top and the trough, in crest heights
 src=open(D+'/skin-drawn.luau').read();num=lambda n:np.array([float(v) for v in re.search(r'\b'+n+r' = \{(.*?)\}',src,re.S).group(1).split(',') if v.strip()])
-K,FLAT,Qo,Fo=num('K'),num('FLAT'),num('Q'),num('FOAM');on=np.nonzero(FLAT>1e8)[0];ks=K[on];Fo=Fo.reshape(len(Qo),len(K))
+Ko,FLAT,Qo,Fo=num('K'),num('FLAT'),num('Q'),num('FOAM');on=np.nonzero(FLAT>1e8)[0];Fo=Fo.reshape(len(Qo),len(Ko))
+# the columns on the wave: close together from the lip down through the hollow of the tube, where it bends most
+ks=np.concatenate([[0,1.6,3.1,4.5,5.6,6.5,7.2,7.65],np.arange(8,12.3,.25),[12.75,13.25,13.8,14.4,15,15.5,16]]);assert len(ks)==len(on)
+K=Ko.copy();K[on]=ks
 ease=lambda a,b,x:(lambda u:u*u*(3-2*u))(np.clip((x-a)/(b-a),0,1))
 r=np.load(D+'/breaking.npz');t,z,N=r['t'],r['z'],r['z'].shape[1];T=len(t)
 S=TALL/(z.imag.max()-z.imag.min());y0=z.imag.min();sec=np.sqrt(S*H/G)   # crest heights and seconds for one unit
@@ -18,19 +21,24 @@ ic=np.array([np.argmax(np.where((fine>-1)&(fine<2*np.pi-1),w.imag,-9)) for w in 
 over=np.array([np.diff(w.real).min()<0 for w in Z]);tv=t[np.argmax(over)]
 c=np.polyfit(t[(t>tv-.9)],cx[t>tv-.9],1)[0];sm=np.convolve(np.pad(cx,8,mode='edge'),np.ones(17)/17,'valid');v=np.argmax(over)
 x0=np.where(t<tv,sm,sm[v]+c*(t-tv))
-# the lip's edge: the water that ends up at its tip, followed back; before there is a lip, the top of the face
+# the lip's edge: the water that ends up at its tip; while the lip is still forming, its nose (the point furthest forward);
+# before that the top of the face
 def bend(w):
     d=np.gradient(w);k=-(np.imag(np.conj(d)*np.gradient(d))/np.abs(d)**3);return np.convolve(k,np.hanning(21)/10,'same')
 w=Z[-1];A=np.cumsum(np.abs(np.gradient(w)));a=ic[-1];m=(A>A[a]+.3)&(A<A[a]+1.6);it=np.argmax(np.where(m,bend(w),-99));tip=np.zeros(T)
 for n,w in enumerate(Z):
-    A=np.cumsum(np.abs(np.gradient(w)));q=(t[n]-tv)*sec*RUN;u=ease(-15,55,q);tip[n]=(A[it]-A[ic[n]])*u+.22*(1-u)
+    A=np.cumsum(np.abs(np.gradient(w)));q=(t[n]-tv)*sec*RUN;x=w.real[ic[n]:ic[n]+2*N];m=np.argmax(np.maximum.accumulate(x)-x)   # the deepest place of the hollow
+    top=A[np.argmax(w.real>x0[n]+.3/S)];nose=A[ic[n]+np.argmax(x[:m+1])] if m else top
+    u,v=ease(60,175,q),ease(-5,70,q);tip[n]=(top*(1-v)+nose*v)*(1-u)+A[it]*u   # all measured along the water from its far end
 tip=np.convolve(np.pad(tip,4,mode='edge'),np.ones(9)/9,'valid')
 print('tip',tip[::10].round(2),'tv',tv,'c',c*np.sqrt(S*H*G),'studs/s; lands q',(t[-1]-tv)*sec*RUN)
 rows=[]   # for every moment: x, y, label at each k
 for n,w in enumerate(Z):
-    X=(w.real-x0[n])*S;Y=(w.imag-y0)*S+LOW;L=(fine-x0[n])*S;arc=np.cumsum(np.abs(np.gradient(w)))*S;a=arc[ic[n]]+tip[n]*S
+    X=(w.real-x0[n])*S;Y=(w.imag-y0)*S+LOW;L=(fine-x0[n])*S;arc=np.cumsum(np.abs(np.gradient(w)))*S;a=tip[n]*S
     b0=arc[np.argmin(np.abs(X[:ic[n]]+3.4))];f0=arc[len(X)-1-np.argmin(np.abs(X[::-1]-3.3))]
-    want=np.where(ks<=8,a-(a-b0)*np.maximum(1-ks/8,0)**1.5,a+(f0-a)*(np.maximum(ks-8,0)/8)**1.25)
+    face=(arc>=a)&(arc<=f0);turn=np.abs(np.convolve(bend(w),np.ones(41)/41,'same'))[face]   # closer together where it bends
+    G=np.cumsum(np.gradient(arc[face])*(1/(f0-a)+1.5*turn/S/np.pi));G-=G[0]
+    want=np.where(ks<=8,a-(a-b0)*np.maximum(1-ks/8,0)**1.5,np.interp((np.maximum(ks-8,0)/8)**1.25,G/G[-1],arc[face]))
     X,Y,L=(np.interp(want,arc,q) for q in(X,Y,L))
     Y*=ease(-3.4,-1.6,X)*(1-ease(1.7,3.3,X))    # level with the sea at both ends
     rows.append((X,Y,L))
@@ -57,7 +65,7 @@ while right[-1]<2000:g=min(g*1.17,280);right.append(right[-1]+g)
 Q=np.concatenate([left[:0:-1],mid,right[1:]]);W=np.array([at(q) for q in Q])
 X=np.tile(FLAT,(len(Q),1));Y=np.zeros_like(X);LAB=np.zeros_like(X);X[:,on],Y[:,on],LAB[:,on]=W[:,0],W[:,1],W[:,2]
 qo=np.interp(Q,[-4000,-62,0,land*.5,land,land+62,land+130,land+330,3000],[-4000,-62,-8,20,42,150,240,420,1900])
-FO=np.array([[np.interp(q,Qo,Fo[:,i]) for i in range(len(K))] for q in qo])
+FO=np.zeros_like(X);FO[:,on]=[np.interp(ks,Ko[on],[np.interp(q,Qo,Fo[:,i]) for i in on]) for q in qo]
 # the stretch of wall a board can ride: from the foot (10 degrees steep) up to where it leans over the rider
 lo,hi=[],[]
 for w in W:
@@ -65,9 +73,9 @@ for w in W:
     ang[ang<-90]+=360
     j=[i for i in np.nonzero(f)[0] if ang[i]>=10];l=max(j) if j else len(ks)-6
     u=l
-    while u-1>=0 and ks[u-1]>=8.3 and ang[u-1]<100 and ang[u-1]>4:u-=1
+    while u-1>=0 and ks[u-1]>=8.3 and ang[u-1]<122 and ang[u-1]>14:u-=1
     lo.append(ks[l]);hi.append(ks[u])
-sm=lambda a:np.convolve(np.pad(np.array(a),3,mode='edge'),np.array([1,2,3,4,3,2,1])/16,'valid')
+sm=lambda a:np.convolve(np.pad(np.array(a),8,mode='edge'),np.hanning(19)[1:-1]/np.hanning(19).sum(),'valid')
 lo,hi=sm(lo),sm(hi)
 if __name__=='__main__':
     f=lambda a:'{ '+', '.join('%g'%round(float(v),4) for v in np.ravel(a)).replace('1e+09','1e9')+' }'

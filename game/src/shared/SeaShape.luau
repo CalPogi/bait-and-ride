@@ -28,6 +28,7 @@ local SeaShape = {}
 local DOCK, H = 247, 60
 local GRAVITY = 9.81 / 0.28 -- a stud is 0.28 m
 SeaShape.H = H
+local LANDS = WaveSkin.LANDS -- this far behind the break the lip hits the water: the tube lies between
 SeaShape.SPEED = sqrt(GRAVITY * 2.28 * H) -- how fast a breaking wave this high runs, studs a second
 SeaShape.HOME = -14.14 -- x of the crest during the ride
 
@@ -114,7 +115,7 @@ function SeaShape.kept(w: Wave): number
 end
 -- q: studs along the crest from where it breaks (+ is where it has broken). Gives its height and its x.
 function SeaShape.crest(w: Wave, q: number): (number, number)
-	local a = 1 - ease(-70, 120, abs(q - 60) - 190)
+	local a = 1 - ease(-70, 120, abs(q - LANDS / 2) - LANDS)
 	-- its high and low places belong to the sea: the rider passes them, they do not come along
 	local z = q + w.z
 	local h = mix(0.96 + 0.26 * sin(z * 0.0125 + 1) + 0.07 * sin(z * 0.029), 1, a * 0.6)
@@ -193,7 +194,7 @@ for i = 1, NK do
 end
 SeaShape.LIP = LIP
 function SeaShape.lip(q: number, z: number, t: number): number
-	local much = ease(-50, 0, q) * (1 - ease(170, 230, q))
+	local much = ease(-20, 60, q) * (1 - ease(LANDS + 70, LANDS + 120, q))
 	if much <= 0 then
 		return 0
 	end
@@ -208,7 +209,7 @@ end
 -- White water behind the break churns. CHURN: how much at each point, in studs.
 local CHURN: { number } = {}
 for j = 1, #Q do
-	local much = ease(100, 170, Q[j]) * (1 - ease(260, 480, Q[j]))
+	local much = ease(LANDS, LANDS + 60, Q[j]) * (1 - ease(LANDS + 150, LANDS + 400, Q[j]))
 	for i = 1, NK do
 		local n = (j - 1) * NK + i
 		CHURN[n] = if i > first and i < last then 2.6 * much * clamp(WaveSkin.FOAM[n], 0, 1) else 0
@@ -228,7 +229,7 @@ local function point(w: Wave, j: number, i: number, x0: number, h0: number): (nu
 	local at = x0 + mix(mid * h0, mid * H, wide)
 	local swell = SeaShape.around(w, at, w.z + Q[j])
 	local x = cx + mix(SX[n] * mix(h, H, SeaShape.swelling(w.size, Q[j])), mid * H, wide)
-	local y = max(0, SY[n]) * h + swell
+	local y = SY[n] * h + swell
 	if CHURN[n] > 0 then
 		y += CHURN[n] * h / H * SeaShape.churn(x, w.z + Q[j], w.t)
 	end
@@ -248,11 +249,48 @@ function SeaShape.skin(w: Wave, q: number, k: number): (number, number, number)
 	return mix(mix(ax, bx, v), mix(cx, dx, v), u), mix(mix(ay, by, v), mix(cy, dy, v), u), w.z + q
 end
 
--- s: 0 at the foot of the wall, 1 at the lip; in k (the film's numbers). Where the lip has thrown over, the
+-- s: 0 at the foot of the wall, 1 at the top of what a board can ride; in k. Where the lip has thrown over, the
 -- ride stays on the wall and never goes up the roof.
+-- Even steps of s are even steps along the water, whatever its shape: WALL has the k of s = 0, 1 / STEPS ... 1 by rows.
+local STEPS = 12
+local WALL: { number } = {}
+for j = 1, #Q do
+	local low, high = WaveSkin.LOW[j], WaveSkin.HIGH[j]
+	local long: { number } = { 0 }
+	local wasX, wasY = 0, 0
+	for a = 0, 60 do
+		local i, v = slot(K, mix(low, high, a / 60), first, last)
+		local n = (j - 1) * NK + i
+		local x, y = mix(SX[n], SX[n + 1], v), mix(SY[n], SY[n + 1], v)
+		if a > 0 then
+			long[a + 1] = long[a] + sqrt((x - wasX) ^ 2 + (y - wasY) ^ 2)
+		end
+		wasX, wasY = x, y
+	end
+	for b = 0, STEPS do
+		local a, v = slot(long, long[61] * b / STEPS, 1, 61)
+		WALL[(j - 1) * (STEPS + 1) + b + 1] = mix(low, high, (a - 1 + v) / 60)
+	end
+end
 function SeaShape.toK(s: number, q: number): number
-	local tube = ease(-55, 5, q) * (1 - ease(150, 220, q))
-	return mix(mix(13.8, 14, tube), mix(8.5, 11.7, tube), s)
+	local j, u = slot(Q, q, 1, #Q)
+	local b = min(floor(s * STEPS), STEPS - 1)
+	local v = s * STEPS - b
+	local n = (j - 1) * (STEPS + 1) + b + 1
+	local m = n + STEPS + 1
+	return mix(mix(WALL[n], WALL[n + 1], v), mix(WALL[m], WALL[m + 1], v), u)
+end
+-- The other way round: the s of a k.
+function SeaShape.toS(k: number, q: number): number
+	local was = SeaShape.toK(0, q)
+	for b = 1, STEPS do
+		local now = SeaShape.toK(b / STEPS, q)
+		if k >= now or b == STEPS then
+			return (b - 1 + (k - was) / min(-1e-6, now - was)) / STEPS
+		end
+		was = now
+	end
+	return 1
 end
 -- A place on the wall and which way it faces there: x, y, z and the normal's x, y, z.
 function SeaShape.face(
@@ -275,8 +313,9 @@ end
 -- Where the wave must break for a rider at z: pull is 0 on the open wall, 36 deep in the tube.
 -- since: seconds since the wave has come in. At first it breaks far behind the rider, and then the break catches up.
 function SeaShape.breakAt(z: number, pull: number, since: number?): number
-	local behind = if since then 400 * (1 - ease(-2, 5, since)) * (1 - ease(0, 20, pull)) else 0
-	return z - mix(-92, 42, ease(0, 36, pull)) + behind
+	local behind = if since then 300 * (1 - ease(-1.6, 1.4, since)) * (1 - ease(0, 36, pull)) else 0
+	local u = clamp(pull / 36, 0, 1) -- nearly even, or the board would be thrown down the wall on the way in
+	return z - mix(-20, 105, mix(u, ease(0, 1, u), 0.25)) + behind
 end
 
 return SeaShape

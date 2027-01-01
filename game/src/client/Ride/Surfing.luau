@@ -203,6 +203,42 @@ function Surfing.place(m: Moment, T: number, dying: number): Place
 	}
 end
 
+-- ---------- out of the water ----------
+-- A camera that got into the wave, or too close to it, is put back in front of its skin: what is under an odd
+-- number of its folds is water. In the tube there are two over you, so there it stays.
+function Surfing.dry(at: Vector3, need: number): Vector3
+	local w = wave
+	if not w or not Sea.ready then
+		return at
+	end
+	local q = at.Z - w.z
+	local folds, best = 0, math.huge
+	local nx, ny = at.X, at.Y
+	local ax, ay = SeaShape.skin(w, q, 0)
+	for i = 1, 48 do
+		local bx, by = SeaShape.skin(w, q, i / 3)
+		if (ax > at.X) ~= (bx > at.X) and mix(ay, by, (at.X - ax) / (bx - ax)) > at.Y then
+			folds += 1
+		end
+		local dx, dy = bx - ax, by - ay
+		local u = clamp01(((at.X - ax) * dx + (at.Y - ay) * dy) / max(1e-6, dx * dx + dy * dy))
+		local x, y = ax + dx * u, ay + dy * u
+		local d = (x - at.X) ^ 2 + (y - at.Y) ^ 2
+		if d < best then
+			best, nx, ny = d, x, y
+		end
+		ax, ay = bx, by
+	end
+	local sunk = folds % 2 == 1
+	local d = math.sqrt(best)
+	local x, y = at.X, at.Y
+	if sunk or d < need then
+		local k = (if sunk then need else -need) / max(d, 0.01)
+		x, y = nx + (nx - x) * k, ny + (ny - y) * k
+	end
+	return V(x, max(y, SeaShape.around(w, x, at.Z) + 2.5), at.Z)
+end
+
 -- ---------- the player ----------
 local pose: Doll.Pose = POSES.carve
 function Surfing.pose(m: Moment, dt: number): Doll.Pose

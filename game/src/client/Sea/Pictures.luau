@@ -205,22 +205,48 @@ function Pictures.puff(): Content
 	end))
 end
 
-function Pictures.wake(): SurfaceAppearance
+-- blue: the streams that climb into the ball of water: the holes in them are clear blue water.
+function Pictures.wake(blue: boolean?): SurfaceAppearance
 	local a, w = raw("wakeA"), raw("wakeW")
+	-- the drawing has a few big holes: its middle, three times as small, makes the many of the film
+	local thick = buffer.create(256 * 512)
+	for i = 0, 256 * 512 - 1 do
+		local x, y = i % 256, i // 256
+		local fold = (x * 3) % 332
+		local hole =
+			buffer.readu8(a, ((y * 3) % 512) * 256 + 52 + (if fold < 166 then fold else 331 - fold))
+		buffer.writeu8(thick, i, math.min(hole, buffer.readu8(a, i)))
+		if i % 256 == 255 then
+			Pictures.breathe()
+		end
+	end
+	-- the film's foam: blue grey where it is thin, warm white where it is thick
+	local function foam(i: number): number
+		return math.clamp((buffer.readu8(w, i) / 255 - 0.72) / 0.26, 0, 1)
+	end
 	local look = (AssetService :: any):CreateSurfaceAppearanceAsync({
 		ColorMap = Content.fromObject(draw(256, 512, function(i)
-			-- the film's foam: blue grey where it is thin, warm white where it is thick
-			local v = math.clamp((buffer.readu8(w, i) / 255 - 0.72) / 0.26, 0, 1)
+			local v, alpha = foam(i), buffer.readu8(thick, i)
+			local r, g, b = 128 + 119 * v, 153 + 92 * v, 184 + 53 * v
+			if blue then
+				local k = alpha / 255 * (0.35 + 0.65 * v)
+				r, g, b = 16 + (r - 16) * k, 118 + (g - 118) * k, 146 + (b - 146) * k
+				if i % 256 > 40 and i % 256 < 216 then
+					alpha = math.max(alpha, 190)
+				end
+			end
 			return bit32.bor(
-				math.round(128 + 119 * v),
-				bit32.lshift(math.round(153 + 92 * v), 8),
-				bit32.lshift(math.round(184 + 53 * v), 16),
-				bit32.lshift(buffer.readu8(a, i), 24)
+				math.round(r),
+				bit32.lshift(math.round(g), 8),
+				bit32.lshift(math.round(b), 16),
+				bit32.lshift(alpha, 24)
 			)
 		end)),
 		EmissiveMask = Content.fromObject(draw(256, 512, function(i)
-			local v = math.clamp((buffer.readu8(w, i) / 255 - 0.72) / 0.26, 0, 1)
-			local m = math.round(90 + 110 * v) -- thin foam glows less, or all of it turns flat white
+			local m = math.round(40 + 80 * foam(i)) -- thin foam glows less, or all of it turns flat white
+			if blue then
+				m = m * buffer.readu8(thick, i) // 255
+			end
 			return bit32.bor(m, bit32.lshift(m, 8), bit32.lshift(m, 16), 0xff000000)
 		end)),
 	})

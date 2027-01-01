@@ -279,7 +279,7 @@ function RideHud.build(onSkip: () -> ())
 	local what = title("what", "?", 240, Theme.GOLD, UDim2.fromScale(0.5, 0.45))
 	local outline = what:FindFirstChildWhichIsA("UIStroke")
 	if outline then
-		outline.Thickness = 12 -- as thin as in the film, so that the water shows round it
+		outline.Thickness = 7 -- as thin as in the film, so that the water shows round it
 	end
 	title("rare", "", 104, Theme.GOLD, UDim2.new(0.5, 0, 0, 110))
 	title("caught", "", 60, nil, UDim2.new(0.5, 0, 1, -130))

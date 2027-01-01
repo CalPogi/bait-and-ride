@@ -94,5 +94,5 @@ try("spray from a made picture", function()
 end)
 Lighting.ClockTime = 7
 Workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(0, 60, 110), Vector3.new(0, 20, 0))
-log("lighting", tostring(Lighting.LightingStyle) .. " " .. tostring(Lighting.Technology))
+try("lighting", function() return tostring(Lighting.LightingStyle) end) -- Technology is not readable through the MCP
 return table.concat(out, "\n")

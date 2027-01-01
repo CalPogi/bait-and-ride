@@ -557,7 +557,7 @@ function Surfing.draw(
 				up = n,
 				wide = 0.6 + 3.6 * (i / 20) ^ 0.6,
 				age = i / 20,
-				far = (q.r * 2.4) % 2600, -- so short that the holes in the foam stay round
+				far = q.r * 2.4, -- so short that the holes in the foam stay round
 			})
 		end
 		Sea.wake(Sea.lane(), trail)

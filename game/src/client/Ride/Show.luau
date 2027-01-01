@@ -838,7 +838,7 @@ local function foam(F: Swimmer)
 			up = V(0, 1, 0),
 			wide = (1.4 + 5.8 * a) * live,
 			age = a / 1.4,
-			far = (q.far * 1.2) % 2600,
+			far = q.far * 1.2,
 		})
 	end
 	Sea.wake(Sea.lane(), points)

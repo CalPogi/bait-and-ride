@@ -76,6 +76,8 @@ function Wake.draw(lane: CFrame, points: { Point })
 	end
 	-- its part stands in the middle of the trail: left at sea level it counted as hidden inside the wave
 	local mid = (points[1].at + points[#points].at) / 2
+	-- whole pictures taken off the same for every row: wrapping each point alone squeezed the foam into dots
+	local off = math.floor(points[#points].far / LENGTH)
 	for j = 1, ROWS do
 		local u = (j - 1) / (ROWS - 1) * (#points - 1)
 		local a = points[math.floor(u) + 1]
@@ -89,7 +91,7 @@ function Wake.draw(lane: CFrame, points: { Point })
 		local seen = math.clamp(u / (#points - 1) * 10, 0, 1)
 			* (1 - math.clamp((age - 0.4) / 0.6, 0, 1))
 		local c = a.at:Lerp(b.at, f) + a.up:Lerp(b.up, f) * LIFT - mid
-		local far = (a.far + (b.far - a.far) * f) / LENGTH
+		local far = (a.far + (b.far - a.far) * f) / LENGTH - off
 		for i = 0, 2 do
 			local n = (j - 1) * 3 + i + 1
 			at[n] = c + side * (wide * (i - 1))

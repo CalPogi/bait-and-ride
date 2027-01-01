@@ -4,19 +4,26 @@
 import base64,io,json,os,subprocess,tempfile,numpy as np
 from PIL import Image
 D=os.path.dirname(os.path.abspath(__file__));G='abcdefghijklmn';CLEAN=5;FAR=dict(x=128,w=64,y=32,z=4)
+SUNNY=dict(p=.05,q=.14,r=.3)
 def pictures(tx):
     L=lambda n:np.asarray(Image.open(f'{tx}/look{n}.png')).astype(float)
     half=np.asarray(Image.open(f'{tx}/look0.png').resize((512,512),Image.BOX)).astype(float);R=L('R');out={}
-    for l in '0123T'+G+G.upper()+'xwyz':
-        st=CLEAN if l in FAR else G.find(l.lower())+1;u=max(0,st-CLEAN)/(len(G)-CLEAN);much=1-.66*u;lace=1-min(1,st/CLEAN);dark=np.array([3+u,11+54*u,40+42*u])
+    y,x=np.mgrid[0:512,0:512]*np.pi*2/512;S=np.sin
+    patch=S(x*2+1.3*S(y*3))*S(y*2+1.1*S(x*3+2))+.5*S(x*7+2*S(y*5))*S(y*6+x);k=((patch+1.2)/2.4).clip(0,1)
+    for l in '0123T'+G+G.upper()+'xwyzpqr':
+        st=CLEAN if l in FAR or l in SUNNY else G.find(l.lower())+1;u=max(0,st-CLEAN)/(len(G)-CLEAN);much=1-.66*u;lace=1-min(1,st/CLEAN);dark=np.array([3+8*u,11+84*u,40+58*u]);g=0
         if l in FAR:
             n=FAR[l];w=512//n;sh=np.zeros((n,n));al=R.reshape(n,w,n,w).mean((1,3))*(.3 if l in 'yz' else 1)
         elif st:
-            low=R
-            if l!=l.lower():low=R+(R.T-R)*(1-lace)
-            low=low*much;o=np.where(half[...,0]<60,0,half[...,1]*lace);al=o+low*(1-o/255);sh=half[...,0]*o/np.maximum(al,1)
+            turned=l!=l.lower();low=R.T if turned and lace==0 else R
+            if lace==0:
+                cover=(SUNNY.get(l,.03+.06*(1-u) if turned else 0)*(2.6*k*k if turned else .5+k)).clip(0,.9)
+                i2=np.arange(512)*2%512;fine=R[np.ix_(i2,i2)];fine=fine.T if turned else fine
+                g=((1-fine/230-(1-cover)**3.2)/.3).clip(0,1)*(cover>.004)
+            low=low*much;o=np.where(half[...,0]<60,0,half[...,1]*lace);al=o+low*(1-o/255);sh=half[...,0]*o/np.maximum(al,1);al=np.maximum(al,255*g)
         else:t=L(l);sh,al=t[...,0],t[...,1]
         c=dark+(np.array([243,242,238])-dark)*(sh[...,None]/255);b=io.BytesIO()
+        if st and lace==0 and l not in FAR:c=c+(np.array([255,248,232])-c)*np.asarray(g)[...,None]
         Image.fromarray(np.concatenate([c,al[...,None]],-1).round().clip(0,255).astype('uint8'),'RGBA').save(b,'png');out[l]='data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
     for f in('Rt','Lf','Up','Bk','Ft'):out['s'+f]='data:image/png;base64,'+base64.b64encode(open(f'{D}/data/sky-{f}.png','rb').read()).decode()
     return out
@@ -24,12 +31,12 @@ JS=r"""const{chromium}=require('playwright'),fs=require('fs');(async()=>{const[i
 await p.setContent('<body style="margin:0">');await p.addScriptTag({path:'/mnt/project-files/surf-and-boss/approved-sea/three.min.js'});
 await p.evaluate(async im=>{const T=window.THREE,R=window.R=new T.WebGLRenderer({preserveDrawingBuffer:true,antialias:true});R.setSize(1280,720);document.body.append(R.domElement);R.outputColorSpace=T.LinearSRGBColorSpace;const X=window.X={};
 for(const k in im){const i=new Image();i.src=im[k];await i.decode();const t=X[k]=new T.Texture(i);t.wrapS=t.wrapT=k[0]=='s'?1001:1000;t.flipY=false;t.premultiplyAlpha=false;if(k[0]!='s'){t.generateMipmaps=false;t.minFilter=T.LinearFilter}t.needsUpdate=true}},im);
-let k=0;for(const s of S0){await p.evaluate(s=>{const tint=(u,q)=>[3+u,11+54*u,40+42*u].map(x=>x*q/255),even=(C,lit,k,th)=>{const q0=(1-.66*k)*.685*th,d0=tint(k,q0);return C.map((c,i)=>{const u=lit?lit[Math.floor(i/3)]:0,q=(1-.66*u)*.685;return Math.min(1,Math.max(0,(c*(1-q)+tint(u,q)[i%3]-d0[i%3])/(1-q0)))})};
+let k=0;for(const s of S0){await p.evaluate(s=>{const tint=(u,q)=>[3+8*u,11+84*u,40+58*u].map(x=>x*q/255),even=(C,lit,k,th)=>{const q0=(1-.66*k)*.685*th,d0=tint(k,q0);return C.map((c,i)=>{const u=lit?lit[Math.floor(i/3)]:0,q=(1-.66*u)*.685;return Math.min(1,Math.max(0,(c*(1-q)+tint(u,q)[i%3]-d0[i%3])/(1-q0)))})};
 const T=window.THREE,X=window.X,S=new T.Scene(),P=[],U=[],C=[];for(let i=0;i<s.v.length;i+=8){P.push(s.v[i],s.v[i+1],s.v[i+2]);U.push(s.v[i+3],s.v[i+4]);C.push(s.v[i+5],s.v[i+6],s.v[i+7])}
 const c=s.cam,cam=new T.PerspectiveCamera(c[6],1280/720,.5,9000),e=new T.Vector3(c[0],c[1],c[2]);cam.position.copy(e);cam.lookAt(c[3],c[4],c[5]);
 const sky={Rt:[[1,0,0],[0,0,1],[0,1,0]],Lf:[[-1,0,0],[0,0,-1],[0,1,0]],Bk:[[0,0,1],[-1,0,0],[0,1,0]],Ft:[[0,0,-1],[1,0,0],[0,1,0]],Up:[[0,1,0],[1,0,0],[0,0,1]]};for(const f in sky){const[d,r,u]=sky[f].map(a=>new T.Vector3(...a)),g=new T.BufferGeometry(),q=[[-1,1],[1,1],[1,-1],[-1,-1]],ps=[];for(const[a,b]of q){const w=d.clone().addScaledVector(r,a*(f=='Up'?-1:1)).addScaledVector(u,b).multiplyScalar(4000).add(e);ps.push(w.x,w.y,w.z)}g.setAttribute('position',new T.Float32BufferAttribute(ps,3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);S.add(new T.Mesh(g,new T.MeshBasicMaterial({map:X['s'+f],side:2,depthWrite:false})))}
 for(const l of new Set(s.lev)){const ix=[],nk=s.nk;for(let c=0;c<s.lev.length;c++)if(s.lev[c]==l){const j=Math.floor(c/(nk-1)),i=c%(nk-1),a=j*nk+i;ix.push(a,a+nk,a+1,a+1,a+nk,a+nk+1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('color',new T.Float32BufferAttribute('yz'.includes(l)?even(C,s.lit,0,.3):s.lit&&'ABCDEFGHIJKLMN'.includes(l)?even(C,s.lit,Math.max(0,'ABCDEFGHIJKLMN'.indexOf(l)+1-5)/9,1):C.map(c=>Math.min(1,c)),3));g.setIndex(ix);
-S.add(new T.Mesh(g,new T.ShaderMaterial({side:2,uniforms:{m:{value:X[l]},e:{value:e}},vertexShader:'attribute vec3 color;varying vec3 c,w;varying vec2 u;void main(){c=color;u=uv;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 c,w;varying vec2 u;uniform sampler2D m;uniform vec3 e;void main(){vec4 t=texture2D(m,u);gl_FragColor=vec4(mix(mix(c,t.rgb,t.a),vec3(.66,.64,.64),clamp((distance(w,e)-40.)/1560.,0.,1.)),1.);}'})))}
+S.add(new T.Mesh(g,new T.ShaderMaterial({side:2,uniforms:{m:{value:X[l]},e:{value:e}},vertexShader:'attribute vec3 color;varying vec3 c,w;varying vec2 u;void main(){c=color;u=uv;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 c,w;varying vec2 u;uniform sampler2D m;uniform vec3 e;void main(){vec4 t=texture2D(m,u);gl_FragColor=vec4(mix(min(vec3(1.),mix(c,t.rgb,t.a)*vec3(.72,.74,.80)+.27*t.rgb*t.a),vec3(.66,.64,.64),clamp((distance(w,e)-40.)/1560.,0.,1.)),1.);}'})))}
 window.R.render(S,cam)},s);await p.screenshot({path:out+(k++)+'.png'})}await b.close()})()"""
 def draw(scenes,out,tx):
     d=tempfile.mkdtemp();json.dump([pictures(tx),scenes,out],open(d+'/in.json','w'));open(d+'/d.js','w').write(JS)

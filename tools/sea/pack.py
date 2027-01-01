@@ -15,7 +15,7 @@ P['lookR']=np.clip((im('lookR.png').astype(int)+8)//16*16,0,255).astype('u1').to
 for f in ('Ft','Bk','Lf','Rt','Up'):
     a=im(f'sky-{f}.png',384,'RGB').astype(int);d=np.diff(a,axis=1,prepend=0).astype('u1') # each pixel as the step from the one to its left
     P['sky'+f]=np.moveaxis(d,-1,0).tobytes()
-P['puff']=im('puff.png').tobytes();P['wakeA']=im('wake.png').tobytes();P['wakeW']=im('wakew.png').tobytes()
+P['puff']=im('puff.png').tobytes()
 for f in glob.glob(O+'*.luau'):os.remove(f)
 total=0;parts={}
 for k,v in P.items():

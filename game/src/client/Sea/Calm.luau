@@ -51,11 +51,11 @@ end
 local sheet = Sheet.new(N, N, function(j, i)
 	local x, z = (line[i] + line[i + 1] + lean[j] + lean[j + 1]) / 2, (line[j] + line[j + 1]) / 2
 	local away = sqrt(x * x + z * z)
-	local far = Pictures.far(away)
-	if far then
-		return far
+	local clean = Pictures.sunny(x, z) or Pictures.far(away)
+	if clean then
+		return clean
 	end
-	local bare = max(ease(60, 200, away), ease(-45, 40, x))
+	local bare = max(ease(60, 200, away), 0.6 * ease(-45, 40, x))
 	local step = floor(Pictures.CLEAN * bare + 0.5)
 	return if step < 1 then "0" else string.sub(Pictures.GREENS, step, step)
 end)

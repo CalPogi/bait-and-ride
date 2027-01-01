@@ -25,14 +25,14 @@ from scipy.ndimage import gaussian_filter
 def save(n,bright,foam,dark,foamA):
     d=dark*(1-bright);f=gaussian_filter(foam,.8,mode='wrap')*foamA;a=np.maximum(d,f);c=f/np.maximum(f,d+.02)*(.84+.16*noise(50,50,2,40))*(f>.02)
     Image.fromarray((np.clip(np.stack([c,a],-1),0,1)*255).astype('uint8'),'LA').save(f'{out}/look{n}.png');print(n,'foam',(f>.3).mean().round(3),'dark',d.mean().round(2))
-where=rank(warp(noise(4,6,5,31),.12,32));patch=ss(.30,.64,where+.18*(tear-.5))
+where=rank(warp(noise(2,3,5,31),.12,32));patch=ss(.34,.62,where+.18*(tear-.5))
 f=np.maximum(lace(15,30,41,.09,.19)*np.minimum(1,patch*1.6),.75*lace(34,62,51,.05,.23)*ss(.28,.72,where+.15*(rank(noise(13,19,3,35))-.5)))
 f*=(.55+.45*ss(.10,.55,rank(noise(48,80,3,39))))*(.80+.20*ss(.05,.35,cells(110,150,47,.02))) # bubbles leave small holes
 W=ripples();save('0',W,f,.9,.92)
 Image.fromarray((.9*(1-W)*255).clip(0,255).astype('uint8')).resize((N//2,N//2),Image.BOX).save(f'{out}/lookR.png') # the ripples of 0 alone, for water without lace
-S=ripples(1);save('1',S,torn(7,8,.12,25),.84,.72);save('2',S,torn(7,8,.30,35),.75,.8);save('3',S,torn(7,8,.68,45),.5,.9)
+S=ripples(1);save('1',S,torn(7,8,.19,25),.55,.85);save('2',S,torn(7,8,.30,35),.75,.8);save('3',S,torn(7,8,.68,45),.5,.9)
 # the tube's wall: navy, drawn into long thin streaks up the wall
-L=rank(.5*ridge(warp(noise(12,90,2,71),.06,72))+.5*ridge(warp(noise(24,190,1,73),.04,75))+.5*noise(4,8,3,74))**2
+L=rank(.45*ridge(warp(noise(12,60,3,71),.14,72))+.45*ridge(warp(noise(30,130,2,73),.10,75))+.9*noise(6,9,4,74)+.3*tear)**2.6
 # thin torn streaks that fade out
-z=ridge(warp(noise(7,60,3,76),.10,77))+.35*noise(40,160,1,79);k=ss(.955,.998,rank(rank(z)+.55*noise(5,9,3,78)))*ss(.2,.8,noise(12,20,3,80))
-save('T',L**1.3,k,.85,.55)
+z=ridge(warp(noise(7,60,3,76),.10,77))+.35*noise(40,160,1,79);k=ss(.90,.985,rank(rank(z)+.55*noise(5,9,3,78)+.25*tear))*ss(.2,.7,noise(12,20,3,80))
+save('T',L**1.3,k,.85,.7)

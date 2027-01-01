@@ -259,7 +259,7 @@ return function(root: string, compiled: boolean?)
 	local PLANES = { lookR = 1, puff = 1 }
 	local loaded: { [string]: any } = {}
 	local parent: any = { Data = { WaveSkin = "shared/Data/WaveSkin" } }
-	for _, name in { "Pictures", "Sheet", "Sky", "Calm", "Wave", "Wake", "Sink" } do
+	for _, name in { "Pictures", "Sheet", "Sky", "Calm", "Wave", "Wake", "Froth", "Sink" } do
 		parent[name] = "client/Sea/" .. name
 	end
 	parent.FindFirstChild = function(_, name)
@@ -304,6 +304,7 @@ return function(root: string, compiled: boolean?)
 		code = code:gsub("lo:Min%(at%[c%]%), hi:Max%(at%[c%]%)", "vector.min(lo, at[c]), vector.max(hi, at[c])")
 		code = code:gsub("Vector3%.new%(0%.62, 0%.25, %-1%)%.Unit", "vector.normalize(vector.create(0.62, 0.25, -1))")
 		code = code:gsub("([%w%.]+)%.LookVector:Dot%b()", "0")
+		code = code:gsub("%(base%[first %+ ACROSS %- 1%] %- base%[first%]%)%.Magnitude", "vector.magnitude(base[first + ACROSS - 1] - base[first])")
 		code = code:gsub("([%w]+)%.Magnitude", "vector.magnitude(%1)")
 		code = code:gsub("%((%b())%.Magnitude", "(vector.magnitude%1")
 			:gsub("(%([%w%.]+ %- [%w%.]+%))%.Magnitude", "vector.magnitude%1")

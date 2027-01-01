@@ -41,6 +41,7 @@ type State = {
 	seed: number,
 	tire: number,
 	rideStart: number,
+	home: Part?, -- where the player stood when the fish was hooked
 }
 
 local rng = Random.new()
@@ -70,6 +71,7 @@ local function stateOf(player: Player): State
 			seed = 0,
 			tire = 1,
 			rideStart = 0,
+			home = nil,
 		}
 		states[player] = new
 		return new
@@ -238,6 +240,34 @@ local function onCastRelease(player: Player, rawPower: unknown)
 	task.delay(Catch.flight(distanceM) + delay, onBite, player, s, s.token)
 end
 
+-- The ride goes so far out that the dock would stream out, and Roblox pauses the game when the player is back before
+-- the dock is. So the dock stays loaded during the ride and until the player is surely home.
+local BACK = 20 -- seconds from the end of the ride
+local function dropHome(player: Player, s: State)
+	local home = s.home
+	if home then
+		s.home = nil
+		player:RemoveReplicationFocus(home)
+		home:Destroy()
+	end
+end
+local function keepHome(player: Player, s: State)
+	dropHome(player, s)
+	local character = player.Character
+	if not character then
+		return
+	end
+	local home = Instance.new("Part")
+	home.Name = "Home"
+	home.Anchored, home.Transparency = true, 1
+	home.CanCollide, home.CanTouch, home.CanQuery = false, false, false
+	home.Size = Vector3.one
+	home.CFrame = character:GetPivot()
+	home.Parent = workspace
+	player:AddReplicationFocus(home)
+	s.home = home
+end
+
 local function onHook(player: Player)
 	local s = stateOf(player)
 	if s.phase ~= "Bite" then
@@ -280,6 +310,7 @@ local function onHook(player: Player)
 	s.seed = rng:NextInteger(1, 2 ^ 26)
 	s.tire = tire
 	s.rideStart = os.clock()
+	keepHome(player, s)
 	-- The kind of fish stays a secret until it is caught; its rarity decides how the ride looks.
 	setPhase(player, s, "Towing", {
 		level = s.level,
@@ -293,6 +324,7 @@ local function onHook(player: Player)
 		if s.token == token then
 			s.pending = nil
 			player:SetAttribute("Riding", nil)
+			dropHome(player, s)
 			setPhase(player, s, "Idle", { lost = "away" })
 		end
 	end)
@@ -330,6 +362,12 @@ local function onRideEnd(player: Player, presses: unknown)
 	end
 	s.pending = nil
 	player:SetAttribute("Riding", nil)
+	local home = s.home
+	task.delay(BACK, function()
+		if s.home == home then
+			dropHome(player, s)
+		end
+	end)
 	local ride = Fight.replay(s.level, s.seed, s.tire, presses)
 	-- A ride can't be over before it could have been played.
 	if not ride or ride.steps * Fight.STEP > os.clock() - s.rideStart + 0.5 then
@@ -382,6 +420,7 @@ function Fishing.init()
 		local s = states[player]
 		if s then
 			s.token += 1 -- cancel pending timers
+			dropHome(player, s)
 		end
 		states[player] = nil
 	end)

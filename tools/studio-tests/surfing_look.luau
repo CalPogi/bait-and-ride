@@ -1,18 +1,18 @@
 -- Checks where the player, the board and the camera are on the big wave, without Studio:
---   lune run tools/studio-tests/surfing_look.luau   (from the repo)
+--   lune run tools/studio-tests/surfing_look.luau [light] [form=seed,big,steep,wild]   (from the repo)
 -- The water, the spray and the parts are stand-ins; the numbers are the game's own.
 local roblox = require("@lune/roblox")
 local offline = require("./offline")
 local now = 100
 local nothing = function() end
-local Sea = { ready = true, now = function() return now end, ride = nothing, lane = function() return roblox.CFrame.new() end, wake = nothing, Wake = { hide = nothing } }
+local Sea = { ready = true, now = function() return now end, ride = nothing, lane = function() return roblox.CFrame.new() end, wake = nothing, Wake = { hide = nothing }, Froth = { hide = nothing, draw = nothing } }
 local part = setmetatable({}, { __newindex = nothing, __index = function() return nil end })
 local Stage = { puff = nothing, splash = nothing, move = nothing, hide = nothing, neon = function(c) return c end, part = function() return part end }
 Stage.begin, Stage.cf, Stage.folder = nothing, function(c) return c end, nothing
 local Props = setmetatable({ STARS = 0, rod = function(grip) return grip end }, { __index = function() return nothing end })
 local service = { GetService = function(_, name) return if name == "ReplicatedStorage" then offline.node("") else {} end }
 local load = offline.load(
-	{ game = service, Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Enum = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return 0 end }) end }) },
+	{ game = service, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, CFrame = roblox.CFrame, Enum = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return 0 end }) end }) },
 	{ ["client/Sea"] = Sea, ["client/Ride/Stage"] = Stage, ["client/Ride/Props"] = Props, ["client/Ride/Boil"] = { KICKS = { 0.17, 0.42, 0.62 }, LAST = 0.78, ready = false, hide = nothing }, ["client/Fish/FishModel"] = {}, ["client/Ride/Doll"] = {
 		mix = function(a, b, t)
 			local q = {}
@@ -24,14 +24,21 @@ local load = offline.load(
 	} }
 )
 local Fight, SeaShape, Surfing, Pilot = load("shared/Fight"), load("shared/SeaShape"), load("client/Ride/Surfing"), load("client/Ride/Pilot")
-local light = require("@lune/process").args[1] == "light" -- on the light sea's wave, whose points are further apart
+local args = require("@lune/process").args
+local light = args[1] == "light" -- on the light sea's wave, whose points are further apart
+for _, a in args do
+	local v = a:match("^form=(.+)") and a:sub(6):split(",")
+	if v then
+		SeaShape.usual = { seed = tonumber(v[1]), big = tonumber(v[2]), steep = tonumber(v[3]), wild = tonumber(v[4]) }
+	end
+end
 SeaShape.use(light)
 local Lip = load("client/Ride/Lip")
-local worst, jump, under = 0, 0, 0
+local worst, jump, under, leap = 0, 0, 0, 0
 local lipBody, lipCamera, lipWet, lipLow = 0, 0, 0, 99
 for n, level in { "easy", "medium", "hard", "hard" } do
 	local f, play = Fight.new(level, n * 77 + 5, 1, true), Pilot.new(Fight, { seed = n, late = 0.2, jumps = 1 })
-	while not f.over and f.steps < 7200 do
+	while not f.over and f.steps < 12000 do
 		f:step(play(f))
 	end
 	assert(f.part == "wave", "never got to the wave")
@@ -39,9 +46,10 @@ for n, level in { "easy", "medium", "hard", "hard" } do
 	while f.log[first].part == "reel" do
 		first += 1
 	end
+	Surfing.form = if SeaShape.usual.seed ~= nil and #args > (if light then 1 else 0) then SeaShape.usual else f.surf.form
 	Surfing.build()
 	Surfing.reset()
-	local last, lastCam = nil, nil
+	local last, lastCam, flew = nil, nil, false
 	for i = first, #f.log, 4 do
 		local m, T = f.log[i], (i - first) / 120
 		now += 4 / 120
@@ -51,16 +59,20 @@ for n, level in { "easy", "medium", "hard", "hard" } do
 		local view = Surfing.view(m, at, size, 4 / 120)
 		Surfing.pose(m, 4 / 120)
 		Surfing.fish(m, T, T, 0)
-		Surfing.draw(f, function(a) return f.log[math.max(first, i - math.floor(a * 120))] end, T, T, size)
+		Surfing.draw(f, function(a) return f.log[math.clamp(i - math.floor(a * 120), first, #f.log)] end, T, T, size)
 		for _, v in { at.p, at.board.LookVector, at.me.UpVector, view.from, view.to, view.up } do
 			assert(v.X == v.X and v.Y == v.Y and v.Z == v.Z, "not a number")
 		end
 		if last then
 			local step = (at.p - last).Magnitude
-			worst = math.max(worst, step)
+			if m.air and not flew then
+				leap = math.max(leap, step) -- off the lip: from where the board was to the lip itself
+			else
+				worst = math.max(worst, step)
+			end
 			jump = math.max(jump, (view.from - lastCam).Magnitude)
 		end
-		last, lastCam = at.p, view.from
+		last, lastCam, flew = at.p, view.from, m.air ~= nil
 		local wet = Surfing.water(view.from.X, view.from.Z)
 		under += if view.from.Y < wet then 1 else 0
 	end
@@ -116,5 +128,24 @@ for n, level in { "easy", "medium", "hard", "hard" } do
 end
 print(string.format("largest move of the board between two frames %.1f studs, of the camera %.1f", worst, jump))
 print(`frames with the camera under water: {under}`)
-assert(worst < (if light then 10 else 9) and jump < 9 and under == 0)
+-- A step up the wall is a part of its length, so a longer wall gets longer steps; the longest is where a jump begins.
+local function length(): number
+	local most = 0
+	for z = -3000, -600, 20 do
+		local w = { z = SeaShape.breakAt(z, 0, nil, SeaShape.usual), t = 0, lock = 0, size = 1 }
+		local all, x, y = 0, SeaShape.face(w, z - w.z, 0)
+		for b = 1, 12 do
+			local nx, ny = SeaShape.face(w, z - w.z, b / 12)
+			all, x, y = all + math.sqrt((nx - x) ^ 2 + (ny - y) ^ 2), nx, ny
+		end
+		most = math.max(most, all)
+	end
+	return most
+end
+local long = length()
+SeaShape.usual = { seed = 0.5, big = 0.5, steep = 0.5, wild = 0.5 }
+long /= length()
+print(string.format("the wall is %.2f times as long as the film's", long))
+print(string.format("the first frame of a jump: %.1f studs", leap))
+assert(worst < 9 * math.max(1, long) and leap < (if light then 11 else 10) * math.max(1, 1.2 * long) and jump < 9 and under == 0)
 print(string.format("thrown over the lip: largest move in a frame, player %.1f, camera %.1f; nearest the fish comes %.1f; camera in the water %d", lipBody, lipCamera, lipLow, lipWet))

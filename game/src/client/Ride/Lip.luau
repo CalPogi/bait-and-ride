@@ -67,6 +67,7 @@ local LENGTHS = {
 local start: Start
 local glows: { Color3 } = { WHITE }
 Lip.open, Lip.hands, Lip.down, Lip.up, Lip.finish = 3, 4.8, 5.4, 6, 7.7
+Lip.hush = HUSH -- the "?" begins
 Lip.asks = true -- there is a "?"
 local CLOCK: { { number } } = {}
 local SINCE: { { number } } = {}
@@ -126,7 +127,15 @@ local function riderAt(c: number): Vector3
 	local y = if c < DOWN
 		then max(0.16, p.Y + (g * DOWN / 2 - p.Y / DOWN) * c - g * c * c / 2)
 		else 0.16 + 0.10 * sin(c * 3) - 0.9 * exp((DOWN - c) * 5) * sin((c - DOWN) * 9)
-	return V(mix(p.X + 9 * ease(0, 0.16, c), SeaShape.HOME + LANDS, ease(0, 2.6, c)), y, riderZ(c))
+	return V(
+		mix(
+			p.X + 9 * ease(0, 0.16, c),
+			SeaShape.HOME + LANDS + max(0, 1.25 * SeaShape.wider, SeaShape.high - SeaShape.H),
+			ease(0, 2.6, c)
+		),
+		y,
+		riderZ(c)
+	)
 end
 local function floating(c: number): (Vector3, number, Sea.Ride)
 	local R = riderAt(c)
@@ -277,10 +286,12 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 			n, hit = 0, 0
 		end
 		local a = mix(0.62, 1, ease(0, 1, u))
-		local far_ = mix(23, 19.5, u) - 1.7 * n - 1.6 * ease(LAST, 0.97, u)
-		from = at + V(cos(a) * far_, 1.2 * u - 3.2, -sin(a) * far_)
-		to = at:Lerp(middle, 0.3 * (1 - ease(0.1, 1, u)))
-		fov, tilt = 56 - 4 * u, 0.05 * cos(n * PI) * -ease(0, 0.1, u)
+		-- at first the whole whirlpool down to the sea, then in on the ball as the fish fights
+		local wide = if Lip.asks then 1 - ease(0.3, 0.8, u) else 0
+		local far_ = mix(23, 19.5, u) - 1.7 * n - 1.6 * ease(LAST, 0.97, u) + 11 * wide
+		from = at + V(cos(a) * far_, 1.2 * u - 3.2 + 6 * wide, -sin(a) * far_)
+		to = at:Lerp(middle, 0.3 * (1 - ease(0.1, 1, u))) - V(0, 9 * wide, 0)
+		fov, tilt = 56 - 4 * u + 8 * wide, 0.05 * cos(n * PI) * -ease(0, 0.1, u)
 		if e < SETTLE then
 			local k, was = ease(0, SETTLE, e), start.view
 			local arc = sin(PI * k)
@@ -338,7 +349,7 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 	local frozen = Lip.asks and e >= HUSH and not hero
 	local kick, ball = 0, 4
 	if frozen and Boil.ready then
-		local hit, _, size = Boil.draw(u, at, glows, from, e)
+		local hit, _, size = Boil.draw(u, at, SeaShape.around(w, at.X, at.Z), glows, from, e)
 		kick, ball = hit, size
 	elseif frozen then
 		local n = 1

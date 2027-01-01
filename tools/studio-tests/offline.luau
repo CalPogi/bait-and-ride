@@ -1,6 +1,7 @@
 -- Loads the game's own files outside Studio (lune), for tests that need no engine.
 -- `script.Parent.X`, `ReplicatedStorage.Shared.X` and the like find the files as in Studio.
--- offline(globals, stubs): stubs replace a file by its path under game/src, such as "server/Net".
+-- offline(globals, stubs, edits): stubs replace a file by its path under game/src, such as "server/Net";
+-- edits change the text of one before it is loaded.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
@@ -35,7 +36,7 @@ local function node(path: string): any
 	})
 end
 
-local function offline(globals: { [string]: any }?, stubs: { [string]: any }?)
+local function offline(globals: { [string]: any }?, stubs: { [string]: any }?, edits: { [string]: (string) -> string }?)
 	local loaded: { [string]: any } = table.clone(stubs or {})
 	local function load(path: string): any
 		if loaded[path] == nil then
@@ -54,8 +55,10 @@ local function offline(globals: { [string]: any }?, stubs: { [string]: any }?)
 			for key, value in globals or {} do
 				env[key] = value
 			end
+			local text = fs.readFile(`game/src/{path}.luau`)
+			local edit = edits and edits[path]
 			loaded[path] = luau.load(
-				fs.readFile(`game/src/{path}.luau`),
+				if edit then edit(text) else text,
 				{ debugName = path, environment = env }
 			)() or {}
 		end

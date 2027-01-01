@@ -55,7 +55,14 @@ Most gain first. Nothing here changes the approved look on a device that keeps u
 4. **Streaming**: radius 600 now. Try less on phones, and check what pops in.
 5. **SLIM** ([docs](https://create.roblox.com/docs/workspace/streaming/slim)): Roblox makes light versions of far models by itself. Only for models that never move, needs Team Create and an upload to Roblox, so Kiel's yes.
 6. **Fewer things every frame**: about 20 client scripts run each frame. Sleep while their thing is not on screen; drive slow ones from a timer.
-7. **One budget test for each change**: 30 frames a second on a cheap phone, and no steady growth of memory over ten catches.
+7. **Cheaper outlines**: they are more than a third of the map's triangles. Far islands could go without, or have them painted on.
+8. **More of the smoke trick**: what spray, a flash or a card covers can be rough or paused, like the map behind the fish card.
+9. **One budget test for each change**: 30 frames a second on a cheap phone, and no steady growth of memory over ten catches.
+
+Added 2027-01-02, after Kiel asked for a brainstorm (ideas, none measured yet):
+- **Outlines**: about 0.59 of the map's 1.5 million triangles. Far islands could do without them, or have the line painted into their picture.
+- **Simple far islands**: a rough version far away, the full one up close. Ours or Roblox's SLIM (step 5).
+- **The same trick as behind the mist, elsewhere**: whatever spray, flash or blur covers can be rough or paused, such as the map while the fish card is open.
 
 Roblox itself skips what is outside the picture and what is hidden behind other things ([docs](https://create.roblox.com/docs/performance-optimization/improve)), so more hiding by script brings little.
 
@@ -115,6 +122,8 @@ Two faults found in it, both repaired:
 - **The map's flat water showing through the far swell.** It streams out and in again during a ride, back at its old height, and waited up to a minute for its turn to be lowered. Now one point of each block is looked at all the time and a raised block is lowered at once (`risen` in `Sea/init.luau`). Blocks still high between 320 and 640 studs in the ride: at most 9, was 50. None within 320 in the ride. Right after the ride, back at the dock, about 50 blocks stand high for some 5 seconds, was more than 14.
 
 **Finding raised water with lines** (`Sea/Sink.luau`, replaces the single points and the rounds of whole blocks): two lines through the top layer are read each frame, one cell wide and as long as the area. At rest that is 2 reads and about 1,200 cells a frame, against 40 single reads plus up to 4 whole blocks of 1,280 cells. A block is read whole only when a line found high water in it. Checked with `tools/studio-tests/sea_sink_test.luau` on a made-up map that streams in and out.
+
+A line is read again only when the camera has moved 3 to 4 blocks, while high water keeps turning up, or after 10 to 20 seconds (2027-01-01, not in Studio yet). On the made-up map that is 0.09 reads a frame at rest instead of 1; in a ride it stays near one. Water that comes back while the camera stands still is found in 3 to 5 seconds, a thin strip along a shore within 30.
 
 ## The light sea in Studio (2027-01-02, Kiel's laptop, window behind the browser)
 - **Switching while playing** (`TestSmooth` 0 to 2): ready again within 5 s, 203 meshes become 61, one frame of 118 ms, no errors.

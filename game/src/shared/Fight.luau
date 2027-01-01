@@ -320,7 +320,7 @@ local function stepWave(self: Fight, w: Surf.Surf, steer: number)
 	local before = #w.events
 	w:step(steer)
 	self.hearts, self.got, self.over = w.hearts, w.got, w.over
-	self.left = clamp(1 - (w.r - w.r0) / w.L.far, 0, 1)
+	self.left = clamp(1 - (w.r - w.r0) / w.far, 0, 1)
 	for i = before + 1, #w.events do
 		local e = w.events[i]
 		if e.name == "jump" then
@@ -352,7 +352,7 @@ end
 
 -- ---- the presses of one ride, packed small: 3 bytes each time the player changes what they do ----
 -- Steering is kept in quarters, so a thumbstick sends no more than keys do.
-local MAX_STEPS = 120 * 60
+local MAX_STEPS = 120 * 100
 
 function Fight.code(steer: number, reel: boolean): number
 	return (math.round(clamp(steer, -1, 1) * 4) + 4) * 2 + (if reel then 1 else 0)

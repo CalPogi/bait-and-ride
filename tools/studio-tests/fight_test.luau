@@ -14,12 +14,14 @@ local players = {
 	{ "average", bot(0.28, 0.08, 0.08) },
 	{ "good", bot(0.18, 0.02, 0.05) },
 }
+local COUNT = tonumber((...)) or 300
+local only = select(2, ...) -- one level, so that three can run side by side
 local wrong = 0
 for _, who in players do
-	for _, level in { "easy", "medium", "hard" } do
+	for _, level in if only then { only } else { "easy", "medium", "hard" } do
 		local n = { tired = 0, snap = 0, away = 0, hearts = 0 }
 		local reeled, dragged, drags, jumps, bumps, got = 0, 0, 0, 0, 0, 0
-		for i = 0, 299 do
+		for i = 0, COUNT - 1 do
 			local seed = i * 77 + 5
 			local f, play = Fight.new(level, seed, 1, true), who[2](i + 1)
 			local presses, last = {}, -1
@@ -31,7 +33,7 @@ for _, who in players do
 					table.insert(presses, code)
 				end
 				f:step(Fight.decode(code))
-				assert(f.steps < 120 * 60, "never ends")
+				assert(f.steps < 120 * 100, "never ends")
 			end
 			local again = Fight.replay(level, seed, 1, Fight.pack(presses))
 			if again.over ~= f.over or again.steps ~= f.steps or again.got ~= f.got or #again.jumps ~= #f.jumps then
@@ -49,9 +51,9 @@ for _, who in players do
 		end
 		local d = math.max(1, drags)
 		print(string.format(
-			"%-24s%-7s caught %3d%%  snapped %3d%%  away %3d%%  no hearts %3d%%  reel %.1f s, ride %.1f s, %.1f jumps, %.1f hits, %.1f coins",
-			who[1], level, n.tired / 3, n.snap / 3, n.away / 3, n.hearts / 3,
-			reeled / d, dragged / d, jumps / 300, bumps / 300, got / 300
+			"%-24s%-7s caught %3d%%  snapped %3d%%  away %3d%%  no hearts %3d%%  reel %.1f s, ride %.1f s, %.1f jumps, %.1f hearts missing, %.1f coins",
+			who[1], level, n.tired * 100 / COUNT, n.snap * 100 / COUNT, n.away * 100 / COUNT, n.hearts * 100 / COUNT,
+			reeled / d, dragged / d, jumps / COUNT, bumps / COUNT, got / COUNT
 		))
 	end
 end

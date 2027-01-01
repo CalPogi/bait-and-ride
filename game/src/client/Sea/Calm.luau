@@ -66,7 +66,9 @@ local sheet = Sheet.new(N, N, function(j, i)
 	if clean then
 		return clean
 	end
-	local bare = max(ease(60, 200, away), 0.6 * ease(-45, 40, x))
+	-- From the dock nobody sees what is behind the camera. The scenes that look back at the dock do: white water there
+	local back = ease(0, 30, z)
+	local bare = max(ease(60, 200, away), 0.6 * ease(-45, 40, x) * (1 - back))
 	local step = floor(Pictures.CLEAN * bare + 0.5)
 	return if step < 1 then "0" else string.sub(Pictures.GREENS, step, step)
 end)

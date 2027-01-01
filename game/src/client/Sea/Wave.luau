@@ -30,7 +30,7 @@ local FOAM, LABEL, LANDS = WaveSkin.FOAM, WaveSkin.LABEL, WaveSkin.LANDS
 local NQ, NK = #Q, #K
 local FIRST, LAST = SeaShape.FIRST, SeaShape.LAST
 local TILE, WRAP = Sheet.TILE, Sheet.WRAP
-local REACH = if WaveSkin.COLUMNS then { -1900, 1900 } else { -3600, 3200 } -- the sea's edge lies inside the haze
+local REACH = { -1950, 1950 } -- the sea's edge lies inside the haze
 
 local column: { number } = {} -- where the flat columns are, from the crest
 for i = 1, NK do
@@ -45,11 +45,44 @@ end
 local green: { number } = table.create(NQ * NK, 0)
 local lit: { number } = {} -- the same over a wider patch: which picture lies there, 0 navy to 1 green
 
+-- Ahead, the flat columns to the right bend so that they run out below the sun: its path is narrow, and straight columns
+-- there are far wider. bent: how far from the crest each point of those lies, where that is not its column's place.
+local AHEAD, ASIDE = 35, 85 -- where the rider's camera is, from the break and from the crest
+local bent: { [number]: number } = {}
+if not LIGHT then
+	for j = 1, NQ do
+		local much = SeaShape.ease(-110, -420, Q[j])
+		if much > 0 then
+			local out = AHEAD - max(Q[j], -1300)
+			local mid, away = ASIDE + 0.62 * out, 1.18 * out
+			local near = max(215, mid - 0.13 * away)
+			local far = max(mid + 0.13 * away + 60, 940)
+			local to = {
+				215,
+				(215 + near) / 2 + 5,
+				near + 10,
+				mid - 0.075 * away,
+				mid - 0.042 * away,
+				mid + 0.042 * away,
+				mid + 0.075 * away,
+				mid + 0.13 * away,
+				far,
+				far + 0.4 * (REACH[2] - far),
+				REACH[2],
+			}
+			for i = LAST + 1, NK do
+				bent[(j - 1) * NK + i] = mix(column[i], to[i - LAST], much)
+			end
+		end
+	end
+end
+
 local rim: { number } = table.create(NQ * NK, 0) -- see Calm
 for j = 1, NQ do
 	for i = 1, NK do
 		if FLAT[i] < 1e8 then
-			rim[(j - 1) * NK + i] = SeaShape.rim(column[i], Q[j])
+			local n = (j - 1) * NK + i
+			rim[n] = SeaShape.rim(bent[n] or column[i], Q[j])
 		end
 	end
 end
@@ -91,6 +124,17 @@ local function levelOf(j: number, i: number): string
 	then
 		return "T"
 	end
+	local aside = if FLAT[i] < 1e8
+		then ((bent[n] or column[i]) + (bent[n + NK] or column[i])) / 2
+		else 0
+	if bent[n + 1] and FLAT[i] < 1e8 then
+		aside = (
+			bent[n]
+			+ bent[n + 1]
+			+ (bent[n + NK] or column[i])
+			+ (bent[n + NK + 1] or column[i + 1])
+		) / 4
+	end
 	local u = (lit[n] + lit[n + 1] + lit[n + NK] + lit[n + NK + 1]) / 4
 	-- torn foam along the lip
 	if K[i] >= 7.6 and K[i] < 8.25 and q > -75 and q < LANDS then
@@ -103,13 +147,13 @@ local function levelOf(j: number, i: number): string
 	-- below the sun, seen from the rider's camera
 	local sunny = if out > 0.3
 			and foam < 0.10
-			and abs(Q[j] - 35) < 1500
-		then Pictures.sunny((if FLAT[i] < 1e8 then FLAT[i] else X[n] * SeaShape.H) - 85, q - 35)
+			and abs(Q[j] - AHEAD) < 1500
+		then Pictures.sunny((if FLAT[i] < 1e8 then aside else X[n] * SeaShape.H) - ASIDE, q - AHEAD)
 		else nil
 	if sunny then
 		return if LIGHT and sunny == "p" then "o" else sunny
 	end
-	local far = Pictures.far(max(if FLAT[i] < 1e8 then abs(FLAT[i]) else 0, abs(q) - 200))
+	local far = Pictures.far(max(if FLAT[i] < 1e8 then abs(aside) else 0, abs(q) - 200))
 	if foam < 0.10 and far then
 		return far
 	end
@@ -264,6 +308,48 @@ local function edges(w: Wave)
 	end
 end
 
+-- A wave with its foot further out moves the flat columns beside it along, the near ones most.
+local placed: { number } = table.clone(column)
+local aslant: { [number]: number } = bent
+local widened = 0
+local function widen(by: number)
+	if by == widened then
+		return
+	end
+	widened = by
+	local function to(x: number): number
+		return if x > 0
+			then x + by * (1 - ease(215, 1100, x))
+			else x - by * (1 - ease(-320, -1100, x))
+	end
+	for i, x in column do
+		placed[i] = to(x)
+	end
+	aslant = {}
+	for n, x in bent do
+		aslant[n] = to(x)
+	end
+end
+
+-- One train of the swell at x; r, i: its turn in this row.
+local function swell(
+	train: any,
+	x: number,
+	r: number,
+	i: number,
+	slide: number,
+	kept: number
+): number
+	local p = train.kx * x
+	local c, s = cos(p), sin(p)
+	if slide > 0 then
+		p += train.kx * slide
+		c += (cos(p) - c) * kept
+		s += (sin(p) - s) * kept
+	end
+	return c * r - s * i
+end
+
 -- eye: the camera in the lane's space
 function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 	edges(w)
@@ -277,12 +363,14 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 	local crestX, slide, kept = SeaShape.crestX(w), SeaShape.slide(w), SeaShape.kept(w)
 	slid = slide
 	local h0, x0 = SeaShape.crest(w, Q[middle])
-	local H, SPREAD, wide = SeaShape.H, SeaShape.SPREAD, SeaShape.wide(w.size)
+	local X = SeaShape.shape(w)
+	local H, SPREAD, wide = SeaShape.high, SeaShape.SPREAD, SeaShape.wide(w.size)
+	widen(SeaShape.wider)
 	for i = 1, NK do
 		-- on the wave itself the swell is taken at the middle row's place: it is long and low there
 		local x = if FLAT[i] > 1e8
 			then x0 + X[(middle - 1) * NK + i] * (h0 + (H - h0) * wide * SPREAD[i])
-			else column[i] + crestX
+			else crestX + placed[i]
 		flatX[i] = x
 		hush[i] = SeaShape.hush(w, x - crestX)
 		for a, q in T do
@@ -344,7 +432,15 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 			local x = flatX[i]
 			local w1, w2 = c1[i] * r1 - s1[i] * i1, c2[i] * r2 - s2[i] * i2
 			local w3, w4 = c3[i] * r3 - s3[i] * i3, c4[i] * r4 - s4[i] * i4
-			local y = hush[i]
+			local calm = hush[i]
+			local other = aslant[n]
+			if other then
+				x = crestX + other
+				calm = SeaShape.hush(w, other)
+				w1, w2 = swell(T1, x, r1, i1, slide, kept), swell(T2, x, r2, i2, slide, kept)
+				w3, w4 = swell(T3, x, r3, i3, slide, kept), swell(T4, x, r4, i4, slide, kept)
+			end
+			local y = calm
 				* (
 					w1 * (a1 + 2 * b1 * w1)
 					+ w2 * (a2 + 2 * b2 * w2)
@@ -377,7 +473,7 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 						y += rightH * exp(-d * d)
 					end
 				end
-				at[n] = create(x, y + rim[n] * height, q)
+				at[n] = create(x, y + rim[n] * (height - y), q) -- the edge is level, or swell would stand above the haze
 				uv[n] = Vector2.new(
 					u0 + (x - mix(if i < FIRST then head else foot, crestX, wide)) / TILE,
 					v
@@ -480,12 +576,12 @@ function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
 	Wave.fill(w, eye, all)
 	sheet:send(lane * CFrame.new(0, 0, w.z))
 	sheet:bare(ease(0.05, 0.9, w.size)) -- there is no foam lace in front of the big wave
-	local x = SeaShape.crestX(w)
-	stand(sprays.crash, lane * CFrame.new(x + 62, 20, w.z + LANDS + 70), w.size)
-	stand(sprays.lip, lane * CFrame.new(x + 40, 56, w.z + LANDS / 2), w.size)
+	local x, k = SeaShape.crestX(w), SeaShape.high / SeaShape.H
+	stand(sprays.crash, lane * CFrame.new(x + 62 * k, 20 * k, w.z + LANDS + 70), w.size)
+	stand(sprays.lip, lane * CFrame.new(x + 40 * k, 56 * k, w.z + LANDS / 2), w.size)
 	-- cream mist in the tube's mouth, gone well before the camera gets there on the way out
 	local deep = ease(0.9, 1, w.tube or 0)
-	stand(sprays.mouth, lane * CFrame.new(x + 92, 32, w.z - 10), w.size * deep)
+	stand(sprays.mouth, lane * CFrame.new(x + 92 * k, 32 * k, w.z - 10), w.size * deep)
 	if deep == 0 then
 		sprays.mouth.emitter:Clear()
 	end

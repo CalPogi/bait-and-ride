@@ -1,7 +1,7 @@
 --!strict
 --!native
 -- The "?" of the film Kiel approved (tools/mockup/catch/burst.js): a ball of sea water that hangs in the air
--- with streams winding up into it. The fish fights in there; every kick bulges the ball and turns its light to
+-- over a whirlpool, whose water winds up into it (Kiel, 2027-01-02: "center it"). The fish fights in there; every kick bulges the ball and turns its light to
 -- the next colour, then it pulls itself together and bursts. Made of the sea's own pictures, so only where
 -- Sea.ready; Props.orb is the plain one.
 
@@ -25,7 +25,8 @@ Boil.ready = false
 
 local WAYS = { V(0.55, 0.25, -0.8).Unit, V(0.75, -0.15, 0.65).Unit, V(0.62, 0.72, -0.3).Unit }
 local ROWS, ROUND = 18, 26 -- of the ball
-local STREAMS, LONG = 6, 20
+local LAYERS, LONG, TURNS = 2, 22, 28 -- of the funnel: dark water, and the foam that winds up around it
+local BANDS, TWIST = 4, 1.9 -- streaks of foam side by side, and how often they wind round on the way up
 local DEEP, CLEAR, SKY =
 	Color3.new(0.02, 0.15, 0.30), Color3.new(0.06, 0.56, 0.60), Color3.new(0.50, 0.76, 0.90)
 local WHITE = Color3.new(1, 1, 1)
@@ -42,7 +43,8 @@ type Mesh = {
 	uv: { Vector2 },
 }
 local ball: Mesh
-local streams: Mesh
+local funnel: Mesh
+local core: Mesh
 local ground: { Vector3 } = {} -- the ball's points at rest
 local dark: BasePart
 
@@ -119,16 +121,38 @@ function Boil.build()
 		end, function(_, j, i)
 			return Vector2.new((i - 1) / (ROUND - 1) * 2, (j - 1) / (ROWS - 1))
 		end, Sea.Pictures.water("j"), "Ball")
-		streams = weave(STREAMS, LONG, 2, function(g, j, i)
-			return V(
-				if i == 1 then -9 else 9,
-				mix(-18, 18, (j - 1) / (LONG - 1)),
-				if g % 2 == 0 then -9 else 9
-			)
+		funnel = weave(LAYERS, LONG, TURNS, function(g, j, i)
+			local w = (i - 1) / (TURNS - 1) * 2 * PI
+			return V(cos(w) * 13, mix(-32, 6, (j - 1) / (LONG - 1)), sin(w) * 13)
 		end, function(g, j, i)
-			return Vector2.new(i - 1, (j - 1) / (LONG - 1) * 1.3 + g * 0.37)
-		end, Sea.Pictures.wake(true), "Streams")
-		ball.part.Parent, streams.part.Parent = folder, folder
+			local v, round = (j - 1) / (LONG - 1), (i - 1) / (TURNS - 1)
+			-- whole streaks, so that the picture meets itself at the back; closer together as the funnel narrows
+			local n = if g == 1 then BANDS - 1 else BANDS
+			return Vector2.new(round * n + TWIST * v ^ 0.7 * n + g * 0.37, v * 1.6 + g * 0.31)
+		end, Sea.Pictures.wake(), "Whirlpool")
+		for g = 0, LAYERS - 1 do -- it has no edge: it thins out into the sea and into the ball
+			for j = 0, LONG - 1 do
+				local v = j / (LONG - 1)
+				for i = 1, TURNS do
+					funnel.mesh:SetColorAlpha(
+						funnel.cid[(g * LONG + j) * TURNS + i],
+						ease(0, 0.16, v) * (1 - ease(0.8, 1, v)) * (if g == 0 then 0.9 else 0.5)
+					)
+				end
+			end
+		end
+		core = weave(1, LONG, TURNS, function(_, j, i)
+			local w = (i - 1) / (TURNS - 1) * 2 * PI
+			return V(cos(w) * 13, mix(-32, 6, (j - 1) / (LONG - 1)), sin(w) * 13)
+		end, function(_, j, i)
+			return Vector2.new((i - 1) / (TURNS - 1) * 2, (j - 1) / (LONG - 1) * 2)
+		end, Sea.Pictures.water("j"), "Core")
+		for j = 0, LONG - 1 do
+			for i = 1, TURNS do
+				core.mesh:SetColorAlpha(core.cid[j * TURNS + i], ease(0, 0.22, j / (LONG - 1)))
+			end
+		end
+		ball.part.Parent, core.part.Parent, funnel.part.Parent = folder, folder, folder
 		dark = Stage.part({
 			Name = "Dark",
 			Size = V(900, 520, 1),
@@ -148,17 +172,20 @@ local shown = false
 function Boil.hide()
 	if shown then
 		shown = false
-		ball.part.LocalTransparencyModifier, streams.part.LocalTransparencyModifier = 1, 1
+		for _, m in { ball, core, funnel } do
+			m.part.LocalTransparencyModifier = 1
+		end
 		dark.Transparency = 1
 		Stage.hide(dark)
 	end
 end
 
 -- u: 0 to 1 through the moment. glows: the light, one colour more with each kick. Gives how hard it kicks
--- now, its colour and its size, for the light behind it.
+-- now, its colour and its size, for the light behind it. sea: how high the water under it stands.
 function Boil.draw(
 	u: number,
 	at: Vector3,
+	sea: number,
 	glows: { Color3 },
 	eye: Vector3,
 	t: number
@@ -231,45 +258,94 @@ function Boil.draw(
 	end
 	send(ball, CFrame.new(at))
 
-	-- the streams climb the way it came and wind in
-	local fade = 1 - ease(0.8, 0.95, u)
+	-- The whirlpool stands on the sea right under the ball: wide and flat on the water, narrow in the middle, and
+	-- round the ball's underside at the top. Every kick runs up it as a bulge, and at the end the ball drinks it.
+	local gone = ease(Boil.LAST + 0.02, 0.96, u)
+	local top = -0.8 * tall * size
+	local foot = mix(math.clamp(sea - at.Y, -30, top - 6), top - 0.5, gone)
+	local neck = 0.34 * size * thin * (1 - 0.4 * gone)
+	local spin = t * 7 + 5 * kick
 	local n = 0
-	for g = 0, STREAMS - 1 do
-		local spin = g * 1.047 + u * 9 + (g % 2) * 0.4
-		local wide = (1 + 0.7 * rand(g * 7)) * (1 - 0.55 * pull) * fade
-		local was: Vector3? = nil
+	for g = 0, LAYERS do -- 0: the dark water inside
+		local m = if g == 0 then core else funnel
+		if g == 1 then
+			n = 0
+		end
 		for j = 0, LONG - 1 do
 			local v = j / (LONG - 1)
-			local b = 1 - v
-			local r = (mix(1, 1.25, v) + 0.5 * sin(v * 5 + g))
-				* (if v < 0.8 then mix(1.7, 0.9, v / 0.8) else 0.9)
-			local w = spin + v * 7
-			local p = V(
-				2.5 * b + 0.8 * sin(b * 4 + t * 5) + cos(w) * r,
-				-15 * b ^ 1.2 + sin(w + 0.6) * r * 0.55 * v,
-				1.6 * sin(b * 3 + t * 3) + sin(w) * r
-			)
-			local along = if was then p - was else Vector3.yAxis
-			was = p
-			local side = along:Cross(toEye)
-			side = if side.Magnitude > 1e-3 then side.Unit else right
-			local half = (wide * sin(PI * v ^ 0.8) + 0.03)
-				* ease(0, 0.2, v)
-				* 1.25
-				* ease(0, 0.3, fade)
-			streams.at[n + 1], streams.at[n + 2] = p - side * half, p + side * half
-			local c = WHITE:Lerp(hot, clamp01(glow * 0.35))
-			streams.color[n + 1], streams.color[n + 2] = c, c
-			n += 2
+			local y = mix(foot, top, v)
+			local r = neck * (1 + 0.1 * sin(v * 9 - t * 6))
+				+ (1 - gone) * (8.5 * exp(-v * 9) + 1.6 * exp(-v * 2.6))
+				+ 0.2 * size * thin * ease(0.74, 1, v)
+			for i, k in KICKS do
+				local a = (u - k) * 2
+				if a > 0 then
+					r += 0.9 * amp[i] * exp(-((v - a * 2.2) * 6) ^ 2)
+				end
+			end
+			r += if g == 0
+				then -0.18
+				elseif g == 1 then 0
+				else 0.3 * (1 - v) + 0.2 * sin(v * 14 - t * 5)
+			r = max(0.05, r)
+			-- it bends a little, but both ends stay under the ball's middle
+			local sway = 0.45 * sin(PI * v)
+			local cx, cz = sway * sin(t * 2.6 + v * 4), sway * cos(t * 2.1 + v * 3)
+			for i = 0, TURNS - 1 do
+				n += 1
+				local w = i / (TURNS - 1) * 2 * PI
+				local x, z = cos(w), sin(w)
+				local lump = 1
+					+ 0.07 * sin(2 * w + spin - v * 8)
+					+ 0.04 * sin(3 * w + spin * 1.4 + v * 11)
+				-- the dark water dips under the sea at its rim, so that no edge shows
+				local low = if g == 0 then 1.5 * exp(-v * 12) else 0
+				m.at[n] = V(cx + x * r * lump, y - low, cz + z * r * lump)
+				local front = x * toEye.X + z * toEye.Z -- 1 towards the camera, 0 at the sides, -1 at the back
+				if g == 0 then
+					local c = DEEP:Lerp(CLEAR, clamp01(0.25 + 0.55 * max(0, front) + 0.25 * v))
+					c = c:Lerp(hot, clamp01(glow * 0.3 * v))
+					m.color[n] = c:Lerp(SKY, 0.6 * (1 - math.abs(front)) ^ 3)
+				else
+					-- round: bright in front, blue towards the sides and dim at the back
+					local c = CLEAR:Lerp(WHITE, clamp01(0.32 + 0.6 * front))
+					m.color[n] = c:Lerp(hot, clamp01(glow * 0.3))
+				end
+			end
 		end
 	end
-	local flow = Vector2.new(0, (u * 1.6 + 0.25 * kick) % 1 - 1) -- the water runs up into the ball
-	for i, p in streams.rest do
-		streams.uv[i] = p - flow
+	-- the streaks run round and up, the outer ones faster; whole pictures are left out, or the numbers grow
+	for i, p in funnel.rest do
+		local fast = if i > LONG * TURNS then 1.35 else 1
+		funnel.uv[i] = p + Vector2.new(-spin * 0.16 * BANDS * fast, -u * 2.4 * fast)
 	end
-	local mesh = streams.mesh :: any
-	mesh:BatchSetValues(streams.uid, streams.uv)
-	send(streams, CFrame.new(at))
+	for i, p in core.rest do
+		core.uv[i] = p + Vector2.new(-spin * 0.1, -u * 1.2)
+	end
+	for _, m in { core, funnel } do
+		local mesh = m.mesh :: any
+		mesh:BatchSetValues(m.uid, m.uv)
+		send(m, CFrame.new(at))
+	end
+	-- spray thrown off where it stands on the sea, and drops that climb around it
+	for j = 1, 36 do
+		local w, far = j * 2.4 + spin * 0.5, 5 + 4.5 * rand(j * 13)
+		Stage.puff(
+			at.X + cos(w) * far,
+			at.Y + foot + 0.3 + 1.1 * rand(j * 17) * (1 + math.sin(t * 6 + j)),
+			at.Z + sin(w) * far,
+			(0.35 + 0.5 * rand(j * 19)) * (1 - gone)
+		)
+		local v = (rand(j * 23) + t * (0.35 + 0.3 * rand(j * 29))) % 1
+		local r = neck * 1.7 + 5 * exp(-v * 7) + 1.2 * rand(j * 31)
+		local a = j * 1.9 + spin * 0.8
+		Stage.puff(
+			at.X + cos(a) * r,
+			at.Y + mix(foot, top, v),
+			at.Z + sin(a) * r,
+			(0.1 + 0.16 * rand(j * 37)) * sin(PI * v) * (1 - gone)
+		)
+	end
 
 	-- the world behind it goes dark; a pane, so the sky and the wave still show through
 	dark.Transparency = 1 - 0.72 * ease(0, 0.25, u)

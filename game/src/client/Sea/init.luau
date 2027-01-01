@@ -51,11 +51,11 @@ end
 -- The light the sheets' colours were mixed for: bright shade, without a tint. The sun does not reach the water
 -- (Sheet.AWAY), so its strength is only for the islands.
 local function light()
-	Lighting.Brightness, Lighting.ExposureCompensation = 1, 0
+	Lighting.Brightness, Lighting.ExposureCompensation = 2.2, 0
 	Lighting.Ambient, Lighting.OutdoorAmbient =
-		Color3.fromRGB(165, 170, 182), Color3.fromRGB(178, 184, 196) -- brighter burns out sand and clothes
+		Color3.fromRGB(150, 146, 146), Color3.fromRGB(165, 160, 158) -- brighter burns out sand and clothes
 	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.2
-	Lighting.ColorShift_Top = Color3.fromRGB(40, 26, 8)
+	Lighting.ColorShift_Top = Color3.fromRGB(70, 42, 12)
 	local tone = Instance.new("ColorGradingEffect") :: any
 	tone.TonemapperPreset = Enum.TonemapperPreset.Retro -- keeps whites white
 	tone.Parent = Lighting

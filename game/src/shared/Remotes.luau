@@ -20,7 +20,7 @@ Remotes.PlaceFish = "PlaceFish" -- (uid: string)
 Remotes.UnplaceFish = "UnplaceFish" -- (uid: string)
 Remotes.CollectTank = "CollectTank"
 Remotes.Buy = "Buy" -- (kind: "rod" | "bait" | "ride", id: string, packs: number?)
-Remotes.Equip = "Equip" -- (kind: "rod" | "bait" | "ride", id: string)
+Remotes.Equip = "Equip" -- (kind: "rod" | "bait" | "ride" | "style", id: string); a style worn already comes off
 Remotes.Rebirth = "Rebirth"
 Remotes.UpgradeTank = "UpgradeTank"
 Remotes.ClaimDaily = "ClaimDaily"
@@ -31,6 +31,7 @@ Remotes.ClaimSocial = "ClaimSocial" -- ("group")
 Remotes.ClaimPlot = "ClaimPlot"
 Remotes.BuyStore = "BuyStore" -- (storeItemId: string)
 Remotes.EquipSpirit = "EquipSpirit" -- (spiritId: string), toggles
+Remotes.Setting = "Setting" -- (name: string, value: number | boolean), see Types.Settings
 Remotes.Draw = "Draw" -- (bannerId: string, count: 1 | 10), paid in pearls
 
 -- Server → client pushes
@@ -65,6 +66,7 @@ Remotes.ALL = table.freeze({
 	"ClaimPlot",
 	"BuyStore",
 	"EquipSpirit",
+	"Setting",
 	"Draw",
 	"Profile",
 	"FishingState",

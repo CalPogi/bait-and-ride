@@ -4,6 +4,7 @@
 -- space (see Stage).
 
 local Layers = require(script.Parent.Parent.Ui.Layers)
+local Looks = require(script.Parent.Looks)
 local Num = require(script.Parent.Num)
 local Stage = require(script.Parent.Stage)
 
@@ -14,11 +15,18 @@ local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.fromRGB(58, 32, 19)
 local RODS, ROD_LENGTH = 9, 7.2
 
+type InkDrop = { part: BasePart, from: Vector3, way: Vector3, born: number }
+local DROPS, DROP_LIFE = 14, 0.7
+
 local Props = {}
 
 local built: Folder? = nil
 local board: { { part: BasePart, at: CFrame } }
+local boardModel: Model
+local boardLook: string? = nil
 local boardOutline: Highlight
+local ink: { a: Attachment, b: Attachment, trail: Trail, on: boolean, drops: { InkDrop } }
+local inkLook: Looks.Trail? = nil
 local orbOutline: Highlight
 local rod: { BasePart }
 local reel: BasePart
@@ -80,27 +88,8 @@ function Props.build()
 	end
 	built = f
 
-	-- the board: smooth ovals on top of each other, dark edge, yellow top, cream line, stripes
-	board = {}
-	local boardModel = make("Model", { Name = "Board", Parent = f })
-	local function slab(size: Vector3, color: string, at: CFrame)
-		local p = oval(size, Color3.fromHex(color), { Parent = boardModel })
-		table.insert(board, { part = p, at = at })
-	end
-	slab(Vector3.new(2.25, 0.36, 6.7), "f2822a", CFrame.new(0, 0.02, 0))
-	slab(Vector3.new(2.12, 0.36, 6.5), "ffc42e", CFrame.new(0, 0.07, 0))
-	slab(Vector3.new(1.72, 0.32, 5.5), "fff6da", CFrame.new(0, 0.115, 0))
-	slab(Vector3.new(1.52, 0.32, 5.15), "ffc42e", CFrame.new(0, 0.13, 0))
-	slab(Vector3.new(1.2, 0.3, 0.5), "f2822a", CFrame.new(0, 0.155, -1.35))
-	slab(Vector3.new(0.75, 0.3, 1.35), "fff6da", CFrame.new(0, 0.158, 1.2)) -- a small fish
-	slab(Vector3.new(0.8, 0.28, 0.34), "fff6da", CFrame.new(0, 0.158, 1.95))
-	for _, x in { -0.45, 0, 0.45 } do
-		slab(
-			Vector3.new(0.12, 0.7, 0.55),
-			"f2822a",
-			CFrame.new(x, -0.25, if x == 0 then 2.5 else 2.1) * CFrame.Angles(0.35, 0, 0)
-		)
-	end
+	board, boardLook = {}, nil
+	boardModel = make("Model", { Name = "Board", Parent = f })
 	boardOutline = make("Highlight", {
 		Adornee = boardModel,
 		FillTransparency = 1,
@@ -114,10 +103,9 @@ function Props.build()
 	rod = {}
 	for i = 1, RODS do
 		local d = mix(0.30, 0.10, (i - 1) / (RODS - 1))
-		local color = if i <= 2 then "6b3a1e" elseif i % 3 == 0 then "ffd166" else "b5652b"
-		rod[i] = tube(Vector3.new((ROD_LENGTH + 0.7) / RODS * 1.06, d, d), Color3.fromHex(color))
+		rod[i] = tube(Vector3.new((ROD_LENGTH + 0.7) / RODS * 1.06, d, d), WHITE)
 	end
-	reel = tube(Vector3.new(0.36, 0.66, 0.66), Color3.fromHex("5c6b78"))
+	reel = tube(Vector3.new(0.36, 0.66, 0.66), WHITE)
 
 	bobber = {
 		{
@@ -192,6 +180,37 @@ function Props.build()
 				Enabled = false,
 				Parent = Stage.base(),
 			}),
+		}
+	end
+
+	local left, right = pin(), pin()
+	ink = {
+		a = left,
+		b = right,
+		on = false,
+		drops = {},
+		trail = make("Trail", {
+			Attachment0 = left,
+			Attachment1 = right,
+			Lifetime = 1.3,
+			MinLength = 0.3,
+			LightInfluence = 0,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.1),
+				NumberSequenceKeypoint.new(0.6, 0.45),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			WidthScale = NumberSequence.new(0.5, 2.2),
+			Enabled = false,
+			Parent = Stage.base(),
+		}),
+	}
+	for i = 1, DROPS do
+		ink.drops[i] = {
+			part = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * (0.14 + 0.3 * rand(i)) }),
+			from = Vector3.zero,
+			way = Vector3.zero,
+			born = -9,
 		}
 	end
 
@@ -313,7 +332,75 @@ function Props.build()
 end
 
 -- ---- board and rod ----
+-- Dresses the board, the rod and the trail for this ride. Call after build.
+function Props.look(rideId: string?, rodSkin: string?, trailId: string?)
+	local id = rideId or ""
+	if boardLook ~= id then
+		boardLook = id
+		for _, q in board do
+			q.part:Destroy()
+		end
+		board = {}
+		for _, q in Looks.board(id) do
+			local p = oval(q.size, Color3.fromHex(q.color), { Parent = boardModel })
+			table.insert(board, { part = p, at = q.at })
+		end
+	end
+	local skin = Looks.rod(rodSkin)
+	for i, m in rod do
+		m.Color = Color3.fromHex(skin.piece(i, RODS))
+	end
+	reel.Color = Color3.fromHex(skin.reel)
+	local look = Looks.trail(trailId)
+	inkLook = look
+	if look then
+		ink.trail.Color = ColorSequence.new(Color3.fromHex(look.from), Color3.fromHex(look.to))
+		for _, q in ink.drops do
+			q.part.Color = Color3.fromHex(look.drop)
+		end
+	end
+end
+
+-- The trail of a pack: a dark ribbon behind the board, and drops thrown up from its tail.
+local function spill(at: CFrame?)
+	local on = at ~= nil and inkLook ~= nil
+	if at and on then
+		put(ink.a, at * Vector3.new(-0.7, 0.1, 2.9))
+		put(ink.b, at * Vector3.new(0.7, 0.1, 2.9))
+		if not ink.on then
+			ink.trail:Clear()
+		end
+	end
+	if ink.on ~= on then
+		ink.on = on
+		ink.trail.Enabled = on
+	end
+	local now = os.clock()
+	for i, q in ink.drops do
+		if not at or not on then
+			q.born = -9
+			Stage.hide(q.part)
+			continue
+		end
+		local age = now - q.born
+		if age > DROP_LIFE then
+			-- spread over the life of a drop, so they never come all at once
+			if (now / DROP_LIFE - i / DROPS) % 1 < 0.12 then
+				q.born, age = now, 0
+				q.from = at * Vector3.new(rand(i + now) - 0.5, 0.1, 3)
+				q.way = at:VectorToWorldSpace(Vector3.new(rand(i * 3 + now) * 4 - 2, 0, 3))
+					+ Vector3.new(0, 4 + 4 * rand(i * 7 + now), 0)
+			else
+				Stage.hide(q.part)
+				continue
+			end
+		end
+		Stage.move(q.part, CFrame.new(q.from + q.way * age - Vector3.new(0, 12 * age * age, 0)))
+	end
+end
+
 function Props.board(at: CFrame?)
+	spill(at)
 	boardOutline.Enabled = at ~= nil
 	for _, q in board do
 		if at then

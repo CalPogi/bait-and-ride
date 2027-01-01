@@ -29,7 +29,7 @@ local typeof=function(v) if type(v)=="table" then return v.T or "table" end retu
 local defaults={GuiObject={Size=UDim2.new(),Position=UDim2.new(),AnchorPoint=Vector2.new(),Visible=true,ZIndex=1,Rotation=0,BackgroundTransparency=0,BackgroundColor3=Color3.new(.64,.64,.64),ImageTransparency=0,ImageColor3=Color3.new(1,1,1)}}
 local created=0
 local Instance={} local IM={}
-local gui={Frame=1,TextButton=1,TextLabel=1,ImageLabel=1,ImageButton=1}
+local gui={Frame=1,ScrollingFrame=1,TextButton=1,TextLabel=1,ImageLabel=1,ImageButton=1}
 function Instance.new(c) created+=1 local o={_c=c,_k={},_p={},_a={},_s={}} for k,v in (gui[c] and defaults.GuiObject or {}) do o._p[k]=v end if c=="UIScale" then o._p.Scale=1 end o._p.Name=c return setmetatable(o,IM) end
 local M={}
 function M:GetChildren() return table.clone(self._k) end
@@ -42,7 +42,7 @@ function M:WaitForChild(n) return self:FindFirstChild(n) or error("no child "..n
 function M:SetAttribute(k,v) self._a[k]=v end function M:GetAttribute(k) return self._a[k] end
 function M:GetPropertyChangedSignal(k) self._s["p"..k]=self._s["p"..k] or signal() return self._s["p"..k] end
 function M:GetAttributeChangedSignal(k) self._s["a"..k]=self._s["a"..k] or signal() return self._s["a"..k] end
-local evs={Destroying=1,Activated=1,MouseButton1Down=1,MouseButton1Up=1,MouseLeave=1}
+local evs={Destroying=1,Activated=1,MouseButton1Down=1,MouseButton1Up=1,MouseLeave=1,InputBegan=1}
 IM.__index=function(o,k) if M[k] then return M[k] end if evs[k] then o._s[k]=o._s[k] or signal() return o._s[k] end return o._p[k] end
 IM.__newindex=function(o,k,v) if rawget(o,"_d") and k~="Parent" then return end
  if k=="Parent" then local p=o._p.Parent if p then local i=table.find(p._k,o) if i then table.remove(p._k,i) end end o._p.Parent=v if v then if v._d then error("parent destroyed") end table.insert(v._k,o) end return end

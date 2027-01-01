@@ -137,10 +137,15 @@ local load = offline.load(globals, {
 			id = "pearls", kind = "product", name = "Pearls", robux = 80, robloxId = 22,
 			grants = { { kind = "pearls", amount = 110 } },
 		}
+		-- The real Starter Pack and the real rules, with an id so that it can be bought.
+		local real = offline.load({})("shared/Data/Store")
+		local pack = copy(real.byId["starter-pack"])
+		pack.robloxId = 33
 		return {
-			items = { pass, product },
-			byId = { vip = pass, pearls = product },
-			byRobloxId = { [11] = pass, [22] = product },
+			blocked = real.blocked,
+			items = { pass, product, pack },
+			byId = { vip = pass, pearls = product, ["starter-pack"] = pack },
+			byRobloxId = { [11] = pass, [22] = product, [33] = pack },
 		}
 	end)(),
 })
@@ -267,6 +272,29 @@ owned[11] = true
 firePrompt(a, 11, true) firePrompt(a, 11, true) settle()
 firePrompt(a, 11, true) settle()
 check("a real pass counts once", PlayerData.get(a).passes.vip and PlayerData.get(a).robuxSpent == spent + 499)
+
+-- Packs
+local prompts = 0
+Market.PromptProductPurchase = function() prompts += 1 end
+local d = join(4)
+settle()
+handlers.BuyStore(d, "starter-pack")
+check("a new player can buy the Starter Pack", prompts == 1)
+Market.ProcessReceipt({ PlayerId = 4, ProductId = 33, PurchaseId = "S", CurrencySpent = 99 })
+local dp = PlayerData.get(d)
+check("it hands out everything inside", dp.coins == 25_000_000 and dp.bait["bait-spinner"] == 10
+	and dp.ownedRides["ride-clownfish-board"] and dp.styles["rodskin-clownfish"])
+check("the rod skin is worn at once", dp.wears.rod == "rodskin-clownfish")
+local Gear = load("shared/Data/Gear")
+check("a style board pays like the best other board", Gear.rampMult("ride-clownfish-board", {
+	["ride-clownfish-board"] = true, ["ride-surfboard"] = true }) == 1.5 and Gear.rampMult("ride-bodyboard", { ["ride-surfboard"] = true }) == 1)
+handlers.BuyStore(d, "starter-pack")
+check("only once", prompts == 1)
+local e = join(5)
+settle()
+PlayerData.update(e, function(p) p.rebirths = 1 end)
+handlers.BuyStore(e, "starter-pack")
+check("not after a rebirth", prompts == 1)
 
 -- Spirits
 PlayerData.update(a, function(p) p.spirits["spirit-foam-puff"] = true end)

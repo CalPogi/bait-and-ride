@@ -2,6 +2,15 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-02: Each weather brings two rare fish up.** When a weather starts, the server picks 2 of its 3 fitting fish (`Data/Weather`, Legendary or rarer); they bite three times as often as the others of their own rarity. Numbers are Claude's proposal. **Why:** the weather card Kiel okayed shows which rare fish are up, and "only legendary up". The rarity itself bites no more often, so it never adds to luck.
+- **2027-01-02: Three packs in the Store: Starter 99, Kraken 499, Lucky 199.** The Starter Pack keeps 25M coins. See [[Packs and offers]].
+  **Why:** Kiel: "I need a much better starter pack and other packs as well", then picked "Yes, keep 25M coins" over Claude's 5M. 25M buys the Carbon Rod at once, so watch the early game.
+
+- **2027-01-02: UI art is made in layers.** Every button, panel, card, icon, fish and background is its own picture; words and numbers stay real text. Cut with `tools/key_layers.py`. See [[Screens v2]].
+  **Why:** Kiel: "make sure to generate them in layers".
+
+- **2027-01-02: The loading screen shows the rider's rod and a hooked marlin dragging them.**
+  **Why:** Kiel: "wheres the rod and the fish dragging".
 - **2027-01-02: The whirlpool is a rushing column of torn water, as in the film, not a turning funnel.** See [[One whole catch]].
   **Why:** Kiel, on version 315: "whirlpool animation looks shi". It turned as one stiff piece, like a screw.
 
@@ -466,3 +475,14 @@ Newest first. Each one has a date and a **Why**.
 
 - **2027-01-01: The game's sea becomes the film's sea: `client/Sea` with its shape in `shared/SeaShape`.** One calm sea for the whole game with small weak waves at the islands, the big wave only in the ride, the film's sky over each player's own lane. Pictures and meshes are made on the device, so the experience needs "Allow Mesh / Image APIs".
   **Why:** Kiel: "I love the sea", "a mixed style of realistic water and cartoonish other things", "just straight up build it and put it in the game". The flat sea stays as the fallback.
+
+- **2027-01-02: Icons and screens version 2: fish sticker style, loud colours, no wood.** On the board, waiting for Kiel's okay. See [[Icons v2]] and [[Screens v2]].
+  **Why:** Kiel on version 1: "should be the same art style as the icons of fishes", "make the weahter much better", "looks redicoulous", "could be better, learn first".
+- **2027-01-02: No Sell button on the catch screen.** Only Put in tank and Keep.
+  **Why:** Kiel: "remove sell".
+- **2027-01-02: The new screens are generated with ChatGPT, not drawn by code.** All in one chat so the icons match; on the board before anything goes into the game.
+  **Why:** Kiel on version 2: "Still not good, why not just generate it with a image generation", and "Make sure to generate consistent icons".
+- **2027-01-02: Shop, Tank and Sell hang on ropes, and the Index book shows a simple white fish.** Shape of the buttons: Kiel picked A (wide, big icon at the left, two ropes) from three drafts.
+  **Why:** Kiel on the generated play screen: "wheres the rope", "put a white fish not a real one".
+- **2027-01-02: one coin design in the whole game: the gold coin with a star** (`assets/art/ui/generated/11-coin.png`). Counters, prices, rewards, bags, and the 3D coins on the wave. The star was Claude's pick.
+  **Why:** Kiel, on a sheet with an anchor, a star and a crown coin: "only one coin design in the whole game pls".

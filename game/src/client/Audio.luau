@@ -45,6 +45,11 @@ local function group(name: string): SoundGroup
 	return g
 end
 
+-- How loud one kind of sound is, 0 to 1 (Settings).
+function Audio.setVolume(name: string, part: number)
+	group(name).Volume = GROUPS[name] * part
+end
+
 local function pick(name: string, ids: { number }): number
 	local i = math.random(#ids)
 	if #ids > 1 and i == lastPick[name] then -- never the same one twice in a row

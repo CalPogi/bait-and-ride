@@ -127,6 +127,9 @@ local function statLine(kind: string, item: any, p: Profile): string
 				if item.luck > 0 then ` · +{math.floor(item.luck * 100)}% luck` else " · no bonus"
 			)
 	end
+	if item.style then
+		return "Just for looks"
+	end
 	return `Ramps pay ×{item.rampMult} coins`
 end
 

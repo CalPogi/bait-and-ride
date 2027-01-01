@@ -5,19 +5,21 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Looks = require(script.Parent.Parent.Ride.Looks)
+
 local Riders = {}
 
 type Entry = { board: Model, root: BasePart, drop: number, wake: Trail }
 local live: { [Player]: Entry } = {}
 
-local function slab(size: Vector3, color: string, y: number, parent: Instance): Part
+local function slab(size: Vector3, color: string, at: CFrame, parent: Instance): Part
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 	p.Material = Enum.Material.SmoothPlastic
 	p.Size = size
 	p.Color = Color3.fromHex(color)
-	p.CFrame = CFrame.new(0, y, 0)
+	p.CFrame = at
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.Sphere
 	mesh.Parent = p
@@ -42,9 +44,13 @@ local function add(player: Player)
 	end
 	local board = Instance.new("Model")
 	board.Name = "Board"
-	local base = slab(Vector3.new(2.25, 0.36, 6.7), "f2822a", 0, board)
-	slab(Vector3.new(2.12, 0.36, 6.5), "ffc42e", 0.05, board)
-	slab(Vector3.new(1.72, 0.32, 5.5), "fff6da", 0.095, board)
+	-- The same pieces as the rider sees (client/Ride/Looks); the first one is the body.
+	local look = player:GetAttribute("RideLook")
+	local pieces = Looks.board(if type(look) == "string" then look else nil)
+	local base = slab(pieces[1].size, pieces[1].color, pieces[1].at, board)
+	for i = 2, #pieces do
+		slab(pieces[i].size, pieces[i].color, pieces[i].at, board)
+	end
 	board.PrimaryPart = base
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 	a.Position, b.Position = Vector3.new(-0.8, 0, 2), Vector3.new(0.8, 0, 2)

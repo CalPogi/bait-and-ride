@@ -53,6 +53,11 @@ local function layer(name: string)
 end
 
 -- Width / height of a layer's whole image (the mocks' $im.Width / $im.Height).
+-- Whether there is an uploaded picture of this name.
+function Canvas.has(name: string): boolean
+	return Layers[name] ~= nil
+end
+
 function Canvas.aspect(name: string): number
 	local l = layer(name)
 	return if l then l.w / l.h else 1

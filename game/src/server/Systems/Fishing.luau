@@ -279,7 +279,7 @@ local function onHook(player: Player)
 		luck = s.luck,
 		weightBonus = s.weightBonus,
 		weatherId = WeatherSystem.current(),
-		zoneUpdate = 0,
+		up = WeatherSystem.up(),
 		maxUpdate = Config.RELEASED_UPDATE,
 	}, rng)
 	-- Playtests in Studio pick what bites (player attribute "TestRarity"); never in the real game.
@@ -292,7 +292,7 @@ local function onHook(player: Player)
 				luck = 0,
 				weightBonus = 0,
 				weatherId = WeatherSystem.current(),
-				zoneUpdate = 0,
+				up = WeatherSystem.up(),
 				maxUpdate = Config.RELEASED_UPDATE,
 			}, rng)
 		until result.rarity == wanted
@@ -320,6 +320,8 @@ local function onHook(player: Player)
 		tire = tire,
 		rarity = result.rarity,
 	})
+	local rider = PlayerData.get(player)
+	player:SetAttribute("RideLook", if rider then rider.rideId else nil)
 	player:SetAttribute("Riding", true) -- others see the board (client/Controllers/Riders)
 	local token = s.token
 	task.delay(Config.RIDE_TIMEOUT, function()
@@ -338,10 +340,10 @@ local function payRide(player: Player, ride: Fight.Fight, rarity: Types.RarityId
 	if not profile then
 		return
 	end
-	local board = Gear.rideById[profile.rideId] or Gear.rideById[Gear.STARTER_RIDE]
+	local boardPays = Gear.rampMult(profile.rideId, profile.ownedRides)
 	local amount = ride.got * Economy.seaCoin(profile, rarity)
 	for _, jump in ride.jumps do
-		amount += Economy.rampCoins(profile, board.rampMult, jump.combo, rarity)
+		amount += Economy.rampCoins(profile, boardPays, jump.combo, rarity)
 	end
 	if amount > 0 then
 		PlayerData.update(player, function(p)

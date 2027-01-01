@@ -23,6 +23,7 @@ local weathers: { Weather } = {
 		durationSec = 240,
 		mutation = "Wet",
 		mutationChance = 0.15,
+		fish = { "leafy-seadragon", "dragon-arowana", "sea-serpent" },
 		effect = "+15% bites",
 	},
 	{
@@ -33,6 +34,7 @@ local weathers: { Weather } = {
 		mutation = "Electric",
 		mutationChance = 0.08,
 		odds = { Epic = 1.3 },
+		fish = { "storm-swordfish", "kraken", "sea-serpent" },
 		effect = "+30% Epic odds, rough tows",
 	},
 	{
@@ -42,6 +44,7 @@ local weathers: { Weather } = {
 		durationSec = 180,
 		mutation = "Shadow",
 		mutationChance = 0.06,
+		fish = { "blue-whale", "kraken", "leafy-seadragon" },
 		effect = "Mystery bites, +weight",
 	},
 	{
@@ -51,6 +54,7 @@ local weathers: { Weather } = {
 		durationSec = 600,
 		mutation = "Gold",
 		mutationChance = 0.05,
+		fish = { "golden-turtle", "dragon-arowana", "sakura-bream" },
 		effect = "+50% coins",
 	},
 	{
@@ -61,7 +65,8 @@ local weathers: { Weather } = {
 		mutation = "Blood",
 		mutationChance = 0.04,
 		odds = { Mythic = 2 },
-		effect = "Mythic odds ×2",
+		fish = { "phoenix-fish", "kraken", "dragon-arowana" },
+		effect = "Mythic odds x2",
 	},
 	{
 		id = "aurora",
@@ -70,7 +75,8 @@ local weathers: { Weather } = {
 		durationSec = 480,
 		mutation = "Frozen",
 		mutationChance = 0.05,
-		effect = "Divine water opens",
+		fish = { "crystal-marlin", "blue-whale", "sakura-bream" },
+		effect = "Frozen fish, worth x4",
 	},
 	{
 		id = "meteor",
@@ -79,9 +85,14 @@ local weathers: { Weather } = {
 		durationSec = 300,
 		mutation = "Celestial",
 		mutationChance = 0.02,
-		effect = "Stars hit the sea",
+		fish = { "phoenix-fish", "crystal-marlin", "blue-whale" },
+		effect = "Celestial fish, worth x10",
 	},
 }
+
+-- Each weather brings this many of its `fish` up (Legendary or rarer): they bite this many times as often as the
+-- other fish of their own rarity. The rarity itself bites no more often, so it never adds to luck.
+local PICKS, PICK_WEIGHT = 2, 3
 
 -- Multiplies sell value and tank income. A fish has at most one mutation.
 local mutationMult: { [MutationId]: number } = {
@@ -101,6 +112,8 @@ for _, w in weathers do
 end
 
 return table.freeze({
+	PICKS = PICKS,
+	PICK_WEIGHT = PICK_WEIGHT,
 	list = table.freeze(weathers),
 	byId = table.freeze(byId),
 	mutationMult = table.freeze(mutationMult),

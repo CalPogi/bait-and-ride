@@ -38,6 +38,7 @@ local Kit = require(script.Parent.Parent.Ui.Kit)
 local Canvas = require(script.Parent.Parent.Ui.Canvas)
 local Theme = require(script.Parent.Parent.Ui.Theme)
 local Icons = require(script.Parent.Parent.Ui.Icons)
+local HudParts = require(script.Parent.Parent.Ui.HudParts)
 local Router = require(script.Parent.Parent.Ui.Router)
 
 type Profile = Types.PlayerProfile
@@ -45,9 +46,10 @@ type FishItem = Types.FishItem
 
 local T, S = Theme.T, Theme.S
 local H, V = Enum.FillDirection.Horizontal, Enum.FillDirection.Vertical
-local SOFT_LINE = Color3.fromRGB(207, 225, 234)
-local WARN = Color3.fromRGB(192, 86, 58)
 local WHITE = Color3.new(1, 1, 1)
+-- hotbar slots: dark and see-through, so the fish on them stand out
+local SLOT, SLOT_ON, SLOT_EDGE =
+	Color3.fromHex("33313a"), Color3.fromHex("5b5240"), Color3.fromHex("15131a")
 local OUTLINE = "281c16" -- the HUD mock's text outline (tools/ui-match/mock-hud3.ps1)
 
 -- Numbers of the HUD mock, in its 1672×941 px. The hotbar scales them by one factor (build).
@@ -142,96 +144,10 @@ local function pill(color: Color3, textColor: Color3, props: { [string]: any }?)
 	})
 end
 
--- Card with standard padding and outline that grows to fit a vertical stack of children.
-local function stackCard(width: number?): (Frame, Frame)
-	local card = Kit.card({
-		AutomaticSize = if width then Enum.AutomaticSize.Y else Enum.AutomaticSize.XY,
-		Size = UDim2.fromOffset(width or 0, 0),
-		Radius = S.radius,
-	})
-	Kit.pad(S.pad, S.pad - 2).Parent = card
-	local body =
-		column(S.gap, { Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y })
-	body.Parent = card
-	return card, body
-end
-
 -- The mock's At: the whole image at width w (height from its aspect), centred on (cx, cy).
 local function at(s: Canvas.Surface, name: string, cx: number, cy: number, w: number): ImageLabel
 	local h = w / Canvas.aspect(name)
 	return Canvas.img(s, name, cx - w / 2, cy - h / 2, w, h)
-end
-
--- Travel button: a wooden plank hanging from two ropes (hud-nav-sign, 1024×541 uploaded; the plank is
--- its lower 385/762, the ropes run up past the top of the screen). The button is the plank only; the
--- art reaches above it. Rope knots, rivets and plank ends keep their shape (caps up to source x 335 and
--- from 1112 of 1441), only the middle between the ropes shrinks.
-local PLANK_H = 94
-local SIGN_ART_H = PLANK_H * 762 / 385
-local ROPE_H = SIGN_ART_H * 377 / 762
-local SIGN_CAP_L, SIGN_CAP_R = 335 * 1024 / 1441, (1441 - 1112) * 1024 / 1441
-local PLANK_TOP = 38 -- screen y of the plank's top edge
-local function travelSign(text: string, iconLayer: string): TextButton
-	local w = if phone then 196 else 226 -- 226:94 = the mock's 240×100 plank; phones have less room
-	local b = Kit.make("TextButton", {
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(w, PLANK_H),
-	})
-	Canvas.capped(Canvas.on(b), "hud-nav-sign", 0, -ROPE_H, w, SIGN_ART_H, SIGN_CAP_L, SIGN_CAP_R)
-	-- Icon (mock box 84×70 in a 240×100 plank) + gap + word, centred together on the plank.
-	local k = PLANK_H / 100
-	local ih = math.min(84 * k / Canvas.aspect(iconLayer), 70 * k)
-	local iw = ih * Canvas.aspect(iconLayer)
-	local body = row(10 * k, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		ZIndex = 2,
-		Parent = b,
-	})
-	local holder = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(iw, ih),
-		LayoutOrder = 1,
-		Parent = body,
-	})
-	Canvas.img(Canvas.on(holder), iconLayer, 0, 0, iw, ih)
-	Kit.title(text, T.title + 4, nil, { LayoutOrder = 2, Parent = body })
-	return b
-end
-
--- Menu button: a loose sticker icon with its name under it (no box), so the left edge stays light.
-local function menuButton(text: string, iconId: string): TextButton
-	local b = Kit.make("TextButton", {
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(S.menu + 16, S.menu + T.label + 6),
-	})
-	if Icons[iconId] then
-		Kit.icon(iconId, S.menu + 6, {
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0),
-			Parent = b,
-		})
-	else -- uploaded layer art (hud-store), fitted like Kit.icon: S.menu + 6 square at the top centre
-		Canvas.fit(
-			Canvas.on(b),
-			iconId,
-			(S.menu + 16) / 2,
-			(S.menu + 6) / 2,
-			S.menu + 6,
-			S.menu + 6
-		)
-	end
-	Kit.title(text, T.label + 3, nil, {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		ZIndex = 2,
-		Parent = b,
-	})
-	return b
 end
 
 -- Alert badge at an icon's top-right (badge-red with a white outlined "!"), hidden until renderAlerts.
@@ -240,7 +156,7 @@ local function dot(parent: GuiObject): Frame
 		BackgroundTransparency = 1,
 		Size = UDim2.fromOffset(BADGE, BADGE),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -10, 0, 6),
+		Position = UDim2.fromScale(0.86, 0.1),
 		ZIndex = 5,
 		Visible = false,
 		Parent = parent,
@@ -295,29 +211,6 @@ local function teleportTo(spot: string)
 	character:PivotTo((target :: BasePart).CFrame + Vector3.new(0, 4, 0))
 end
 
-local function setIcon(
-	holder: Frame,
-	entry: { [string]: any },
-	id: string,
-	size: number,
-	y: number?
-)
-	if entry.IconId == id then
-		return
-	end
-	entry.IconId = id
-	holder:ClearAllChildren()
-	if id == "hud-weather" then -- uploaded layer art, not an Icons entry
-		Canvas.fit(Canvas.on(holder), id, size / 2, size / 2, size, size)
-	elseif id ~= "" then
-		Kit.icon(id, size, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, y or 0.5),
-			Parent = holder,
-		})
-	end
-end
-
 -- One hotbar slot at its place in the row: see-through cream, solid with an orange edge when selected (the
 -- rod in hand, the equipped bait), number top-left, weight / count bottom-right, item icon between them.
 -- k scales the mock's px.
@@ -326,13 +219,13 @@ local function buildSlot(index: number, k: number): { [string]: any }
 	local b = Kit.make("TextButton", {
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = Theme.PAPER,
-		BackgroundTransparency = Theme.GLASS,
+		BackgroundColor3 = SLOT,
+		BackgroundTransparency = 0.25,
 		Position = UDim2.fromOffset((index - 1) * SLOT_PITCH * k, 0),
 		Size = UDim2.fromOffset(w, h),
 		ZIndex = 2,
 	}, { Kit.corner(SLOT_RADIUS * k) })
-	local edge = Kit.stroke(3)
+	local edge = Kit.stroke(3, SLOT_EDGE)
 	edge.Parent = b
 	local s = Canvas.on(b)
 	local _, holder = Canvas.group(s, 0, 0, w, h)
@@ -378,237 +271,91 @@ end
 
 -- Build --------------------------------------------------------------------------
 
-local function buildWeatherRow(parent: Instance)
-	local r = row(12, { LayoutOrder = 1, Parent = parent })
-	ui.eventIconHolder = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(S.controlIcon, S.controlIcon),
-		LayoutOrder = 1,
-		Parent = r,
-	})
-	ui.eventIconEntry = { IconId = "" }
-	local texts = column(2, { LayoutOrder = 2, Parent = r })
-	ui.eventTitle = Kit.text("", T.body, { Font = Theme.DISPLAY, LayoutOrder = 1, Parent = texts })
-	ui.eventSub =
-		Kit.text("", T.caption, { TextColor3 = Theme.INK, LayoutOrder = 2, Parent = texts })
-end
-
-local function buildStockBlock(parent: Instance): Frame
-	local block = column(8, {
-		Size = UDim2.fromScale(1, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		LayoutOrder = 2,
-		Parent = parent,
-	})
-	local header = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, T.caption + 4),
-		LayoutOrder = 1,
-		Parent = block,
-	})
-	Kit.text(
-		"BAIT STOCK",
-		T.caption,
-		{ Font = Theme.BODY_HEAVY, TextColor3 = Theme.INK, Parent = header }
-	)
-	ui.restockText = Kit.text("", T.caption, {
-		Font = Theme.BODY_HEAVY,
-		TextColor3 = WARN,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Parent = header,
-	})
-	local tiles = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, S.tile + S.pill / 2),
-		LayoutOrder = 2,
-		Parent = block,
-	}, { Kit.list(H, 8) })
-	ui.stockTiles = {}
-	for i = 1, 4 do
-		local tile = Kit.make("Frame", {
-			BackgroundColor3 = Color3.fromRGB(241, 248, 251),
-			Size = UDim2.new(0.25, -6, 0, S.tile),
-			LayoutOrder = i,
-			Parent = tiles,
-		}, { Kit.corner(S.radiusSm) })
-		Kit.stroke(2, SOFT_LINE).Parent = tile
-		local holder = Kit.make(
-			"Frame",
-			{ BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = tile }
-		)
-		local count = pill(Theme.PAPER, Theme.INK, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 1),
-			ZIndex = 3,
-			Parent = tile,
-		})
-		ui.stockTiles[i] = { Tile = tile, Holder = holder, Count = count, IconId = "" }
-	end
-	return block
-end
-
 local function build()
 	canvas:ClearAllChildren()
 	uiScale = Kit.make("UIScale", { Parent = canvas })
 	ui = {}
 	table.clear(slotActions)
 
-	-- Travel bar ------------------------------------------------------------------
-	local travel = row(S.gap, { Parent = canvas })
-	for i, s in
+	-- Signs, menus, money and weather stand where the picture has them (design board 15.1), at one factor each.
+	local k = if phone then 0.74 else 1
+	local travel = row(22 * k, { Parent = canvas })
+	for i, sign in
 		{
-			{ "Shop", "hud-ico-shop" },
-			{ "Tank", "hud-ico-tank" },
-			{ "Sell", "hud-ico-sell" },
+			{ "Shop", "hud-ico-shop", "red" },
+			{ "Tank", "hud-ico-tank", "green" },
+			{ "Sell", "hud-ico-sell", "yellow" },
 		}
 	do
-		local b = travelSign(s[1], s[2])
+		local b = HudParts.sign(sign[1], sign[2], sign[3], k)
 		b.LayoutOrder = i
 		b.Parent = travel
 		Kit.pressable(b, function()
-			teleportTo(s[1])
+			teleportTo(sign[1])
 		end)
 	end
 	ui.travel = travel
 
-	-- Menu (left): a column on desktop, two rows of three on phones, which end above the thumbstick
-	-- (a third row lay under it). Built as rows so a partial last row sits centred.
-	local menu = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		AutomaticSize = Enum.AutomaticSize.XY,
-		Size = UDim2.fromOffset(0, 0),
-		Parent = canvas,
-	}, {
-		Kit.list(Enum.FillDirection.Vertical, 2, Enum.HorizontalAlignment.Center),
-	})
-	local perRow = if phone then 3 else 1
-	local cell = UDim2.fromOffset(S.menu + 16, S.menu + T.label + 6)
-	local menuRow: Frame? = nil
+	-- Menu: three buttons down each side, above the thumbstick and the jump button.
 	ui.menuDots = {}
-	for i, m in
-		{
-			{ "Index", "bw-ico-index" },
-			{ "Daily", "bw-ico-daily" },
-			{ "Rewards", "bw-ico-rewards" },
-			{ "Draws", if Icons["bw-ico-draws"] then "bw-ico-draws" else "pearl" },
-			{ "Rebirth", "bw-ico-rebirth" },
-			{ "Store", "hud-store" },
-		}
-	do
-		if (i - 1) % perRow == 0 then
-			menuRow = Kit.make("Frame", {
-				BackgroundTransparency = 1,
-				AutomaticSize = Enum.AutomaticSize.XY,
-				Size = UDim2.fromOffset(0, 0),
-				LayoutOrder = i,
-				Parent = menu,
-			}, {
-				Kit.list(Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Center),
-			})
+	local function menu(items: { { string } }): Frame
+		local side = column(0, { Parent = canvas })
+		for i, m in items do
+			local b = HudParts.side(m[2], m[3], if phone then 0.68 else 0.95)
+			b.LayoutOrder = i
+			b.Parent = side
+			if ALERTS[m[1]] then
+				ui.menuDots[m[1]] = dot(b)
+			end
+			Kit.pressable(b, function()
+				Router.open(m[1])
+			end)
 		end
-		local b = menuButton(m[1], m[2])
-		b.Size = cell
-		b.LayoutOrder = i
-		b.Parent = menuRow
-		if ALERTS[m[1]] then
-			ui.menuDots[m[1]] = dot(b)
-		end
-		Kit.pressable(b, function()
-			Router.open(m[1])
-		end)
+		return side
 	end
-	ui.menu = menu
+	ui.menu = menu({
+		{ "Index", "Index", "bw-ico-index" },
+		{ "Daily", "Daily", "bw-ico-daily" },
+		{ "Rewards", "Rewards", "bw-ico-rewards" },
+	})
+	ui.menuRight = menu({
+		{ "Draws", "Pets", if Icons["bw-ico-draws"] then "bw-ico-draws" else "pearl" },
+		{ "Rebirth", "Rebirth", "bw-ico-rebirth" },
+		{ "Store", "Store", "hud-store" },
+	})
 
-	-- Status (right): stock + weather. Separate cards on desktop, one card on phones --
-	if phone then
-		local card, body = stackCard(S.card)
-		card.Parent = canvas
-		buildWeatherRow(body)
-		ui.stock = buildStockBlock(body)
-		ui.event = card
-		ui.statusCard = card
-	else
-		local stockCard, stockBody = stackCard(S.card)
-		stockCard.Parent = canvas
-		buildStockBlock(stockBody)
-		ui.stock = stockCard
-		local eventCard, eventBody = stackCard(S.card)
-		eventCard.Parent = canvas
-		buildWeatherRow(eventBody)
-		ui.event = eventCard
+	-- Top right: coins, pearls, the weather with its time, the gear.
+	local status = row(10 * k, { Parent = canvas })
+	local function money(icon: string, order: number): TextLabel
+		local f, words = HudParts.money(icon, k)
+		f.LayoutOrder = order
+		f.Parent = status
+		return words
 	end
-	ui.eventGrad = Kit.gradient(Color3.fromRGB(255, 244, 222), Theme.PAPER)
-	ui.eventGrad.Rotation = 0
-	ui.eventGrad.Parent = ui.event
-	-- The detail cards stay folded away; the top-right shows only the weather + restock readout
-	-- (board 4.1). Tapping it opens the cards.
-	ui.showStatus = false
-	local wx = Kit.make("TextButton", {
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		AutomaticSize = Enum.AutomaticSize.XY,
-		Size = UDim2.fromOffset(0, 0),
-		Parent = canvas,
-	}, { Kit.list(H, 12) })
-	ui.wxIconHolder = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(S.controlIcon + 40, S.controlIcon + 40),
-		LayoutOrder = 1,
-		Parent = wx,
-	})
-	ui.wxIconEntry = { IconId = "" }
-	local wxText = column(0, { LayoutOrder = 2, Parent = wx })
-	Kit.title("Restock", T.title, nil, { LayoutOrder = 1, Parent = wxText })
-	-- hud-clock left of the restock time
-	local clockSize = T.title + 6
-	local timeRow = row(6, { LayoutOrder = 2, Parent = wxText })
-	local clockHolder = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(clockSize, clockSize),
-		LayoutOrder = 1,
-		Parent = timeRow,
-	})
-	at(Canvas.on(clockHolder), "hud-clock", clockSize / 2, clockSize / 2, clockSize)
-	ui.wxRestock = Kit.title("0:00", T.title, nil, { LayoutOrder = 2, Parent = timeRow })
-	Kit.pressable(wx, function()
-		ui.showStatus = not ui.showStatus
+	lastCoins = -1 -- the new label still says 0
+	ui.cashText = money("bw-ico-coin", 1)
+	ui.pearlText = money("pearl", 2)
+	local weather, setWeather = HudParts.weather(k)
+	weather.LayoutOrder = 3
+	weather.Parent = status
+	ui.setWeather = setWeather
+	Kit.pressable(weather, function()
+		ui.showWeather = not ui.showWeather
 		renderPhaseHook()
 	end)
-	ui.wx = wx
-
-	-- Cash (top-left, board 4.1): coin + big number, income under it, pearls under that.
-	local cash = column(0, { Parent = canvas })
-	local cashRow = row(S.gap, { LayoutOrder = 1, Parent = cash })
-	Kit.icon(if Icons["bw-ico-coin"] then "bw-ico-coin" else "coins", S.controlIcon + 10, {
-		LayoutOrder = 1,
-		Parent = cashRow,
-	})
-	lastCoins = -1 -- the new label still says 0
-	ui.cashText = Kit.title("0", T.hero, nil, { LayoutOrder = 2, Parent = cashRow })
-	-- Income, then pearls (premium) on the same line so the menu can start high (board 4.1).
-	local pearlRow = row(8, { LayoutOrder = 2, Parent = cash })
-	ui.incomeText = Kit.title("", T.title, nil, { LayoutOrder = -1, Parent = pearlRow })
-	Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(6, 1),
-		LayoutOrder = 0,
-		Parent = pearlRow,
-	})
-	Kit.icon("pearl", S.controlIcon - 14, { LayoutOrder = 1, Parent = pearlRow })
-	ui.pearlText = Kit.title(
-		"0",
-		T.title - 2,
-		Color3.fromRGB(255, 220, 238),
-		{ LayoutOrder = 2, Parent = pearlRow }
-	)
-	ui.cash = cash
+	local gear = HudParts.gear(k)
+	gear.LayoutOrder = 4
+	gear.Parent = status
+	Kit.pressable(gear, function()
+		Router.open("Settings")
+	end)
+	ui.status = status
+	ui.cardK = if phone then 0.84 else 1
 
 	-- Hotbar (bottom centre): a row of see-through slots with the Bag at its end. Desktop scales the mock's
 	-- numbers to S.slot; phones draw them 1:1.
 	local slotCount = if phone then 7 else 9
-	local k = if phone then 1 else S.slot / SLOT_W
+	k = if phone then 1 else S.slot / SLOT_W
 	local bagX = (slotCount - 1) * SLOT_PITCH + SLOT_W + BAG_GAP
 	local hotbar = Kit.make("Frame", {
 		BackgroundTransparency = 1,
@@ -630,13 +377,13 @@ local function build()
 	local bag = Kit.make("TextButton", {
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = Theme.PAPER,
-		BackgroundTransparency = Theme.GLASS,
+		BackgroundColor3 = SLOT,
+		BackgroundTransparency = 0.25,
 		Position = UDim2.fromOffset(bagX * k, 0),
 		Size = UDim2.fromOffset(SLOT_W * k, SLOT_H * k),
 		ZIndex = 2,
 		Parent = hotbar,
-	}, { Kit.corner(SLOT_RADIUS * k), Kit.stroke(3) })
+	}, { Kit.corner(SLOT_RADIUS * k), Kit.stroke(3, SLOT_EDGE) })
 	local bagSurface = Canvas.on(bag)
 	at(bagSurface, "bw-ico-bag", 44 * k, 35 * k, 56 * k)
 	Canvas.text(bagSurface, "Bag", 44 * k, 69 * k, 25 * k, WHITE, OUTLINE)
@@ -656,6 +403,8 @@ local function build()
 
 	-- Toast (catches, notices) -----------------------------------------------------------
 	local toast = Kit.card({
+		BackgroundColor3 = Color3.fromHex("1b4f9c"),
+		BackgroundTransparency = 0.1,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		Size = UDim2.fromOffset(0, 0),
 		Radius = S.radius,
@@ -678,12 +427,15 @@ local function build()
 		Parent = toast,
 	})
 	local toastText = column(3, { LayoutOrder = 2, Parent = toast })
-	local toastTitle =
-		Kit.text("", T.body, { Font = Theme.DISPLAY, LayoutOrder = 1, Parent = toastText })
+	local toastTitle = Kit.text(
+		"",
+		T.body,
+		{ Font = Theme.DISPLAY, TextColor3 = WHITE, LayoutOrder = 1, Parent = toastText }
+	)
 	local toastSub = Kit.text(
 		"",
 		T.caption,
-		{ TextColor3 = Theme.INK, RichText = true, LayoutOrder = 2, Parent = toastText }
+		{ TextColor3 = WHITE, RichText = true, LayoutOrder = 2, Parent = toastText }
 	)
 	ui.toast = { Frame = toast, Icon = toastIcon, Title = toastTitle, Sub = toastSub }
 
@@ -747,10 +499,6 @@ local function build()
 		Parent = power,
 	}, { Kit.stroke(S.stroke) })
 	ui.power = power
-
-	for _, card in { toast, ui.event, ui.stock } do
-		Kit.halo(card)
-	end
 end
 
 -- Positions ----------------------------------------------------------------------------
@@ -759,23 +507,17 @@ end
 local function position()
 	local below = insetTop + 12 -- first row under Roblox's top bar
 
-	-- Travel signs hang from the top of the screen: the row is the planks, their ropes (with the knots
-	-- showing) run up past the top edge.
-	place(ui.travel, 0.5, 0, 0, PLANK_TOP)
-	-- Board 4.1: coins top-left under Roblox's buttons, the menu column under the coins.
-	place(ui.cash, 0, 0, S.edge, below)
-	local cashBottom = below + ui.cash.AbsoluteSize.Y / scale
-	place(ui.menu, 0, 0, S.edge - 8, cashBottom + 14)
-
-	-- Weather + restock readout top-right; the detail cards (when opened) hang under it.
-	place(ui.wx, 1, 0, -S.edge, 10)
-	local rightTop = 10 + ui.wx.AbsoluteSize.Y / scale + S.gap
-	if phone then
-		place(ui.statusCard, 1, 0, -S.edge, rightTop)
-	else
-		place(ui.stock, 1, 0, -S.edge, rightTop)
-		local stockBottom = rightTop + ui.stock.AbsoluteSize.Y / scale + S.gap
-		place(ui.event, 1, 0, -S.edge, stockBottom)
+	-- The signs are left of the middle: the money and the weather need the room on the right. Their ropes run up
+	-- past the top edge.
+	local k = if phone then 0.74 else 1
+	ui.travel.AnchorPoint = Vector2.new(0.5, 0)
+	ui.travel.Position = UDim2.new(0.406, 0, 0, 46 * k)
+	place(ui.status, 1, 0, -12, 14 * k)
+	local side = if phone then 138 else 210
+	place(ui.menu, 0, 0, 14, math.max(side, below))
+	place(ui.menuRight, 1, 0, -14, math.max(side, below))
+	if ui.card then
+		place(ui.card, 1, 0, -14, 14 * k + 136 * k)
 	end
 
 	-- Cast: in the hotbar's place (it only shows at the throwing line, where the hotbar hides); the
@@ -784,15 +526,12 @@ local function position()
 
 	place(ui.power, 0.5, 1, 0, -S.edge - 20)
 
-	if phone then
-		place(ui.toast.Frame, 0.5, 0, 0, below + 4)
-	else
-		place(ui.toast.Frame, 1, 1, -S.edge, -S.edge)
-	end
+	place(ui.toast.Frame, 0.5, 0, 0, 176 * k)
 end
 
 -- Rendering --------------------------------------------------------------------------------
 
+-- The weather in the corner and, when it was tapped, its card.
 local function renderWeather()
 	local id = ReplicatedStorage:GetAttribute("Weather")
 	local w = if typeof(id) == "string" then Weather.byId[id] else nil
@@ -801,61 +540,40 @@ local function renderWeather()
 	end
 	local endsAt = ReplicatedStorage:GetAttribute("WeatherEndsAt")
 	local left = if typeof(endsAt) == "number" then endsAt - workspace:GetServerTimeNow() else 0
-	setIcon(ui.eventIconHolder, ui.eventIconEntry, "wx-" .. w.id, S.controlIcon)
-	-- the top-right readout draws the sunny weather from its uploaded layer
-	local readoutIcon = if w.id == "sunny" then "hud-weather" else "wx-" .. w.id
-	setIcon(ui.wxIconHolder, ui.wxIconEntry, readoutIcon, S.controlIcon + 40)
-	ui.eventTitle.Text = `{w.name} · {Format.clock(left)}`
-	ui.eventSub.Text = w.effect .. (if w.mutation then `, {w.mutation} mutation` else "")
-	ui.eventGrad.Color = if w.event
-		then ColorSequence.new(Color3.fromRGB(255, 241, 196), Color3.fromRGB(255, 214, 138))
-		else ColorSequence.new(Color3.fromRGB(223, 243, 255), Theme.PAPER)
-end
-
--- "bait-fly:3,bait-jig:1" → { {id, n}, ... }
-local function decodeStock(v: unknown): { { id: string, n: number } }
-	local out = {}
-	if typeof(v) ~= "string" then
-		return out
-	end
-	for id, n in string.gmatch(v, "([%w%-]+):(%d+)") do
-		table.insert(out, { id = id, n = tonumber(n) :: number })
-	end
-	return out
-end
-
-local function renderStock()
-	local offered = decodeStock(ReplicatedStorage:GetAttribute("BaitStock"))
-	local bought: { [string]: number } = {}
-	for _, b in decodeStock((Players.LocalPlayer :: Player):GetAttribute("BaitBought")) do
-		bought[b.id] = b.n
-	end
-	ui.stock.Visible = #offered > 0
-		and State.phase == "Idle"
-		and not State.showing
-		and ui.showStatus == true
-	local restockAt = ReplicatedStorage:GetAttribute("BaitRestockAt")
-	ui.restockText.Text = "RESTOCK "
-		.. Format.clock(
-			if typeof(restockAt) == "number" then restockAt - workspace:GetServerTimeNow() else 0
-		)
-	ui.wxRestock.Text = Format.clock(
-		if typeof(restockAt) == "number" then restockAt - workspace:GetServerTimeNow() else 0
-	)
-	for i, t in ui.stockTiles do
-		local entry = offered[i]
-		t.Tile.Visible = entry ~= nil
-		if entry then
-			setIcon(t.Holder, t, entry.id, S.tileIcon, 0.45)
-			local left = math.max(0, entry.n - (bought[entry.id] or 0))
-			t.Count.Text = if left > 0 then `×{left}` else "Sold"
-			t.Count.TextColor3 = if left > 0 then Theme.INK else WARN
-			for _, d in t.Holder:GetDescendants() do
-				if d:IsA("ImageLabel") then
-					d.ImageTransparency = if left > 0 then 0 else 0.55
+	ui.setWeather(w.id, Format.clock(left))
+	local up = ReplicatedStorage:GetAttribute("WeatherFish")
+	local key = if ui.showWeather
+			and State.phase == "Idle"
+			and not State.showing
+		then `{w.id}:{up}`
+		else ""
+	if key ~= ui.cardKey then
+		ui.cardKey = key
+		if ui.card then
+			ui.card:Destroy()
+			ui.card = nil
+		end
+		ui.menuRight.Visible = key == "" and ui.menu.Visible -- the card lies where they are
+		if key ~= "" then
+			local fish = {}
+			for _, one in string.split(if typeof(up) == "string" then up else "", ",") do
+				local sp = Fish.byId[one]
+				if sp then
+					table.insert(fish, { id = sp.id, name = sp.name, rarity = sp.rarity :: string })
 				end
 			end
+			ui.card, ui.cardEnds = HudParts.weatherCard(w, fish, ui.cardK, function()
+				ui.showWeather = false
+				renderPhaseHook()
+			end)
+			ui.card.ZIndex = 20
+			ui.card.Parent = canvas
+			position()
+			Kit.pop(ui.card)
 		end
+	end
+	if ui.card then
+		Canvas.setText(ui.cardEnds, `Ends in {Format.clock(left)}`)
 	end
 end
 
@@ -884,8 +602,8 @@ end
 local function setSlot(slot: { [string]: any }, iconId: string, text: string, selected: boolean)
 	setSlotIcon(slot, iconId)
 	Canvas.setText(slot.Tag, text)
-	slot.Button.BackgroundTransparency = if selected then 0 else Theme.GLASS
-	slot.Edge.Color = if selected then Theme.ORANGE2 else Theme.LINE
+	slot.Button.BackgroundColor3 = if selected then SLOT_ON else SLOT
+	slot.Edge.Color = if selected then Theme.GOLD else SLOT_EDGE
 end
 
 local function renderHotbar(p: Profile)
@@ -980,8 +698,7 @@ local function renderProfile()
 		return
 	end
 	TweenService:Create(shownCoins, Theme.COUNT, { Value = p.coins }):Play()
-	ui.pearlText.Text = Format.short((p :: any).pearls or 0)
-	ui.incomeText.Text = `+{Format.short(Economy.tankIncomeTotal(p))}/s`
+	Canvas.setText(ui.pearlText, Format.short(p.pearls))
 	renderHotbar(p)
 	renderAlerts()
 end
@@ -1004,20 +721,14 @@ local function renderPhase()
 
 	ui.travel.Visible, ui.menu.Visible = idle, idle
 	ui.hotbar.Visible = idle and not atLine
-	ui.wx.Visible, ui.cash.Visible = idle, idle
+	ui.status.Visible = idle
+	ui.menuRight.Visible = idle and not ui.card
 	ui.power.Visible = charging
 	-- from the throw on, Ride/RideHud says what happens
 	ui.cast.Visible = charging or phase == "Waiting" or (idle and atLine)
 	ui.castLabel.Text = castWords(phase)
 	if not idle then
-		ui.stock.Visible = false
 		ui.toast.Frame.Visible = false
-	end
-	-- On phones the status card would sit under the distance mid-cast; hide it then.
-	if phone then
-		ui.statusCard.Visible = idle and ui.showStatus == true
-	else
-		ui.event.Visible = idle and ui.showStatus == true
 	end
 	if phase == "Idle" and State.phaseData.escaped then
 		State.phaseData.escaped = nil
@@ -1028,7 +739,7 @@ end
 
 renderPhaseHook = function()
 	renderPhase()
-	renderStock()
+	renderWeather()
 end
 
 local function onCaught(item: FishItem, value: number, isNew: boolean, isBest: boolean)
@@ -1078,13 +789,12 @@ local function onFrame()
 	end
 	if shownCoins.Value ~= lastCoins then
 		lastCoins = shownCoins.Value
-		ui.cashText.Text = Format.short(lastCoins)
+		Canvas.setText(ui.cashText, Format.short(lastCoins))
 	end
 	local t = os.clock()
 	if t - lastSlow > 0.25 then
 		lastSlow = t
 		renderWeather()
-		renderStock()
 		renderAlerts() -- the daily reward becomes claimable when the UTC day turns
 	end
 end

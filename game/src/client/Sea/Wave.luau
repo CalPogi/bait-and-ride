@@ -75,6 +75,10 @@ local function levelOf(j: number, i: number): string
 	local out = X[n] - X[(j - 1) * NK + feet[j]] -- past the foot of the wall
 	if K[i] >= 8.4 and (q <= 45 or out >= 0.5 and q < LANDS + 30) then
 		foam = 0 -- not broken yet, or the lip has not come down there: smooth
+	elseif q >= LANDS + 30 and foam > 0 then
+		-- the white water thins out towards its outer edge, raggedly
+		local torn = math.noise(q * 0.045, K[i] * 0.9, 5)
+		foam *= clamp(1 - ease(12.4, 16, K[i]) + 0.7 * torn * ease(11, 13.5, K[i]), 0, 1)
 	end
 	-- the tube's wall, and a good way out over the flat water, where the change of picture hardly shows
 	if

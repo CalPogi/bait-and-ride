@@ -349,6 +349,11 @@ local clouds: {
 	crest: ParticleEmitter,
 }? =
 	nil
+-- soft foam standing up from the white water (Sea/Froth), one for each place in its mesh: the wall ahead is seen
+-- almost along its face, so what lies flat on it shows too late
+local heaps: { ParticleEmitter } = {}
+local HEAPS = 65 -- puffs a second from each
+local STANDS = 3.5 -- studs in front of the wall: the white water itself is about that thick
 local function cloud(
 	puff: Content,
 	box: Vector3,
@@ -386,6 +391,9 @@ local function still()
 	if c then
 		c.board.Enabled, c.rail.Enabled, c.fish.Enabled, c.crest.Enabled =
 			false, false, false, false
+	end
+	for _, e in heaps do
+		e.Enabled = false
 	end
 end
 stopClouds = still
@@ -495,6 +503,20 @@ function Surfing.build()
 				0.3
 			),
 		}
+		for i = 1, Sea.Froth.BANDS do
+			local e = cloud(
+				puff,
+				Vector3.one,
+				HEAPS,
+				NumberRange.new(0.5, 0.9),
+				grow(3, 7, 0.35),
+				NumberRange.new(3, 10), -- away from the wall
+				20,
+				0.12
+			)
+			e.EmissionDirection = Enum.NormalId.Top
+			heaps[i] = e
+		end
 	end
 	for i = 1, COINS do
 		if not gold[i] or not gold[i].gold.Parent then
@@ -584,6 +606,26 @@ local function froth(w: Surf.Surf?, r: number, t: number)
 				band(0, mix(-0.1, 0, come), mix(0.06, f.low, come))
 				band(1, mix(0.94, f.top, come), mix(1.1, 1, come))
 			end
+		end
+	end
+	for i, e in heaps do
+		local b = bands[i]
+		e.Enabled = b ~= nil and b.seen > 0.5 and b.from + b.long > r - 4 and Sea.ready
+		if b and e.Enabled then
+			local far, up = b.from + b.long / 2, (b.lowTurn + b.topTurn) / 4
+			local foot, n = wall(-far, clamp01(b.low + up))
+			local head, m = wall(-far, clamp01(b.top + up))
+			local part = e.Parent :: BasePart
+			local size = V(max(1, (head - foot).Magnitude - 3), 0.5, b.long * 0.8)
+			if (part.Size - size).Magnitude > 1 then
+				part.Size = size
+			end
+			local face = (n + m).Unit
+			Stage.move(
+				part,
+				CFrame.fromMatrix((foot + head) / 2 + face * STANDS, (foot - head).Unit, face)
+			)
+			e.Rate = HEAPS * Stage.share * math.clamp(size.X * size.Z / 400, 0.3, 1.6)
 		end
 	end
 	if Sea.ready then

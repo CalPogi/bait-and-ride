@@ -612,7 +612,9 @@ local function froth(w: Surf.Surf?, r: number, t: number)
 	heapTurn += 1
 	for i, e in heaps do
 		local b = bands[i]
-		e.Enabled = b ~= nil and b.seen > 0.5 and b.from + b.long > r - 4 and Sea.ready
+		-- what lies above the player stays in the picture longer
+		local gone = if b and b.low > 0.5 then 16 else 4
+		e.Enabled = b ~= nil and b.seen > 0.5 and b.from + b.long > r - gone and Sea.ready
 		if b and e.Enabled and (i + heapTurn) % 4 == 0 then
 			local far, up = b.from + b.long / 2, (b.lowTurn + b.topTurn) / 4
 			local foot, n = wall(-far, clamp01(b.low + up))

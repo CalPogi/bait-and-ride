@@ -41,6 +41,7 @@ type State = {
 	seed: number,
 	tire: number,
 	rideStart: number,
+	home: Vector3?, -- where the player stood when the fish was hooked
 }
 
 local rng = Random.new()
@@ -70,6 +71,7 @@ local function stateOf(player: Player): State
 			seed = 0,
 			tire = 1,
 			rideStart = 0,
+			home = nil,
 		}
 		states[player] = new
 		return new
@@ -280,6 +282,8 @@ local function onHook(player: Player)
 	s.seed = rng:NextInteger(1, 2 ^ 26)
 	s.tire = tire
 	s.rideStart = os.clock()
+	local character = player.Character
+	s.home = if character then character:GetPivot().Position else nil
 	-- The kind of fish stays a secret until it is caught; its rarity decides how the ride looks.
 	setPhase(player, s, "Towing", {
 		level = s.level,
@@ -330,6 +334,11 @@ local function onRideEnd(player: Player, presses: unknown)
 	end
 	s.pending = nil
 	player:SetAttribute("Riding", nil)
+	-- the dock streamed out during the ride: have it back before the player is, or Roblox pauses the game there
+	local home = s.home
+	if home then
+		task.spawn(player.RequestStreamAroundAsync, player, home)
+	end
 	local ride = Fight.replay(s.level, s.seed, s.tire, presses)
 	-- A ride can't be over before it could have been played.
 	if not ride or ride.steps * Fight.STEP > os.clock() - s.rideStart + 0.5 then

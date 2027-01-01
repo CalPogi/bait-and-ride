@@ -151,13 +151,13 @@ function Froth.draw(lane: CFrame, bands: { [number]: Band }, wall: Wall, rider: 
 				local skip = (layer - 1) * SHIFT
 				for i = 1, ACROSS do
 					local across = (i - 1 + skip) / (PLACES - 1)
-					-- it boils: heaps rise and fall, each at its own time
+					-- it boils: heaps rise and fall, each at its own time, and longer than two rows or it zigzags
 					local heap = math.sin(math.pi * math.clamp(across, 0.08, 0.92))
 						* ends
 						* (
 							0.75
-							+ 0.25 * math.sin(r * 0.31 - t * 5.3 + across * 4)
-							+ 0.2 * math.sin(r * 0.83 + t * 7.9 - across * 7)
+							+ 0.25 * math.sin(r * 0.2 - t * 5.3 + across * 4)
+							+ 0.12 * math.sin(r * 0.33 + t * 7.9 - across * 7)
 						)
 					local n, q = slot(b, layer, j, i), first + i - 1 + skip
 					at[n] = base[q] + out[q] * (0.5 * layer + heap * HIGH) - mid

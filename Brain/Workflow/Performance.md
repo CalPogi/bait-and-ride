@@ -40,6 +40,13 @@ Kiel's laptop, one player, median frame:
 ## Devices that cannot keep up
 `Controllers/Smooth.luau` measures frames. When the usual frame of 4 seconds is longer than 1/32 s it goes down a level (0, 1, 2), and comes back after a good while under 1/50 s. Lower levels: outlines and tiny things go sooner, the soft glow under the water's web goes, then its faint rim, fewer tanks hold fish and fewer drops fly. Nothing of the ride's rules changes.
 
+## Low end phones, laptops and PCs
+Kiel, 2027-01-01: "I want it to be able to play at low end phones and laptops or pcs". About 60% of Roblox's Android players have 2 to 4 GB of memory ([Roblox docs](https://create.roblox.com/docs/performance-optimization/test-on-hardware)), and too much memory closes the game ([docs](https://create.roblox.com/docs/performance-optimization/design)), so frame rate alone is not enough.
+- Phones and tablets start at level 1 and go up when they keep up (`Smooth.small`). A frame over 1/20 s goes straight to level 2. Spray follows the level (`Stage.share`).
+- Level 0 is the approved look and stays as it is.
+- A light sea (coarser, fewer pictures) for weak devices is being made: see `client/Sea`.
+- Studio's device emulator says nothing about memory (same docs), so this needs a real phone.
+
 ## Scripts
 - Boats and buoys move in one call, only in front of the camera; the 90 lane buoys only during a ride.
 - In a ride, a part that is already out of sight is not moved again, and a `Highlight` is on only while its thing shows: each costs a pass over the screen, seen or not.

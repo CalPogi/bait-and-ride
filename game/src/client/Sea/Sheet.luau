@@ -33,7 +33,8 @@ type Piece = {
 	vid: { number },
 	uid: { number },
 	cid: { number },
-	nid: number?, -- its one normal: see Sheet.look
+	nid: { number }, -- its normals, one for each point (Roblox splits them in the copy): see Sheet.look
+	way: { any }, -- what they were last set to
 	at: { any },
 	uv: { any },
 	color: { any },
@@ -173,8 +174,14 @@ function Sheet.send(self: Sheet, all: boolean)
 		local mesh = p.mesh :: any
 		mesh:BatchSetValues(p.vid, P)
 		mesh:BatchSetValues(p.uid, U)
-		if p.nid then
-			mesh:SetNormal(p.nid, Sheet.normal)
+		if all or i % 3 == self.phase then
+			local way, now = p.way, Sheet.normal
+			if not way[1] or dot(way[1], now) < 0.9998 then
+				for a = 1, #p.nid do
+					way[a] = now
+				end
+				mesh:BatchSetValues(p.nid, way)
+			end
 		end
 		if all or i % 3 == self.phase then
 			local C, gain, lift = p.color, p.gain, p.lift
@@ -364,11 +371,7 @@ function Sheet.build(
 		mesh:SetFaceUVs(f, { p.uid[1], p.uid[1], p.uid[1] })
 		mesh:SetFaceColors(f, { p.cid[1], p.cid[1], p.cid[1] })
 		p.mesh = Sheet.fixed(mesh, p.vid, p.uid, p.cid)
-		local normals = p.mesh:GetNormals()
-		p.nid = if #normals == 1 then normals[1] else nil
-		if not p.nid then
-			warn("[sea] a mesh with", #normals, "normals: its water keeps the grey sheen")
-		end
+		p.nid, p.way = p.mesh:GetNormals(), {}
 		p.part = Sheet.part(p.mesh, look, name)
 		p.part.LocalTransparencyModifier = if self.shown then 0 else 1
 		p.part.Parent = folder

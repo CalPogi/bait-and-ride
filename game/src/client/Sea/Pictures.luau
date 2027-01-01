@@ -81,6 +81,7 @@ Pictures.FAR = { x = 128, w = 64, y = 32, z = 4 }
 -- Averaged ripples cover everything evenly and would dim the sun's path. So they are this much thinner there, and the
 -- points' own colours make up for it (Pictures.level).
 Pictures.THIN = { y = 0.3, z = 0.3 } :: { [string]: number }
+Pictures.BLOTS = 0.85 -- how dark the patches in the green are
 Pictures.SUNNY = { p = 0.05, q = 0.14, r = 0.3 } :: { [string]: number } -- how much of it glitters
 -- u: 0 navy to 1 green. Gives the dark ripple's colour and how strong the ripples are.
 local function tint(u: number): (number, number, number, number)
@@ -170,6 +171,37 @@ local function ripple(): buffer
 	return out
 end
 
+-- Two soft patterns for all the pictures of ripples, a byte each: where the points of sun gather, and the dark
+-- patches in the green.
+local TAU = math.pi * 2
+local patterns: buffer? = nil
+local function patchy(n: number): buffer
+	local known = patterns
+	if known then
+		return known
+	end
+	local out = buffer.create(n * n * 2)
+	local sin = math.sin
+	for v = 0, n - 1 do
+		local y = v / n * TAU
+		for h = 0, n - 1 do
+			local x = h / n * TAU
+			local sun = sin(x * 2 + 1.3 * sin(y * 3)) * sin(y * 2 + 1.1 * sin(x * 3 + 2))
+				+ 0.5 * sin(x * 7 + 2 * sin(y * 5)) * sin(y * 6 + x)
+			local dark = sin(x + 1.5 * sin(y * 2 + 1) + 0.6 * sin(x * 3 + y * 4))
+					* sin(y * 2 + 1.4 * sin(x * 2) + 0.5 * sin(x * 5 - y * 3))
+				+ 0.45 * sin(x * 5 + 2 * sin(y * 4 + 1)) * sin(y * 7 + 2 * sin(x * 3))
+				+ 0.25 * sin(x * 13 + 2 * sin(y * 9)) * sin(y * 15 + 2 * sin(x * 7))
+			local i = (v * n + h) * 2
+			buffer.writeu8(out, i, math.clamp((sun + 1.2) / 2.4, 0, 1) * 255 // 1)
+			buffer.writeu8(out, i + 1, math.clamp((dark + 1.2) / 2.4, 0, 1) * 255 // 1)
+		end
+		Pictures.breathe()
+	end
+	patterns = out
+	return out
+end
+
 -- shade 0 is a dark ripple, 1 is white foam. Where the picture is see-through the sheet's own colour comes out.
 local looks: { [string]: SurfaceAppearance } = {}
 function Pictures.water(level: string): SurfaceAppearance
@@ -226,17 +258,33 @@ function Pictures.water(level: string): SurfaceAppearance
 					else 0
 			end
 		end
-		local TURN = math.pi * 2 / n
+		local patches = patchy(n)
+		-- the green has big dark patches with ragged edges, fewer where it is brightest
+		local blots = if turned > 0 and u > 0
+			then Pictures.BLOTS * math.min(1, u * 4) * (1 - 0.45 * u)
+			else 0
+		local pr, pg, pb = tint(u * 0.3)
 		image = draw(n, n, function(i)
-			local x, y = (i % n) * TURN, i // n * TURN
-			local patch = math.sin(x * 2 + 1.3 * math.sin(y * 3))
-					* math.sin(y * 2 + 1.1 * math.sin(x * 3 + 2))
-				+ 0.5 * math.sin(x * 7 + 2 * math.sin(y * 5)) * math.sin(y * 6 + x)
-			local k = math.clamp((patch + 1.2) / 2.4, 0, 1) * SHARP // 1
+			local k = buffer.readu8(patches, i * 2) / 255 * SHARP // 1
 			local at = if turned > 0 then (i % n) * n + i // n else i
 			local dark = low[buffer.readu8(under, at)]
 			-- the points are half as large as the ripples
 			local g = shine[buffer.readu8(under, (at // n * 2 % n) * n + at * 2 % n) * 32 + k]
+			if blots > 0 and g < 0.5 then
+				local grain = buffer.readu8(under, at)
+				local d = (buffer.readu8(patches, i * 2 + 1) / 255 - 0.56 + grain / 255 * 0.22)
+					/ 0.2
+				d = math.clamp(d, 0, 1) * blots
+				if d > 0 then
+					local a = dark + (math.max(dark, 150 + grain * 0.35) - dark) * d
+					return bit32.bor(
+						(cr + (pr - cr) * d) // 1,
+						bit32.lshift((cg + (pg - cg) * d) // 1, 8),
+						bit32.lshift((cb + (pb - cb) * d) // 1, 16),
+						bit32.lshift(a // 1, 24)
+					)
+				end
+			end
 			if g == 0 then
 				return bit32.bor(color[0], bit32.lshift(dark // 1, 24))
 			end

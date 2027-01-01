@@ -4,12 +4,13 @@
 import base64,io,json,os,subprocess,tempfile,numpy as np
 from PIL import Image
 D=os.path.dirname(os.path.abspath(__file__));G='abcdefghijklmn';CLEAN=5;FAR=dict(x=128,w=64,y=32,z=4)
-SUNNY=dict(p=.05,q=.14,r=.3)
+SUNNY=dict(p=.05,q=.14,r=.3);BLOTS=.85
 def pictures(tx):
     L=lambda n:np.asarray(Image.open(f'{tx}/look{n}.png')).astype(float)
     half=np.asarray(Image.open(f'{tx}/look0.png').resize((512,512),Image.BOX)).astype(float);R=L('R');out={}
     y,x=np.mgrid[0:512,0:512]*np.pi*2/512;S=np.sin
     patch=S(x*2+1.3*S(y*3))*S(y*2+1.1*S(x*3+2))+.5*S(x*7+2*S(y*5))*S(y*6+x);k=((patch+1.2)/2.4).clip(0,1)
+    dk=S(x+1.5*S(y*2+1)+.6*S(x*3+y*4))*S(y*2+1.4*S(x*2)+.5*S(x*5-y*3))+.45*S(x*5+2*S(y*4+1))*S(y*7+2*S(x*3))+.25*S(x*13+2*S(y*9))*S(y*15+2*S(x*7));dk=((dk+1.2)/2.4).clip(0,1)
     for l in '0123T'+G+G.upper()+'xwyzpqr':
         st=CLEAN if l in FAR or l in SUNNY else G.find(l.lower())+1;u=max(0,st-CLEAN)/(len(G)-CLEAN);much=1-.66*u;lace=1-min(1,st/CLEAN);dark=np.array([3+8*u,11+84*u,40+58*u]);g=0
         if l in FAR:
@@ -24,6 +25,9 @@ def pictures(tx):
         else:t=L(l);sh,al=t[...,0],t[...,1]
         c=dark+(np.array([243,242,238])-dark)*(sh[...,None]/255);b=io.BytesIO()
         if st and lace==0 and l not in FAR:c=c+(np.array([255,248,232])-c)*np.asarray(g)[...,None]
+        if st and lace==0 and l!=l.lower() and u>0:
+            bl=BLOTS*min(1,u*4)*(1-.45*u);d=(((dk-.56+R.T/255*.22)/.2).clip(0,1)*bl*(np.asarray(g)<.5));q=.3*u
+            al=al+(np.maximum(al,150+R.T*.35)-al)*d;c=c+(np.array([3+8*q,11+84*q,40+58*q])-c)*d[...,None]
         Image.fromarray(np.concatenate([c,al[...,None]],-1).round().clip(0,255).astype('uint8'),'RGBA').save(b,'png');out[l]='data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
     for f in('Rt','Lf','Up','Bk','Ft'):out['s'+f]='data:image/png;base64,'+base64.b64encode(open(f'{D}/data/sky-{f}.png','rb').read()).decode()
     return out

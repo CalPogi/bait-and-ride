@@ -100,22 +100,20 @@ The phoenix's fire is drawn by `mythicFire` (flames and wings, before the fish) 
 - In Roblox this is the plan: a Trail on each fin's last bone and Beams for the wings, with a scrolling fire texture, one spark emitter and one PointLight. Not tried there yet.
 
 ## Size in the world
-A model's size comes from its weight alone: `studs()` and `grown()` in `board/engine.js`, `Shared/FishSize.luau` in the game. The longest side follows the weight, because that is what one sees as size:
-- up to 1,000 kg: 2.46 x kg^0.2 studs, so twice the weight is about 15% longer
-- over it: 9.8 x (kg / 1000)^0.03, because about 11 studs is the most that can turn round in a tank 13.2 deep
+A model's size comes from its weight alone, in `Shared/FishSize.luau` (2027-01-02; `studs()` and `grown()` in `board/engine.js` still have the older, smaller giants). The longest side follows the weight, because that is what one sees as size:
+- up to 270 kg: 2.46 x kg^0.2 studs, larger than real ones so that they can be seen
+- 270 to 2,000 kg: real proportions, so eight times the weight is twice the length
+- over 2,000 kg: kg^0.2 again, because a whale at its real 60 studs would need the whole island for its tank
 - its bulk counts for a tenth, so a long thin fish is only a little longer than a round one
 
-A seahorse is about 3.9 studs long, a clownfish 4.4, a bluefin tuna 7.5, an orca 10.2, a Starcrown Whale 11.3. A player is about 5 high. ![[fish-sizes-bigger-2026-12-28.jpg]]
+A clownfish is about 4.5 studs long, a 270 kg tuna 7.5, a 1,961 kg shark 14.5, a 38,660 kg megalodon 26.5, a 90,000 kg whale 31. A player is about 5 high.
 
-The tank decides the top end. A deeper and longer tank alone does not help, because fish swim one above the other and the height runs out: it has to grow in all three directions. ![[fish-bigger-options-2026-12-28.jpg]]
+In the tank (`Fish/TankLanes.luau`) a fish keeps that size:
+- It swims with its middle on an oval, not its model's origin, which is near the nose on a whale.
+- Every row has its own oval, as wide as its largest fish allows, and a giant turns slowly.
+- What does not fit at once takes turns. Only a fish larger than the whole tank shrinks. The tanks are in [[Tanks that grow]].
 
-In the tank (24.8 x 13.2 x 25 studs, `lanes()` and `TankLanes.luau`; the two must stay the same):
-- A fish swims with its middle on the oval, not its model's origin. A whale's origin is near its nose, which cost it a third of its size before.
-- The oval is narrow for up to 6 fish, so the largest can turn, and wider for more.
-- There can be a row for every fish, 6 rows at most, and the number of rows that keeps the fish largest wins. In random tanks fish keep about 95% of their size with 5 of them, 80% with 12 and half with 24.
-- When it still gets full, size becomes size / (1 + press x size), with the smallest `press` that fits, counted from the size the weight gives. A fish the glass holds back also caps every lighter fish.
-
-The catch scene uses the same size, so a fish looks the same in the hand and in a tank that isn't full. `board/sizes.js` draws the charts.
+The catch and carrying use the same size. `board/sizes.js` draws the charts.
 
 ## Triangles
 With the outline a fish has about 2,050 to 7,250 triangles and 16 to 61 bones. The plan was 1,500 for a normal fish and 3,000 for a Legendary or Mythic, so most are over. If full tanks lag in Roblox, drop the outline there first: that halves the count.

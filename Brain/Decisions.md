@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-02: Heavy fish are as huge as their weight, and the same size in the tank.** A 1,961 kg shark is 14.5 studs (was 10), a 90,000 kg whale 31 (was 11); light fish stay as they were. Fish take turns instead of shrinking. The tank starts small and grows with rebirths up to 52 x 37 x 37 studs of water, on the bigger island. Paused behind the HUD and menus. See [[Tanks that grow]].
+  **Why:** Kiel: "it should be the same size in the tank and yes, make em accurate", then picked "Huge, tank beside the path" over a tank as large as the island, and "it should base on the progression of the player".
+
 - **2027-01-02: No claim page. Everyone gets an island on joining.** The server gives the lowest free island, moves the player there and frees it when they leave (`Systems/Plots`, `tools/studio-tests/plots_test.luau`). `Screens/Claim` and the `ClaimPlot` remote are gone. If a server ever had more players than islands, the next free one goes to whoever waited longest.
   **Why:** Kiel: "just completely remove the claim ur plot panel then".
 - **2027-01-02: Each weather brings two rare fish up.** When a weather starts, the server picks 2 of its 3 fitting fish (`Data/Weather`, Legendary or rarer); they bite three times as often as the others of their own rarity. Numbers are Claude's proposal. **Why:** the weather card Kiel okayed shows which rare fish are up, and "only legendary up". The rarity itself bites no more often, so it never adds to luck.

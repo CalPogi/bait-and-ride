@@ -128,7 +128,7 @@ for(let i=0;i<12;i++) put('FishShadow',[jit(18),-6+jit(15),-2.4-R()*2],R()*6,.45
 // ---- eight home islands (redesign 2026-12-27, Kiel: tanks higher, better placed, not cluttered)
 // The tank stands on the sand along the left side, sideways to the dock and twice as high as before; its long glass looks at the one plank path, which runs straight from the dock to the bridge. The rest is open sand.
 // Every plot is the same island (user rule 2026-12-21).
-export const TANK={at:[-15,3],r:1.31,z:3}; // place and turn of the aquarium on the plot, height of the sand
+const TP=(process.env.TANK_AT||'-15,3,1.31').split(',').map(Number); export const TANK={at:TP.slice(0,2),r:TP[2],z:3}; // place and turn of the aquarium on the plot, height of the sand
 // Bigger islands (Kiel, 2026-12-31: "Big by default"): the uploaded Isle stretched, 2.2 times the first sand. The bridge end stays where it was, so the island reached out to sea and its dock moved out with it.
 export const BIG=[1.4,1.6], MID=163+27*BIG[1]; // stretch across and along; from the middle of the map to the middle of a plot
 const OUT=MID+24*BIG[1]-214; // how much farther out the docks are than the first ones (214). The ride starts at the throwing line, so what stands in its lanes moved out as far

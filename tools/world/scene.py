@@ -44,6 +44,7 @@ ap.add_argument("--map", nargs=2, default=[], metavar=("GLB", "DATA"), help="ext
 ap.add_argument("--only", default="", help="draw only these areas, such as Plot1 (much faster)")
 ap.add_argument("--cam", action="append", default=[], help="name:x,y,z:x,y,z:lens in the first plot's own axes (dock towards -y)")
 ap.add_argument("--hubcam", action="append", default=[], help="the same in map axes: x right, y towards the back, z up")
+ap.add_argument("--player", action="append", default=[], help="x,y,z,turn: a 5-stud player, in the first plot's own axes")
 A = ap.parse_args()
 pathlib.Path(A.out).mkdir(parents=True, exist_ok=True)
 D, C = bpy.data, bpy.context
@@ -306,6 +307,14 @@ for f in A.fish:
             turn = .15 if "octopus" in o.name else (.95, -1.0, .8)[i % 3]
             o.matrix_world = Matrix.Translation(T) @ Matrix.Rotation(tank["r"], 4, "Z") @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(seen - tank["r"] + turn, 4, "Z") @ Matrix.Scale(FISH_SIZE, 4)
             i += 1
+
+for c in A.player:
+    x, y, z, r = map(float, c.split(","))
+    for a, b, colour in (((-.52, 0, 1), (1, 1, 2), "#3b6ea8"), ((.52, 0, 1), (1, 1, 2), "#3b6ea8"), ((0, 0, 3), (2, 1, 2), "#e2574c"), ((-1.52, 0, 3), (1, 1, 2), "#f0c08a"), ((1.52, 0, 3), (1, 1, 2), "#f0c08a"), ((0, 0, 4.6), (1.2, 1.2, 1.2), "#f0c08a"), ((0, 0, 5.15), (1.35, 1.35, .5), "#5a3420")):
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        o = C.object
+        o.matrix_world = Matrix.Translation(P) @ turned @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(r, 4, "Z") @ Matrix.Translation(a) @ Matrix.Diagonal((*b, 1))
+        o.data.materials.append(D.materials.get("player" + colour) or material("player" + colour, colour=lin(colour)))
 
 S = C.scene
 S.render.engine = "CYCLES"

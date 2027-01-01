@@ -674,6 +674,7 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 			from, to = (was.from + along):Lerp(from, join), (was.to + along):Lerp(to, join)
 			fov, tilt = mix(was.fov, fov, join), was.tilt * (1 - join)
 			upward = V(0, 1, 0):Lerp(upward, join).Unit
+			from = Surfing.dry(from, 4 * waveSize(t))
 		end
 		local calm = ease(0.1, 1, dying(t)) -- down with the wave, to where the next camera starts
 		if calm > 0 then

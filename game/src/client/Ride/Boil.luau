@@ -123,8 +123,8 @@ function Boil.build()
 				if g % 2 == 0 then -9 else 9
 			)
 		end, function(g, j, i)
-			return Vector2.new(i - 1, (j - 1) / (LONG - 1) * 0.9 + g * 0.37)
-		end, Sea.Pictures.wake(), "Streams")
+			return Vector2.new(i - 1, (j - 1) / (LONG - 1) * 2.4 + g * 0.37)
+		end, Sea.Pictures.wake(true), "Streams")
 		ball.part.Parent, streams.part.Parent = folder, folder
 		dark = Stage.part({
 			Name = "Dark",
@@ -215,7 +215,7 @@ function Boil.draw(
 		ball.at[n] = V(q.X * thin, q.Y * tall, q.Z * thin) * size
 		local v = max(0, p:Dot(toEye))
 		local c = DEEP:Lerp(CLEAR, clamp01(v * 0.9 + a * 2.5))
-		c = c:Lerp(hot, clamp01(glow * (0.25 + 0.75 * v ^ 1.4) * 0.85))
+		c = c:Lerp(hot, clamp01(glow * (0.25 + 0.75 * v ^ 1.4) * 0.4))
 		if v > 0.2 then
 			local x, y = p:Dot(right) - fx, p:Dot(over) - fy
 			x, y = x * ct - y * st, x * st + y * ct
@@ -255,7 +255,7 @@ function Boil.draw(
 				* 1.25
 				* ease(0, 0.3, fade)
 			streams.at[n + 1], streams.at[n + 2] = p - side * half, p + side * half
-			local c = SKY:Lerp(hot, clamp01(glow * 0.5))
+			local c = WHITE:Lerp(hot, clamp01(glow * 0.35))
 			streams.color[n + 1], streams.color[n + 2] = c, c
 			n += 2
 		end

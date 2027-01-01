@@ -378,7 +378,7 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 			glow,
 			0.3 + 0.6 * kick + 0.3 * ease(0.84, 1, u),
 			e,
-			0.03 + 0.25 * kick + 0.28 * ease(0.84, 1, u)
+			0.05 + 0.12 * kick + 0.12 * ease(0.84, 1, u)
 		)
 	else
 		local size = (if f.small then 9 else 15) * g * (1 + 0.05 * sin(e * 6))

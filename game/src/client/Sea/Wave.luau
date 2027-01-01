@@ -237,9 +237,8 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 		local rightH = 30 * out * (0.62 + 0.38 * sin(z * 0.0075 + 6.3))
 		local v = v0 + q / TILE
 		local base = (j - 1) * NK
-		local more = (H - h) * wide
-		local foot = cx + X[base + LAST] * (h + more)
-		local head = cx + X[base + FIRST] * (h + more) - along[base + FIRST] * h
+		local foot = cx + X[base + LAST] * mix(h, H, wide)
+		local head = cx + X[base + FIRST] * mix(h, H, wide) - along[base + FIRST] * h
 		local near = abs(z) < 700
 		for i = 1, NK do
 			local n = base + i
@@ -260,7 +259,7 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 				y = y * shelter(r) + shore(r, x * far, z * far, t)
 			end
 			if i >= FIRST and i <= LAST then
-				x = cx + X[n] * (h + more * SPREAD[i])
+				x = cx + mix(X[n] * h, X[(middle - 1) * NK + i] * H, wide * SPREAD[i])
 				at[n] = create(x, y + max(0, Y[n]) * h, q)
 				-- a small wave's ripples lie where the calm sea's do
 				uv[n] = Vector2.new(u0 + mix(along[n] * h, x - crestX, wide) / TILE, v)

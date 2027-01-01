@@ -193,7 +193,7 @@ function Boil.draw(
 		+ 0.25 * kick
 		+ 0.3 * pull
 	local toEye = (eye - at).Unit
-	local right = Vector3.yAxis:Cross(toEye).Unit
+	local right = V(0, 1, 0):Cross(toEye).Unit
 	local over = toEye:Cross(right)
 
 	-- something dark turns over in there, never clear enough to tell what

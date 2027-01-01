@@ -112,7 +112,7 @@ function Sheet.light(self: Sheet, eye: any, all: boolean)
 			local glint = dot(up, unit(view + SUN))
 			c += (SHINE - c) * ((0.24 + 0.62 * f * f * f * f) * sky[n])
 			if glint > 0.9 then
-				c += GOLD * (3.2 * glint ^ 48 * shine[n])
+				c += GOLD * (4.5 * glint ^ 48 * shine[n])
 			end
 			if far > 60 then
 				local to = -dot(view, LOW)

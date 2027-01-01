@@ -72,7 +72,7 @@ end
 Pictures.GREENS = "abcdefgh"
 local function ripples(level: string): (number, number, number, number)
 	local u = (string.find(Pictures.GREENS, level, 1, true) or 0) / #Pictures.GREENS
-	return 3 + u, 11 + 40 * u, 40 + 34 * u, 1 - 0.42 * u
+	return 3 + u, 11 + 40 * u, 40 + 34 * u, 1 - 0.68 * u
 end
 local small: buffer? = nil
 local function halved(): buffer

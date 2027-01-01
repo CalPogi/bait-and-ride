@@ -9,10 +9,10 @@ def warp(a,amt,s):
     u=((noise(5,5,4,s)-.5)*amt*N).astype(int);v=((noise(5,5,4,s+1)-.5)*amt*N).astype(int);return a[(Y+v)%N,(X+u)%N]
 rank=lambda a:np.argsort(np.argsort(a,axis=None,kind='stable')).reshape(a.shape)/a.size
 ridge=lambda a:1-np.abs(a*2-1)*2
-# ripples: thin bright crests, long over U, a few big ones carry many small. h: 2 for a picture of 160 studs, 1 for 80
+# ripples: flat and long over U, drawn in soft tones without outlines; only the finest crests are fully bright. h: 2 for a picture of 160 studs, 1 for 80
 def ripples(h,s=61):
-    r=.10*ridge(warp(noise(15*h,37*h,3,s),.03,s+1))+.42*ridge(warp(noise(38*h,100*h,2,s+4),.012,s+5))+.58*ridge(noise(70*h,170*h,1,s+2))+.42*noise(3*h,5*h,3,s+3)
-    return ss(.40,.95,rank(r))
+    big=ridge(warp(noise(13*h,46*h,2,s),.03,s+1));mid=ridge(warp(noise(26*h,105*h,1,s+4),.02,s+5));fine=ridge(warp(noise(44*h,170*h,1,s+2),.008,s+8))
+    return rank(.30*big+.55*mid+.62*fine+.35*noise(4*h,9*h,3,s+3))**2.1
 tear=rank(noise(60,90,3,37)+.6*noise(140,200,1,38))
 # lace: torn lines between rounded holes, in patches with ragged edges
 def lace(cx,cy,s,w,thick):
@@ -25,9 +25,12 @@ def save(n,bright,foam,dark,foamA):
     d=dark*(1-bright);f=foam*foamA;a=np.maximum(d,f);c=f/np.maximum(f,d+.02)*(.84+.16*noise(50,50,2,40))*(f>.02)
     Image.fromarray((np.clip(np.stack([c,a],-1),0,1)*255).astype('uint8'),'LA').save(f'{out}/look{n}.png');print(n,'foam',(f>.3).mean().round(3),'dark',d.mean().round(2))
 where=rank(warp(noise(4,6,5,31),.12,32));patch=ss(.40,.74,where+.18*(tear-.5))
-f=np.maximum(lace(13,22,41,.06,.27)*np.minimum(1,patch*1.6),.75*lace(30,48,51,.04,.24)*ss(.50,.80,where+.15*(rank(noise(13,19,3,35))-.5)))
+f=np.maximum(lace(15,30,41,.09,.19)*np.minimum(1,patch*1.6),.75*lace(34,62,51,.05,.20)*ss(.50,.80,where+.15*(rank(noise(13,19,3,35))-.5)))
 f*=(.55+.45*ss(.10,.55,rank(noise(48,80,3,39))))*(.80+.20*ss(.05,.35,cells(110,150,47,.02))) # bubbles leave small holes
 W=ripples(2);save('0',W,f,.76,.92)
 S=ripples(1);save('1',S,torn(7,8,.12,25),.84,.72);save('2',S,torn(7,8,.30,35),.75,.8);save('3',S,torn(7,8,.68,45),.5,.9)
 # the tube's wall: navy, drawn into long thin streaks up the wall
-L=ss(.50,1,rank(.42*ridge(warp(noise(18,60,3,71),.09,72))+.45*ridge(warp(noise(34,130,2,73),.05,75))+.55*noise(5,7,4,74)));save('T',L,torn(5,14,.08,55,.16),.42,.45)
+L=rank(.5*ridge(warp(noise(12,90,2,71),.06,72))+.5*ridge(warp(noise(24,190,1,73),.04,75))+.5*noise(4,8,3,74))**2
+# thin torn streaks that fade out
+z=ridge(warp(noise(7,60,3,76),.10,77))+.35*noise(40,160,1,79);k=ss(.955,.998,rank(rank(z)+.55*noise(5,9,3,78)))*ss(.2,.8,noise(12,20,3,80))
+save('T',L,k,.45,.55)

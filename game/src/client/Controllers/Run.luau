@@ -74,11 +74,11 @@ function Run.start()
 		local size = hud.AbsoluteSize
 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		local small = math.min(size.X, size.Y) <= 500 -- the jump button is 70 px there, else 120
-		local d = if touch then (if small then 62 else 100) else 72
+		local d = if touch then (if small then 56 else 100) else 72
 		button.Size = UDim2.fromOffset(d, d)
 		button.Position = if not touch
 			then UDim2.new(1, -56, 1, -56)
-			elseif small then UDim2.new(1, -146, 1, -52)
+			elseif small then UDim2.new(1, -112, 1, -107) -- up and left of it: beside it is the Bag
 			else UDim2.new(1, -240, 1, -150)
 		word.TextSize = d * 0.34
 		local old = button:FindFirstChild("Icon")

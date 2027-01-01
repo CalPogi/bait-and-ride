@@ -6,6 +6,7 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - `rojo serve` only connects in Edit mode, and it sometimes crashes.
 - Fallback push scripts are in the scratchpad: `push-all.ps1` writes `push-all.luau`, which sets every ModuleScript's Source. Run it in Edit mode with `run.ps1 -Steps stop, lua:Edit:push-all.luau, play`.
 - `tools/studio-tests/push.ps1 -Studio <id> <files>` sets the Source of the given scripts (Edit mode only). The Studio id changes at every launch. It does not cover `init.client.luau`.
+- From a script, give `push.ps1` its files as an array (`[string[]]$f = ...; push.ps1 @f -Studio <id>`). One string with all names makes junk folders in the place. (2027-01-02)
 - Lint before pushing: `stylua src; selene src` (in `game/`). Both must be clean.
 
 ## Open screens in Play
@@ -31,6 +32,9 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - `UITextSizeConstraint.MinTextSize` counts real screen px, after UIScale: a floor of 12 cuts words off on a phone. Check every tab at phone size. (2026-12-28)
 - ClipsDescendants ignores UICorner, so round the inner bands themselves.
 
+- A ScrollingFrame's `CanvasSize` in Scale counts from its parent's size, not its own. Scroll every list to its end in a check. (2027-01-02)
+- `TestPilot` has to be set on the client, and a click or key of yours clears it. (2027-01-02)
+
 ## Clicking and phone sizes
 - `user_mouse_input` counts y from below Roblox's top bar: subtract 58 from the y seen in a screenshot.
 - For a phone, set the device in Edit mode with `StudioDeviceSimulatorService:SetDeviceAsync`, then start Play. Call `StopSimulationAsync` afterwards.
@@ -52,6 +56,7 @@ The user wants all testing done **through the Roblox Studio MCP**, never by clic
 - Frame rate read through the MCP is not reliable: Studio slows down when its window is not in front, and most of the frame is then `Present`. Compare script time instead, with LibMP (`rbx-perf-profiling` skill): `Script_Client` and `$namecall` on the main thread.
 - 2026-12-26: `Script_Client` went from 5.7 ms to 1.5 ms a frame after `Bobbing` stopped moving all 94 boats and buoys. The laptop had 0.8 GB of its 7.7 GB memory free during the test, which slows Studio on its own.
 - 2026-12-27, a Legendary ride on the laptop, in Studio: `Script_Client` 3.0 to 4.4 ms a frame (0.5 ms on the dock), `$namecall` 1.7 to 2.8 ms (0.5 ms). The whole frame was 39 to 51 ms (25 ms on the dock); about half is `Present`, waiting for the graphics card. Turn capture on again before each LibMP snapshot, or it can come back empty.
+- 2027-01-02, new play screen on the dock, desktop: `Script_Client` 0.85 ms a frame, `$namecall` 0.67 ms. Opening a page, median of 5: Index 80 ms (60 fish found), Shop 32, Rebirth 23, Store 19, Settings 18, Bag 16, Daily 15.
 - What a part of the picture costs: `tools/studio-tests/frame_cost.luau` takes the water web, the dark outlines and the spray away in turn, on the dock and in a ride, and compares. Nothing of it is in the game.
 - Frame times of two Plays cannot be compared: the same thing measured 3 to 10 ms apart. Build all variants in one Play, switch between them in random order, and compare with none. Fewer draw calls is not always faster: look at triangles too. (2026-12-28)
 - The console warning `203785492 … Asset type does not match` is a sound of the Rojo plugin in Studio, not ours. Players never get it.

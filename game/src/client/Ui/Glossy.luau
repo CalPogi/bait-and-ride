@@ -375,10 +375,11 @@ function Glossy.column(
 	-- wider than the cards by EDGE, or their outlines and ribbons would be cut off at the sides
 	list.Position = UDim2.fromOffset(x - EDGE - s.ox, y - EDGE - s.oy)
 	list.Size = UDim2.fromOffset(w + EDGE * 2, h + EDGE * 2)
-	-- in shares of the view: an offset here does not follow the page's UIScale
-	list.CanvasSize = UDim2.fromScale(0, (tall + EDGE * 2) / (h + EDGE * 2))
+	-- in shares of the frame around the list (not of the list itself), so it follows the page's UIScale
+	list.CanvasSize = UDim2.fromScale(0, (tall + EDGE * 2) / s.root.Size.Y.Offset)
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	list.ScrollBarThickness = 0
+	list.ScrollBarImageTransparency = 1 -- at thickness 0 Roblox still draws a hairline
 	list.ZIndex = s.z + 1
 	list.Parent = s.root
 	local track = frame(s, x + w + 18, y, 20, h, "1356c4", 10)

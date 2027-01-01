@@ -21,12 +21,22 @@ Screens
 - Claim a plot: shown once. Loading: sharp clownfish on the bar.
 
 ## In the code (2027-01-02)
-Play screen, weather card, Shop (rods, bait, boards), Store, Rebirth, Daily with bounties, Fish Index, Settings, catch card and loading screen. `Ui/Glossy` draws the pieces, `Ui/HudParts` the play screen's. A piece is its own picture once a layer named `v3-<piece>` is in `Ui/Layers`, and plain frames in the same place and colours until then, so new art needs no code. The words are always real text. Look at them with `PAGE=store`, `menus` or `play` in [[Preview UI without Studio]]. Not seen in Studio or on a phone yet.
+Play screen, weather card, Shop (rods, bait, boards), Store, Rebirth, Daily with bounties, Fish Index, Settings, catch card and loading screen. `Ui/Glossy` draws the pieces, `Ui/HudParts` the play screen's. A piece is its own picture once a layer named `v3-<piece>` is in `Ui/Layers`, and plain frames in the same place and colours until then, so new art needs no code. The words are always real text. Look at them with `PAGE=store`, `menus` or `play` in [[Preview UI without Studio]]. Seen in Studio: below.
 
 - The play screen has no Bag in the picture; the game keeps it at the end of the hotbar.
 - The bait stock left the play screen: the Shop shows it, with the time to new bait.
 - Settings are saved (`profile.settings`, remote `Setting`).
 - Loading: three layers that move, waiting for their upload (`RIDER` and `MARLIN` in `first/Loading`).
+
+## In Studio (2027-01-02, place version 331, saved, not published)
+Pictures: ![[screens-in-studio-2027-01-02/desktop.jpg]] ![[screens-in-studio-2027-01-02/phone.jpg]]
+
+Checked in Play with `TestSave`, on desktop and simulated iPhone 7 and Galaxy A16 in landscape. Fixed there:
+- Long lists scrolled on into empty space (`Glossy.column`), and showed a hairline beside them.
+- On phones the Run button covered the Bag. It is now up and left of the jump button.
+- Auto-Collect's line was too small to read: now "Collects tank coins".
+
+Differs from the pictures until the `v3-*` layers are uploaded: no fish scales, Run is a word instead of the winged shoe, no icon in the Settings header. Also: the Shop header is green, not teal; the play screen and shops show the anchor coin, rides the star coin; no weekend sign; no rod and bait swap panels; the catch card's rays look green for Common and Rare. The new loading screen is not in the place. The smallest words on phones are about 8 px ("Rod skin", "Ink trail", the Index's rarity chips).
 
 **Still open:** rebirth resets boards today and whether it should is Kiel's open choice; boards still change stats. Shark and Galaxy Board prices (80M, 1B) are placeholders.
 

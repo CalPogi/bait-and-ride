@@ -42,6 +42,8 @@ local at: { Vector3 }, uv: { Vector2 } = {}, {}
 local shown: { number } = table.create(BANDS, 0)
 local base: { Vector3 }, out: { Vector3 } = {}, {}
 local turn = 0
+local HOP = 64
+local begun = -1
 
 local function place(b: number, j: number, i: number): number
 	return ((b - 1) * ROWS + j - 1) * PLACES + i
@@ -59,7 +61,7 @@ function Froth.build(folder: Instance)
 		local far = Vector3.new(
 			if n % 2 == 0 then 70 else -70,
 			if n % 4 < 2 then 60 else -60,
-			if n % 8 < 4 then 190 else -190
+			if n % 8 < 4 then 240 else -240
 		)
 		vid[n] = m:AddVertex(far)
 		uid[n] = m:AddUV(Vector2.zero)
@@ -99,7 +101,11 @@ function Froth.draw(lane: CFrame, bands: { [number]: Band }, wall: Wall, rider: 
 		return
 	end
 	turn += 1
-	local mid = Vector3.new(0, 30, -rider - 130)
+	-- the mesh stands still and jumps ahead now and then, so that only what changes has to be worked out
+	local start = rider // HOP * HOP
+	local hop = start ~= begun
+	begun = start
+	local mid = Vector3.new(0, 30, -start - 180)
 	for b = 1, BANDS do
 		local band = bands[b]
 		if not band or band.seen <= 0 then
@@ -118,21 +124,21 @@ function Froth.draw(lane: CFrame, bands: { [number]: Band }, wall: Wall, rider: 
 		shown[b] = band.id
 		local ahead = band.from - rider
 		local every = if ahead < NEAR then 1 elseif ahead < FAR then 3 else 6
-		local look = fresh or (turn + b) % every == 0
+		if not (fresh or hop or (turn + b) % every == 0) then
+			continue
+		end
 		local length = 30
 		for j = 1, ROWS do
 			local along = (j - 1) / (ROWS - 1)
 			local r = band.from + band.long * along
 			local low = band.low + band.lowTurn * along
 			local top = band.top + band.topTurn * along
-			if look then
-				for i = 1, PLACES, 2 do
-					local n = place(b, j, i)
-					base[n], out[n] = wall(r, low + (top - low) * (i - 1) / (PLACES - 1))
-					if i > 1 then
-						base[n - 1] = (base[n - 2] + base[n]) / 2
-						out[n - 1] = (out[n - 2] + out[n]) / 2
-					end
+			for i = 1, PLACES, 2 do
+				local n = place(b, j, i)
+				base[n], out[n] = wall(r, low + (top - low) * (i - 1) / (PLACES - 1))
+				if i > 1 then
+					base[n - 1] = (base[n - 2] + base[n]) / 2
+					out[n - 1] = (out[n - 2] + out[n]) / 2
 				end
 			end
 			local first = place(b, j, 1)
@@ -163,9 +169,7 @@ function Froth.draw(lane: CFrame, bands: { [number]: Band }, wall: Wall, rider: 
 							+ band.id * 0.23
 							+ t * (if layer == 1 then 0.25 else 0.35)
 					)
-					if fresh or look then
-						m:SetColorAlpha(cid[n], seen)
-					end
+					m:SetColorAlpha(cid[n], seen)
 				end
 			end
 		end

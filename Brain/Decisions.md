@@ -450,3 +450,5 @@ Newest first. Each one has a date and a **Why**.
   **Why:** Kiel on version 1: "should be the same art style as the icons of fishes", "make the weahter much better", "looks redicoulous", "could be better, learn first".
 - **2027-01-02: No Sell button on the catch screen.** Only Put in tank and Keep.
   **Why:** Kiel: "remove sell".
+- **2027-01-02: The new screens are generated with ChatGPT, not drawn by code.** All in one chat so the icons match; on the board before anything goes into the game.
+  **Why:** Kiel on version 2: "Still not good, why not just generate it with a image generation", and "Make sure to generate consistent icons".

@@ -53,7 +53,8 @@ local function look(level: string): SurfaceAppearance
 	if looks[level] then return looks[level]:Clone() end
 	local f = raw("look" .. level)
 	local n = sqrt(buffer.len(f) / 2)
-	local color = picture(n, n, function(i) local c = rd(f, i * 2) / 255 return mix(3, 243, c) // 1, mix(11, 242, c) // 1, mix(40, 238, c) // 1, rd(f, i * 2 + 1) end)
+	local gain = level == "T" and 1.45 or level == "0" and 0.35 or 1 -- more foam in the tube, hardly any on the open sea
+	local color = picture(n, n, function(i) local c = rd(f, i * 2) / 255 return mix(4, 243, c) // 1, mix(19, 242, c) // 1, mix(58, 238, c) // 1, min(255, rd(f, i * 2 + 1) * (c > 0.2 and gain or level == "C" and 0.5 or 1)) // 1 end)
 	local s = AssetService:CreateSurfaceAppearanceAsync({ ColorMap = color, NormalMap = normalMap, RoughnessMap = roughMap })
 	s.AlphaMode = Enum.AlphaMode.Overlay
 	looks[level] = s
@@ -126,7 +127,7 @@ local KIND = {
 local TILE = 80
 local V3, dot, cross, unit = vector.create, vector.dot, vector.cross, vector.normalize
 local SUN = Vector3.new(0.62, 0.25, -1).Unit :: any
-local SKY, GOLD = V3(0.40, 0.50, 0.66), V3(1, 0.86, 0.62)
+local SKY, GOLD = V3(0.40, 0.50, 0.66), V3(1, 0.85, 0.66)
 local function water(kind: string)
 	local K = (KIND :: any)[kind]
 	local b = raw("sheet" .. kind)
@@ -138,7 +139,7 @@ local function water(kind: string)
 	local SX, SY, AM = floats(N), floats(N), floats(N)
 	local POS, NOR, UVS = table.create(N, Vector3.zero :: any), table.create(N, Vector3.yAxis :: any), table.create(N, Vector2.zero)
 	local i0, i1 = nk, 1 -- first and last column on the wave
-	for i = 1, nk do if KX[i] > 1e8 then i0 = min(i0, i) i1 = i else KX[i] = clamp(KX[i], -4100, 4100) end end
+	for i = 1, nk do if KX[i] > 1e8 then i0 = min(i0, i) i1 = i else KX[i] = clamp(KX[i], -4100, 3600) end end
 	local AR = table.create(N, 0) -- length of the wave's skin from its foot, for a wave of height 1
 	local mid0 = 1
 	for j = 1, nq do
@@ -160,7 +161,7 @@ local function water(kind: string)
 			local r, g, bl = mix(0.025, 0.07, m), mix(0.34, 0.60, m), mix(0.40, 0.50, m)
 			local top = ease(0.86, 1.02, up) * 0.7
 			r, g, bl = mix(r, 0.20, top), mix(g, 0.70, top), mix(bl, 0.60, top)
-			BASE[n] = V3(mix(mix(0.02, 0.03, nv), r, gl), mix(mix(0.075, 0.13, nv), g, gl), mix(mix(0.21, 0.27, nv), bl, gl))
+			BASE[n] = V3(mix(mix(0.02, 0.03, nv), r, gl), mix(mix(0.09, 0.15, nv), g, gl), mix(mix(0.26, 0.32, nv), bl, gl))
 			COL[n] = Color3.new(BASE[n].x, BASE[n].y, BASE[n].z)
 			GREEN[n] = gl
 			local tube = k >= 8 and ease(-45, 10, q) * (1 - ease(150, 200, q)) or 0
@@ -184,7 +185,7 @@ local function water(kind: string)
 		t[n], t[n + 1], t[n + nk], t[n + nk + 1] = true, true, true, true
 	end end
 	for n = 1, N do
-		if touchC[n] then SHINE[n], GREEN[n] = 0, max(GREEN[n], 0.05) if touchR[n] and AM[n] < 0.27 then BASE[n] = V3(0.014, 0.055, 0.17) end end
+		if touchC[n] then SHINE[n], GREEN[n] = 0, max(GREEN[n], 0.05) if touchR[n] and AM[n] < 0.27 then BASE[n] = V3(0.016, 0.078, 0.235) end end
 	end
 	-- a mesh may be 2048 studs across at most, so the sheet is cut into tiles of up to 1950
 	local function tiles(n: number, at: (number) -> number): { number }
@@ -285,19 +286,19 @@ local function water(kind: string)
 					local k = BASE[n]
 					local sp = dot(nn, unit(V + L))
 					k += (SKY - k) * ((0.03 + 0.62 * f * f * f * f) * (touchC[n] and 0 or 1))
-					if sp > 0.82 then k += GOLD * (2.3 * sp ^ 22 * SHINE[n]) end
+					if sp > 0.86 then k += GOLD * (1.35 * sp ^ 34 * SHINE[n]) end
 					COL[n] = Color3.new(min(1, k.x), min(1, k.y), min(1, k.z))
 				end
 			end
 		end
 	end
-	function S.send()
+	function S.send(all: boolean?)
 		for a, p in PIECE do
 			local ix, P, N2, U = p.ix, p.P, p.N, p.U
 			local mid = p.mid
 			for a = 1, #ix do local n = ix[a] P[a], N2[a], U[a] = POS[n] - mid, NOR[n], UVS[n] end
 			p.mesh:BatchSetValues(p.vid, P) p.mesh:BatchSetValues(p.nid, N2) p.mesh:BatchSetValues(p.uid, U)
-			if a % 3 == phase then
+			if all or a % 3 == phase then
 				local C = p.C
 				for a = 1, #ix do C[a] = COL[ix[a]] end
 				p.mesh:BatchSetValues(p.cid, C)
@@ -368,12 +369,12 @@ local function setLight()
 	for lat = -90, 90, 3 do Lighting.GeographicLatitude = lat for c = 0, 24, 0.1 do Lighting.ClockTime = c local d = Lighting:GetSunDirection():Dot(want) if d > best then best, bt, bl = d, c, lat end end end
 	Lighting.GeographicLatitude, Lighting.ClockTime = bl, bt
 	print("[water] sun", bt, bl, "match", best)
-	Lighting.Brightness, Lighting.ExposureCompensation = 2.2, 0
-	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(150, 160, 175), Color3.fromRGB(170, 180, 195)
-	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.3
+	Lighting.Brightness, Lighting.ExposureCompensation = Workspace:GetAttribute("WaterSun") or 0.7, 0 -- a stronger sun lays a grey-purple sheen over smooth water at low graphics
+	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(190, 198, 212), Color3.fromRGB(205, 213, 226)
+	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = 0.35, 0.2
 	Lighting.ColorShift_Top = Color3.fromRGB(40, 26, 8)
 	Lighting.GlobalShadows = true
-	Lighting.FogStart, Lighting.FogEnd = 60, 2200
+	Lighting.FogStart, Lighting.FogEnd = 220, 2100
 end
 
 local HAZE: { Color3 } = {}
@@ -465,16 +466,20 @@ do
 	s.AlphaMode = Enum.AlphaMode.Transparency s.Parent = wakePart wakePart.Transparency = 0.02 wakePart.Parent = stage
 end
 local wp, wuv = table.create(#wv), table.create(#wv)
+local drawn = -1
 local function drawWake(f: number, z: number)
+	if f == drawn then return end -- the film has 30 steps a second
+	drawn = f
 	local o = f * (WROWS * 10 + 1) * 2
 	local n = buffer.readi16(WK, o)
 	wakePart.LocalTransparencyModifier = n > 1 and 0 or 1
 	if n < 2 then return end
+	local E = pose(f, 37).Position - Vector3.new(0, 0, z) -- 6% nearer the eye, against being covered by these coarser sheets; the wake still drops out for moments, see the vault note
 	for j = 0, WROWS - 1 do
 		local r = min(j, n - 1)
 		for i = 0, 2 do
 			local a = o + 2 + (r * 10 + i * 3) * 2
-			wp[j * 3 + i + 1] = Vector3.new(buffer.readi16(WK, a) / 16, buffer.readi16(WK, a + 2) / 16, buffer.readi16(WK, a + 4) / 16)
+			wp[j * 3 + i + 1] = Vector3.new(buffer.readi16(WK, a) / 16, buffer.readi16(WK, a + 2) / 16, buffer.readi16(WK, a + 4) / 16):Lerp(E, 0.06)
 			wuv[j * 3 + i + 1] = Vector2.new(i / 2, buffer.readi16(WK, o + 2 + (r * 10 + 9) * 2) / 16 / 26)
 		end
 	end
@@ -523,6 +528,7 @@ print(string.format("[water] built in %.1f s", os.clock() - started))
 Workspace:SetAttribute("WaterReady", true)
 
 local cam = Workspace.CurrentCamera
+local lastLook, lastRide = Vector3.zero, false
 local fillMs, sendMs, clock, shown = 0, 0, 0, ""
 RunService.RenderStepped:Connect(function(dt)
 	cam.CameraType = Enum.CameraType.Scriptable
@@ -532,13 +538,15 @@ RunService.RenderStepped:Connect(function(dt)
 	local f = frameAt(t)
 	local s, ride = state(f)
 	cam.CFrame, cam.FieldOfView = pose(f, 37), num(f, 10)
+	local cut = cam.CFrame.LookVector:Dot(lastLook) < 0.9 or ride ~= lastRide -- a cut to another view: paint every colour at once
+	lastLook, lastRide = cam.CFrame.LookVector, ride
 	haze(cam.CFrame.LookVector)
 	local sea = ride and SEA.G or SEA.O
 	local which = ride and "G" or "O"
 	if which ~= shown then shown = which SEA.G.show(ride) SEA.O.show(not ride) for _, p in dockParts do p.LocalTransparencyModifier = 0 end for _, e in { crashE, lipE, mouthE, tailE } do e.Enabled = ride end end
 	if not Workspace:GetAttribute("WaterFreeze") then
-		local a = os.clock() sea.fill(s, cam.CFrame.Position)
-		local b = os.clock() sea.send()
+		local a = os.clock() sea.fill(s, cam.CFrame.Position, cut)
+		local b = os.clock() sea.send(cut)
 		local c = os.clock()
 		fillMs, sendMs = mix(fillMs, (b - a) * 1000, 0.05), mix(sendMs, (c - b) * 1000, 0.05)
 	end

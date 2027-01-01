@@ -41,3 +41,33 @@ The fill maths is the biggest single cost, and slow frames are probably also wha
 Still different from the film: the open sea is greyer, foam is a net of cells where the film has torn streaks, glints on the near wall are large blobs, the horizon haze stops at a visible edge, the green glow reaches less far down the face, and there is less loose spray.
 
 Not tested: a phone, a live server, more than one player.
+
+## Step 3: the lighter version, 2027-01-01
+`water-light.client.luau`, built with `pack.py --light`. Film, low and level 21 side by side: `shots/step3-sheet-1.jpg` and `-2.jpg`; rides: `shots/step3-ride-low.mp4`, `shots/step3-ride-high.mp4`. Low is level 3. **The sea now keeps its glitter, foam and green at low graphics, and runs about twice as fast as the first version.**
+
+Ride on the laptop, measured 10 s or more after WaterReady over 6 s, 1302 x 596 view. The same few minutes for both versions; Bait & Ride was open in a second Studio but not playing (it still used more than a processor core), 0.8 GB memory free:
+
+| | light, level 3 | light, level 21 | first, level 3 | first, level 21 |
+|---|---|---|---|---|
+| frames a second | 47 | 50 | 27 | 25 |
+| slowest frame | 35 ms | 28 ms | 71 ms | 93 ms |
+| script, fill + send | 1.7 + 1.0 ms | 1.6 + 1.0 ms | 12.5 + 2.1 ms | 11.6 + 1.7 ms |
+| drawing (GPU) | 0.8 ms | 2.4 ms | 3.3 ms | 7.2 ms |
+| triangles, draw calls | 6,773, 18 | 3,867, 12 | 11,382, 16 | 10,765, 16 |
+| memory, whole client | 650 MB | 678 MB | 1,135 MB | 1,224 MB |
+
+Triangles and draw calls change with the view, so compare them loosely. Memory drifts between runs (the first version read 718 MB in step 2). The light version was measured before the two small changes marked * below; fill and send afterwards read 1.9 + 1.0 ms.
+
+Changed while tuning:
+- The far edge of the sheet is pulled in from 4,100 to 3,600 studs: one cell was wider than the 2,048 limit.
+- **A strong sun (`Lighting.Brightness` 2.2) lays a grey-purple sheen over smooth water at low graphics.** 0.7 with a brighter ambient gives clean navy.
+- Fog starts at 220 instead of 60, glitter is narrower, navy is lighter, hardly any white spots on the open sea, more foam in the tube, fainter dark strokes on the green.
+- * All colours are repainted at once at a camera cut. With a third of the rows a frame, old glitter stayed for two frames after a cut.
+- * The wake is drawn 6% nearer the eye. This did not cure the fault below.
+
+Still wrong:
+- **The wake drops out for up to about 0.4 s at certain moments**, at both levels, for example near film second 34. It comes back when the water is hidden. Lead, not tested: its part stays a flat 2 x 39 box at sea level, inside the wave, so Roblox may skip it as hidden. Centre the part on the wake.
+- The horizon edge is visible. Near-camera foam is large, flat and blocky. Foam in the tube is white patches where the film has a thin blue-grey sheet. Glitter is blue-white, the film's is warm. At level 21, glints close to the camera are brown-grey blobs.
+- The green on the near wall reaches less far down than in the film.
+
+Not tested: a phone, a live server, more than one player. The stills were taken before the two * changes.

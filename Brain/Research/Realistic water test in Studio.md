@@ -71,3 +71,29 @@ Still wrong:
 - The green on the near wall reaches less far down than in the film.
 
 Not tested: a phone, a live server, more than one player. The stills were taken before the two * changes.
+
+## The game's own sea modules, first run (2027-01-01)
+
+`game/src/client/Sea` in an empty place (`tools/sea/test-place.py`), on the same laptop, graphics Automatic. It ran with no script errors. Pictures: `tools/studio-tests/water/shots/sea-*.jpg`, all from commit e5eaf03.
+
+| | dock | ride |
+|---|---|---|
+| frames a second | 52 | 55 |
+| slowest frame in 15 s | 47 ms | 46 ms |
+| script a frame (SeaMs) | 2.2 ms | 2.6 ms |
+| triangles, draw calls | 4,896, 12 | 4,187, 17 |
+| memory, whole client | 612 MB | 708 MB |
+
+**Unreliable:** the Bait & Ride window was open and in Play, and free memory was not read at the time. Memory swung between 510 and 637 MB over 40 s without growing. From Play to ready: 3.3 and 4.6 s on two runs.
+
+Learned:
+- **Painted water must face away from Roblox's sun.** Its normals all point away from the sun (`Sheet.AWAY`), so the sun lays no grey-purple sheen on navy and the islands can keep a proper sun. It also saves sending normals every frame.
+- **Roblox hides a mesh by the box it had when it was made.** Far pieces raised later vanished now and then; built at full height they stayed.
+- **The far edge is raised to the camera's height inside the haze** (`SeaShape.rim`), so it lies on the horizon from any height.
+- Two pictures side by side need the same dark tone where they meet, and the bright gaps must close over a few columns before it. Then no line shows.
+
+Still wrong:
+- **Calm to ride is a visible jump** (`sea-dock.jpg`, `sea-swap.jpg`): the wave and the side ridges are there at once and the ride's sheet is coarser near the dock. Needs a camera cut, or a finer sheet with a wave that grows. The way back was not looked at; the swell will jump there too.
+- The board and its trail sank at the foot of the wave while it fades (`sea-19.jpg`). By the numbers the ride was up to 0.7 studs off the drawn water, 1.3 while it fades. `SeaShape.skin` now follows the drawn points; not run in Studio yet.
+- In the tube the foam streaks also cross the clear stretch, so "stay between" is hard to read at seconds 9 and 13.
+- From high up the foam repeats in a grid and the haze is a flat grey band. Glitter is blue-white, the film's is warm.

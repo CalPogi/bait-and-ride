@@ -1,15 +1,19 @@
-# python pack.py OUT.rbxlx (needs numpy, pillow, zstandard; reads data/) : an empty place with the water test inside. Nothing in it needs an upload.
+# python pack.py OUT.rbxlx [--light] (needs numpy, pillow, zstandard; reads data/) : an empty place with the water test inside. Nothing in it needs an upload.
 import zstandard,gzip,os,json,struct,base64,sys,numpy as np
 from PIL import Image
 from xml.sax.saxutils import escape
-out=os.path.abspath(sys.argv[1]);here=os.path.dirname(os.path.abspath(__file__));src=open(os.path.join(here,'water.client.luau'),encoding='utf8').read();os.chdir(os.path.join(here,'data'))
+out=os.path.abspath(sys.argv[1]);here=os.path.dirname(os.path.abspath(__file__));light='--light' in sys.argv;src=open(os.path.join(here,'water-light.client.luau' if light else 'water.client.luau'),encoding='utf8').read();os.chdir(os.path.join(here,'data'))
 A=json.load(gzip.open('probe.json.gz','rt'));D={}
-S=json.load(gzip.open('sheets.json.gz','rt'))
+S=json.load(gzip.open('sheets-light.json.gz' if light else 'sheets.json.gz','rt'))
 for n,s in S.items():
     v=np.array(s['V'],dtype='f4');D['sheet'+n]=np.concatenate([np.array([len(s['QS']),len(s['KS'])],'f4'),np.array(s['QS'],'f4'),np.array([k[0] for k in s['KS']],'f4'),np.array([1e9 if k[1] is None else k[1] for k in s['KS']],'f4'),v[:,0],v[:,1],v[:,2]]).tobytes()
 g=lambda n,sz=None:np.asarray(Image.open(n).resize((sz,sz),Image.LANCZOS) if sz else Image.open(n))
-D['normal']=g('normal.png')[...,:3].tobytes();D['white']=g('white.png').tobytes()
-for l in '0123T':D['foam'+l]=g(f'foam{l}.png').tobytes()
+D['normal']=g('normal.png')[...,:3].tobytes()
+if light:
+    for l in '0C123T':D['look'+l]=g(f'look{l}.png',512 if l in 'C3' else None).tobytes()
+else:
+    D['white']=g('white.png').tobytes()
+    for l in '0123T':D['foam'+l]=g(f'foam{l}.png').tobytes()
 D['wakeA']=g('wake.png').tobytes();D['wakeW']=g('wakew.png').tobytes();D['puff']=g('puff.png').tobytes()
 for k in('Ft','Bk','Lf','Rt','Up','Dn'):D['sky'+k]=np.asarray(Image.open(f'sky-{k}.png').convert('RGB').resize((32,32) if k=='Dn' else (384,384),Image.LANCZOS)).tobytes()
 REC=49;fr=[];W=40;wk=b''

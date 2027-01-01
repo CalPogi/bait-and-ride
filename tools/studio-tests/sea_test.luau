@@ -33,6 +33,7 @@ local _, flat = SeaShape.skin({ z = -900, t = 30, lock = 25, size = 0 }, 0, 9)
 assert(math.abs(flat) < 8, "no wave at size 0")
 local q = { z = -900, t = 10, lock = 1e9, size = 0 }
 assert(math.abs(SeaShape.around(q, 30, -900) - SeaShape.height(30, -900, 10)) < 1e-9, "the same sea before the wave comes")
+assert(math.abs(SeaShape.around({ z = -900, t = 50, lock = 30, size = 0 }, 30, -900) - SeaShape.height(30, -900, 50)) < 1e-9, "and the same after it has died")
 local a = os.clock() for i = 1, 20000 do SeaShape.face(w, 10, (i % 100) / 100) end
 print("face", (os.clock() - a) / 20000 * 1e6, "microseconds") print("ok")
 

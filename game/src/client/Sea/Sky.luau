@@ -90,7 +90,7 @@ function Sky.build()
 	end
 	s.Parent = Lighting
 	sky = s
-	Lighting.FogStart, Lighting.FogEnd = 220, 2200
+	Lighting.FogStart, Lighting.FogEnd = 40, 1600
 end
 
 -- The haze takes the painted horizon's colour where the camera looks.

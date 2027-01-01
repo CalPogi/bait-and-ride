@@ -93,7 +93,15 @@ Learned:
 - Two pictures side by side need the same dark tone where they meet, and the bright gaps must close over a few columns before it. Then no line shows.
 
 Still wrong:
-- **Calm to ride is a visible jump** (`sea-dock.jpg`, `sea-swap.jpg`): the wave and the side ridges are there at once and the ride's sheet is coarser near the dock. Needs a camera cut, or a finer sheet with a wave that grows. The way back was not looked at; the swell will jump there too.
+- **Calm to ride was a visible jump** (`sea-dock.jpg`, `sea-swap.jpg`), mostly because the test started the wave at full size. Since 3b1ba01 the wave grows out of the calm sea: at size 0 its sheet has the calm sea's shape (within 2.3 studs near the player), colour and ripple pattern. Checked offline only, not in Studio; always start and end a ride at size 0.
 - The board and its trail sank at the foot of the wave while it fades (`sea-19.jpg`). By the numbers the ride was up to 0.7 studs off the drawn water, 1.3 while it fades. `SeaShape.skin` now follows the drawn points; not run in Studio yet.
 - In the tube the foam streaks also cross the clear stretch, so "stay between" is hard to read at seconds 9 and 13.
 - From high up the foam repeats in a grid and the haze is a flat grey band. Glitter is blue-white, the film's is warm.
+
+## Second look: closer to the film (2027-01-01)
+Kiel on the first version in the game: "still aint the same", "not even the same". Measured against whole-catch-4.mp4, then tuned outside Studio with `tools/studio-tests/water/preview-calm.py` and `preview-ride.py`, which draw the game's own `Calm.luau` and `Wave.luau` (the picture of the old calm sea matched Studio's).
+- New pictures (`tex3.py`): finer, softer ripples and patches of white lace on the open water, which now repeats after 160 studs. The tube's wall is nearly smooth navy.
+- Green reaches far down the face. It goes over into navy in four steps (levels C, G, F, 0) that share one ripple pattern.
+- The water fades into a cool haze, warm towards the sun; fog runs from 40 to 1600 studs.
+- Cannot be reached: ripples that bend the light one by one, as the film's shader does. Ours are painted, so close to the camera they stay softer, and the sun's path glitters less finely.
+- Not run in Studio yet.

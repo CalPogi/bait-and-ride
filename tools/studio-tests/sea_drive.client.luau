@@ -1,5 +1,6 @@
 -- Shows the game's own sea modules in an empty place (built by tools/sea/test-place.py). Not in the game.
--- Workspace attributes: View = "dock", "swap" (the same with the ride's sheet, its wave 6 s away to the left), "out", "up", "ride"; Hold = seconds into the ride to stand still at (nil plays).
+-- Workspace attributes: View = "dock", "swap" (the same with the ride's sheet, its wave 6 s away to the left), "back" (far out, the wave dies and the calm sea takes over),
+-- "out", "up", "ride", "film" (calm, the wave grows, a cut to the ride from second 4 on); Hold = seconds into the ride to stand still at (nil plays).
 -- Results: SeaReady, SeaError, SeaMs (script time a frame of the sea).
 local RunService, ReplicatedStorage, Workspace = game:GetService("RunService"), game:GetService("ReplicatedStorage"), game:GetService("Workspace")
 local Sea, SeaShape = require(script.Parent:WaitForChild("Sea")), require(ReplicatedStorage.Shared.SeaShape)
@@ -35,8 +36,13 @@ RunService:BindToRenderStep("Drive", Enum.RenderPriority.Camera.Value + 1, funct
 	local hold = Workspace:GetAttribute("Hold")
 	clock = (clock + dt) % 20
 	local lane = Sea.lane()
+	local T = hold or clock
+	if view == "film" then
+		if clock < 4.4 then view = if clock < 1 then "dock" else "swap" else view = "ride" end
+		T = if view == "ride" then clock - 0.4 else clock - 1
+		began = Sea.now() - T
+	end
 	if view == "ride" then
-		local T = hold or clock
 		if hold or clock < dt * 1.5 then began = Sea.now() - T end
 		local w, p, n = at(T, began)
 		Sea.ride(w)
@@ -60,10 +66,13 @@ RunService:BindToRenderStep("Drive", Enum.RenderPriority.Camera.Value + 1, funct
 		end
 		Sea.wake(lane, trail)
 	else
-		Sea.ride(if view == "swap" then { z = -900, t = Sea.now(), lock = began + 3.4, size = smooth(0, 2.6, clock) } else nil)
+		if hold then began = Sea.now() - hold end
+		Sea.ride(if view == "swap" then { z = -900, t = Sea.now(), lock = began + 3.4, size = smooth(0, 2.6, T) }
+			elseif view == "back" and T < 1.6 then { z = -1500, t = Sea.now(), lock = began - 15, size = 1 - smooth(0, 1.6, T) } else nil)
 		cam.FieldOfView = 62
 		cam.CFrame = lane * (({
 			swap = CFrame.lookAt(Vector3.new(6, 11, -226), Vector3.new(0, 3, -330)),
+			back = CFrame.lookAt(Vector3.new(40, 26, -1480), Vector3.new(0, 6, -1640)),
 			dock = CFrame.lookAt(Vector3.new(6, 11, -226), Vector3.new(0, 3, -330)),
 			out = CFrame.lookAt(Vector3.new(60, 22, -430), Vector3.new(-10, 4, -240)),
 			up = CFrame.lookAt(Vector3.new(0, 160, -60), Vector3.new(0, 0, -420)),

@@ -33,7 +33,7 @@ local Q, K, FLAT, X, Y, FOAM =
 	WaveSkin.Q, WaveSkin.K, WaveSkin.FLAT, WaveSkin.X, WaveSkin.Y, WaveSkin.FOAM
 local NQ, NK = #Q, #K
 local FIRST, LAST = SeaShape.FIRST, SeaShape.LAST
-local TILE = Sheet.TILE
+local TILE, WRAP = Sheet.TILE, Sheet.WRAP
 local REACH = { -3600, 3200 } -- the sea's edge lies inside the haze
 
 local column: { number } = {} -- where the flat columns are, from the crest
@@ -65,8 +65,9 @@ local function levelOf(j: number, i: number): string
 	if K[i] >= 8.4 and q > -30 and q < 170 and foam > 0.12 and foam < 0.9 then
 		return "T"
 	end
-	if foam < 0.27 and max(green[n], green[n + 1], green[n + NK], green[n + NK + 1]) > 0.1 then
-		return "C"
+	local lit = (green[n] + green[n + 1] + green[n + NK] + green[n + NK + 1]) / 4
+	if foam < 0.27 and lit > 0.06 then
+		return if lit > 0.55 then "C" elseif lit > 0.27 then "G" else "F"
 	end
 	return if foam < 0.10 then "0" elseif foam < 0.27 then "1" elseif foam < 0.5 then "2" else "3"
 end
@@ -87,52 +88,27 @@ for j = 1, NQ do
 		local up = if FLAT[i] > 1e8 then max(0, Y[n]) else 0
 		local back = 1 - ease(7.2, 8.7, K[i])
 		-- light comes through where the wave is thin
-		local thin = up + 0.2 * math.noise(i * 0.34, q * 0.012, 3)
-		local g = max(ease(0.56, 0.90, thin), ease(0.10, 0.42, thin) * back)
-			* ease(0.12, 0.42, up + (if up > 0 then 0.25 * back else 0))
+		local thin = up + 0.28 * math.noise(i * 0.34, q * 0.012, 3)
+		local g = max(ease(0.16, 0.62, thin), ease(0.10, 0.42, thin) * back)
+			* ease(0.08, 0.34, up + (if up > 0 then 0.25 * back else 0))
+		local tube = if K[i] >= 8 then ease(-45, 10, q) * (1 - ease(150, 200, q)) else 0
+		g *= 1 - 0.85 * tube * ease(8.4, 9, K[i]) -- the tube's wall is navy, only the lip stays green
 		local deep = ease(0.1, 0.5, up) * 0.8
 		local m = ease(0.35, 0.95, thin + 0.15 * back)
 		local top = ease(0.86, 1.02, up) * 0.7
-		local navy = create(mix(0.02, 0.03, deep), mix(0.09, 0.15, deep), mix(0.26, 0.32, deep))
+		local navy = create(mix(0.045, 0.04, deep), mix(0.085, 0.15, deep), mix(0.20, 0.30, deep))
 		local teal = create(mix(0.025, 0.07, m), mix(0.34, 0.60, m), mix(0.40, 0.50, m))
 		teal += (create(0.20, 0.70, 0.60) - teal) * top
 		own[n] = navy + (teal - navy) * g
 		green[n] = g
-		local tube = if K[i] >= 8 then ease(-45, 10, q) * (1 - ease(150, 200, q)) else 0
-		sheet.shine[n] = (1 - 0.6 * g) * (1 - 0.75 * tube)
+		sheet.shine[n] = (1 - 0.85 * g) * (1 - tube)
+		sheet.sky[n] = (1 - 0.6 * g) * (1 - 0.88 * tube)
 	end
 end
-do -- where green meets rippled water both start from the dark ripple's colour, so no seam shows
-	local DARK = create(0.012, 0.043, 0.157)
-	local ripple = table.create(NQ * NK, false)
-	for j = 1, NQ - 1 do
-		for i = 1, NK - 1 do
-			local n = (j - 1) * NK + i
-			local list = if levelOf(j, i) == "C" then sheet.calm else ripple
-			list[n], list[n + 1], list[n + NK], list[n + NK + 1] = true, true, true, true
-		end
-	end
-	for n = 1, NQ * NK do
-		if sheet.calm[n] then
-			sheet.shine[n] = 0
-			if ripple[n] and FOAM[n] < 0.27 then
-				own[n] = DARK
-			end
-		elseif FOAM[n] < 0.27 then
-			-- and the ripples' bright gaps close over a few columns before they stop
-			local i = (n - 1) % NK + 1
-			for d = 1, 3 do
-				if (i > d and sheet.calm[n - d]) or (i + d <= NK and sheet.calm[n + d]) then
-					local u = 1 - d / 4
-					own[n] += (DARK - own[n]) * u
-					sheet.shine[n] *= 1 - u
-					break
-				end
-			end
-		end
-		sheet.base[n] = own[n]
-	end
+for n = 1, NQ * NK do
+	sheet.base[n] = own[n]
 end
+local ownShine, ownSky = table.clone(sheet.shine), table.clone(sheet.sky)
 
 local Wave = {}
 Wave.puff = nil :: Content?
@@ -143,16 +119,19 @@ local flatX: { number } = table.create(NK, 0) -- where each column is, and how m
 local hush: { number } = table.create(NK, 0)
 
 -- White water below the clear stretch of the tube's wall and a pale curtain above it, near the rider.
-local NAVY, STILL = create(0.02, 0.09, 0.26), create(0.016, 0.066, 0.21) -- STILL: where no ripples are drawn
+local NAVY = create(0.045, 0.085, 0.20) -- as in Calm
 local WHITE, CURTAIN = create(0.93, 0.95, 0.96), create(0.76, 0.89, 0.94)
 local faded = 0
+local slid = 0
 local function edges(w: Wave)
 	-- a small wave has the calm sea's colour, so that it can take over from it unseen
 	local fade = 1 - ease(0.1, 0.7, w.size)
 	if fade ~= faded then
 		faded = fade
 		for n = 1, NQ * NK do
-			sheet.base[n] = own[n] + ((if sheet.calm[n] then STILL else NAVY) - own[n]) * fade
+			sheet.base[n] = own[n] + (NAVY - own[n]) * fade
+			sheet.shine[n] = mix(ownShine[n], 1, fade)
+			sheet.sky[n] = mix(ownSky[n], 1, fade)
 		end
 		table.clear(touched)
 	end
@@ -176,8 +155,11 @@ local function edges(w: Wave)
 				continue
 			end
 			local s = (K[i] - k0) / (k1 - k0)
-			local under, over = ease(low + 0.03, low - 0.05, s), ease(high - 0.03, high + 0.05, s)
-			local a = max(under, over) * near * tube * 0.9
+			-- a white line at the foot, a curtain that thins out towards the roof
+			local under = ease(low + 0.03, low - 0.03, s) * (1 - ease(low - 0.06, low - 0.2, s))
+			local over = ease(high - 0.03, high + 0.05, s)
+				* (1 - 0.6 * ease(high + 0.05, high + 0.3, s))
+			local a = max(under, over) * near * tube * 0.7
 			if a > 0.01 then
 				local n = (j - 1) * NK + i
 				sheet.base[n] = own[n] + ((if under > over then WHITE else CURTAIN) - own[n]) * a
@@ -195,7 +177,8 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 	local a1, a2, a3, a4, b1, b2, b3, b4 = T1.a, T2.a, T3.a, T4.a, T1.b, T2.b, T3.b, T4.b
 	local flat = b1 + b2 + b3 + b4
 	local t, size = w.t, clamp(w.size, 0, 1)
-	local crestX, slide = SeaShape.crestX(w), SeaShape.slide(w)
+	local crestX, slide, kept = SeaShape.crestX(w), SeaShape.slide(w), SeaShape.kept(w)
+	slid = slide
 	local h0, x0 = SeaShape.crest(w, Q[middle])
 	local H, SPREAD, wide = SeaShape.H, SeaShape.SPREAD, SeaShape.wide(w.size)
 	for i = 1, NK do
@@ -206,16 +189,22 @@ function Wave.fill(w: Wave, eye: Vector3, all: boolean)
 		flatX[i] = x
 		hush[i] = SeaShape.hush(w, x - crestX)
 		for a, q in T do
-			local p = q.kx * (x + slide)
-			C[a][i], S[a][i] = cos(p), sin(p)
+			local p = q.kx * x
+			local c, s = cos(p), sin(p)
+			if slide > 0 then
+				p += q.kx * slide
+				c += (cos(p) - c) * kept
+				s += (sin(p) - s) * kept
+			end
+			C[a][i], S[a][i] = c, s
 		end
 	end
 	local c1, c2, c3, c4, s1, s2, s3, s4 = C[1], C[2], C[3], C[4], S[1], S[2], S[3], S[4]
 	local at, uv = sheet.at, sheet.uv
 	-- with the drift of the calm sea's ripples, so that nothing jumps when this sheet takes over from it
-	local run, off = crestX + slide - t * 2.2, w.z + t * 0.7
-	local u0 = (run - floor(run / TILE) * TILE) / TILE
-	local v0 = (off - floor(off / TILE) * TILE) / TILE
+	local run, off = crestX + slide + Sheet.drift - t * 2.2, w.z + t * 0.7
+	local u0 = (run - floor(run / WRAP) * WRAP) / TILE
+	local v0 = (off - floor(off / WRAP) * WRAP) / TILE
 	local shelter, shore = SeaShape.shelter, SeaShape.shore
 	local height = max(0, eye.Y)
 	for j = 1, NQ do
@@ -388,6 +377,8 @@ function Wave.step(lane: CFrame, w: Wave, eye: Vector3, all: boolean)
 end
 
 function Wave.hide()
+	Sheet.drift = (Sheet.drift + slid) % Sheet.WRAP -- the calm sea's ripples go on from where the ride left them
+	slid = 0
 	sheet:show(false)
 	for _, s in sprays do
 		s.emitter.Enabled = false

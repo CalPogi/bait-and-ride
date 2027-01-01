@@ -105,3 +105,11 @@ Left to right, top to bottom: reeling and the catch at 4 pictures a second, the 
 
 ## A and D everywhere in the run (Kiel, 2027-01-01)
 "I should be able to move A D during the run." **Why:** dead keys feel broken. So they steer from the moment the player is in the water, while the wave comes in, and at half strength while knocked over.
+
+## Played in Studio next to the film (2027-01-01, place version 291, code 89d9fa5)
+![[side-by-side.jpg]]
+Film left, game right, 19 moments; single pictures are in `_attachments/game-vs-film/`. This replaces the "not played in Studio yet" notes above.
+- **Foam of the trail:** round holes of many sizes, fading at both ends. Foam positions wrap for the whole trail at once (`Sea/Wake.luau`), never point by point, or it squeezes into dots for a moment.
+- **Water normals** turn with the camera for every normal the fixed mesh has (`Sea/Sheet.luau`); fixed copies keep one per point, and the ones left behind turned near water grey.
+- **Camera after a jump** never lets the player get further than 0.38 radians from the middle (`Surfing.view`).
+- **Known differences:** the throw shows the metres and the water's tag (Kiel asked for them), fewer islands on the horizon, denser streams under the "?", about 16 to 28 frames per second on Kiel's laptop.

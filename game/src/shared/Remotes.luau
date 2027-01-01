@@ -29,16 +29,17 @@ Remotes.ClaimBountyChest = "ClaimBountyChest"
 Remotes.RedeemCode = "RedeemCode" -- (code: string)
 Remotes.ClaimSocial = "ClaimSocial" -- ("group")
 Remotes.BuyStore = "BuyStore" -- (storeItemId: string)
-Remotes.EquipSpirit = "EquipSpirit" -- (spiritId: string), toggles
+Remotes.EquipPet = "EquipPet" -- (petId: string), toggles
+Remotes.ClaimEvent = "ClaimEvent" -- (index: number) the weekend event's prizes up to this one
 Remotes.Setting = "Setting" -- (name: string, value: number | boolean), see Types.Settings
-Remotes.Draw = "Draw" -- (bannerId: string, count: 1 | 10), paid in pearls
+Remotes.Draw = "Draw" -- (eggId: string, count: 1 | 10), paid in pearls; one that was won is used first
 
 -- Server → client pushes
 Remotes.Profile = "Profile" -- (profile snapshot)
 Remotes.FishingState = "FishingState" -- (phase, data)
 Remotes.Caught = "Caught" -- (item, value, isNew, isBest)
 Remotes.Notice = "Notice" -- (text) short feedback such as "Bag full"
-Remotes.DrawResult = "DrawResult" -- (bannerId, { { index, new, refund } })
+Remotes.DrawResult = "DrawResult" -- (eggId, { { pet, new } })
 
 Remotes.ALL = table.freeze({
 	"CastStart",
@@ -63,7 +64,8 @@ Remotes.ALL = table.freeze({
 	"RedeemCode",
 	"ClaimSocial",
 	"BuyStore",
-	"EquipSpirit",
+	"EquipPet",
+	"ClaimEvent",
 	"Setting",
 	"Draw",
 	"Profile",

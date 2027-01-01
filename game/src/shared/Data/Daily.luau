@@ -52,6 +52,7 @@ local CHEST: { Reward } = {
 
 Daily.STREAK = STREAK
 Daily.CHEST = CHEST
+Daily.BOUNTY_PEARLS = 1 -- on top of each bounty's reward
 
 -- UTC day number; the streak and the bounties both roll over at 00:00 UTC.
 function Daily.today(): number

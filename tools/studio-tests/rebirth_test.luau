@@ -160,9 +160,9 @@ end
 local p = join()
 p.passes["2x-coins"] = true
 p.pearls = 7
-p.spirits["spirit-bubble-wisp"] = true
-p.spiritsEquipped = { "spirit-bubble-wisp" }
-p.ownedRods["rod-galaxy"] = true -- limited, from Draws
+p.pets.fox = true
+p.petsOut = { "fox" }
+p.ownedRods["rod-galaxy"] = true -- limited
 p.tank = { { uid = "t1", speciesId = "kraken", sizeId = "Normal", weightKg = 20000 } }
 
 for n = 1, 10 do
@@ -216,7 +216,7 @@ for n = 1, 10 do
 	same(p.tankSlots, slots, "tank size")
 	same(size(p.index), species, "index")
 	same(p.pearls, 7 + n * Rebirth.PEARLS_PER_REBIRTH, "pearls")
-	assert(p.passes["2x-coins"] and p.spirits["spirit-bubble-wisp"], "passes and spirits")
+	assert(p.passes["2x-coins"] and p.pets.fox and p.petsOut[1] == "fox", "passes and pets")
 	local after = Economy.tankIncomeTotal(p) / Rebirth.coinMult(n)
 	assert(
 		math.abs(after - before) < 1e-6 * before,
@@ -274,8 +274,8 @@ print("\nLuck in Mythic water:")
 local none = show("none", 0)
 show("Leviathan Rod", 0.25)
 show("best rod and bait", rod + bait)
-show("and Bubble Wisp, Lucky Charm", rod + bait + 0.05 + 0.25)
-local all = show("and the 2x Luck boost", rod + bait + 0.05 + 0.25 + 1)
-show("the same under a Blood Moon", rod + bait + 0.05 + 0.25 + 1, "blood-moon")
+show("and two luck pets, Lucky Charm", rod + bait + 0.35 + 0.25)
+local all = show("and the 2x Luck boost", rod + bait + 0.35 + 0.25 + 1)
+show("the same under a Blood Moon", rod + bait + 0.35 + 0.25 + 1, "blood-moon")
 assert(all.Mythic < 0.005 and all.Legendary < 0.05, "luck makes rare fish common")
 assert(all.Mythic / none.Mythic < 2.6, "luck is worth too much")

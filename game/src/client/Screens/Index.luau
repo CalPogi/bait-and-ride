@@ -61,7 +61,12 @@ function Screen.build(ctx)
 	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 	local _, foot = Canvas.group(s, 0, 0, 1600, 900)
 
-	local function fill()
+	local fill: () -> ()
+	local tabs = Glossy.tabs(s, 206, Y, function(i)
+		update, list, shown = i - 1, nil, ""
+		fill()
+	end)
+	fill = function()
 		local p = profile
 		if not p then
 			return
@@ -83,26 +88,16 @@ function Screen.build(ctx)
 		if not list then
 			host:ClearAllChildren()
 			local hs = Canvas.on(host)
+			local column = {}
 			for i, name in TABS do
-				local y = Y + (i - 1) * 164
-				Glossy.tab(
-					hs,
-					206,
-					y,
-					178,
-					152,
-					"tab-" .. string.lower(name),
-					name,
-					update == i - 1
-				)
-				if i - 1 > Config.RELEASED_UPDATE then
-					Canvas.fit(hs, "bw-ico-lock", 352, y + 84, 48, 52)
-				end
-				Canvas.button(hs, 206, y, 178, 152, function()
-					update, list, shown = i - 1, nil, ""
-					fill()
-				end)
+				table.insert(column, {
+					icon = "tab-" .. string.lower(name),
+					label = name,
+					open = update == i - 1,
+					locked = i - 1 > Config.RELEASED_UPDATE,
+				})
 			end
+			tabs(column)
 			local lines = math.ceil(#sorted / ACROSS)
 			list = Glossy.column(hs, X, Y, W, H, if soon then 0 else lines * (TH + GAP) - GAP)
 		end

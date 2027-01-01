@@ -1,11 +1,13 @@
 --!strict
 -- Events (design board 15.34), after Genshin's Events Overview: the whole screen is the open event's picture, the
 -- list of events hangs at the left, name, time, prizes and the button stand at the right. The last one in the list
--- is the rare skies. Nothing opens it until Kiel okays the look. Pieces: Ui/Glossy, in picture px.
+-- is the rare skies. Points and prizes: server/Systems/EventSystem. Pieces: Ui/Glossy, in picture px.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Types = require(ReplicatedStorage.Shared.Types)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local EventData = require(ReplicatedStorage.Shared.Data.Events)
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local Weather = require(ReplicatedStorage.Shared.Data.Weather)
@@ -13,10 +15,9 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 
 local Canvas = require(script.Parent.Parent.Ui.Canvas)
 local Glossy = require(script.Parent.Parent.Ui.Glossy)
+local Actions = require(script.Parent.Parent.Actions)
 
 type Surface = Canvas.Surface
--- points: this weekend's; claimed: how many prizes were taken
-export type Mine = { points: number, claimed: number }
 
 local Screen = {}
 Screen.title = "Events"
@@ -123,7 +124,7 @@ function Screen.build(ctx)
 	local _, back = Canvas.group(Glossy.on(ctx.body, true), 0, 0, 1600, 900)
 	local _, front = Canvas.group(Glossy.on(ctx.body, true), 0, 0, 1600, 900)
 	local _, top = Canvas.group(Glossy.on(ctx.body, true), 0, 0, 1600, 900)
-	local mine: Mine = { points = 0, claimed = 0 }
+	local mine = { start = 0, points = 0, claimed = 0 }
 	local open = (ctx.args and ctx.args.tab) or "" -- "" is the weekend's own
 	local timer: (() -> ())? = nil
 	local pictured, shown = "", ""
@@ -141,7 +142,7 @@ function Screen.build(ctx)
 			Canvas.setText(words, `{if on then "Ends" else "Starts"} in {left}`)
 		end
 		local on = workspace:GetServerTimeNow() >= start
-		local points = if on then mine.points else 0
+		local points = if on and mine.start == start then mine.points else 0
 		-- four in a square, the big one beside them
 		local w, h, gap = 176, 156, 12
 		for i, p in event.prizes do
@@ -159,7 +160,7 @@ function Screen.build(ctx)
 				p,
 				state,
 				function()
-					ctx.claim(i)
+					Actions.send(Remotes.ClaimEvent, i)
 				end
 			)
 		end
@@ -306,8 +307,8 @@ function Screen.build(ctx)
 	end
 
 	return {
-		render = function(m: Mine)
-			mine, shown = m, ""
+		render = function(p: Types.PlayerProfile)
+			mine, shown = p.event, ""
 			tick()
 		end,
 		tick = tick,

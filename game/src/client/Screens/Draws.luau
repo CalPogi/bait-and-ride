@@ -1,690 +1,436 @@
 --!strict
--- Draws (Brain/Design/Draws.md): three Pearl banners, Spirits, Limited Rods and Limited Boards, each a
--- painted scene with its big prizes standing in it. Drawn with Ui/Canvas at the numbers of
--- tools/mockup/draws, in board px. Every banner shows the odds of each prize, the sure draw and what a
--- prize you already own turns into. Where paid random items are restricted a note replaces the buttons.
--- Prizes are equipped in the Bag. The pull itself plays in Ui/DrawReveal.
+-- Draws (design board 15.22), for eggs only: an egg, every pet inside it with its chance, and two buttons. The
+-- pet index is Screens/Pets, the player's own pets are in the Bag (Kiel, 2027-01-02). The server rolls
+-- (server/Systems/DrawSystem); the hatching plays over the page. Pieces: Ui/Glossy.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Types = require(ReplicatedStorage.Shared.Types)
-local Draws = require(ReplicatedStorage.Shared.Data.Draws)
-local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Format = require(ReplicatedStorage.Shared.Util.Format)
+local PetData = require(ReplicatedStorage.Shared.Data.Pets)
 
 local Canvas = require(script.Parent.Parent.Ui.Canvas)
-local DrawArt = require(script.Parent.Parent.Ui.DrawArt)
-local DrawReveal = require(script.Parent.Parent.Ui.DrawReveal)
-local Kit = require(script.Parent.Parent.Ui.Kit)
-local Layers = require(script.Parent.Parent.Ui.Layers)
+local Glossy = require(script.Parent.Parent.Ui.Glossy)
 local Actions = require(script.Parent.Parent.Actions)
+local Audio = require(script.Parent.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 
-type Profile = Types.PlayerProfile
-type Banner = Draws.Banner
-type Prize = Draws.Prize
 type Surface = Canvas.Surface
+type Pet = PetData.Pet
+type Egg = PetData.Egg
+type Profile = Types.PlayerProfile
 
 local Screen = {}
 Screen.title = "Draws"
 Screen.canvas = true
 
-local WHITE = Color3.new(1, 1, 1)
-local INK = DrawArt.INK
-local GOLD = Color3.fromHex("ffd23a")
-
--- The painted scene inside its rope frame, board px.
-local SX, SY, SW, SH = 62, 168, 1548, 596
-
-type Look = {
-	tab: string,
-	scene: string,
-	icon: string, -- on the tab
-	bag: string, -- Bag tab where its prizes are equipped
-	line: string,
-	badge: string,
-	plateAt: number, -- how far down a hero its name plate starts
-	motes: string, -- colour of the sparkles drifting over the scene
-	-- prize id, centre x, top, size (in the scene), without a name plate
-	heroes: { { any } },
-}
-
-local GEAR_LINE = "You only get them from draws, and you keep them when you Rebirth."
-local LOOKS: { [string]: Look } = {
-	spirits = {
-		tab = "Spirits",
-		scene = "bg-spirits",
-		icon = "spirit-coral-flame",
-		bag = "Spirits",
-		line = "Sea friends that follow you around. Each one has its own perk.",
-		badge = "7 to collect",
-		plateAt = 0.90,
-		motes = "ffe6fb",
-		heroes = {
-			{ "spirit-bubble-wisp", 700, 34, 148, true },
-			{ "spirit-pebble-pal", 1424, 36, 148, true },
-			{ "spirit-driftwood-sprite", 886, 30, 156, true },
-			{ "spirit-foam-puff", 1238, 30, 156, true },
-			{ "spirit-sand-swirl", 780, 190, 208 },
-			{ "spirit-fog-ghostlight", 1344, 190, 208 },
-			{ "spirit-coral-flame", 1062, 92, 306 },
-		},
-	},
-	rods = {
-		tab = "Rods",
-		scene = "bg-rods",
-		icon = "rod-galaxy",
-		bag = "Rods",
-		line = GEAR_LINE,
-		badge = "Never sold in shops",
-		plateAt = 0.86,
-		motes = "fff3c4",
-		heroes = {
-			{ "rod-sakura", 1390, 96, 262 },
-			{ "rod-magma", 716, 96, 262 },
-			{ "rod-galaxy", 1062, 24, 400 },
-		},
-	},
-	boards = {
-		tab = "Boards",
-		scene = "bg-boards",
-		icon = "ride-galaxy-board",
-		bag = "Rides",
-		line = GEAR_LINE,
-		badge = "Never sold in shops",
-		plateAt = 0.86,
-		motes = "fff6cf",
-		heroes = {
-			{ "ride-shark-board", 1390, 96, 262 },
-			{ "ride-rainbow-board", 716, 96, 262 },
-			{ "ride-galaxy-board", 1062, 24, 400 },
-		},
-	},
-}
-local ORDER = { "spirits", "rods", "boards" }
+local WHITE, INK, GOLD = "ffffff", Glossy.INK, "ffe14d"
+local X, Y, GAP = 842, 234, 12
+local CELL, TALL = 103, 130 -- one pet's tile
 
 local function calm(): boolean
-	return (GuiService :: any).ReducedMotionEnabled
+	return (GuiService :: any).ReducedMotionEnabled == true
 end
 
--- How far this page hangs below the canvas top, board px. On a phone (same test as Controllers/Hud)
--- Roblox's own buttons would cover the sign's icon and word, so they start under them. The strip the
--- Router leaves free at the bottom is always a little higher than this.
-local WORD_TOP = 52 -- the top of the sign's icon
-local function hang(body: Frame): number
-	local gui = body:FindFirstAncestorWhichIsA("ScreenGui")
-	local view = if gui then gui.AbsoluteSize else Vector2.zero
-	local phone = (UserInputService.TouchEnabled and view.X / view.Y >= 1.6) or view.Y < 480
-	if not phone or view.Y <= 0 then
-		return 0
-	end
-	local top = GuiService.TopbarInset.Height
-	local k = math.min(view.X / 1672, (view.Y - top) / 941) -- the Router's canvas scale
-	return math.max(0, math.ceil(top / k) + 5 - WORD_TOP)
+local function picture(s: Surface, id: string, x: number, y: number, w: number, h: number)
+	return Canvas.fit(s, "pet-" .. id, x, y, w, h)
 end
 
--- More of the sign's two ropes, from where the picture ends (y 3) up past the edge of the screen: as far
--- as the backdrop, since a phone with a notch shows a strip above the canvas too.
-local function ropes(s: Surface, cx: number, up: number)
-	local l = Layers["title-sign"]
-	if not l then
-		return
+-- The wallet in the header, left of the X.
+local function wallet(s: Surface, pearls: number)
+	Glossy.slab(s, "wallet", 1018, 138, 230, 62, Glossy.paint.night, 30, 4)
+	Canvas.fit(s, "pearl", 1030, 168, 84, 84)
+	Canvas.text(s, Format.short(pearls), 1150, 166, 44, WHITE, INK, 150)
+end
+
+local function tile(s: Surface, x: number, y: number, w: number, pet: Pet, have: boolean)
+	local look = Glossy.rarity[pet.rarity]
+	Glossy.tile(s, "pet-" .. string.lower(pet.rarity), x, y, w, TALL, Glossy.paint[look.paint])
+	if w > CELL then
+		-- the best one gets a wide tile with its name
+		picture(s, pet.id, x + 88, y + 66, 170, 124)
+		Canvas.text(s, pet.name, x + w - 88, y + 32, 34, WHITE, INK, 160)
+		Canvas.text(s, pet.rarity, x + w - 88, y + 64, 26, WHITE, "8a4a05", 160)
+		Canvas.text(s, `{pet.percent}%`, x + w - 88, y + 101, 42, WHITE, INK)
+	else
+		picture(s, pet.id, x + w / 2, y + 50, w - 8, 88)
+		Canvas.text(s, `{pet.percent}%`, x + w / 2, y + TALL - 21, 34, WHITE, INK, w)
 	end
-	local kx, ky = 509 / l.w, 170 / l.h
-	for _, rope in { { 140, 58 }, { 858, 56 } } do -- x and width in the picture; y 2 to 27 is plain rope
-		for i = 1, math.ceil((up + 160) / (25 * ky)) do
-			local img = Canvas.img(
-				s,
-				"title-sign",
-				cx - 254.5 + rope[1] * kx,
-				4 - i * 25 * ky,
-				rope[2] * kx,
-				25 * ky + 1 -- 1 px over the next, so rounding leaves no gap
-			)
-			img.ImageRectOffset = Vector2.new(rope[1], 2)
-			img.ImageRectSize = Vector2.new(rope[2], 25)
-		end
+	if have then
+		Canvas.fit(s, "check", x + w - 12, y + 12, 38, 38)
 	end
 end
 
--- The shared window cuts pages off at a phone's safe area, which left the ropes ending under the notch
--- strip. This page runs past it while it is open.
-local opened = 0
-local function runToEdge(body: Frame, far: Frame)
-	local gui = body:FindFirstAncestorWhichIsA("ScreenGui")
-	if not gui then
-		return
-	end
-	opened += 1
-	local mine = opened
-	gui.ClipToDeviceSafeArea = false
-	far.Destroying:Once(function()
-		if mine == opened then -- not when the page was rebuilt in the meantime
-			gui.ClipToDeviceSafeArea = true
-		end
-	end)
-end
-
-local function pct(banner: Banner, prize: Prize): string
-	return string.format("%g%%", Draws.percent(banner, prize))
-end
-
-local function sorted(banner: Banner): { Prize }
-	local out = table.clone(banner.prizes)
-	table.sort(out, function(a: Prize, b: Prize)
-		if a.weight ~= b.weight then
-			return a.weight < b.weight
-		end
-		return a.name < b.name
-	end)
-	return out
-end
-
--- One big prize: a glow in its rarity colour and the picture, bobbing slowly.
-local function hero(
+-- A button with its price under its words: pearls, or how many eggs the player has won.
+local function hatch(
 	s: Surface,
-	prize: Prize,
 	x: number,
-	y: number,
-	size: number,
-	h: number,
-	i: number
+	w: number,
+	kind: string,
+	label: string,
+	cost: number | string,
+	press: () -> ()
 )
-	local g, f = Canvas.group(s, x - size / 2, y, size, h)
-	local glow = DrawArt.fx(f, "glow", 0)
-	DrawArt.put(glow, size / 2, h / 2, size * 1.6, size * 1.6, DrawArt.HUE[prize.rarity], 0.85)
-	Canvas.fit(g, prize.icon, x, y + h / 2, size, h)
-	if calm() then
-		return
+	local y, h = 664, 130
+	Glossy.slab(s, "button-" .. kind, x, y, w, h, Glossy.paint[kind], 26, 10)
+	Canvas.text(s, label, x + w / 2, y + 38, 48, WHITE, INK, w - 20)
+	if typeof(cost) == "string" then
+		Canvas.text(s, cost, x + w / 2, y + 86, 44, GOLD, INK, w - 20)
+	else
+		Canvas.pill(s, "pearl", 54, 54, tostring(cost), 44, INK, x + w / 2, y + 86, 8)
 	end
-	local home = f.Position
-	f.Position = home + UDim2.fromOffset(140, 0)
-	local come = TweenService:Create(
-		f,
-		TweenInfo.new(0.48, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, i * 0.045),
-		{ Position = home }
-	)
-	come.Completed:Once(function()
-		if f.Parent then
-			Canvas.loop(
-				f,
-				TweenInfo.new(
-					2.3 + (i % 3) * 0.2,
-					Enum.EasingStyle.Sine,
-					Enum.EasingDirection.InOut,
-					-1,
-					true
-				),
-				{ Position = home - UDim2.fromOffset(0, 14) }
-			)
-		end
-	end)
-	come:Play()
+	Canvas.button(s, x, y, w, h, press)
 end
 
--- Small sparkles drifting up over the scene.
-local function motes(root: GuiObject, color: Color3)
-	if calm() then
+local function eggPage(s: Surface, egg: Egg, p: Profile, press: (number) -> ())
+	local card = Glossy.card(s, "egg-card", 396, Y, 428, 560, "pink", 0.5, 0.42)
+	Canvas.text(s, egg.name, 610, 282, 62, WHITE, INK, 400)
+	local shell = Canvas.fit(card, egg.id, 610, 490, 420, 350)
+	if egg.soon then
+		shell.ImageColor3 = Color3.fromHex("3a3f66")
+		Canvas.fit(s, "bw-ico-lock", 610, 480, 130, 130)
+		Canvas.text(s, "Coming soon", 1122, 440, 72, WHITE, INK, 540)
+		Canvas.text(s, egg.soon, 1122, 510, 38, GOLD, INK, 540)
 		return
 	end
-	local rng = Random.new(11)
-	for i = 1, 16 do
-		local x, y, size =
-			rng:NextInteger(20, SW - 20), rng:NextInteger(80, SH), rng:NextInteger(10, 24)
-		local m = DrawArt.fx(root, if i % 2 == 0 then "star" else "glow", 1)
-		DrawArt.put(m, x, y, size, size, color, 0.9)
-		local info = TweenInfo.new(
-			rng:NextNumber(5, 10),
-			Enum.EasingStyle.Sine,
-			Enum.EasingDirection.InOut,
-			-1,
-			true
+	if egg.sure > 1 then
+		local since = p.drawPity[egg.id] or 0
+		local left = egg.sure - since
+		Canvas.text(s, "Epic or better", 610, 700, 34, WHITE, INK, 390)
+		Glossy.bar(
+			s,
+			424,
+			726,
+			372,
+			42,
+			since / egg.sure,
+			if left == 1 then "in the next egg" else `in {left} eggs or less`
 		)
-		Canvas.loop(m, info, {
-			Position = UDim2.fromOffset(x + rng:NextInteger(-50, 50), y - rng:NextInteger(60, 150)),
-			ImageTransparency = 0.75,
-		})
+	else
+		Canvas.text(s, "Always Epic or better!", 610, 736, 38, GOLD, INK, 390)
 	end
-end
-
--- Every prize and its chance, along the bottom of the scene.
-local function oddsStrip(s: Surface, banner: Banner)
-	local x, y, w = SX + 36, SY + SH - 132, SW - 72
-	local strip = DrawArt.box(s, x, y, w, 100, DrawArt.NIGHT, 0.72, 20)
-	local list = sorted(banner)
-	local cell = (w - 6) / #list
-	-- Seven prizes leave narrow cells, so their names take two lines and stay readable on a phone.
-	local many = #list > 5
-	local icon, size = if many then 72 else 84, if many then 23 else 27
-	local tx = icon + 14
-	for i, prize in list do
-		local cx = x + 6 + (i - 1) * cell
-		local wide = cell - tx - 4
-		Canvas.fit(strip, prize.icon, cx + 6 + icon / 2, y + 50, icon, icon)
-		local lines = if many then string.split(prize.name, " ") else { prize.name }
-		for n, line in lines do
-			local ly = if many then y + 20 + (n - 1) * 24 else y + 29
-			Canvas.text(strip, line, cx + tx, ly, size, WHITE, nil, wide, "left")
-		end
-		local color = DrawArt.HUE[prize.rarity]
-		local py = if many then y + 75 else y + 66
-		Canvas.text(strip, pct(banner, prize), cx + tx, py, 38, color, nil, 0, "left")
+	-- the best pet fills three places, the others one each
+	local at = 0
+	for i, pet in egg.pets do
+		local wide = if i == 1 then 3 else 1
+		tile(
+			s,
+			X + at % 5 * (CELL + GAP),
+			Y + at // 5 * (TALL + GAP),
+			CELL * wide + GAP * (wide - 1),
+			pet,
+			p.pets[pet.id] == true
+		)
+		at += wide
 	end
-end
-
--- The words on the left of the scene. Returns how to bring the box under them up to date.
-local function words(s: Surface, banner: Banner, look: Look): (Profile) -> ()
-	local x, y = SX + 50, SY + 42
-	local bw = Canvas.textW(look.badge, 22) + 46
-	local badge = DrawArt.box(s, x, y, bw, 40, GOLD, 1, 20, 3)
-	Canvas.text(badge, look.badge, x + bw / 2, y + 20, 22, "4a3200")
-	Canvas.text(s, banner.name, x, y + 92, 76, WHITE, INK, 560, "left")
-	for i, line in Canvas.wrap(look.line, 27, 480) do
-		Canvas.text(s, line, x + 2, y + 162 + (i - 1) * 32, 27, WHITE, "1c1a4a", 0, "left")
+	local free = p.freeEggs[egg.id] or 0
+	local function one()
+		press(1)
 	end
-
-	local by = y + 232
-	local box = DrawArt.box(s, x, by, 470, 146, DrawArt.NIGHT, 0.62, 20)
-	local gold = Canvas.text(box, "", x + 20, by + 31, 24, GOLD, nil, 0, "left")
-	local rest = Canvas.text(box, "", x + 20, by + 31, 24, WHITE, nil, 0, "left")
-	local track, trackFrame =
-		DrawArt.box(box, x + 24, by + 59, 422, 26, Color3.fromHex("2d1a10"), 1, 13)
-	Kit.stroke(4, Color3.fromHex("a56a38")).Parent = trackFrame
-	local _, fill = DrawArt.box(track, x + 24, by + 59, 0, 26, WHITE, 1, 13)
-	Kit.gradient(Color3.fromHex("ffe27a"), Color3.fromHex("ffb01f")).Parent = fill
-	local small = Canvas.text(box, "", x + 20, by + 114, 20, "dfe5ff", nil, 430, "left")
-
-	local function show(first: string, second: string, part: number, under: string)
-		Canvas.setText(gold, first)
-		rest:SetAttribute("cx", 20 + Canvas.textW(first .. " ", 24))
-		Canvas.setText(rest, second)
-		Canvas.setText(small, under)
-		fill.Visible = part > 0
-		fill.Size = UDim2.fromScale(math.clamp(part, 0.06, 1), 1)
-	end
-	return function(p: Profile)
-		if banner.pity then
-			local at: number = (p.drawPity or {} :: any)[banner.id] or 0
-			local left = banner.pity - at
-			show(
-				"Legendary or better",
-				`within {left} draw{if left == 1 then "" else "s"}`,
-				at / banner.pity,
-				`Sure at draw {banner.pity}. You are at {at}.`
-			)
+	local words = if free == 1 then "1 free egg" else `{free} free eggs`
+	if egg.cost1 <= 0 then
+		if free > 0 then
+			hatch(s, X, 562, "green", "Hatch", words, one)
 		else
-			local have = 0
-			for _, prize in banner.prizes do
-				if Draws.owned(p, prize) then
-					have += 1
-				end
-			end
-			show(
-				`You have {have}`,
-				`of {#banner.prizes}`,
-				have / #banner.prizes,
-				"Equip them in the Bag."
-			)
+			Canvas.text(s, egg.won or "", X + 281, 728, 46, GOLD, INK, 540)
 		end
+		return
 	end
-end
-
--- The full table on paper, with the rules of the sure draw.
-local function oddsSheet(body: Frame, banner: Banner)
-	local cover = Kit.make("TextButton", { -- a button, so nothing behind it can be pressed
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundColor3 = Color3.fromHex("080824"),
-		BackgroundTransparency = 0.28,
-		Position = UDim2.fromOffset(-1500, -1000),
-		Size = UDim2.fromOffset(4672, 3000),
-		ZIndex = 1000,
-		Parent = body,
-	})
-	local function shut()
-		cover:Destroy()
+	-- unknown (attribute not set yet) counts as restricted, as on the server
+	local blocked = (Players.LocalPlayer :: Player):GetAttribute("DrawsRestricted") ~= false
+	if blocked and free > 0 then
+		hatch(s, X, 562, "green", "Hatch", words, one)
+	elseif blocked then
+		Canvas.text(s, "Win eggs at events to hatch them", X + 281, 728, 38, GOLD, INK, 540)
+	else
+		local price: number | string = if free > 0 then words else egg.cost1
+		hatch(s, X, 275, "green", "Hatch 1", price, one)
+		hatch(s, X + 287, 275, "orange", "Hatch 10", egg.cost10, function()
+			press(10)
+		end)
 	end
-	cover.Activated:Connect(shut)
-	local s = Canvas.on(cover, -1500, -1000)
-	local paper, sheet = DrawArt.box(s, 136, 24, 1400, 890, Color3.fromHex("fff6e0"), 1, 26, 5)
-	sheet.Active = true
-	local brown, soft = "422a1a", "80624a"
-	-- centred: Roblox's own buttons lie over the sheet's top-left corner
-	Canvas.text(paper, `{banner.name}: all odds`, 836, 82, 56, brown, nil, 900)
-
-	local x = { 190, 760, 1200, 1482 }
-	local function right(t: string, edge: number, cy: number, size: number, color: string)
-		Canvas.text(paper, t, edge - Canvas.textW(t, size), cy, size, color, nil, 0, "left")
-	end
-	Canvas.text(paper, "Prize", x[1], 146, 28, soft, nil, 0, "left")
-	Canvas.text(paper, "Rarity", x[2], 146, 28, soft, nil, 0, "left")
-	right("If you own it", x[3], 146, 28, soft)
-	right("Chance each draw", x[4], 146, 28, soft)
-	local y = 206
-	for _, prize in sorted(banner) do
-		Canvas.group(paper, 190, y - 36, 1292, 2, {
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Color3.fromHex("ead9b4"),
-		})
-		Canvas.fit(paper, prize.icon, x[1] + 32, y, 62, 62)
-		Canvas.text(paper, prize.name, x[1] + 78, y, 36, brown, nil, 470, "left")
-		DrawArt.box(paper, x[2], y - 13, 26, 26, DrawArt.HUE[prize.rarity], 1, 5, 2)
-		Canvas.text(paper, prize.rarity, x[2] + 40, y, 36, brown, nil, 0, "left")
-		local back = Draws.refund(prize)
-		right(if back > 0 then `{back} pearls` else "Stacks up", x[3], y, 36, brown)
-		right(pct(banner, prize), x[4], y, 36, brown)
-		y += 70
-	end
-
-	y += 4
-	local function para(t: string, color: string)
-		for _, line in Canvas.wrap(t, 30, 1280) do
-			Canvas.text(paper, line, 190, y, 30, color, nil, 0, "left")
-			y += 40
-		end
-		y += 12
-	end
-	if banner.pity then
-		-- the same prizes and weights the server picks from when the sure draw comes
-		local sum, parts = 0, {}
-		for _, prize in banner.prizes do
-			if Draws.PITY_RARITIES[prize.rarity] then
-				sum += prize.weight
-			end
-		end
-		for _, prize in banner.prizes do
-			if Draws.PITY_RARITIES[prize.rarity] then
-				table.insert(
-					parts,
-					string.format("%s %.1f%%", prize.rarity, prize.weight / sum * 100)
-				)
-			end
-		end
-		para(`Sure at draw {banner.pity}`, "a05a00")
-		y -= 12
-		para(
-			`If {banner.pity - 1} draws in a row give no Legendary or Mythic, the next one is sure to: `
-				.. table.concat(parts, ", ")
-				.. ". Getting one early starts the count again.",
-			brown
-		)
-	end
-	para("A ×10 is ten single draws with these same chances.", brown)
-	DrawArt.plank(paper, "Close", 721, 824, 230, 78, shut)
 end
 
 function Screen.build(ctx)
-	local body: Frame = ctx.body
-	local player = Players.LocalPlayer :: Player
+	local s = Glossy.on(ctx.body)
+	local tab = if ctx.args and ctx.args.tab then ctx.args.tab else PetData.eggs[1].tab
 	local profile: Profile? = nil
-	local bannerId = "spirits"
-	local waiting = 0 -- until when a draw is on its way, so a double tap doesn't pay twice
-	local update: ((Profile) -> ())? = nil
-
-	-- the backdrop fills the window; everything else hangs from the page, lower on phones
-	local far, farFrame = Canvas.group(Canvas.on(body), -720, -160, 3112, 1400)
-	runToEdge(body, farFrame)
-	local down = hang(body)
-	local _, page = Canvas.group(Canvas.on(body), 0, down, 1672, 941, { ZIndex = 2 })
-	local s = Canvas.on(page)
-	local sceneHost, sceneFrame = Canvas.group(s, SX, SY, SW, SH, { ClipsDescendants = true })
-	DrawArt.ropeFrame(s, 38, 144, 1596, 644)
-	if down > 0 then
-		ropes(s, 290, down)
-	end
-	Canvas.titleSign(s, "bw-ico-draws", "Draws", 290, if down > 0 then 0 else 56)
-
-	-- ---------- top row ----------
-	local tabs: { [string]: { frame: TextButton, stroke: UIStroke, cover: Frame } } = {}
-	local pick: (string) -> ()
-	for i, id in ORDER do
-		local look = LOOKS[id]
-		local x = 560 + (i - 1) * 226
-		local t, b = DrawArt.button(s, x, 20, 210, 106, function()
-			pick(id)
-		end)
-		local pic, clip = Canvas.group(t, x, 20, 210, 106, { ClipsDescendants = true })
-		-- (a clip follows the frame's square box; the thick border hides the picture's corners)
-		DrawArt.scene(pic, look.scene, x, 20, 210, 106)
-		Canvas.fit(pic, look.icon, x + 156, 68, 112, 96)
-		local cover = Kit.make("Frame", {
-			BackgroundColor3 = DrawArt.NIGHT,
-			BackgroundTransparency = 0.55,
-			BorderSizePixel = 0,
-			Size = UDim2.fromScale(1, 1),
-			ZIndex = 50,
-			Parent = clip,
-		})
-		local edge = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			ZIndex = 51,
-			Parent = b,
-		}, { Kit.corner(8) })
-		local stroke = Kit.stroke(5, Color3.fromHex(INK))
-		stroke.Parent = edge
-		t.z = 60
-		Canvas.text(t, look.tab, x + 14, 102, 30, WHITE, INK, 0, "left")
-		tabs[id] = { frame = b, stroke = stroke, cover = cover }
-	end
-	Canvas.opaque(s, "wallet-plank", 1260, 32, 262, 78)
-	Canvas.fit(s, "pearl", 1288, 71, 88, 88)
-	local purse = Canvas.text(s, "0", 1408, 71, 38, WHITE, INK, 160)
-	local close = DrawArt.button(s, 1532, 16, 108, 106, ctx.close)
-	Canvas.fitOpaque(close, "close-button", 1586, 69, 108, 106)
-
-	-- ---------- bottom row ----------
-	DrawArt.plank(s, "All odds", 46, 828, 190, 72, function()
-		oddsSheet(body, Draws.byId[bannerId])
-	end)
-	DrawArt.plank(s, "Bag", 250, 828, 190, 72, function()
-		ctx.open("Bag", { tab = LOOKS[bannerId].bag })
-	end, "bw-ico-bag")
-	local tip = "Got it already? It turns into pearls."
-	local tipBox = DrawArt.box(s, 466, 835, Canvas.textW(tip, 22) + 90, 58, DrawArt.NIGHT, 0.6, 29)
-	Canvas.fit(tipBox, "pearl", 500, 864, 44, 44)
-	Canvas.text(tipBox, tip, 532, 864, 22, WHITE, nil, 0, "left")
-
-	local noteBox, noteFrame = DrawArt.box(s, 526, 690, 620, 76, DrawArt.NIGHT, 0.92, 38, 4)
-	local noteLabel = Canvas.text(noteBox, "", 836, 728, 34, WHITE, nil, 570)
-	noteFrame.ZIndex = 900
-	noteFrame.Visible = false
-	local noteAt = 0
-	local function note(t: string)
-		noteAt += 1
-		local mine = noteAt
-		Canvas.setText(noteLabel, t)
-		noteFrame.Visible = true
-		task.delay(2, function()
-			if mine == noteAt then
-				noteFrame.Visible = false
-			end
-		end)
-	end
-
-	-- True when the draw was sent; a purse that is too light says what is missing.
-	local function send(banner: Banner, count: number): boolean
+	local waiting = 0 -- an answer is on its way until then
+	local play: (Egg, { Hatched }) -> ()
+	-- Sends it, or opens the pearls in the Store when there are too few.
+	local function hatchNow(egg: Egg, count: number): boolean
 		local p = profile
 		if not p or os.clock() < waiting then
 			return false
 		end
-		local cost = if count == 1 then banner.cost1 else banner.cost10
-		if p.pearls < cost then
-			local short = cost - p.pearls
-			note(`You need {short} more pearl{if short == 1 then "" else "s"}`)
-			DrawReveal.close()
+		local free = count == 1 and (p.freeEggs[egg.id] or 0) > 0
+		if not free and p.pearls < (if count == 10 then egg.cost10 else egg.cost1) then
+			ctx.open("Store", { tab = "Pearls" })
 			return false
 		end
 		waiting = os.clock() + 3
-		Actions.send(Remotes.Draw, banner.id, count)
+		Actions.send(Remotes.Draw, egg.id, count)
 		return true
 	end
 
-	-- The buttons are drawn once per price; a banner shows its own pair.
-	local pairsOf: { [string]: Frame } = {}
-	local faces: { { cost: number, art: string, looks: { [string]: ImageLabel } } } = {}
-	for _, id in ORDER do
-		local banner = Draws.byId[id]
-		local g, f = Canvas.group(s, 1002, 780, 640, 150, { Visible = false })
-		pairsOf[id] = f
-		local one = DrawArt.priceButton(
-			g,
-			{ "rv-btn-cream", "btn-grey" },
-			"Draw ×1",
-			banner.cost1,
-			1002,
-			808,
-			290,
-			112,
-			function()
-				send(banner, 1)
-			end
-		)
-		local ten, _, face = DrawArt.priceButton(
-			g,
-			{ "rv-btn-orange", "btn-grey" },
-			"Draw ×10",
-			banner.cost10,
-			1308,
-			808,
-			324,
-			112,
-			function()
-				send(banner, 10)
-			end
-		)
-		local save = `Save {banner.cost1 * 10 - banner.cost10}`
-		local w = Canvas.textW(save, 20) + 34
-		local tag = DrawArt.box(face, 1638 - w, 788, w, 36, Color3.fromHex("ff5b5b"), 1, 18, 3)
-		Canvas.text(tag, save, 1638 - w / 2, 806, 20, WHITE)
-		table.insert(faces, { cost = banner.cost1, art = "rv-btn-cream", looks = one })
-		table.insert(faces, { cost = banner.cost10, art = "rv-btn-orange", looks = ten })
-	end
-	local blocked, blockedFrame = DrawArt.box(s, 1002, 828, 630, 72, DrawArt.NIGHT, 0.7, 20)
-	Canvas.text(blocked, "Draws aren't available where you are.", 1317, 864, 26, WHITE, nil, 600)
+	Glossy.window(s, Glossy.paint.purple, "bw-ico-draws", "Draws", ctx.close)
+	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 
-	local function render(p: Profile)
-		profile = p
-		Canvas.setText(purse, Format.short(p.pearls))
-		if update then
-			update(p)
-		end
-		-- Unknown (attribute not set yet) counts as blocked, like on the server.
-		local restricted = player:GetAttribute("DrawsRestricted") ~= false
-		blockedFrame.Visible = restricted
-		for id, f in pairsOf do
-			f.Visible = id == bannerId and not restricted
-		end
-		for _, f in faces do
-			f.looks[f.art].Visible = p.pearls >= f.cost
-			f.looks["btn-grey"].Visible = p.pearls < f.cost
-		end
-	end
-
-	pick = function(id: string)
-		bannerId = id
-		local banner, look = Draws.byId[id], LOOKS[id]
-		for tab, t in tabs do
-			local on = tab == id
-			t.stroke.Color = if on then GOLD else Color3.fromHex(INK)
-			t.stroke.Thickness = if on then 7 else 5
-			t.cover.Visible = not on
-		end
-		far.root:ClearAllChildren()
-		far.z = 0
-		DrawArt.scene(far, look.scene, -720, -160, 3112, 1400, Color3.fromRGB(105, 108, 140))
-		sceneFrame:ClearAllChildren()
-		sceneHost.z = 0
-		DrawArt.scene(sceneHost, look.scene, SX - 14, SY, SW + 28, SH + 14)
-		local _, shade = Canvas.group(sceneHost, SX, SY, SW, SH, {
-			BackgroundTransparency = 0,
-			BackgroundColor3 = Color3.fromHex("0c0a30"),
-		})
-		Kit.make("UIGradient", {
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.22),
-				NumberSequenceKeypoint.new(0.26, 0.5),
-				NumberSequenceKeypoint.new(0.46, 1),
-				NumberSequenceKeypoint.new(1, 1),
-			}),
-			Parent = shade,
-		})
-		local _, air = Canvas.group(sceneHost, SX, SY, SW, SH)
-		motes(air, Color3.fromHex(look.motes))
-
-		local byIcon: { [string]: Prize } = {}
-		for _, prize in banner.prizes do
-			byIcon[prize.icon] = prize
-		end
-		for i, h in look.heroes do
-			local tall = h[4] * (if id == "spirits" then 1 else 0.92)
-			hero(sceneHost, byIcon[h[1]], SX + h[2], SY + h[3], h[4], tall, i)
-		end
-		for _, h in look.heroes do
-			local prize = byIcon[h[1]]
-			if not h[5] then
-				local y = SY + h[3] + h[4] * look.plateAt
-				DrawArt.plate(sceneHost, prize.rarity, prize.name, prize.label, SX + h[2], y)
-			end
-		end
-		update = words(sceneHost, banner, look)
-		oddsStrip(sceneHost, banner)
-		if profile then
-			render(profile)
-		end
-	end
-
-	-- ctx.args.tab opens a banner directly (e.g. { tab = "Rods" } from the Bag or a test).
-	local start = "spirits"
-	for id, look in LOOKS do
-		if ctx.args and ctx.args.tab == look.tab then
-			start = id
-		end
-	end
-	pick(start)
-
-	local function showResults(id: string, results: { any })
-		waiting = 0
-		local banner = Draws.byId[id]
-		if not banner then
+	local fill: () -> ()
+	local tabs = Glossy.tabs(s, 204, Y, function(i)
+		tab = PetData.eggs[i].tab
+		fill()
+	end)
+	fill = function()
+		local m = profile
+		if not m then
 			return
 		end
-		local items: { DrawReveal.Item } = {}
-		for _, r in results do
-			local prize = banner.prizes[r.index]
-			if prize then
-				table.insert(items, {
-					name = prize.name,
-					icon = prize.icon,
-					rarity = prize.rarity,
-					label = prize.label,
-					new = r.new == true,
-					refund = r.refund or 0,
-				})
+		host:ClearAllChildren()
+		local hs = Canvas.on(host)
+		wallet(hs, m.pearls)
+		local column = {}
+		for _, egg in PetData.eggs do
+			table.insert(column, {
+				icon = egg.id,
+				label = egg.tab,
+				open = egg.tab == tab,
+				locked = egg.soon ~= nil,
+			})
+			if egg.tab == tab then
+				eggPage(hs, egg, m, function(count)
+					hatchNow(egg, count)
+				end)
 			end
 		end
-		local count = #results
-		DrawReveal.play(items, if count == 1 then banner.cost1 else banner.cost10, function()
-			send(banner, count)
-		end)
+		tabs(column)
 	end
 
-	local results = State.DrawResult:Connect(showResults)
-	local allowed = player:GetAttributeChangedSignal("DrawsRestricted"):Connect(function()
-		if profile then
-			render(profile)
+	-- The hatching, over the whole window: the egg, three taps (or a little patience), then what was in it.
+	local stage: Frame? = nil
+	local function over()
+		if stage then
+			stage:Destroy()
+			stage = nil
+		end
+	end
+	play = function(egg: Egg, got: { Hatched })
+		over()
+		local root = Instance.new("TextButton")
+		root.Text = ""
+		root.AutoButtonColor = false
+		root.BackgroundColor3 = Color3.fromHex("0b1a3c")
+		root.BackgroundTransparency = 0.12
+		root.BorderSizePixel = 0
+		root.Size = UDim2.fromOffset(1672 * 3, 941 * 3)
+		root.Position = UDim2.fromOffset(-1672, -941)
+		root.ZIndex = 500
+		root.Parent = ctx.body
+		stage = root :: any
+		local body = Instance.new("Frame")
+		body.BackgroundTransparency = 1
+		body.Size = UDim2.fromOffset(1672, 941)
+		body.Position = UDim2.fromOffset(1672, 941)
+		body.Parent = root
+		local cracks, turn = 0, 0
+		local function show()
+			if root.Parent == nil then
+				return
+			end
+			turn += 1
+			cracks = 3
+			body:ClearAllChildren()
+			Audio.play("draw-open")
+			if #got > 1 then
+				Screen.ten(body, got, over)
+				return
+			end
+			local first = got[1]
+			Screen.one(body, egg, first, function()
+				local p = profile
+				-- a new pet without a free place: "Take along" swaps it in
+				if first.new and p and not table.find(p.petsOut, first.pet) then
+					Actions.send(Remotes.EquipPet, first.pet)
+				end
+				over()
+			end, function()
+				if not hatchNow(egg, 1) then
+					over()
+				end
+			end, profile)
+		end
+		local function crack()
+			if cracks >= 2 then
+				if cracks == 2 then
+					show()
+				end
+				return
+			end
+			cracks += 1
+			turn += 1
+			body:ClearAllChildren()
+			Audio.play("draw-land")
+			Screen.egg(body, egg, cracks)
+			local mine = turn
+			task.delay(0.7, function()
+				if mine == turn then
+					crack()
+				end
+			end)
+		end
+		if calm() then
+			show()
+			return
+		end
+		Audio.play("draw-fall")
+		Screen.egg(body, egg, 0)
+		task.delay(2.5, function()
+			if turn == 0 and root.Parent ~= nil then
+				crack()
+			end
+		end)
+		root.Activated:Connect(crack)
+	end
+
+	local heard = State.DrawResult:Connect(function(id: string, got: { Hatched })
+		waiting = 0
+		local egg = PetData.eggById[id]
+		if egg and #got > 0 then
+			play(egg, got)
 		end
 	end)
-	far.root.Destroying:Once(function()
-		results:Disconnect()
+	local allowed = (Players.LocalPlayer :: Player)
+		:GetAttributeChangedSignal("DrawsRestricted")
+		:Connect(fill)
+	host.Destroying:Once(function()
+		heard:Disconnect()
 		allowed:Disconnect()
 	end)
 
-	return { render = render }
+	return {
+		render = function(p: Profile)
+			profile = p
+			fill()
+		end,
+	}
+end
+
+-- ---- hatching ----
+export type Hatched = { pet: string, new: boolean }
+
+local function light(s: Surface, color: string)
+	local rays = Canvas.img(s, "fx-rays", 800 - 640, 420 - 640, 1280, 1280)
+	local glow = Canvas.img(s, "fx-glow", 800 - 460, 420 - 400, 920, 800)
+	glow.ImageColor3 = Color3.fromHex(color)
+	rays.ImageTransparency, glow.ImageTransparency = 0.45, 0.25
+	Canvas.loop(rays, TweenInfo.new(40, Enum.EasingStyle.Linear), { Rotation = 360 })
+end
+
+-- The egg before it opens. cracks: 0 whole, 1, 2; lean: degrees.
+function Screen.egg(body: GuiObject, egg: Egg, cracks: number)
+	local s = Glossy.on(body, true)
+	light(s, "ffd84a")
+	local cracked = `{egg.id}-crack{cracks}`
+	local shell = Canvas.fit(s, if Canvas.has(cracked) then cracked else egg.id, 800, 450, 760, 620)
+	-- it rocks, harder with every crack
+	shell.Rotation = -3 * (cracks + 1)
+	Canvas.loop(
+		shell,
+		TweenInfo.new(
+			0.45 / (cracks + 1),
+			Enum.EasingStyle.Sine,
+			Enum.EasingDirection.InOut,
+			-1,
+			true
+		),
+		{ Rotation = 3 * (cracks + 1) }
+	)
+	Canvas.text(s, "Tap the egg!", 800, 820, 76, WHITE, INK, 900)
+end
+
+-- One pet out of its egg.
+function Screen.one(
+	body: GuiObject,
+	egg: Egg,
+	got: Hatched,
+	close: () -> (),
+	again: () -> (),
+	p: Profile?
+)
+	local pet = PetData.byId[got.pet]
+	local s = Glossy.on(body, true)
+	local color = Glossy.paint[Glossy.rarity[pet.rarity].paint].top
+	light(s, color)
+	Canvas.text(s, `{pet.rarity}!`, 800, 92, 130, color, INK, 1100)
+	picture(s, pet.id, 800, 378, 640, 440)
+	if got.new then
+		Glossy.chip(s, 800 - Canvas.textW("New!", 36) / 2 - 25, 606, 50, "e0303c", "New!")
+	else
+		Canvas.pill(s, "pearl", 60, 60, `+{PetData.AGAIN[pet.rarity]}`, 48, INK, 800, 606, 8)
+	end
+	Canvas.text(s, pet.name, 800, 668, 78, WHITE, INK, 1000)
+	Canvas.text(s, pet.perk, 800, 730, 48, GOLD, INK, 800)
+	Glossy.button(s, 390, 772, 400, 108, "green", if got.new then "Take along" else "Okay", close)
+	local free = if p then p.freeEggs[egg.id] or 0 else 0
+	if free > 0 then
+		Glossy.button(s, 814, 772, 400, 108, "orange", `Hatch again ({free} free)`, again)
+	elseif egg.cost1 > 0 then
+		Glossy.button(s, 814, 772, 400, 108, "orange", `Hatch again  {egg.cost1}`, again, "pearl")
+	end
+end
+
+-- Ten at once.
+function Screen.ten(body: GuiObject, got: { Hatched }, close: () -> ())
+	local s = Glossy.on(body, true)
+	light(s, "ffd84a")
+	local new, back = 0, 0
+	for _, g in got do
+		if g.new then
+			new += 1
+		else
+			back += PetData.AGAIN[PetData.byId[g.pet].rarity]
+		end
+	end
+	Canvas.text(
+		s,
+		if new == 1 then "1 new pet!" else `{new} new pets!`,
+		800,
+		110,
+		110,
+		WHITE,
+		INK,
+		1100
+	)
+	for i, g in got do
+		local pet = PetData.byId[g.pet]
+		local x, y = 180 + (i - 1) % 5 * 252, 212 + (i - 1) // 5 * 274
+		Glossy.card(s, "pet-card", x, y, 232, 254, Glossy.rarity[pet.rarity].paint, 0.5, 0.4)
+		picture(s, pet.id, x + 116, y + 100, 210, 172)
+		if g.new then
+			Canvas.text(s, pet.name, x + 116, y + 216, 34, WHITE, INK, 216)
+			Glossy.ribbon(s, x, y + 10, "New!")
+		else
+			Canvas.pill(
+				s,
+				"pearl",
+				46,
+				46,
+				`+{PetData.AGAIN[pet.rarity]}`,
+				40,
+				INK,
+				x + 116,
+				y + 216,
+				6
+			)
+		end
+	end
+	Glossy.button(s, 600, 774, 400, 108, "green", "Nice!", close)
+	if back > 0 then
+		Canvas.pill(s, "pearl", 60, 60, `+{back}`, 48, INK, 1120, 826, 8)
+	end
 end
 
 return Screen

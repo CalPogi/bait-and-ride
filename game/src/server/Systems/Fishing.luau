@@ -12,8 +12,9 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local CastZone = require(ReplicatedStorage.Shared.CastZone)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
+local Events = require(ReplicatedStorage.Shared.Data.Events)
 local Rarities = require(ReplicatedStorage.Shared.Data.Rarities)
-local Spirits = require(ReplicatedStorage.Shared.Data.Spirits)
+local Pets = require(ReplicatedStorage.Shared.Data.Pets)
 local Catch = require(ReplicatedStorage.Shared.Catch)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Fight = require(ReplicatedStorage.Shared.Fight)
@@ -99,7 +100,7 @@ end
 
 local function finishCatch(player: Player, s: State, result: CatchResult)
 	local item: Types.FishItem
-	local isNew, isBest, value = false, false, 0
+	local isNew, isBest, value, pearls = false, false, 0, 0
 	local saved = PlayerData.update(player, function(profile)
 		item = {
 			uid = tostring(profile.nextUid),
@@ -124,12 +125,19 @@ local function finishCatch(player: Player, s: State, result: CatchResult)
 		end
 		profile.heaviestKg = math.max(profile.heaviestKg, result.weightKg)
 		value = Economy.sellValue(profile, item)
+		if rng:NextNumber() < Pets.PEARL_CHANCE then
+			pearls = Pets.PEARLS[result.rarity] or 0
+			profile.pearls += pearls
+		end
 	end)
 	setPhase(player, s, "Idle")
 	if not saved then
 		return -- profile gone (player left mid-tow)
 	end
 	Net.fire(player, Remotes.Caught, item, value, isNew, isBest)
+	if pearls > 0 then
+		Net.notice(player, `It had {pearls} pearl{if pearls == 1 then "" else "s"}!`)
+	end
 	caughtEvent:Fire(player, item)
 end
 
@@ -198,8 +206,8 @@ local function onCastRelease(player: Player, rawPower: unknown)
 	local bait = Gear.baitById[profile.baitId] or Gear.baitById[Gear.STARTER_BAIT]
 
 	-- Use one bait; fall back to Worm when the stack runs out.
-	-- Fog Ghostlight: a chance the cast doesn't use the bait.
-	local keepBait = rng:NextNumber() < Spirits.perk(profile, "baitSave")
+	-- Lily Frog: a chance the cast doesn't use the bait.
+	local keepBait = rng:NextNumber() < Pets.perk(profile, "baitSave")
 	PlayerData.update(player, function(p)
 		if not bait.infinite and not keepBait then
 			local left = (p.bait[bait.id] or 0) - 1
@@ -216,10 +224,10 @@ local function onCastRelease(player: Player, rawPower: unknown)
 		+ bait.luck
 		+ (if profile.passes["lucky-charm"] then 0.25 else 0)
 		+ (if Grant.boostActive(profile, "luck") then 1 else 0)
-		+ Spirits.perk(profile, "luck")
+		+ Pets.perk(profile, "luck")
 	s.weightBonus = (if bait.perk == "weight" then 0.25 else 0)
 		+ (if Grant.boostActive(profile, "weight") then 0.25 else 0)
-		+ Spirits.perk(profile, "weight")
+		+ Pets.perk(profile, "weight")
 
 	if distanceM > profile.bestCastM then
 		PlayerData.update(player, function(p)
@@ -273,6 +281,7 @@ local function onHook(player: Player)
 	if s.phase ~= "Bite" then
 		return
 	end
+	local event = Events.on(workspace:GetServerTimeNow())
 	local result = Catch.roll({
 		distanceM = s.distanceM,
 		perfect = s.perfect,
@@ -280,6 +289,7 @@ local function onHook(player: Player)
 		weightBonus = s.weightBonus,
 		weatherId = WeatherSystem.current(),
 		up = WeatherSystem.up(),
+		event = if event then event.id else nil,
 		maxUpdate = Config.RELEASED_UPDATE,
 	}, rng)
 	-- Playtests in Studio pick what bites (player attribute "TestRarity"); never in the real game.
@@ -300,13 +310,13 @@ local function onHook(player: Player)
 	s.pending = result
 	local rarity = Rarities.byId[result.rarity]
 	local profile = PlayerData.get(player)
-	-- The Fast Reel pass and the Foam Puff spirit tire the fish faster.
+	-- The Fast Reel pass and the Snorkel Cat tire the fish faster.
 	local tire = 1
 	if profile then
 		if profile.passes["fast-reel"] then
 			tire /= 0.7
 		end
-		tire /= 1 - math.min(0.5, Spirits.perk(profile, "towTime"))
+		tire /= 1 - math.min(0.5, Pets.perk(profile, "towTime"))
 	end
 	s.level = Fight.levelFor(rarity.order)
 	s.seed = rng:NextInteger(1, 2 ^ 26)

@@ -60,7 +60,7 @@ local function play(kind: any, seed: number): any
 		coins = 0,
 		rebirths = 0,
 		passes = kind.passes or {},
-		spiritsEquipped = {},
+		petsOut = {},
 		index = {},
 		tank = {},
 		tankSlots = Tanks.sizes[1].holds,

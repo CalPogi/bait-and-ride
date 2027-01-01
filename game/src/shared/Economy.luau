@@ -8,7 +8,8 @@ local Sizes = require(script.Parent.Data.Sizes)
 local Fish = require(script.Parent.Data.Fish)
 local Weather = require(script.Parent.Data.Weather)
 local Rebirth = require(script.Parent.Data.Rebirth)
-local Spirits = require(script.Parent.Data.Spirits)
+local Pets = require(script.Parent.Data.Pets)
+local Events = require(script.Parent.Data.Events)
 local Catch = require(script.Parent.Catch)
 
 type Profile = Types.PlayerProfile
@@ -31,13 +32,15 @@ local function mutationMult(item: FishItem): number
 	return if item.mutation then Weather.mutationMult[item.mutation] else 1
 end
 
+-- As of now: a fish sells for more during Coin Rush.
 function Economy.sellValue(profile: Profile, item: FishItem): number
 	local species = Fish.byId[item.speciesId]
 	local size = Sizes.byId[item.sizeId]
 	return math.floor(
 		Catch.value(species, size, item.mutation)
 			* Economy.coinMult(profile)
-			* (1 + Spirits.perk(profile, "sellValue"))
+			* (1 + Pets.perk(profile, "sellValue"))
+			* (if Events.is("coin-rush", workspace:GetServerTimeNow()) then Events.SELL else 1)
 	)
 end
 
@@ -49,7 +52,7 @@ function Economy.tankIncome(profile: Profile, item: FishItem): number
 		* size.valueMult
 		* mutationMult(item)
 		* Economy.coinMult(profile)
-		* (1 + Spirits.perk(profile, "tankIncome"))
+		* (1 + Pets.perk(profile, "tankIncome"))
 end
 
 function Economy.tankIncomeTotal(profile: Profile): number
@@ -99,7 +102,7 @@ function Economy.rampCoins(
 			* rampMult
 			* math.min(combo, Config.RAMP_MAX_COMBO)
 			* Economy.coinMult(profile)
-			* (1 + Spirits.perk(profile, "rampCoins"))
+			* (1 + Pets.perk(profile, "rampCoins"))
 	)
 end
 

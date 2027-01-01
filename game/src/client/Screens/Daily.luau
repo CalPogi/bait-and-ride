@@ -156,21 +156,23 @@ function Screen.build(ctx)
 	Glossy.window(s, Glossy.paint.red, "bw-ico-daily", "Daily", ctx.close)
 	local timer = Glossy.timer(s, "dark", "0:00:00")
 	local _, host = Canvas.group(s, 0, 0, 1600, 900)
-	local function fill()
+	local fill: () -> ()
+	local tabs = Glossy.tabs(s, 208, Y, function(i)
+		tab = TABS[i][1]
+		fill()
+	end)
+	fill = function()
 		local p = profile
 		if not p then
 			return
 		end
 		host:ClearAllChildren()
 		local hs = Canvas.on(host)
-		for i, t in TABS do
-			local y = Y + (i - 1) * 176
-			Glossy.tab(hs, 208, y, 180, 162, t[2], t[1], t[1] == tab)
-			Canvas.button(hs, 208, y, 180, 162, function()
-				tab = t[1]
-				fill()
-			end)
+		local column = {}
+		for _, t in TABS do
+			table.insert(column, { icon = t[2], label = t[1], open = t[1] == tab })
 		end
+		tabs(column)
 		if tab == "Gifts" then
 			gifts(hs, p)
 		else

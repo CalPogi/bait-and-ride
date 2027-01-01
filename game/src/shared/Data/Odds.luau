@@ -32,7 +32,7 @@ local waters: { [RarityId]: { [RarityId]: number } } = {
 -- Which update's fish live in a water. The six waters of the first release are not listed: update 0.
 local fishOf: { [RarityId]: number } = { Divine = 1, Secret = 2 }
 
--- Luck from the rod, bait, spirit, pass and boost adds up. Up to this much counts in full, and what is over
+-- Luck from the rod, bait, pets, pass and boost adds up. Up to this much counts in full, and what is over
 -- it counts half, so stacking everything still helps but never makes rare fish common.
 local FULL_LUCK = 1
 local OVER_SHARE = 0.5

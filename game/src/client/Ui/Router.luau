@@ -75,7 +75,7 @@ local gui: ScreenGui? = nil
 local dim: Frame
 local host: Frame
 -- Title sign icon of each page still on this frame (canvas pages draw their own sign).
-local TITLE_ICONS: { [string]: string } = { Draws = "bw-ico-draws" }
+local TITLE_ICONS: { [string]: string } = {}
 local content: Frame
 local blur: BlurEffect
 local frameImg: ImageLabel? = nil

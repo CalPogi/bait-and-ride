@@ -1,7 +1,7 @@
 --!strict
--- Draws each player's equipped spirits as stickers floating by their shoulder (everyone sees
--- everyone's). Reads the "Spirits" player attribute the server publishes ("id,id").
--- One BillboardGui per spirit, bobbing on RenderStepped; rebuilt when the attribute or the
+-- Draws each player's pets as stickers floating by their shoulder (everyone sees
+-- everyone's). Reads the "Pets" player attribute the server publishes ("fox,duck").
+-- One BillboardGui per pet, bobbing on RenderStepped; rebuilt when the attribute or the
 -- character changes.
 
 local Players = game:GetService("Players")
@@ -9,7 +9,7 @@ local RunService = game:GetService("RunService")
 
 local Icons = require(script.Parent.Parent.Ui.Icons)
 
-local SpiritFollow = {}
+local PetFollow = {}
 
 type Entry = { board: BillboardGui, phase: number, side: number }
 local live: { [Player]: { Entry } } = {}
@@ -25,16 +25,16 @@ local function build(player: Player)
 	clear(player)
 	local character = player.Character
 	local head = character and character:FindFirstChild("Head")
-	local raw = player:GetAttribute("Spirits")
+	local raw = player:GetAttribute("Pets")
 	if not head or not head:IsA("BasePart") or typeof(raw) ~= "string" or raw == "" then
 		return
 	end
 	local entries: { Entry } = {}
 	for i, id in string.split(raw, ",") do
-		local image = Icons[id]
+		local image = Icons["pet-" .. id]
 		if image then
 			local board = Instance.new("BillboardGui")
-			board.Name = "Spirit_" .. id
+			board.Name = "Pet_" .. id
 			board.Size = UDim2.fromOffset(64, 64)
 			board.LightInfluence = 0
 			board.MaxDistance = 120
@@ -56,7 +56,7 @@ local function build(player: Player)
 end
 
 local function watch(player: Player)
-	player:GetAttributeChangedSignal("Spirits"):Connect(function()
+	player:GetAttributeChangedSignal("Pets"):Connect(function()
 		build(player)
 	end)
 	player.CharacterAdded:Connect(function(character)
@@ -68,7 +68,7 @@ local function watch(player: Player)
 	end
 end
 
-function SpiritFollow.start()
+function PetFollow.start()
 	for _, p in Players:GetPlayers() do
 		watch(p)
 	end
@@ -86,4 +86,4 @@ function SpiritFollow.start()
 	end)
 end
 
-return SpiritFollow
+return PetFollow

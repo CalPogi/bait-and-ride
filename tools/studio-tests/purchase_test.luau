@@ -151,11 +151,11 @@ local load = offline.load(globals, {
 })
 local PlayerData = load("server/Systems/PlayerData")
 load("server/Systems/StoreSystem").init()
-load("server/Systems/SpiritSystem").init()
+load("server/Systems/PetSystem").init()
 PlayerData.init()
 
 local function join(id)
-	local player: any = { UserId = id, Name = "p" .. id, Parent = true, SetAttribute = function() end }
+	local player: any = { UserId = id, Name = "p" .. id, Parent = true, SetAttribute = function() end, GetAttribute = function() end }
 	here[id] = player
 	fireAdded(player)
 	return player
@@ -296,12 +296,12 @@ PlayerData.update(e, function(p) p.rebirths = 1 end)
 handlers.BuyStore(e, "starter-pack")
 check("not after a rebirth", prompts == 1)
 
--- Spirits
-PlayerData.update(a, function(p) p.spirits["spirit-foam-puff"] = true end)
+-- Pets
+PlayerData.update(a, function(p) p.pets.cat = true end)
 phase = "Towing"
-handlers.EquipSpirit(a, "spirit-foam-puff")
-check("no spirit swap in the middle of a catch", #PlayerData.get(a).spiritsEquipped == 0)
+handlers.EquipPet(a, "cat")
+check("no pet swap in the middle of a catch", #PlayerData.get(a).petsOut == 0)
 phase = "Idle"
-handlers.EquipSpirit(a, "spirit-foam-puff")
-check("a spirit can be equipped between catches", #PlayerData.get(a).spiritsEquipped == 1)
+handlers.EquipPet(a, "cat")
+check("a pet can come along between catches", #PlayerData.get(a).petsOut == 1)
 print("all good")

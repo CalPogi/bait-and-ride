@@ -2,7 +2,13 @@
 
 Newest first. Each one has a date and a **Why**.
 
-- **2027-01-02: One page for one thing.** Draws is only for hatching eggs (`Screens/Hatch`, takes the place of `Screens/Draws`), Pets is only the pet index (`Screens/Pets`), the player's own pets are in the Bag, and events have a page of their own. The menu gets 8 buttons for it. Waiting for Kiel's okay, not in the place. See [[Screens v2]].
+- **2027-01-02: Draws, Pets, Events, Bag, Tank, Rewards and Top players are okayed and built.** Kiel: "Yes, all of them". Spirits are gone from the code; old spirits turn into pets on joining. The Storm Egg (Epic or better) is the last Kraken Hunt prize. Limited rods no longer come from Draws. Claude's numbers, not Kiel's: one free Reef Egg for everyone, 1 pearl for a bounty, 5% chance of a pearl from a rare fish, all event prizes. See [[Pets]], [[Screens v2]].
+  **Why:** one page for one thing; free players need a way to hatch.
+- **2027-01-02: The item bar is dark glass, yellow when chosen.** Kiel picked bar A.
+  **Why:** the old bar was the one piece still in the old look ("this?").
+- **2027-01-02: No blurry pictures, no see-through fish, tabs scroll.** 12 fish were filled, 40 icons redrawn at 512 to 640 px, page tabs got room and scroll. See [[Sharp pictures]].
+  **Why:** Kiel: "why are u using low quality assets", "why this octopus transparent", "too compact, this part should or can be scrolled".
+- **2027-01-02: One page for one thing.** Draws is only for hatching eggs (`Screens/Draws`), Pets is only the pet index (`Screens/Pets`), the player's own pets are in the Bag, and events have a page of their own. The menu gets 8 buttons for it. See [[Screens v2]].
   **Why:** Kiel: "draws and pets have different interface", "put the index of pets in the pets alone, put the acquired pets in the bag", "make a page for only events and stuffs", "u should've have known this kind of things bro".
 - **2027-01-02: The Events page follows Genshin's Events Overview.** Full-screen art of the open event, hanging list at the left, name, time left and prize cards at the right. One event each weekend in turn (`shared/Data/Events`): Kraken Hunt, Coin Rush, Giant Tide, Pearl Dive, and a page for the rare skies. Events, effects and prizes are Claude's proposal.
   **Why:** Kiel: "I want a genshin grade events page".

@@ -51,6 +51,8 @@ local function offline(globals: { [string]: any }?, stubs: { [string]: any }?, e
 				Color3 = roblox.Color3,
 				NumberRange = roblox.NumberRange,
 				Random = Random,
+				-- a Thursday: no weekend event is on
+				workspace = { GetServerTimeNow = function() return 0 end },
 			}
 			for key, value in globals or {} do
 				env[key] = value

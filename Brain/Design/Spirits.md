@@ -1,5 +1,7 @@
 # Spirits
 
+**Superseded 2027-01-02 by [[Pets]].** Kept for history.
+
 Small sea-spirit companions that float beside you and give **one small perk** each. The user's direction (2026-12-07): "spirits too, not many". So the set stays at the **7 on the board** (section 5 · Spirits + Perks). More can come with updates.
 
 | # | Spirit | Rarity | Perk |

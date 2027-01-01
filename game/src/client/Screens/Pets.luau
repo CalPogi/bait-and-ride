@@ -1,6 +1,6 @@
 --!strict
 -- Pets (design board 15.23): the index of every pet by egg, dark shapes until hatched, as the Fish Index does
--- for fish. Eggs are hatched on Draws (Screens/Hatch), the player's own pets are in the Bag.
+-- for fish. Eggs are hatched on Draws (Screens/Draws), the player's own pets are in the Bag.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -39,26 +39,36 @@ end
 -- pets: the ids the player has ever hatched
 function Screen.build(ctx)
 	local s = Glossy.on(ctx.body)
-	local open = PetData.eggs[1]
+	local eggs: { PetData.Egg } = {}
+	for _, egg in PetData.eggs do
+		if not egg.again then
+			table.insert(eggs, egg)
+		end
+	end
+	local open = eggs[1]
 	local pets: { [string]: boolean } = {}
 
 	Glossy.window(s, Glossy.paint.teal, "pet-pup", "Pets", ctx.close)
 	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 
-	local function fill()
+	local fill: () -> ()
+	local tabs = Glossy.tabs(s, 206, Y, function(i)
+		open = eggs[i]
+		fill()
+	end)
+	fill = function()
 		host:ClearAllChildren()
 		local hs = Canvas.on(host)
-		for i, egg in PetData.eggs do
-			local y = Y + (i - 1) * 164
-			Glossy.tab(hs, 206, y, 178, 152, egg.id, egg.tab, egg == open)
-			if egg.soon then
-				Canvas.fit(hs, "bw-ico-lock", 352, y + 84, 48, 52)
-			end
-			Canvas.button(hs, 206, y, 178, 152, function()
-				open = egg
-				fill()
-			end)
+		local column = {}
+		for _, egg in eggs do
+			table.insert(column, {
+				icon = egg.id,
+				label = egg.tab,
+				open = egg == open,
+				locked = egg.soon ~= nil,
+			})
 		end
+		tabs(column)
 		if open.soon then
 			Canvas.text(hs, "Coming soon", X + W / 2, Y + 200, 72, WHITE, INK, W)
 			Canvas.text(hs, open.soon, X + W / 2, Y + 280, 44, GOLD, INK, W)

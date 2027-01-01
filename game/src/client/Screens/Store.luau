@@ -162,19 +162,21 @@ function Screen.build(ctx)
 	Glossy.window(s, Glossy.paint.purple, "hud-store", "Store", ctx.close)
 
 	local _, host = Canvas.group(s, 0, 0, 1600, 900)
-	local function fill(p: Profile)
+	local fill: (Profile) -> ()
+	local tabs = Glossy.tabs(s, 204, 232, function(i)
+		tab = TABS[i][1]
+		if profile then
+			fill(profile)
+		end
+	end)
+	fill = function(p: Profile)
 		host:ClearAllChildren()
 		local hs = Canvas.on(host)
-		for i, t in TABS do
-			local y = 232 + (i - 1) * 114
-			Glossy.tab(hs, 204, y, 174, 106, t[2], t[1], t[1] == tab)
-			Canvas.button(hs, 204, y, 174, 106, function()
-				tab = t[1]
-				if profile then
-					fill(profile)
-				end
-			end)
+		local column = {}
+		for _, t in TABS do
+			table.insert(column, { icon = t[2], label = t[1], open = t[1] == tab })
 		end
+		tabs(column)
 
 		local items: { Item } = {}
 		for _, item in StoreData.items do

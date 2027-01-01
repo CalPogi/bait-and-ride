@@ -61,8 +61,8 @@ function Grant.give(profile: Profile, reward: Reward)
 		profile.coins += amount
 	elseif kind == "pearls" then
 		profile.pearls += amount
-	elseif kind == "spirit" and id then
-		profile.spirits[id] = true
+	elseif kind == "egg" and id then
+		profile.freeEggs[id] = (profile.freeEggs[id] or 0) + amount
 	elseif kind == "rod" and id then
 		profile.ownedRods[id] = true
 	elseif kind == "ride" and id then

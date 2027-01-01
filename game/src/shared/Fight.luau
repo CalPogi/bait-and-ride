@@ -148,7 +148,7 @@ type Fields = {
 }
 export type Fight = typeof(setmetatable({} :: Fields, Fight))
 
--- tire: how much faster the fish tires (a pass and a spirit give this). keep: remember every step.
+-- tire: how much faster the fish tires (a pass and a pet give this). keep: remember every step.
 function Fight.new(level: Level, seed: number, tire: number, keep: boolean): Fight
 	local rnd = Fight.luck(seed)
 	return setmetatable(

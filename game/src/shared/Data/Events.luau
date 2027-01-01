@@ -1,8 +1,12 @@
 --!strict
 -- The weekend events: one each weekend, in turn, the same for every server. Saturday 00:00 to Monday 00:00 UTC.
--- A proposal until Kiel okays it: the page (Screens/Events) shows them, nothing in the game pays for them yet.
+-- Page: Screens/Events. Points and prizes: server/Systems/EventSystem. What the event changes is read from the
+-- functions at the end (Catch, Economy, DailySystem). The numbers are Claude's.
 
-export type Prize = { icon: string, label: string, tier: string, at: number } -- at: points needed
+local Types = require(script.Parent.Parent.Types)
+
+-- at: points needed
+export type Prize = { icon: string, label: string, tier: string, at: number, reward: Types.Reward }
 export type Event = {
 	id: string, -- also its pictures: event-<id>-bg, event-<id>
 	name: string,
@@ -18,13 +22,30 @@ local WEEK = 7 * DAY
 local SATURDAY = 2 * DAY -- 1 January 1970 was a Thursday
 
 -- The same four steps every weekend, and a big one of its own.
-local function prizes(steps: { number }, icon: string, label: string): { Prize }
+local function prizes(steps: { number }, egg: string, eggName: string): { Prize }
+	local function prize(
+		step: number,
+		tier: string,
+		icon: string,
+		label: string,
+		kind: any,
+		id: string?,
+		amount: number
+	): Prize
+		return {
+			icon = icon,
+			label = label,
+			tier = tier,
+			at = steps[step],
+			reward = { kind = kind, id = id, amount = amount, label = label, icon = icon },
+		}
+	end
 	return {
-		{ icon = "coins-pouch", label = "Coins", tier = "Common", at = steps[1] },
-		{ icon = "bait-golden-lure", label = "Lure x3", tier = "Rare", at = steps[2] },
-		{ icon = "boost-luck", label = "Luck 30m", tier = "Uncommon", at = steps[3] },
-		{ icon = "pearl", label = "Pearls x25", tier = "Epic", at = steps[4] },
-		{ icon = icon, label = label, tier = "Legendary", at = steps[5] },
+		prize(1, "Common", "coins-pouch", "2M coins", "coins", nil, 2_000_000),
+		prize(2, "Rare", "bait-golden-lure", "Lure x3", "bait", "bait-golden-lure", 3),
+		prize(3, "Uncommon", "boost-luck", "Luck 30m", "boost", "luck", 30),
+		prize(4, "Epic", "pearl", "Pearls x25", "pearls", nil, 25),
+		prize(5, "Legendary", egg, eggName, "egg", egg, 1),
 	}
 end
 
@@ -76,5 +97,29 @@ function Events.at(now: number, weeks: number?): (Event, number, number)
 	local start = SATURDAY + week * WEEK
 	return list[week % #list + 1], start, start + 2 * DAY
 end
+
+-- The event that is on right now, and its start.
+function Events.on(now: number): (Event?, number)
+	local event, start = Events.at(now)
+	if now < start then
+		return nil, start
+	end
+	return event, start
+end
+
+-- The event that began at `start`.
+function Events.from(start: number): Event
+	return list[(start - SATURDAY) // WEEK % #list + 1]
+end
+
+function Events.is(id: string, now: number): boolean
+	local event = Events.on(now)
+	return event ~= nil and event.id == id
+end
+
+Events.KRAKEN = 3 -- Kraken Hunt: this many times as often
+Events.HUGE = 2 -- Giant Tide
+Events.SELL = 1.5 -- Coin Rush
+Events.BOUNTY_PEARLS = 2 -- Pearl Dive
 
 return table.freeze(Events)

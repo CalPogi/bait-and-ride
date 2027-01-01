@@ -23,6 +23,7 @@ local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local Rarities = require(ReplicatedStorage.Shared.Data.Rarities)
 local Weather = require(ReplicatedStorage.Shared.Data.Weather)
 local DailyData = require(ReplicatedStorage.Shared.Data.Daily)
+local Events = require(ReplicatedStorage.Shared.Data.Events)
 local Rebirth = require(ReplicatedStorage.Shared.Data.Rebirth)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
@@ -37,7 +38,6 @@ local Actions = require(script.Parent.Parent.Actions)
 local Kit = require(script.Parent.Parent.Ui.Kit)
 local Canvas = require(script.Parent.Parent.Ui.Canvas)
 local Theme = require(script.Parent.Parent.Ui.Theme)
-local Icons = require(script.Parent.Parent.Ui.Icons)
 local HudParts = require(script.Parent.Parent.Ui.HudParts)
 local Router = require(script.Parent.Parent.Ui.Router)
 
@@ -47,22 +47,13 @@ type FishItem = Types.FishItem
 local T, S = Theme.T, Theme.S
 local H, V = Enum.FillDirection.Horizontal, Enum.FillDirection.Vertical
 local WHITE = Color3.new(1, 1, 1)
--- hotbar slots: dark and see-through, so the fish on them stand out
-local SLOT, SLOT_ON, SLOT_EDGE =
-	Color3.fromHex("33313a"), Color3.fromHex("5b5240"), Color3.fromHex("15131a")
-local OUTLINE = "281c16" -- the HUD mock's text outline (tools/ui-match/mock-hud3.ps1)
-
--- Numbers of the HUD mock, in its 1672×941 px. The hotbar scales them by one factor (build).
--- 10 between slots (Kiel, 2026-12-26). No wood behind them (Kiel, 2026-12-27): each slot and the Bag is
--- its own see-through card like the Run button, and the Bag is one more square, set a little apart.
-local SLOT_W, SLOT_H, SLOT_PITCH = 88, 86, 98
-local SLOT_RADIUS = 16
-local BAG_GAP = 22
-local NUM_EM, LABEL_EM = 27.8, 19.6 -- slot number, weight / count
-local ICON_W, ICON_H, ICON_CX, ICON_CY = 70, 50, 45, 38 -- item icon box inside a slot
+-- The item bar, in the px of HudParts.slot: slots 10 apart (Kiel, 2026-12-26) and the Bag at the end.
+local SLOT_PITCH, BAG_GAP = 106, 16
+local OUTLINE = "281c16" -- round the "!" of a badge
 local BADGE = 34
--- Menu buttons that can show an alert badge (Index, Draws and Store have nothing to collect).
-local ALERTS: { [string]: boolean } = { Daily = true, Rewards = true, Rebirth = true }
+-- Menu buttons that can show an alert badge (the others have nothing to collect).
+local ALERTS: { [string]: boolean } =
+	{ Daily = true, Draws = true, Events = true, Rewards = true, Rebirth = true }
 
 local Hud = {}
 
@@ -143,12 +134,6 @@ local function pill(color: Color3, textColor: Color3, props: { [string]: any }?)
 	})
 end
 
--- The mock's At: the whole image at width w (height from its aspect), centred on (cx, cy).
-local function at(s: Canvas.Surface, name: string, cx: number, cy: number, w: number): ImageLabel
-	local h = w / Canvas.aspect(name)
-	return Canvas.img(s, name, cx - w / 2, cy - h / 2, w, h)
-end
-
 -- Alert badge at an icon's top-right (badge-red with a white outlined "!"), hidden until renderAlerts.
 local function dot(parent: GuiObject): Frame
 	local f = Kit.make("Frame", {
@@ -210,28 +195,11 @@ local function teleportTo(spot: string)
 	character:PivotTo((target :: BasePart).CFrame + Vector3.new(0, 4, 0))
 end
 
--- One hotbar slot at its place in the row: see-through cream, solid with an orange edge when selected (the
--- rod in hand, the equipped bait), number top-left, weight / count bottom-right, item icon between them.
--- k scales the mock's px.
+-- One slot of the item bar at its place in the row, with a "NEW" on top for the last catch.
 local function buildSlot(index: number, k: number): { [string]: any }
-	local w, h = SLOT_W * k, SLOT_H * k
-	local b = Kit.make("TextButton", {
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundColor3 = SLOT,
-		BackgroundTransparency = 0.25,
-		Position = UDim2.fromOffset((index - 1) * SLOT_PITCH * k, 0),
-		Size = UDim2.fromOffset(w, h),
-		ZIndex = 2,
-	}, { Kit.corner(SLOT_RADIUS * k) })
-	local edge = Kit.stroke(3, SLOT_EDGE)
-	edge.Parent = b
-	local s = Canvas.on(b)
-	local _, holder = Canvas.group(s, 0, 0, w, h)
-	Canvas.text(s, tostring(index), 16 * k, 15 * k, NUM_EM * k, WHITE, OUTLINE)
-	local tag = Canvas.text(s, "", 80 * k, 71 * k, LABEL_EM * k, WHITE, OUTLINE, 72 * k)
-	tag.AnchorPoint = Vector2.new(1, 0.5)
-	tag.TextXAlignment = Enum.TextXAlignment.Right
+	local b, set = HudParts.slot(index, k)
+	b.Position = UDim2.fromOffset((index - 1) * SLOT_PITCH * k, 0)
+	b.ZIndex = 2
 	local new = pill(Theme.RED, Theme.PAPER, {
 		Text = "NEW",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -240,32 +208,7 @@ local function buildSlot(index: number, k: number): { [string]: any }
 		Visible = false,
 		Parent = b,
 	})
-	return {
-		Button = b,
-		Edge = edge,
-		Icon = holder,
-		Tag = tag,
-		New = new,
-		IconId = "",
-	}
-end
-
--- Item icon fitted into the box between the slot number and the label (70×50 at 45, 38).
-local function setSlotIcon(slot: { [string]: any }, id: string)
-	if slot.IconId == id then
-		return
-	end
-	slot.IconId = id
-	slot.Icon:ClearAllChildren()
-	if id ~= "" then
-		local k = ui.hotbarK
-		Kit.icon(id, ICON_W * k, {
-			Size = UDim2.fromOffset(ICON_W * k, ICON_H * k),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(ICON_CX * k, ICON_CY * k),
-			Parent = slot.Icon,
-		})
-	end
+	return { Button = b, Set = set, New = new }
 end
 
 -- Where Roblox's own buttons (menu, chat, microphone) end, in canvas px. Their number differs by player.
@@ -324,13 +267,19 @@ local function build()
 	ui.travel = travel
 	ui.travelScale = Kit.make("UIScale", { Parent = travel })
 
-	-- Menu: two columns of three (see position for where they stand).
+	-- Menu: two blocks of four (see position for where they stand).
 	ui.menuDots = {}
+	local mk = if phone then 0.68 else 0.95
 	local function menu(items: { { string } }): Frame
-		local side = column(0, { Parent = canvas })
+		local w, h = HudParts.SIDE.X * mk, HudParts.SIDE.Y * mk
+		local side = Kit.make("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(w * 2, h * 2),
+			Parent = canvas,
+		})
 		for i, m in items do
-			local b = HudParts.side(m[2], m[3], if phone then 0.68 else 0.95)
-			b.LayoutOrder = i
+			local b = HudParts.side(m[1], m[2], mk)
+			b.Position = UDim2.fromOffset((i - 1) % 2 * w, (i - 1) // 2 * h)
 			b.Parent = side
 			if ALERTS[m[1]] then
 				ui.menuDots[m[1]] = dot(b)
@@ -342,14 +291,16 @@ local function build()
 		return side
 	end
 	ui.menu = menu({
-		{ "Index", "Index", "bw-ico-index" },
-		{ "Daily", "Daily", "bw-ico-daily" },
-		{ "Rewards", "Rewards", "bw-ico-rewards" },
+		{ "Index", "bw-ico-index" },
+		{ "Daily", "bw-ico-daily" },
+		{ "Pets", "pet-pup" },
+		{ "Draws", "bw-ico-draws" },
 	})
-	ui.menuRight = menu({
-		{ "Draws", "Pets", if Icons["bw-ico-draws"] then "bw-ico-draws" else "pearl" },
-		{ "Rebirth", "Rebirth", "bw-ico-rebirth" },
-		{ "Store", "Store", "hud-store" },
+	ui.menuMore = menu({
+		{ "Events", "lb-trophy" },
+		{ "Rewards", "bw-ico-rewards" },
+		{ "Rebirth", "bw-ico-rebirth" },
+		{ "Store", "hud-store" },
 	})
 
 	-- Top right: coins, pearls, the weather with its time, the gear.
@@ -386,18 +337,17 @@ local function build()
 	end)
 	ui.cardK = if phone then 0.84 else 1
 
-	-- Hotbar (bottom centre): a row of see-through slots with the Bag at its end. Desktop scales the mock's
-	-- numbers to S.slot; phones draw them 1:1.
+	-- Item bar (bottom centre): the slots with the Bag at the end.
 	local slotCount = if phone then 7 else 9
-	k = if phone then 1 else S.slot / SLOT_W
-	local bagX = (slotCount - 1) * SLOT_PITCH + SLOT_W + BAG_GAP
+	k = if phone then 0.92 else S.slot / 88
+	local slotW, slotH = HudParts.SLOT.X, HudParts.SLOT.Y
+	local bagX = (slotCount - 1) * SLOT_PITCH + slotW + BAG_GAP
 	local hotbar = Kit.make("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset((bagX + SLOT_W) * k, SLOT_H * k),
+		Size = UDim2.fromOffset((bagX + 112) * k, slotH * k),
 		Parent = canvas,
 	})
 	place(hotbar, 0.5, 1, 0, -S.edge)
-	ui.hotbarK = k
 	ui.slots = {}
 	for i = 1, slotCount do
 		local slot = buildSlot(i, k)
@@ -407,29 +357,11 @@ local function build()
 			Hud.useSlot(i)
 		end)
 	end
-	-- Bag: a card like the slots with the backpack and "Bag"; the count rides on a small pill.
-	local bag = Kit.make("TextButton", {
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundColor3 = SLOT,
-		BackgroundTransparency = 0.25,
-		Position = UDim2.fromOffset(bagX * k, 0),
-		Size = UDim2.fromOffset(SLOT_W * k, SLOT_H * k),
-		ZIndex = 2,
-		Parent = hotbar,
-	}, { Kit.corner(SLOT_RADIUS * k), Kit.stroke(3, SLOT_EDGE) })
-	local bagSurface = Canvas.on(bag)
-	at(bagSurface, "bw-ico-bag", 44 * k, 35 * k, 56 * k)
-	Canvas.text(bagSurface, "Bag", 44 * k, 69 * k, 25 * k, WHITE, OUTLINE)
-	ui.bagText = pill(Theme.LINE, Theme.PAPER, {
-		Text = "0/40",
-		TextSize = T.caption - 4,
-		Size = UDim2.fromOffset(0, 18),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 6, 0, -9),
-		ZIndex = 4,
-		Parent = bag,
-	})
+	local bag, setBag = HudParts.bag(k)
+	bag.Position = UDim2.fromOffset(bagX * k, (slotH - 112) * k)
+	bag.ZIndex = 2
+	bag.Parent = hotbar
+	ui.setBag = setBag
 	Kit.pressable(bag, function()
 		Router.open("Bag")
 	end)
@@ -535,7 +467,7 @@ local function build()
 	ui.power = power
 end
 
--- Thumbs need both sides of the screen; with a mouse or a gamepad all six menu buttons stand together at the
+-- Thumbs need both sides of the screen; with a mouse or a gamepad all the menu buttons stand together at the
 -- left (Kiel, 2027-01-02).
 local function thumbs(): boolean
 	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
@@ -553,10 +485,9 @@ local function position()
 	local side = if phone then 138 else 210
 	place(ui.menu, 0, 0, 14, math.max(side, below))
 	if thumbs() then
-		place(ui.menuRight, 1, 0, -14, math.max(side, below))
+		place(ui.menuMore, 1, 0, -14, math.max(side, below))
 	else
-		local wide = HudParts.SIDE.X * if phone then 0.68 else 0.95
-		place(ui.menuRight, 0, 0, 14 + wide, math.max(side, below))
+		place(ui.menuMore, 0, 0, 14, math.max(side, below) + ui.menu.Size.Y.Offset)
 	end
 	if ui.card then
 		place(ui.card, 1, 0, -14, 14 * k + 136 * k)
@@ -596,7 +527,7 @@ local function renderWeather()
 			ui.card = nil
 		end
 		-- at the right the card lies where they are
-		ui.menuRight.Visible = ui.menu.Visible and (key == "" or not thumbs())
+		ui.menuMore.Visible = ui.menu.Visible and (key == "" or not thumbs())
 		if key ~= "" then
 			local fish = {}
 			for _, one in string.split(if typeof(up) == "string" then up else "", ",") do
@@ -641,14 +572,6 @@ local function hotbarBaits(p: Profile, count: number): { Types.Bait }
 	return out
 end
 
--- Sets what a hotbar slot shows: item icon, weight / count label, and the solid card when selected.
-local function setSlot(slot: { [string]: any }, iconId: string, text: string, selected: boolean)
-	setSlotIcon(slot, iconId)
-	Canvas.setText(slot.Tag, text)
-	slot.Button.BackgroundColor3 = if selected then SLOT_ON else SLOT
-	slot.Edge.Color = if selected then Theme.GOLD else SLOT_EDGE
-end
-
 local function renderHotbar(p: Profile)
 	table.clear(slotActions)
 	local slots = ui.slots
@@ -658,7 +581,7 @@ local function renderHotbar(p: Profile)
 	-- Carrying a fish: that fish is selected instead, and this slot puts it away.
 	local _, carried =
 		CarryCode.read((Players.LocalPlayer :: Player):GetAttribute(CarryCode.ATTRIBUTE))
-	setSlot(slots[1], rod.id, Format.distance(rod.reachKm * 1000), carried == nil)
+	slots[1].Set(rod.id, Format.distance(rod.reachKm * 1000), carried == nil)
 	if carried then
 		slotActions[1] = function()
 			Actions.send(Remotes.Carry, carried)
@@ -673,12 +596,12 @@ local function renderHotbar(p: Profile)
 		slot.New.Visible = false
 		if bait then
 			local count = if bait.infinite then "∞" else tostring(p.bait[bait.id] or 0)
-			setSlot(slot, bait.id, count, bait.id == p.baitId)
+			slot.Set(bait.id, count, bait.id == p.baitId)
 			slotActions[i] = function()
 				Actions.send(Remotes.Equip, "bait", bait.id)
 			end
 		else
-			setSlot(slot, "", "", false)
+			slot.Set("", "", false)
 		end
 	end
 	-- Rest: newest catches, with weight. Tap one to carry it, again to put it away.
@@ -687,23 +610,23 @@ local function renderHotbar(p: Profile)
 		local slot = slots[i]
 		local item: FishItem? = p.bag[#p.bag - (i - firstFish)]
 		if item then
-			setSlot(slot, item.speciesId, Format.weight(item.weightKg), item.uid == carried)
+			slot.Set(item.speciesId, Format.weight(item.weightKg), item.uid == carried)
 			slotActions[i] = function()
 				Actions.send(Remotes.Carry, item.uid)
 			end
 			slot.New.Visible = item.uid == newestUid
 		else
-			setSlot(slot, "", "", false)
+			slot.Set("", "", false)
 			slot.New.Visible = false
 		end
 	end
-	ui.bagText.Text = `{#p.bag}/{Economy.bagSize(p)}`
+	ui.setBag(`{#p.bag}/{Economy.bagSize(p)}`)
 end
 
 -- Alert badges on the menu, from what the player's screens already check (client copies of the same
 -- tests, the server re-validates every claim): Daily = the streak reward is claimable today, or a bounty
 -- / the bounty chest is ready (Screens/Daily); Rewards = the group reward has its Claim button
--- (Screens/Rewards); Rebirth = coins, rod and species requirements all met (Screens/Rebirth).
+-- (Screens/Rewards); Draws = a free egg; Events = a prize to take; Rebirth = coins, rod and species requirements all met (Screens/Rebirth).
 local function renderAlerts()
 	local p = State.profile
 	local dots = ui.menuDots
@@ -724,6 +647,14 @@ local function renderAlerts()
 	end
 	if dots.Daily then
 		dots.Daily.Visible = daily
+	end
+	if dots.Draws then
+		dots.Draws.Visible = next(p.freeEggs) ~= nil
+	end
+	if dots.Events then
+		local event, start = Events.on(workspace:GetServerTimeNow())
+		local prize = if event then event.prizes[p.event.claimed + 1] else nil
+		dots.Events.Visible = p.event.start == start and prize ~= nil and p.event.points >= prize.at
 	end
 	if dots.Rewards then
 		dots.Rewards.Visible = Config.GROUP_ID ~= 0 and not p.social.group
@@ -765,7 +696,7 @@ local function renderPhase()
 	ui.travel.Visible, ui.menu.Visible = idle, idle
 	ui.hotbar.Visible = idle and not atLine
 	ui.status.Visible = idle
-	ui.menuRight.Visible = idle and (not ui.card or not thumbs())
+	ui.menuMore.Visible = idle and (not ui.card or not thumbs())
 	ui.power.Visible = charging
 	-- from the throw on, Ride/RideHud says what happens
 	ui.cast.Visible = charging or phase == "Waiting" or (idle and atLine)

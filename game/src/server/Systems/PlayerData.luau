@@ -16,6 +16,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local Sizes = require(ReplicatedStorage.Shared.Data.Sizes)
+local Pets = require(ReplicatedStorage.Shared.Data.Pets)
 local Tanks = require(ReplicatedStorage.Shared.Data.Tanks)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -95,8 +96,10 @@ function PlayerData.default(): Profile
 		codes = {},
 		social = {},
 		boosts = {},
-		spirits = {},
-		spiritsEquipped = {},
+		pets = {},
+		petsOut = {},
+		freeEggs = { ["egg-reef"] = 1 }, -- everyone's first pet is free
+		event = { start = 0, points = 0, claimed = 0 },
 		styles = {},
 		wears = {},
 		bought = {},
@@ -140,6 +143,23 @@ local function reconcile(data: { [string]: any }): Profile
 	-- The tutorial (2026-12-27) is for new players: a save with a catch in it has no need of it.
 	if data.seen == nil and typeof(data.index) == "table" and next(data.index) ~= nil then
 		data.seen = { tutorial = true }
+	end
+	-- Spirits became pets (2027-01-02): each one turns into the pet with its bonus.
+	if data.spirits ~= nil and data.pets == nil then
+		local pets: { [string]: boolean }, out: { string } = {}, {}
+		for id, pet in Pets.SPIRITS do
+			if data.spirits[id] then
+				pets[pet] = true
+			end
+		end
+		for _, id in data.spiritsEquipped or {} do
+			local pet = Pets.SPIRITS[id]
+			if pet and pets[pet] then
+				table.insert(out, pet)
+			end
+		end
+		data.pets, data.petsOut = pets, out
+		data.spirits, data.spiritsEquipped = nil, nil
 	end
 	local defaults = PlayerData.default() :: any
 	for key, value in defaults do

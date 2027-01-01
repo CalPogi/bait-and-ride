@@ -165,18 +165,18 @@ function Screen.build(ctx)
 		sync()
 	end
 
-	local function drawTabs()
-		tabHost:ClearAllChildren()
-		local ts = Canvas.on(tabHost)
-		for i, b in BOARDS do
-			local y = 234 + (i - 1) * 190
-			Glossy.tab(ts, 204, y, 174, 176, b.icon, b.tab, b == open)
-			Canvas.button(ts, 204, y, 174, 176, function()
-				open = b
-				drawTabs()
-				fill()
-			end)
+	local drawTabs: () -> ()
+	local tabs = Glossy.tabs(Canvas.on(tabHost), 204, 234, function(i)
+		open = BOARDS[i]
+		drawTabs()
+		fill()
+	end)
+	drawTabs = function()
+		local column = {}
+		for _, t in BOARDS do
+			table.insert(column, { icon = t.icon, label = t.tab, open = t == open })
 		end
+		tabs(column)
 	end
 	drawTabs()
 	fill()

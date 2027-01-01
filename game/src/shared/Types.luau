@@ -48,8 +48,8 @@ export type Rod = {
 	luck: number, -- additive, 0.05 = +5%
 	price: number, -- coins, 0 = starter
 	perk: string?,
-	rarity: string?, -- limited gear only (Draws)
-	limited: boolean?, -- from Draws: never sold, kept on Rebirth
+	rarity: string?, -- limited gear only
+	limited: boolean?, -- never sold for coins, kept on Rebirth
 }
 
 export type Bait = {
@@ -135,19 +135,21 @@ export type PlayerProfile = {
 	codes: { [string]: boolean },
 	social: { [string]: boolean },
 	boosts: { [string]: number }, -- boost id → server time it runs out
-	spirits: { [string]: boolean }, -- owned spirit ids
-	spiritsEquipped: { string },
+	pets: { [string]: boolean }, -- owned pet ids (Data/Pets)
+	petsOut: { string }, -- the ones that come along
+	freeEggs: { [string]: number }, -- egg id → eggs won and not hatched yet
+	event: { start: number, points: number, claimed: number }, -- the weekend event it counts for; prizes taken
 	styles: { [string]: boolean }, -- owned looks that change no numbers: rod skins and trails
 	wears: { [string]: string }, -- slot ("rod", "trail") → the style worn there
 	bought: { [string]: boolean }, -- one-time store items already bought
-	drawPity: { [string]: number }, -- banner id → draws since the last Legendary or better
+	drawPity: { [string]: number }, -- egg id → eggs since the last Epic or better
 	seen: { [string]: boolean }, -- parts of a catch the player may skip, and "tutorial" once it is done
 }
 
 -- Something the game hands out: daily rewards, bounties, codes, store products, draws.
 export type Reward = {
-	kind: "coins" | "bait" | "fish" | "boost" | "pearls" | "spirit" | "rod" | "ride" | "style",
-	id: string?, -- bait, fish species, boost, spirit, rod, ride or style id
+	kind: "coins" | "bait" | "fish" | "boost" | "pearls" | "egg" | "rod" | "ride" | "style",
+	id: string?, -- bait, fish species, boost, egg, rod, ride or style id
 	amount: number, -- coins, bait count, pearls, or boost minutes
 	label: string, -- what the UI shows, e.g. "500K", "×10", "Free Epic fish"
 	icon: string,

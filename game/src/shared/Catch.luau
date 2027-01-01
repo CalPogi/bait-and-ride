@@ -6,6 +6,7 @@
 local Types = require(script.Parent.Types)
 local Config = require(script.Parent.Config)
 local Rarities = require(script.Parent.Data.Rarities)
+local Events = require(script.Parent.Data.Events)
 local Fish = require(script.Parent.Data.Fish)
 local Odds = require(script.Parent.Data.Odds)
 local Sizes = require(script.Parent.Data.Sizes)
@@ -134,7 +135,9 @@ function Catch.pickSpecies(
 	return candidates[rng:NextInteger(1, #candidates)]
 end
 
-function Catch.rollSize(rng: Random, weightBonus: number): Size
+-- huge: how many times as often as normal a Huge one is; the share comes off Normal.
+function Catch.rollSize(rng: Random, weightBonus: number, huge: number?): Size
+	local more = Sizes.byId.Huge.chance * ((huge or 1) - 1)
 	local total = 0
 	for _, s in Sizes.list do
 		total += s.chance
@@ -143,7 +146,7 @@ function Catch.rollSize(rng: Random, weightBonus: number): Size
 	-- weightBonus shrinks the roll toward the end of the list (bigger sizes) by reversing it.
 	for i = #Sizes.list, 1, -1 do
 		local s = Sizes.list[i]
-		roll -= s.chance
+		roll -= s.chance + (if s.id == "Huge" then more elseif s.id == "Normal" then -more else 0)
 		if roll <= 0 then
 			return s
 		end
@@ -174,15 +177,51 @@ export type RollInput = {
 	weightBonus: number,
 	weatherId: string,
 	up: { string }?, -- the fish the weather brought up
+	event: string?, -- the weekend event that is on
 	maxUpdate: number, -- highest released update
 }
+
+-- How often the Kraken bites on an ordinary day.
+function Catch.krakenChance(input: RollInput): number
+	local kraken = Fish.byId.kraken
+	local _, update = Catch.water(input.distanceM, input.maxUpdate)
+	if update ~= kraken.update then
+		return 0
+	end
+	local mine, all = 0, 0
+	for _, s in Fish.byRarity[kraken.rarity] do
+		if s.update == update then
+			local up = input.up and table.find(input.up, s.id)
+			local weight = if up then Weather.PICK_WEIGHT else 1
+			all += weight
+			mine += if s == kraken then weight else 0
+		end
+	end
+	for _, o in Catch.odds(input.distanceM, input.luck, input.weatherId, input.maxUpdate) do
+		if o.id == kraken.rarity then
+			return o.chance * mine / all
+		end
+	end
+	return 0
+end
 
 function Catch.roll(input: RollInput, rng: Random): CatchResult
 	local rarity =
 		Catch.rollRarity(input.distanceM, input.luck, input.weatherId, rng, input.maxUpdate)
 	local _, update = Catch.water(input.distanceM, input.maxUpdate)
 	local species = Catch.pickSpecies(rarity, update, rng, input.up)
-	local size = Catch.rollSize(rng, input.weightBonus)
+	if input.event == "kraken-hunt" and species.id ~= "kraken" then
+		-- what the other fish give up makes the Kraken bite KRAKEN times as often, whatever the water or the sky
+		local p = Catch.krakenChance(input)
+		if rng:NextNumber() < (Events.KRAKEN - 1) * p / (1 - p) then
+			species = Fish.byId.kraken
+		end
+	end
+	local size = Catch.rollSize(
+		rng,
+		input.weightBonus,
+		if input.event == "giant-tide" then Events.HUGE else 1
+	)
 	local weightKg = Catch.rollWeight(species, size, rng)
 
 	local mutation: MutationId? = nil

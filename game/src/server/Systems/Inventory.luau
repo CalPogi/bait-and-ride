@@ -36,6 +36,8 @@ for _, s in Sizes.list do
 end
 
 local Inventory = {}
+local soldEvent = Instance.new("BindableEvent")
+Inventory.Sold = soldEvent.Event -- (player, how many fish)
 
 local function findIndex(list: { FishItem }, uid: string): number?
 	for i, item in list do
@@ -69,6 +71,7 @@ local function sellWhere(player: Player, keep: (Profile, FishItem) -> boolean)
 		profile.coins += earned
 	end)
 	if sold > 0 then
+		soldEvent:Fire(player, sold)
 		Net.notice(player, `Sold {sold} fish for {earned} coins`)
 	end
 end
@@ -284,7 +287,7 @@ local function onRebirth(player: Player)
 	end
 	PlayerData.settleTank(player)
 	PlayerData.update(player, function(p)
-		-- Keeps: tank fish, index, passes, pearls, spirits, tank slots and limited gear from Draws
+		-- Keeps: tank fish, index, passes, pearls, pets, tank slots and limited gear
 		-- (equipped limited gear stays equipped). Resets the rest.
 		p.coins = 0
 		p.tankBank = 0 -- coins waiting in the tank are coins too; no saving them for after

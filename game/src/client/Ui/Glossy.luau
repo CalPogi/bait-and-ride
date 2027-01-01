@@ -228,6 +228,38 @@ function Glossy.tab(
 	Canvas.text(s, label, x + w / 2, y + h * 0.8, 30, WHITE, INK, w - 16)
 end
 
+-- The column of tabs at the left of a window. It stays while the page is redrawn, so it keeps where it was
+-- scrolled to. More than four do not fit with room between them: then the column scrolls and the last one in
+-- view is cut in half, to show that there is more. Call what it returns with the tabs whenever they change.
+export type Tab = { icon: string, label: string, open: boolean, locked: boolean? }
+function Glossy.tabs(s: Surface, x: number, y: number, pick: (number) -> ()): ({ Tab }) -> ()
+	local W, H = 174, 560
+	local inside: Frame? = nil
+	return function(tabs: { Tab })
+		local four = #tabs == 4
+		local h, gap = if four then 128 else 142, if four then 16 else 18
+		local tall = #tabs * (h + gap) - gap
+		if not inside then
+			local column = Glossy.column(s, x, y, W, H, tall, true)
+			local _, f = Canvas.group(column, x, y, W, tall)
+			inside = f
+		end
+		local host = inside :: Frame
+		host:ClearAllChildren()
+		local ts = Canvas.on(host)
+		for i, t in tabs do
+			local at = (i - 1) * (h + gap)
+			Glossy.tab(ts, 0, at, W, h, t.icon, t.label, t.open)
+			if t.locked then
+				Canvas.fit(ts, "bw-ico-lock", W - 30, at + 34, 46, 46)
+			end
+			Canvas.button(ts, 0, at, W, h, function()
+				pick(i)
+			end)
+		end
+	end
+end
+
 -- A card with light rays from `glow` (a point in the card, 0 to 1). Returns a surface cut off at its edge.
 function Glossy.card(
 	s: Surface,
@@ -377,7 +409,8 @@ function Glossy.column(
 	y: number,
 	w: number,
 	h: number,
-	tall: number
+	tall: number,
+	bare: boolean? -- no bar beside it
 ): Surface
 	if tall <= h then
 		return (Canvas.group(s, x, y, w, h))
@@ -395,9 +428,12 @@ function Glossy.column(
 	list.ScrollBarImageTransparency = 1 -- at thickness 0 Roblox still draws a hairline
 	list.ZIndex = s.z + 1
 	list.Parent = s.root
+	s.z += 1
+	if bare then
+		return Canvas.on(list, x - EDGE, y - EDGE)
+	end
 	local track = frame(s, x + w + 18, y, 20, h, "1356c4", 10)
 	local thumb = frame(s, x + w + 20, y + 2, 16, h * h / tall - 4, "5ecbff", 8)
-	s.z += 1
 	list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 		local room = list.AbsoluteCanvasSize.Y - list.AbsoluteWindowSize.Y
 		local at = if room > 0 then math.clamp(list.CanvasPosition.Y / room, 0, 1) else 0

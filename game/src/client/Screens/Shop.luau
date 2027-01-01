@@ -203,7 +203,12 @@ function Screen.build(ctx)
 
 	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 	local list: Surface? = nil -- kept until the tab changes, so buying does not scroll back to the top
-	local function fill()
+	local fill: () -> ()
+	local tabs = Glossy.tabs(s, 204, Y, function(i)
+		tab, list = TABS[i][1], nil
+		fill()
+	end)
+	fill = function()
 		local p = profile
 		if not p then
 			return
@@ -212,14 +217,11 @@ function Screen.build(ctx)
 		if not list then
 			host:ClearAllChildren()
 			local hs = Canvas.on(host)
-			for i, t in TABS do
-				local y = Y + (i - 1) * 160
-				Glossy.tab(hs, 204, y, 174, 148, t[2], t[1], t[1] == tab)
-				Canvas.button(hs, 204, y, 174, 148, function()
-					tab, list = t[1], nil
-					fill()
-				end)
+			local column = {}
+			for _, t in TABS do
+				table.insert(column, { icon = t[2], label = t[1], open = t[1] == tab })
 			end
+			tabs(column)
 			timer.Visible = tab == "Bait"
 			list = Glossy.column(hs, X, Y, W, H, #all * (ROW + GAP) - GAP)
 		end

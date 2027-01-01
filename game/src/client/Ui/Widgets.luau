@@ -236,7 +236,6 @@ local TAB_ICONS: { [string]: string } = {
 	Boosts = "bw-ico-boost",
 	Coins = "bw-ico-coins",
 	Pearls = "pearl",
-	Spirits = "spirit-bubble-wisp",
 	Boards = "bw-ico-surf",
 }
 

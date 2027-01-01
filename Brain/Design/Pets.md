@@ -1,6 +1,8 @@
 # Pets
 
-**Status 2026-12-31: a proposal, paused. Not on the design board yet, not in the game, nothing okayed.** Kiel: "IT'S PETS BRO", "Change the rosters"; then "why cant u just focus on one thing first", so the new fishing goes first. Numbers are Claude's.
+**Status 2027-01-02: okayed by Kiel ("Yes, all of them") and built.** Code: `shared/Data/Pets`, `server/Systems/PetSystem` and `DrawSystem`, `Screens/Draws` (hatching), `Screens/Pets` (index), the Pets tab in `Screens/Bag`, `Controllers/PetFollow`. Test: `tools/studio-tests/pets_test.luau`. Numbers are Claude's.
+
+Built so far: Reef Egg (13 pets), Storm Egg (Epic or better, won in Kraken Hunt, never sold). Frost and Abyss eggs show as coming. Epic or better is sure within 50 eggs. A pet hatched twice pays pearls.
 
 Pets replace the seven [[Spirits]]. Draws becomes egg hatching with pearls ([[Pearls]]); rods leave it.
 

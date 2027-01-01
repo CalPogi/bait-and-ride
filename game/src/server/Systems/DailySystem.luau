@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Types = require(ReplicatedStorage.Shared.Types)
 local Daily = require(ReplicatedStorage.Shared.Data.Daily)
+local Events = require(ReplicatedStorage.Shared.Data.Events)
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Net = require(script.Parent.Parent.Net)
@@ -19,6 +20,8 @@ local Fishing = require(script.Parent.Fishing)
 type Profile = Types.PlayerProfile
 
 local DailySystem = {}
+local doneEvent = Instance.new("BindableEvent")
+DailySystem.BountyDone = doneEvent.Event -- (player) a bounty's reward was taken
 
 -- Bring bounties up to today (new list when the day changed).
 local function refresh(profile: Profile)
@@ -60,14 +63,27 @@ local function onClaimBounty(player: Player, rawIndex: unknown)
 	if not index or not RateLimit.allow(player, "bounty", 0.5) then
 		return
 	end
+	local done = false
 	PlayerData.update(player, function(profile)
 		refresh(profile)
 		local b = profile.bounties.list[math.floor(index)]
 		if b and not b.claimed and b.progress >= b.target then
 			b.claimed = true
 			Grant.give(profile, b.reward)
+			-- and a pearl
+			local dive = Events.is("pearl-dive", workspace:GetServerTimeNow())
+			local pearls = Daily.BOUNTY_PEARLS * (if dive then Events.BOUNTY_PEARLS else 1)
+			profile.pearls += pearls
+			Net.notice(
+				player,
+				`{b.reward.label} and {pearls} pearl{if pearls == 1 then "" else "s"}!`
+			)
+			done = true
 		end
 	end)
+	if done then
+		doneEvent:Fire(player)
+	end
 end
 
 local function onClaimChest(player: Player)

@@ -93,6 +93,55 @@ function HudParts.side(text: string, icon: string, k: number): TextButton
 	return b
 end
 
+-- One square of the item bar: dark blue glass like the money, yellow when it is in
+-- hand. set(icon, words, chosen): "" for an empty one.
+HudParts.SLOT = Vector2.new(96, 96)
+function HudParts.slot(index: number, k: number): (TextButton, (string, string, boolean) -> ())
+	local w, h = HudParts.SLOT.X, HudParts.SLOT.Y
+	local b, s = button(w, h, k)
+	local _, glass = Canvas.group(s, 0, 0, w, h)
+	local gs = Canvas.on(glass)
+	local _, body = Canvas.group(gs, 3, 3, w - 6, h - 6, {
+		BackgroundTransparency = 0.3,
+		BackgroundColor3 = Color3.fromHex("1c2c50"),
+	})
+	Kit.corner(20).Parent = body
+	Kit.stroke(4, Color3.fromHex(INK)).Parent = body
+	local _, yellow = Canvas.group(s, 0, 0, w, h, { Visible = false })
+	Glossy.slab(Canvas.on(yellow), "slot-yellow", 3, 3, w - 6, h - 6, Glossy.paint.yellow, 20, 7)
+	local hs, holder = Canvas.group(s, 0, 0, w, h)
+	Canvas.text(s, tostring(index), 17, 17, 30, WHITE, INK)
+	local tag = Canvas.text(s, "", w / 2, h - 14, 26, WHITE, INK, w - 8)
+	local shown = ""
+	return b,
+		function(icon: string, words: string, chosen: boolean)
+			if icon ~= shown then
+				shown = icon
+				holder:ClearAllChildren()
+				if icon ~= "" then
+					Canvas.fit(hs, icon, w / 2 + 2, 42, 84, 66)
+				end
+			end
+			yellow.Visible = chosen
+			glass.Visible = not chosen
+			if tag.Text ~= words then
+				Canvas.setText(tag, words)
+			end
+		end
+end
+
+-- The Bag at the end of the item bar: a loose picture with its name, as in the menu, and how full it is.
+function HudParts.bag(k: number): (TextButton, (string) -> ())
+	local b, s = button(112, 112, k)
+	Canvas.fit(s, "bw-ico-bag", 56, 46, 100, 92)
+	Canvas.text(s, "Bag", 56, 92, 34, WHITE, INK)
+	Glossy.slab(s, "count", 52, -6, 74, 32, Glossy.paint.red, 15, 4)
+	local words = Canvas.text(s, "0/40", 89, 9, 24, WHITE, INK, 68)
+	return b, function(t: string)
+		Canvas.setText(words, t)
+	end
+end
+
 -- The gear.
 function HudParts.gear(k: number): TextButton
 	local b, s = button(76, 76, k)

@@ -149,7 +149,7 @@ local Npcs: { [string]: Npc } = {
 		role = "Crystal Cave",
 		lines = {
 			"The crystals hum today... shall we see what they give you?",
-			"The sea spirits follow those who catch with care.",
+			"A little pet makes every trip luckier.",
 		},
 		choices = {
 			{ label = "Draws", screen = "Draws" },

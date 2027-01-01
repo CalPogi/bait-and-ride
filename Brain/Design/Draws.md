@@ -1,5 +1,7 @@
 # Draws
 
+**Superseded 2027-01-02 by [[Pets]].** Kept for history.
+
 A HUD menu page with three Pearl banners. The user asked for it on 2026-12-07: "another page for draws, that includes the spirits, limited rods and surf boards". It replaces the "Spirits" menu entry. Spirits are never sold: the old Spirits page and its **Buy directly** button were removed on 2026-12-27 ([[Decisions]]).
 
 Code: `shared/Data/Draws.luau` (banners and odds), `server/Systems/DrawSystem.luau`, `client/Screens/Draws.luau`.

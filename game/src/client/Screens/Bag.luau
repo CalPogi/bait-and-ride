@@ -10,7 +10,6 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Fish = require(ReplicatedStorage.Shared.Data.Fish)
 local Gear = require(ReplicatedStorage.Shared.Data.Gear)
 local Pets = require(ReplicatedStorage.Shared.Data.Pets)
-local Spirits = require(ReplicatedStorage.Shared.Data.Spirits)
 local Styles = require(ReplicatedStorage.Shared.Data.Styles)
 local Sizes = require(ReplicatedStorage.Shared.Data.Sizes)
 local CarryCode = require(ReplicatedStorage.Shared.CarryCode)
@@ -37,7 +36,7 @@ local TABS = {
 	{ "Rods", "bw-ico-rod", "Rods" },
 	{ "Bait", "v3-worm", "Bait" },
 	{ "Rides", "bw-ico-surf", "Boards" },
-	{ "Spirits", "bw-ico-draws", "Pets" },
+	{ "Pets", "pet-pup", "Pets" },
 }
 local KIND = { Rods = "rod", Bait = "bait", Rides = "ride" }
 local EPIC_PLUS = { "Epic", "Legendary", "Mythic", "Divine", "Secret" }
@@ -496,40 +495,25 @@ function Screen.build(ctx)
 	end
 
 	-- ---- pets ----
-	-- profile.pets and profile.petId come with the eggs (Screens/Hatch); until then these are the old roster
 	local function petPage(p: Profile)
-		local new = (p :: any).pets :: { [string]: boolean }?
 		local all: { Entry } = {}
-		local function add(pet: any, icon: string, line: string, with: boolean)
-			table.insert(all, {
-				id = pet.id,
-				icon = icon,
-				name = pet.name,
-				tier = pet.rarity,
-				foot = if with then "With you" else pet.rarity,
-				line = line,
-				kind = "",
-				on = with,
-			})
-		end
-		local slots, on = Spirits.slots(p.rebirths), p.spiritsEquipped or {}
-		if new then
-			for _, egg in Pets.eggs do
-				for _, pet in egg.pets do
-					if new[pet.id] then
-						add(pet, "pet-" .. pet.id, pet.perk, (p :: any).petId == pet.id)
-					end
-				end
-			end
-		else
-			for _, pet in Spirits.list do
-				if p.spirits[pet.id] then
-					add(pet, pet.id, pet.text, table.find(on, pet.id) ~= nil)
-				end
+		for _, pet in Pets.list do
+			if p.pets[pet.id] then
+				local with = table.find(p.petsOut, pet.id) ~= nil
+				table.insert(all, {
+					id = pet.id,
+					icon = "pet-" .. pet.id,
+					name = pet.name,
+					tier = pet.rarity,
+					foot = if with then "With you" else pet.rarity,
+					line = pet.perk,
+					kind = "",
+					on = with,
+				})
 			end
 		end
 		local function more()
-			ctx.open("Draws", { tab = "Spirits" })
+			ctx.open("Draws")
 		end
 		if #all == 0 then
 			empty("No pets yet. Hatch one!", "Get a pet", more)
@@ -539,28 +523,28 @@ function Screen.build(ctx)
 		local hs = Canvas.on(host)
 		local label = if e.on
 			then "Leave home"
-			elseif not new and #on >= slots and slots > 1 then "Swap in"
+			elseif #p.petsOut >= Pets.slots(p.rebirths) then "Swap in"
 			else "Take along"
 		thingCard(hs, e, e.line, label, function()
-			Actions.send(Remotes.EquipSpirit, e.id)
+			Actions.send(Remotes.EquipPet, e.id)
 		end)
 		Glossy.button(hs, X + 136, 738, 340, 66, "orange", "Get more", more)
 	end
 
-	local function drawTabs()
-		tabHost:ClearAllChildren()
-		local ts = Canvas.on(tabHost)
-		for i, t in TABS do
-			local y = Y + (i - 1) * 114
-			Glossy.tab(ts, 204, y, 174, 104, t[2], t[3], t[1] == tab)
-			Canvas.button(ts, 204, y, 174, 104, function()
-				tab, selected, bulk, lines = t[1], nil, false, -1
-				drawTabs()
-				if profile then
-					render(profile)
-				end
-			end)
+	local drawTabs: () -> ()
+	local tabs = Glossy.tabs(Canvas.on(tabHost), 204, Y, function(i)
+		tab, selected, bulk, lines = TABS[i][1], nil, false, -1
+		drawTabs()
+		if profile then
+			render(profile)
 		end
+	end)
+	drawTabs = function()
+		local column = {}
+		for _, t in TABS do
+			table.insert(column, { icon = t[2], label = t[3], open = t[1] == tab })
+		end
+		tabs(column)
 	end
 	drawTabs()
 
@@ -570,7 +554,7 @@ function Screen.build(ctx)
 		host:ClearAllChildren()
 		if tab == "Fish" then
 			fishPage(p)
-		elseif tab == "Spirits" then
+		elseif tab == "Pets" then
 			petPage(p)
 		else
 			gearPage(p)

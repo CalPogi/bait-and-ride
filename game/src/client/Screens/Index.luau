@@ -1,7 +1,6 @@
 --!strict
--- Fish Index (board 4.6): every species by rarity, silhouettes until caught, catch counts.
--- Tabs: Base / Fjord / Trench (updates show "coming soon").
--- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-index.ps1 (Base tab), in board px.
+-- Fish Index (design board 15.10): every fish by rarity, dark shapes until caught, one tab per sea.
+-- Pieces: Ui/Glossy, in picture px.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,179 +11,142 @@ local Rarities = require(ReplicatedStorage.Shared.Data.Rarities)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 
 local Canvas = require(script.Parent.Parent.Ui.Canvas)
+local Glossy = require(script.Parent.Parent.Ui.Glossy)
 
 type Profile = Types.PlayerProfile
+type Surface = Canvas.Surface
 
 local Screen = {}
 Screen.title = "Fish Index"
 Screen.canvas = true
 
-local WHITE = Color3.new(1, 1, 1)
-local INK = "2a211c"
-local OUTL = "3c3434"
+local WHITE, INK = "ffffff", Glossy.INK
 local TABS = { "Base", "Fjord", "Trench" } -- tab i shows update i - 1
 local SOON = { [1] = "Frozen Fjord", [2] = "Abyssal Trench" }
--- plate-<rarity> layers exist for these; Divine and Secret use plate-grey.
-local PLATES =
-	{ Common = true, Uncommon = true, Rare = true, Epic = true, Legendary = true, Mythic = true }
-local TRACK_Y = { 316, 664 } -- scroll thumb travel (top edge), board px
+local LOOK: { [string]: { string } } = { -- rarity → tile paint, chip colour
+	Common = { "teal", "0f7f86" },
+	Uncommon = { "leaf", "17782a" },
+	Rare = { "blue", "1356c4" },
+	Epic = { "purple", "5b21b0" },
+	Legendary = { "yellow", "c46a05" },
+	Mythic = { "pink", "b3246f" },
+}
+local OTHER = { "red", "8c1226" } -- Divine, Secret
+local X, Y, W, H = 402, 232, 960, 484
+local ACROSS, GAP = 4, 14
+local TW, TH = (W - GAP * (ACROSS - 1)) / ACROSS, 212
+
+local function drawTile(
+	s: Surface,
+	x: number,
+	y: number,
+	sp: Types.Species,
+	entry: Types.IndexEntry?
+)
+	local cx = x + TW / 2
+	if not entry then
+		Glossy.tile(s, "fish-unknown", x, y, TW, TH, Glossy.paint.night)
+		Canvas.fitTinted(s, sp.id, cx, y + 92, 180, 120, "081c40", 0.1)
+		Canvas.text(s, "???", cx, y + 184, 32, WHITE, INK)
+		return
+	end
+	local look = LOOK[sp.rarity] or OTHER
+	local tile = Glossy.tile(s, "fish-" .. look[1], x, y, TW, TH, Glossy.paint[look[1]])
+	tile:SetAttribute("Tip", `{sp.name}, best {Format.weight(entry.bestKg)}`)
+	Canvas.fit(s, sp.id, cx, y + 102, 186, 124)
+	Glossy.chip(s, x + 10, y + 26, 32, look[2], sp.rarity)
+	Canvas.text(s, `x{entry.count}`, x + TW - 34, y + 26, 26, WHITE, INK, 56)
+	Canvas.text(s, sp.name, cx, y + 184, 32, WHITE, INK, TW - 16)
+end
 
 function Screen.build(ctx)
-	local s = Canvas.on(ctx.body)
+	local s = Glossy.on(ctx.body)
 	local update = 0
 	local profile: Profile? = nil
+	local list: Surface? = nil -- kept until the tab changes, so a new catch does not scroll back to the top
+	local shown = ""
 
-	-- panel, title, close
-	Canvas.opaque(s, "shop-panel", 118, 95, 1432, 818)
-	Canvas.titleSign(s, "bw-ico-index", "Fish Index", 834)
-	Canvas.fit(s, "close-button", 1494, 128, 128, 128)
-	Canvas.button(s, 1430, 64, 128, 128, ctx.close)
+	Glossy.window(s, Glossy.paint.deep, "bw-ico-index", "Fish Index", ctx.close)
+	local _, host = Canvas.group(s, 0, 0, 1600, 900)
+	local _, foot = Canvas.group(s, 0, 0, 1600, 900)
 
-	-- tabs (Shop size 246x80, 14 apart), redrawn when the selection changes
-	local tabsS, tabsFrame = Canvas.group(s, 192, 176, 766, 80)
-	local render: (Profile) -> ()
-	local function drawTabs()
-		tabsFrame:ClearAllChildren()
-		tabsS.z = 0
-		for i, name in TABS do
-			local tx, sel = 192 + (i - 1) * 260, update == i - 1
-			Canvas.img(tabsS, if sel then "tab-teal" else "tab-wood", tx, 176, 246, 80)
-			Canvas.pill(
-				tabsS,
-				"tab-" .. string.lower(name),
-				56,
-				52,
-				name,
-				36,
-				if sel then "04262c" else "3e3430",
-				tx + 123,
-				216,
-				10
-			)
-			Canvas.button(tabsS, tx, 176, 246, 80, function()
-				update = i - 1
-				drawTabs()
-				if profile then
-					render(profile)
-				end
-			end)
+	local function fill()
+		local p = profile
+		if not p then
+			return
 		end
-	end
-	drawTabs()
-
-	-- progress board
-	Canvas.capped(s, "head-card", 982, 176, 494, 80)
-	local count = Canvas.text(s, "0 / 0 found", 1229, 199, 28, INK, nil, 300)
-	Canvas.capped(s, "bar-track", 1000, 216, 458, 30)
-	local fill = Canvas.capped(s, "bar-fill", 1004, 219, 44, 24)
-
-	-- rarity rows scroll inside x 192..1428, y 278..832 (plate 210x118, then 8 tiles of 118, 10 apart)
-	local list = Instance.new("ScrollingFrame")
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.ScrollBarThickness = 0
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.Position = UDim2.fromOffset(192, 278)
-	list.Size = UDim2.fromOffset(1236, 554)
-	s.z += 1
-	list.ZIndex = s.z
-	list.Parent = ctx.body
-	local ls = Canvas.on(list, 192, 278)
-
-	Canvas.opaque(s, "scroll-track", 1440, 278, 36, 554)
-	local thumb = Canvas.opaque(s, "scroll-thumb", 1446, TRACK_Y[1], 24, 130)
-	list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-		local range = math.max(list.AbsoluteCanvasSize.Y - list.AbsoluteWindowSize.Y, 1)
-		local f = math.clamp(list.CanvasPosition.Y / range, 0, 1)
-		thumb.Position = UDim2.fromOffset(1446, TRACK_Y[1] + f * (TRACK_Y[2] - TRACK_Y[1]))
-	end)
-
-	render = function(p: Profile)
-		profile = p
-		list:ClearAllChildren()
-		ls.z = 0
-		local found, total = 0, 0
-		for _, sp in Fish.list do
-			if sp.update == update then
-				total += 1
-				if p.index[sp.id] then
-					found += 1
-				end
-			end
-		end
-		Canvas.setText(count, `{found} / {total} found`)
-		fill.Visible = found > 0
-		fill.Size = UDim2.fromOffset(math.max(44, 450 * found / math.max(total, 1)), 24)
-
-		local y = 278
-		if update > Config.RELEASED_UPDATE then
-			Canvas.text(
-				ls,
-				`Coming in Update {update}: {SOON[update]}`,
-				810,
-				555,
-				44,
-				WHITE,
-				"3e2818",
-				1100
-			)
-		else
-			for _, rarity in Rarities.list do
-				local species = {}
+		-- by rarity, and in each one the caught fish first
+		local sorted: { Types.Species } = {}
+		local found = 0
+		for _, rarity in Rarities.list do
+			for _, caught in { true, false } do
 				for _, sp in Fish.byRarity[rarity.id] or {} do
-					if sp.update == update then
-						table.insert(species, sp)
+					if sp.update == update and (p.index[sp.id] ~= nil) == caught then
+						table.insert(sorted, sp)
+						found += if caught then 1 else 0
 					end
-				end
-				if #species > 0 then
-					if y > 278 then
-						local line = Instance.new("Frame")
-						line.BackgroundColor3 = Color3.fromHex("d2b48c")
-						line.BorderSizePixel = 0
-						line.Position = UDim2.fromOffset(0, y - 14 - 278)
-						line.Size = UDim2.fromOffset(1236, 2)
-						line.ZIndex = 1
-						line.Parent = list
-					end
-					-- caught fish first, as on the mock
-					local caught, rest = {}, {}
-					for _, sp in species do
-						table.insert(if p.index[sp.id] then caught else rest, sp)
-					end
-					local rowFound = #caught
-					species = table.move(rest, 1, #rest, rowFound + 1, caught)
-					local plate = if PLATES[rarity.id]
-						then "plate-" .. string.lower(rarity.id)
-						else "plate-grey"
-					Canvas.opaque(ls, plate, 192, y, 210, 118)
-					Canvas.text(ls, rarity.id, 297, y + 33, 32, WHITE, OUTL, 170)
-					Canvas.text(ls, `{rowFound} / {#species} found`, 297, y + 86, 24, INK, nil, 160)
-					for i, sp in species do
-						local x = 414 + ((i - 1) % 8) * 128
-						local ty = y + ((i - 1) // 8) * 128
-						local cx, entry = x + 59, p.index[sp.id]
-						if entry then
-							local tile = Canvas.opaque(ls, "idx-tile-caught", x, ty, 118, 118)
-							tile:SetAttribute(
-								"Tip",
-								`{sp.name} · best {Format.weight(entry.bestKg)}`
-							)
-							Canvas.fitOpaque(ls, sp.id, cx, ty + 56, 100, 84)
-							Canvas.text(ls, `x{entry.count}`, x + 96, ty + 98, 24, WHITE, OUTL, 60)
-						else
-							Canvas.opaque(ls, "idx-tile-empty", x, ty, 118, 118)
-							Canvas.fitTinted(ls, sp.id, cx, ty + 59, 96, 80, "7a5a3a", 0.45)
-						end
-					end
-					y += math.max(118, math.ceil(#species / 8) * 128 - 10) + 28
 				end
 			end
-			y -= 28
 		end
-		list.CanvasSize = UDim2.fromOffset(0, math.max(554, y - 278))
+		local soon = update > Config.RELEASED_UPDATE
+		if not list then
+			host:ClearAllChildren()
+			local hs = Canvas.on(host)
+			for i, name in TABS do
+				local y = Y + (i - 1) * 164
+				Glossy.tab(
+					hs,
+					206,
+					y,
+					178,
+					152,
+					"tab-" .. string.lower(name),
+					name,
+					update == i - 1
+				)
+				if i - 1 > Config.RELEASED_UPDATE then
+					Canvas.fit(hs, "bw-ico-lock", 352, y + 84, 48, 52)
+				end
+				Canvas.button(hs, 206, y, 178, 152, function()
+					update, list, shown = i - 1, nil, ""
+					fill()
+				end)
+			end
+			local lines = math.ceil(#sorted / ACROSS)
+			list = Glossy.column(hs, X, Y, W, H, if soon then 0 else lines * (TH + GAP) - GAP)
+		end
+		local ls = list :: Surface
+		ls.root:ClearAllChildren()
+		ls.z = 0
+		if soon then
+			Canvas.text(ls, SOON[update], X + W / 2, Y + 200, 72, WHITE, INK, W)
+			Canvas.text(ls, `Coming in Update {update}`, X + W / 2, Y + 280, 44, WHITE, INK, W)
+		else
+			for i, sp in sorted do
+				local x = X + ((i - 1) % ACROSS) * (TW + GAP)
+				drawTile(ls, x, Y + ((i - 1) // ACROSS) * (TH + GAP), sp, p.index[sp.id])
+			end
+		end
+		foot:ClearAllChildren()
+		local fs = Canvas.on(foot)
+		Glossy.bar(fs, X + 46, 742, 820, 46, found / math.max(#sorted, 1), `{found} / {#sorted}`)
+		Canvas.fit(fs, "bw-ico-index", X + 40, 764, 84, 84)
 	end
 
-	return { render = render }
+	return {
+		render = function(p: Profile)
+			-- coins change all the time: only a new catch is a reason to draw all the tiles again
+			local catches = 0
+			for _, entry in p.index do
+				catches += entry.count
+			end
+			profile = p
+			if shown ~= tostring(catches) then
+				shown = tostring(catches)
+				fill()
+			end
+		end,
+	}
 end
 
 return Screen

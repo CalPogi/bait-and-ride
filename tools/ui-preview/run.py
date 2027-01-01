@@ -2,12 +2,21 @@
 # writes shots.json, which shoot.js turns into pictures. See Brain/Workflow/Preview UI without Studio.md.
 #   LUAU=path/to/luau python3 run.py [full 1|0] [without new art 1|0] [draws restricted true|false] [w] [h]
 import json,re,os,subprocess,sys
+PAGE=os.environ.get('PAGE','draws') # the script of clicks: draws.luau, store.luau
 R=os.path.realpath(__file__+'/../../..')+'/'; G=R+'game/src/'; HERE=R+'tools/ui-preview/'
 full,noart,restrict,vw,vh=(sys.argv[1:]+['1','0','false','1672','941'][len(sys.argv)-1:])
 W=json.load(open('widths.json')) if os.path.exists('widths.json') else {}
 man={m['name']:R+m['path'] for m in json.load(open(R+'assets/art/ui/layers-manifest.json'))}
 q=lambda s:json.dumps(s,ensure_ascii=False)
 mods={'client/Audio','client/Sounds','client/Screens/Draws','client/Ui/Canvas','client/Ui/DrawArt','client/Ui/DrawReveal','client/Ui/Kit','client/Ui/Layers','client/Ui/Icons','client/Ui/Theme','shared/Data/Draws','shared/Data/Spirits','shared/Types','shared/Util/Format','shared/Remotes'}
+todo=['client/Screens/'+n for n in {'store':['Store'],'menus':['Shop','Surf','Rebirth','Daily','Index']}.get(PAGE,[])]
+while todo: # a screen brings along every module it asks for
+    m=todo.pop(); mods.add(m)
+    for up,rest in re.findall(r'require\((ReplicatedStorage|script)((?:\.\w+)+)\)',open(G+m+'.luau').read()):
+        at=[] if up!='script' else m.split('/')
+        for part in rest[1:].split('.'): at=at[:-1] if part=='Parent' else at+[part[0].lower()+part[1:] if part=='Shared' else part]
+        d='/'.join(at)
+        if d not in mods and d not in todo and os.path.exists(G+d+'.luau') and not d.startswith('client/Actions'): todo.append(d)
 src=open(HERE+'mock.luau').read()
 out='local WIDTH={'+','.join(f'[{q(k)}]={v}' for k,v in W.items())+'}\nlocal VW,VH,FULL,RESTRICT='+f'{vw},{vh},{"true" if full=="1" else "false"},{restrict}\nlocal path\n'+src
 names=re.findall(r'\["([^"]+)"\] = \{\s*id = "rbxassetid://(\d+)"',open(G+'client/Ui/Layers.luau').read())
@@ -24,7 +33,7 @@ for m in sorted(mods):
         s=s.replace('return Layers',add+'return Layers')
     if m=='shared/Types': s='return {}'
     out+=f'MODS[{q(m)}]=function(script)\n{s}\nend\n'
-out+=open(HERE+'draws.luau').read()
+out+=open(HERE+PAGE+'.luau').read()
 open('all.luau','w').write(out)
 r=subprocess.run([os.environ.get('LUAU','luau'),'all.luau'],capture_output=True,text=True)
 shots={}

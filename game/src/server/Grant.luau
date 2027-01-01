@@ -52,29 +52,30 @@ local function giveStyle(profile: Profile, id: string)
 end
 
 function Grant.give(profile: Profile, reward: Reward)
-	if reward.kind == "style" then
-		giveStyle(profile, reward.id or "")
+	local kind, id, amount = reward.kind, reward.id, reward.amount
+	if kind == "style" then
+		giveStyle(profile, id or "")
 		return
 	end
-	if reward.kind == "coins" then
-		profile.coins += reward.amount
-	elseif reward.kind == "pearls" then
-		profile.pearls += reward.amount
-	elseif reward.kind == "spirit" and reward.id then
-		profile.spirits[reward.id] = true
-	elseif reward.kind == "rod" and reward.id then
-		profile.ownedRods[reward.id] = true
-	elseif reward.kind == "ride" and reward.id then
-		profile.ownedRides[reward.id] = true
-	elseif reward.kind == "bait" and reward.id then
-		profile.bait[reward.id] = (profile.bait[reward.id] or 0) + reward.amount
-	elseif reward.kind == "fish" and reward.id then
-		Grant.fish(profile, reward.id)
-	elseif reward.kind == "boost" and reward.id then
+	if kind == "coins" then
+		profile.coins += amount
+	elseif kind == "pearls" then
+		profile.pearls += amount
+	elseif kind == "spirit" and id then
+		profile.spirits[id] = true
+	elseif kind == "rod" and id then
+		profile.ownedRods[id] = true
+	elseif kind == "ride" and id then
+		profile.ownedRides[id] = true
+	elseif kind == "bait" and id then
+		profile.bait[id] = (profile.bait[id] or 0) + amount
+	elseif kind == "fish" and id then
+		Grant.fish(profile, id)
+	elseif kind == "boost" and id then
 		-- Stacks: buying a boost while one runs adds to the remaining time.
 		local now = workspace:GetServerTimeNow()
-		local from = math.max(now, profile.boosts[reward.id] or 0)
-		profile.boosts[reward.id] = from + reward.amount * 60
+		local from = math.max(now, profile.boosts[id] or 0)
+		profile.boosts[id] = from + amount * 60
 	end
 end
 

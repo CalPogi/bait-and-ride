@@ -1,8 +1,7 @@
 --!strict
--- Robux store (board 4.11): Packs | Passes | Boosts | Coins | Pearls. Fish and rarities are never for sale.
--- Drawn with Ui/Canvas at the numbers of tools/ui-match/mock-store.ps1 (Packs is newer), in board px.
--- Passes opens on the VIP hero card with the other passes in a 3 × 2 grid beside it; the other tabs
--- are one centred row of cards.
+-- Robux store: Packs | Passes | Boosts | Pearls | Coins. Fish and rarities are never for sale.
+-- The look is the design board's 15.14 (passes) and 15.21 (packs), in the px of those pictures
+-- (assets/art/ui/generated); the pieces are in Ui/Glossy.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,248 +10,232 @@ local StoreData = require(ReplicatedStorage.Shared.Data.Store)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local Canvas = require(script.Parent.Parent.Ui.Canvas)
+local Glossy = require(script.Parent.Parent.Ui.Glossy)
 local Actions = require(script.Parent.Parent.Actions)
+local Prices = require(script.Parent.Parent.Prices)
 
 type Profile = Types.PlayerProfile
 type Surface = Canvas.Surface
+type Item = StoreData.StoreItem
 
 local Screen = {}
 Screen.title = "Store"
 Screen.canvas = true
 
-local WHITE = Color3.new(1, 1, 1)
-local INK = "3e2e26"
-local SOFT = "4a3a32"
-local PILL_INK = "22400f"
-local TAG_INK = "7a1414"
-local HERO_ID = "vip"
-local SW_COL: { [string]: string } = {
-	Common = "9a9a9a",
-	Uncommon = "6ebe3c",
-	Rare = "3c96dc",
-	Epic = "b45ad2",
-	Legendary = "f0b428",
-	Mythic = "e66eaa",
-}
+local WHITE, INK = "ffffff", Glossy.INK
+local GOLD, GOLD_INK = "ffd83a", "7a3d00"
+local ROBUX = utf8.char(0xE002) -- Roblox draws its own Robux sign for this character
 -- name, icon layer
 local TABS = {
 	{ "Packs", "pack-starter" },
 	{ "Passes", "bw-ico-ticket" },
 	{ "Boosts", "bw-ico-boost" },
-	{ "Coins", "bw-ico-coins" },
 	{ "Pearls", "pearl" },
+	{ "Coins", "coins-pouch" },
 }
+-- The colour of a card. Packs and passes have their own, the rest follows the tab.
+local COLORS: { [string]: string } = {
+	["starter-pack"] = "blue",
+	["kraken-pack"] = "violet",
+	["lucky-pack"] = "leaf",
+	vip = "yellow",
+	["2x-coins"] = "orange",
+	["lucky-charm"] = "leaf",
+	["auto-collect"] = "teal",
+	["bigger-bag"] = "purple",
+	["fast-reel"] = "blue",
+	["boost-luck"] = "leaf",
+	["boost-weight"] = "purple",
+	["golden-lures"] = "orange",
+}
+local TAB_COLORS: { [string]: string } = { Pearls = "pink", Coins = "orange" }
 
-local function owns(p: Profile, item: StoreData.StoreItem): boolean
-	return item.kind == "pass" and p.passes[item.id] == true
+-- The list beside the tabs, in the pictures' px.
+local X, Y, W, H = 396, 232, 972, 564
+local GAP = 14
+
+local function color(item: Item): string
+	return COLORS[item.id] or TAB_COLORS[item.tab] or "blue"
 end
 
--- Price pill, or the Owned pill, on (x, y, w, h); clicking a price pill buys the item.
--- ts = price text size, mw = its max width
-local function priceButton(
-	s: Surface,
-	p: Profile,
-	item: StoreData.StoreItem,
-	x: number,
-	y: number,
-	w: number,
-	h: number,
-	ts: number,
-	mw: number
-)
-	local cx, ty = x + w / 2, y + h / 2
+local function owns(p: Profile, item: Item): boolean
+	return if item.kind == "pass" then p.passes[item.id] == true else p.bought[item.id] == true
+end
+
+-- The green price button, or what is there instead of it.
+local function buy(s: Surface, p: Profile, item: Item, x: number, y: number, w: number, h: number)
 	if owns(p, item) then
-		Canvas.opaque(s, "pill-owned", x, y, w, h)
-		Canvas.pill(s, "check", h * 0.8, h * 0.74, "Owned", ts * 0.88, PILL_INK, cx, ty)
-		return
-	end
-	local why = StoreData.blocked(p, item, os.time())
-	if why or item.robloxId == 0 then
-		local label = if not why
-			then "Soon"
-			elseif p.bought[item.id] then "Owned"
-			else "Not available"
-		Canvas.opaque(s, "pill-owned", x, y, w, h)
-		Canvas.text(s, label, cx, ty, ts * 0.88, WHITE, PILL_INK, mw)
-		return
-	end
-	Canvas.opaque(s, "pill-green-rivet", x, y, w, h)
-	Canvas.text(s, `R$ {item.robux}`, cx, ty, ts, WHITE, PILL_INK, mw)
-	Canvas.button(s, x, y, w, h, function()
-		Actions.send(Remotes.BuyStore, item.id)
-	end)
-end
-
--- "Best seller" → "BEST", "SELLER" (first space splits into two lines; one word stays one line).
-local function tagLines(tag: string): { string }
-	return string.split(string.upper(tag), " ")
-end
-
--- VIP hero card; x 214-571, y 235-815, content offsets measured from the board's hero (centre x 383.5)
-local function hero(s: Surface, p: Profile, item: StoreData.StoreItem)
-	local hx, hy, hw, hh = 214, 235, 357, 580
-	local hc = hx + hw / 2
-	Canvas.opaque(s, "vip-card", hx, hy, hw, hh)
-	Canvas.fit(s, item.icon, hc, 372, 250, 180)
-	Canvas.opaque(s, "gamepass-plank", hc - 117, 458, 235, 42)
-	Canvas.text(s, "GAME PASS", hc, 479, 26, WHITE, "3e2818", 200)
-	Canvas.opaque(s, "vip-banner", hc - 163, 505, 326, 98)
-	Canvas.text(s, item.name, hc, 548, 66, "ffd84a", "6e1a34", 200)
-	local meta = string.split((string.gsub(item.meta, ", ", ",\n", 1)), "\n")
-	for i, line in meta do
-		Canvas.text(s, line, hc, 633 + (i - 1) * 34, 30, INK)
-	end
-	priceButton(s, p, item, hc - 138, 728, 276, 64, 44, 200)
-	if item.tag then
-		local t = tagLines(item.tag)
-		Canvas.opaque(s, "pin-best", hx - 15, hy - 10, 155, 109)
-		Canvas.textRot(s, t[1], hx + 58, hy + 22, 26, WHITE, TAG_INK, -14)
-		Canvas.textRot(s, t[2] or "", hx + 66, hy + 50, 26, WHITE, TAG_INK, -14)
-	end
-end
-
--- One 282×286 card at (x, y): tier ribbon, swatch, icon, name, two description lines, price, corner tag
-local function card(s: Surface, p: Profile, item: StoreData.StoreItem, x: number, y: number)
-	local cw, ch = 282, 286
-	local mx = x + cw / 2
-	local tier = item.rarity
-	Canvas.opaque(s, if tier == "Mythic" then "card-mythic" else "card-paper", x, y, cw, ch)
-	Canvas.tinted(s, "bw-swatch", x + 40, y + 52, cw - 80, 84, SW_COL[tier], 0.33)
-	local rib = "rib-" .. string.lower(tier)
-	if tier == "Mythic" then
-		Canvas.opaque(s, rib, x, y, cw, 37)
+		Glossy.button(s, x, y, w, h, "grey", "Owned")
+	elseif StoreData.blocked(p, item, os.time()) then
+		Glossy.button(s, x, y, w, h, "grey", "Gone")
+	elseif item.robloxId == 0 then
+		Glossy.button(s, x, y, w, h, "grey", "Soon")
 	else
-		Canvas.capped(s, rib, x, y, cw, 37)
+		Glossy.button(s, x, y, w, h, "green", `{ROBUX} {Prices.of(item)}`, function()
+			Actions.send(Remotes.BuyStore, item.id)
+		end)
 	end
-	Canvas.text(s, tier, mx, y + 18, 25, WHITE, "3c3434", cw - 80)
-	Canvas.fit(s, item.icon, mx, y + 90, 175, 112)
-	Canvas.text(s, item.name, mx, y + 153, 30, INK, nil, 250)
-	local lines = Canvas.wrap(item.meta, 19, 250)
-	for j = 1, math.min(2, #lines) do
-		Canvas.text(s, lines[j], mx, y + 180 + 20 * (j - 1), 19, SOFT)
+end
+
+-- "6d 12h", or "5h 20m" on the last day.
+local function left(seconds: number): string
+	local m = math.max(0, math.floor(seconds / 60))
+	if m >= 1440 then
+		return `{m // 1440}d {m % 1440 // 60}h`
 	end
-	priceButton(s, p, item, mx - 104.5, y + 218, 209, 46, 33, 160)
+	return `{m // 60}h {m % 60}m`
+end
+
+-- The wide pack on top: its picture at the left, what is inside in a row, the price at the right.
+local function hero(s: Surface, p: Profile, item: Item, y: number)
+	local h = 250
+	local inside = Glossy.card(s, "card-" .. item.id, X, y, W, h, color(item), 0.18, 0.55)
+	Canvas.fit(inside, item.icon, X + 176, y + 138, 290, 210)
+	Canvas.text(s, item.name, X + 612, y + 62, 84, GOLD, GOLD_INK, 620)
+	for i, r in item.grants or {} do
+		Glossy.bubble(s, X + 388 + (i - 1) * 106, y + 156, 46, r.icon, r.label)
+	end
+	buy(s, p, item, X + W - 196, y + 138, 180, 88)
 	if item.tag then
-		local tl = tagLines(item.tag)
-		Canvas.opaque(s, "pin-one", x + 211, y + 17, 85, 60)
-		if #tl == 2 then
-			Canvas.textRot(s, tl[1], x + 254, y + 36, 20, WHITE, TAG_INK, 12)
-			Canvas.textRot(s, tl[2], x + 252, y + 57, 20, WHITE, TAG_INK, 12)
-		else
-			local ps = 17
-			while Canvas.textW(tl[1], ps) > 58 do
-				ps -= 0.5
-			end
-			Canvas.textRot(s, tl[1], x + 253, y + 46, ps, WHITE, TAG_INK, 12)
-		end
+		Glossy.ribbon(s, X, y + 14, item.tag)
+	end
+end
+
+-- Half as wide: name on top, picture, what is inside in small bubbles, price.
+local function pack(s: Surface, p: Profile, item: Item, x: number, y: number, w: number)
+	local h = 300
+	local inside = Glossy.card(s, "card-" .. item.id, x, y, w, h, color(item), 0.3, 0.6)
+	Canvas.fit(inside, item.icon, x + 118, y + 178, 200, 190)
+	local burst = item.tag and string.sub(item.tag, 1, 1) == "-"
+	Canvas.text(
+		s,
+		item.name,
+		x + w / 2 + (if burst then -8 else 62),
+		y + 42,
+		52,
+		WHITE,
+		INK,
+		w - 150
+	)
+	for i, r in item.grants or {} do
+		Glossy.bubble(s, x + w - 228 + (i - 1) * 90, y + 132, 37, r.icon, r.label)
+	end
+	buy(s, p, item, x + w - 236, y + h - 92, 218, 74)
+	if item.endsAt then
+		Canvas.pill(
+			s,
+			"hud-clock",
+			30,
+			30,
+			left(item.endsAt - os.time()),
+			30,
+			INK,
+			x + 118,
+			y + h - 34
+		)
+	elseif item.tag and burst then
+		Glossy.burst(s, x + w - 48, y + 44, 48, item.tag)
+	elseif item.tag then
+		Glossy.ribbon(s, x, y + 14, item.tag)
+	end
+end
+
+-- One of three in a row.
+local function card(s: Surface, p: Profile, item: Item, x: number, y: number, w: number, h: number)
+	local inside = Glossy.card(s, "card-" .. color(item), x, y, w, h, color(item), 0.5, 0.35)
+	local low = if h < 300 then 0.1 else 0 -- flat cards: the words move up to make room for the button
+	Canvas.fit(inside, item.icon, x + w / 2, y + h * (0.29 - low * 0.4), w * 0.66, h * 0.42)
+	Canvas.text(s, item.name, x + w / 2, y + h * (0.58 - low * 0.6), 44, WHITE, INK, w - 20)
+	Canvas.text(s, item.meta, x + w / 2, y + h * (0.69 - low * 0.35), 28, WHITE, INK, w - 24)
+	buy(s, p, item, x + 34, y + h - 74, w - 68, 62)
+	if item.tag then
+		Glossy.ribbon(s, x, y + 14, item.tag)
 	end
 end
 
 function Screen.build(ctx)
-	local s = Canvas.on(ctx.body)
+	local s = Glossy.on(ctx.body)
 	local tab = if ctx.args and ctx.args.tab then ctx.args.tab else "Packs"
 	local profile: Profile? = nil
+	local alive = true
 
-	-- panel and close button: same placement as the Shop
-	Canvas.img(s, "shop-panel", 131, 80, 1399, 844)
-	Canvas.fit(s, "close-button", 1480, 120, 128, 128)
-	Canvas.button(s, 1416, 56, 128, 128, ctx.close)
-	Canvas.titleSign(s, "hud-store", "Store", 830)
+	Glossy.window(s, Glossy.paint.purple, "hud-store", "Store", ctx.close)
 
-	-- the tabs, 60 high like the Surf Shack, 14 px apart, centred on x 830 between the title sign and the cards;
-	-- the selected one is teal
-	local tabW, tabH, tabY = 212, 60, 171
-	local tx0 = 830 - (#TABS * tabW + (#TABS - 1) * 14) / 2
-	local woods: { [string]: Frame } = {}
-	local teals: { [string]: Frame } = {}
-	local host: Frame
-	local hs: Surface
+	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 	local function fill(p: Profile)
 		host:ClearAllChildren()
-		local items: { StoreData.StoreItem } = {}
-		local heroItem: StoreData.StoreItem? = nil
-		for _, item in StoreData.items do
-			if item.tab == tab then
-				if tab == "Passes" and item.id == HERO_ID then
-					heroItem = item
-				else
-					table.insert(items, item)
+		local hs = Canvas.on(host)
+		for i, t in TABS do
+			local y = 232 + (i - 1) * 114
+			Glossy.tab(hs, 204, y, 174, 106, t[2], t[1], t[1] == tab)
+			Canvas.button(hs, 204, y, 174, 106, function()
+				tab = t[1]
+				if profile then
+					fill(profile)
 				end
+			end)
+		end
+
+		local items: { Item } = {}
+		for _, item in StoreData.items do
+			-- a pack this player can never buy (any more) is not shown, unless they have it
+			local gone = item.tab == "Packs"
+				and not owns(p, item)
+				and StoreData.blocked(p, item, os.time()) ~= nil
+			if item.tab == tab and not gone then
+				table.insert(items, item)
 			end
 		end
-		if heroItem then
-			hero(hs, p, heroItem)
-		end
-		-- Passes: 3×2 beside the hero. Other tabs: one row, centred on the panel (x 830) and y 382.
-		-- ponytail: no paging; the data has at most 6 cards a tab. Page or scroll if a tab outgrows its slots.
-		local n = #items
-		local x0 = 830 - (n * 282 + (n - 1) * 16) / 2
-		for i, item in items do
-			if tab == "Passes" then
-				card(hs, p, item, 587 + (i - 1) % 3 * 298, 235 + (i - 1) // 3 * 294)
-			else
-				card(hs, p, item, x0 + (i - 1) * 298, 382)
+
+		if tab == "Packs" then
+			-- a pack with more than three things inside gets the whole width
+			local wide, half = {}, {}
+			for _, item in items do
+				table.insert(if item.grants and #item.grants > 3 then wide else half, item)
+			end
+			local rows = math.ceil(#half / 2)
+			local cs = Glossy.column(hs, X, Y, W, H, #wide * (250 + GAP) + rows * (300 + GAP) - GAP)
+			for i, item in wide do
+				hero(cs, p, item, Y + (i - 1) * (250 + GAP))
+			end
+			local w = (W - GAP) / 2
+			for i, item in half do
+				local y = Y + #wide * (250 + GAP) + (i - 1) // 2 * (300 + GAP)
+				pack(cs, p, item, X + (i - 1) % 2 * (w + GAP), y, w)
+			end
+		else
+			-- three in a row; the third row and on are reached by scrolling
+			local across = if #items == 2 or #items == 4 then 2 else 3
+			local w = (W - (across - 1) * GAP) / across
+			local rows = math.ceil(#items / across)
+			local h = if rows == 1 then 460 else (H - GAP) / 2
+			if rows > 1 and across == 3 then
+				h = 340 -- the next row looks out from below, so it is clear that there is more
+			end
+			local cs = Glossy.column(hs, X, Y, W, H, rows * (h + GAP) - GAP)
+			for i, item in items do
+				card(
+					cs,
+					p,
+					item,
+					X + (i - 1) % across * (w + GAP),
+					Y + (i - 1) // across * (h + GAP),
+					w,
+					h
+				)
 			end
 		end
 	end
-	local function pick(name: string)
-		tab = name
-		for _, t in TABS do
-			teals[t[1]].Visible = t[1] == name
-			woods[t[1]].Visible = t[1] ~= name
-		end
-		if profile then
+
+	host.Destroying:Once(function()
+		alive = false
+	end)
+	Prices.load(StoreData.items, function()
+		if alive and profile then
 			fill(profile)
 		end
-	end
-	for ti, t in TABS do
-		local tx = tx0 + (ti - 1) * (tabW + 14)
-		local name = t[1]
-		for _, sel in { false, true } do
-			local g, f = Canvas.group(s, tx, tabY, tabW, tabH)
-			Canvas.capped(g, if sel then "sf-tab-teal" else "sf-tab-wood", tx, tabY, tabW, tabH)
-			Canvas.pill(
-				g,
-				t[2],
-				54,
-				50,
-				name,
-				36,
-				if sel then "04262c" else "3e3430",
-				tx + tabW / 2,
-				tabY + tabH / 2
-			)
-			if sel then
-				teals[name] = f
-			else
-				woods[name] = f
-			end
-		end
-		Canvas.button(s, tx, tabY, tabW, tabH, function()
-			pick(name)
-		end)
-	end
+	end)
 
-	-- the cards, redrawn on every tab change and profile update
-	hs, host = Canvas.group(s, 0, 0, 1672, 941)
-
-	-- tip plank (board: x 340-1330, y about 832-893)
-	Canvas.opaque(s, "tip-plank", 338, 834, 994, 58)
-	Canvas.fit(s, "bw-starfish", 440, 863, 52, 52)
-	Canvas.text(s, "Tip:", 472, 862, 28, WHITE, "3e2a1e", 80, "left")
-	Canvas.text(
-		s,
-		"Passes are forever. Fish and rarities are never for sale.",
-		472 + Canvas.textW("Tip:", 28) + 12,
-		863,
-		25,
-		"3e2a1e",
-		nil,
-		760,
-		"left"
-	)
-
-	pick(tab)
 	return {
 		render = function(p: Profile)
 			profile = p

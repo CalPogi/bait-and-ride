@@ -29,7 +29,7 @@ local typeof=function(v) if type(v)=="table" then return v.T or "table" end retu
 local defaults={GuiObject={Size=UDim2.new(),Position=UDim2.new(),AnchorPoint=Vector2.new(),Visible=true,ZIndex=1,Rotation=0,BackgroundTransparency=0,BackgroundColor3=Color3.new(.64,.64,.64),ImageTransparency=0,ImageColor3=Color3.new(1,1,1)}}
 local created=0
 local Instance={} local IM={}
-local gui={Frame=1,TextButton=1,TextLabel=1,ImageLabel=1,ImageButton=1}
+local gui={Frame=1,ScrollingFrame=1,TextButton=1,TextLabel=1,ImageLabel=1,ImageButton=1}
 function Instance.new(c) created+=1 local o={_c=c,_k={},_p={},_a={},_s={}} for k,v in (gui[c] and defaults.GuiObject or {}) do o._p[k]=v end if c=="UIScale" then o._p.Scale=1 end o._p.Name=c return setmetatable(o,IM) end
 local M={}
 function M:GetChildren() return table.clone(self._k) end

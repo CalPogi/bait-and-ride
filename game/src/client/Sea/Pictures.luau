@@ -67,10 +67,44 @@ local function still(image: EditableImage): Content
 end
 
 -- The dark ripples: their colour and how much of them is drawn. Navy, and weaker where green shines through the
--- wave: F, G and C are one picture, so that green goes over into navy in steps nobody sees.
-local NAVY = { 3, 11, 40, 1 }
-local TINT: { [string]: { number } } =
-	{ F = { 3, 14, 43, 0.79 }, G = { 3, 28, 54, 0.64 }, C = { 4, 50, 70, 0.42 } }
+-- wave: a (a little green) to h (all green) are the open water's picture at half its size, each a bit weaker than
+-- the one before, so that green goes over into navy in steps nobody sees.
+Pictures.GREENS = "abcdefgh"
+local function ripples(level: string): (number, number, number, number)
+	local u = (string.find(Pictures.GREENS, level, 1, true) or 0) / #Pictures.GREENS
+	return 3 + u, 11 + 40 * u, 40 + 34 * u, 1 - 0.68 * u
+end
+local small: buffer? = nil
+local function halved(): buffer
+	local out = small
+	if not out then
+		local b = raw("look0")
+		local n = math.sqrt(buffer.len(b) / 2)
+		local m = n / 2
+		out = buffer.create(m * m * 2)
+		for plane = 0, 1 do
+			for y = 0, m - 1 do
+				local from, to = plane * n * n + 2 * y * n, plane * m * m + y * m
+				for x = 0, m - 1 do
+					local i = from + 2 * x
+					buffer.writeu8(
+						out :: buffer,
+						to + x,
+						(
+							buffer.readu8(b, i)
+							+ buffer.readu8(b, i + 1)
+							+ buffer.readu8(b, i + n)
+							+ buffer.readu8(b, i + n + 1)
+						) // 4
+					)
+				end
+				Pictures.breathe()
+			end
+		end
+		small = out
+	end
+	return out :: buffer
+end
 
 -- shade 0 is a dark ripple, 1 is white foam. Where the picture is see-through the sheet's own colour comes out.
 local looks: { [string]: SurfaceAppearance } = {}
@@ -79,23 +113,23 @@ function Pictures.water(level: string): SurfaceAppearance
 	if known then
 		return known:Clone()
 	end
-	local b = raw("look" .. (if TINT[level] then "C" else level))
-	local dark = TINT[level] or NAVY
+	local cr, cg, cb, much = ripples(level)
+	local b = if much < 1 then halved() else raw("look" .. level)
 	local n = math.sqrt(buffer.len(b) / 2)
 	local all = n * n
 	local color: { [number]: number } = {}
 	for s = 0, 255 do
 		local c = s / 255
 		color[s] = bit32.bor(
-			math.round(dark[1] + (243 - dark[1]) * c),
-			bit32.lshift(math.round(dark[2] + (242 - dark[2]) * c), 8),
-			bit32.lshift(math.round(dark[3] + (238 - dark[3]) * c), 16)
+			math.round(cr + (243 - cr) * c),
+			bit32.lshift(math.round(cg + (242 - cg) * c), 8),
+			bit32.lshift(math.round(cb + (238 - cb) * c), 16)
 		)
 	end
 	local image = draw(n, n, function(i)
 		local shade, alpha = buffer.readu8(b, i), buffer.readu8(b, all + i)
 		if shade < 60 then
-			alpha = alpha * dark[4] // 1
+			alpha = alpha * much // 1
 		end
 		return bit32.bor(color[shade], bit32.lshift(alpha, 24))
 	end)

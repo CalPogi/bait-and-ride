@@ -101,7 +101,7 @@ Still wrong:
 ## Second look: closer to the film (2027-01-01)
 Kiel on the first version in the game: "still aint the same", "not even the same". Measured against whole-catch-4.mp4, then tuned outside Studio with `tools/studio-tests/water/preview-calm.py` and `preview-ride.py`, which draw the game's own `Calm.luau` and `Wave.luau` (the picture of the old calm sea matched Studio's).
 - New pictures (`tex3.py`): finer, softer ripples and patches of white lace on the open water, which now repeats after 160 studs. The tube's wall is nearly smooth navy.
-- Green reaches far down the face. It goes over into navy in four steps (levels C, G, F, 0) that share one ripple pattern.
+- Green reaches far down the face. It goes over into navy in eight small steps (levels a to h, all drawn from `look0`), chosen from a wider patch than the colours, so no straight-edged patches show.
 - The water fades into a cool haze, warm towards the sun; fog runs from 40 to 1600 studs.
 - Cannot be reached: ripples that bend the light one by one, as the film's shader does. Ours are painted, so close to the camera they stay softer, and the sun's path glitters less finely.
 - Not run in Studio yet.

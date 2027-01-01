@@ -18,8 +18,8 @@ export type Wave = SeaShape.Wave & {
 }
 
 local create = vector.create
-local sin, cos, sqrt, max, abs, exp, floor, clamp =
-	math.sin, math.cos, math.sqrt, math.max, math.abs, math.exp, math.floor, math.clamp
+local sin, cos, sqrt, max, min, abs, exp, floor, clamp =
+	math.sin, math.cos, math.sqrt, math.max, math.min, math.abs, math.exp, math.floor, math.clamp
 
 local function ease(a: number, b: number, x: number): number
 	local u = clamp((x - a) / (b - a), 0, 1)
@@ -65,9 +65,18 @@ local function levelOf(j: number, i: number): string
 	if K[i] >= 8.4 and q > -30 and q < 170 and foam > 0.12 and foam < 0.9 then
 		return "T"
 	end
-	local lit = (green[n] + green[n + 1] + green[n + NK] + green[n + NK + 1]) / 4
-	if foam < 0.27 and lit > 0.06 then
-		return if lit > 0.55 then "C" elseif lit > 0.27 then "G" else "F"
+	-- taken from a wider patch than the colours, so that neighbours are never more than a step or two apart
+	local lit, count = 0, 0
+	for b = max(1, j - 3), min(NQ, j + 4) do
+		for a = max(1, i - 3), min(NK, i + 4) do
+			lit += green[(b - 1) * NK + a]
+			count += 1
+		end
+	end
+	lit /= count
+	if foam < 0.27 and lit > 0.05 then
+		local step = clamp((lit - 0.05) / 0.07 // 1 + 1, 1, #Pictures.GREENS)
+		return string.sub(Pictures.GREENS, step, step)
 	end
 	return if foam < 0.10 then "0" elseif foam < 0.27 then "1" elseif foam < 0.5 then "2" else "3"
 end
@@ -101,7 +110,7 @@ for j = 1, NQ do
 		teal += (create(0.20, 0.70, 0.60) - teal) * top
 		own[n] = navy + (teal - navy) * g
 		green[n] = g
-		sheet.shine[n] = (1 - 0.85 * g) * (1 - tube)
+		sheet.shine[n] = (1 - 0.94 * g) * (1 - tube)
 		sheet.sky[n] = (1 - 0.6 * g) * (1 - 0.88 * tube)
 	end
 end
@@ -159,7 +168,7 @@ local function edges(w: Wave)
 			local under = ease(low + 0.03, low - 0.03, s) * (1 - ease(low - 0.06, low - 0.2, s))
 			local over = ease(high - 0.03, high + 0.05, s)
 				* (1 - 0.6 * ease(high + 0.05, high + 0.3, s))
-			local a = max(under, over) * near * tube * 0.7
+			local a = max(under, over) * near * tube * 0.5
 			if a > 0.01 then
 				local n = (j - 1) * NK + i
 				sheet.base[n] = own[n] + ((if under > over then WHITE else CURTAIN) - own[n]) * a

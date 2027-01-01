@@ -44,7 +44,7 @@ Sheet.__index = Sheet
 
 Sheet.TILE = 80 -- studs one picture covers
 Sheet.WRAP = 160 -- and after how many the pictures of WIDE repeat: they are drawn for twice the size
-local WIDE: { [string]: boolean } = { ["0"] = true, F = true, G = true, C = true }
+local WIDE = "0" .. Pictures.GREENS
 Sheet.AWAY = AWAY
 Sheet.drift = 0 -- studs the ripples have slid under the waves ridden so far
 
@@ -112,7 +112,7 @@ function Sheet.light(self: Sheet, eye: any, all: boolean)
 			local glint = dot(up, unit(view + SUN))
 			c += (SHINE - c) * ((0.24 + 0.62 * f * f * f * f) * sky[n])
 			if glint > 0.9 then
-				c += GOLD * (3.2 * glint ^ 48 * shine[n])
+				c += GOLD * (4.5 * glint ^ 48 * shine[n])
 			end
 			if far > 60 then
 				local to = -dot(view, LOW)
@@ -228,7 +228,7 @@ function Sheet.build(
 	end
 	for key, list in groups do
 		local level = string.sub(key, 1, 1)
-		local look, wide = Pictures.water(level), WIDE[level] == true
+		local look, wide = Pictures.water(level), string.find(WIDE, level, 1, true) ~= nil
 		local lo, hi = at[list[1]] :: Vector3, at[list[1]] :: Vector3
 		for _, n in list do
 			for _, c in { n, n + 1, n + across, n + across + 1 } do

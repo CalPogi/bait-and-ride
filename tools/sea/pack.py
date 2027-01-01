@@ -8,8 +8,8 @@ def im(n,s=None,mode=None):
     if mode:a=a.convert(mode)
     return np.asarray(a.resize((s,s),Image.LANCZOS) if s else a)
 P={}
-for l in '0C123T':
-    a=im(f'look{l}.png',512 if l in 'C3' else None).astype(int);a=np.clip((a+8)//16*16,0,255).astype('u1') # 16 shades are enough and pack to less than half
+for l in '0123T':
+    a=im(f'look{l}.png',512 if l in '3' else None).astype(int);a=np.clip((a+8)//16*16,0,255).astype('u1') # 16 shades are enough and pack to less than half
     P['look'+l]=np.moveaxis(a,-1,0).tobytes()
 for f in ('Ft','Bk','Lf','Rt','Up'):
     a=im(f'sky-{f}.png',384,'RGB').astype(int);d=np.diff(a,axis=1,prepend=0).astype('u1') # each pixel as the step from the one to its left

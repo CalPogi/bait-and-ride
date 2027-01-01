@@ -81,6 +81,7 @@ export type Weather = {
 	mutation: MutationId?,
 	mutationChance: number, -- chance per catch while this weather is active
 	odds: { [RarityId]: number }?, -- multiplies the chance of a rarity (Data/Odds)
+	fish: { string }?, -- the rare fish it can bring up
 	effect: string,
 }
 
@@ -98,7 +99,15 @@ export type IndexEntry = {
 	bestKg: number,
 }
 
+export type Settings = {
+	music: number, -- 0 to 1
+	sounds: number, -- 0 to 1
+	lowGraphics: boolean,
+	shake: boolean, -- the camera shakes in the ride
+}
+
 export type PlayerProfile = {
+	settings: Settings,
 	version: number,
 	coins: number,
 	pearls: number, -- premium currency (replaced the unused gems)

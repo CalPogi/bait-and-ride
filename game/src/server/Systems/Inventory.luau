@@ -200,6 +200,22 @@ local function onBuy(player: Player, rawKind: unknown, rawId: unknown, rawPacks:
 	end)
 end
 
+local function onSetting(player: Player, rawName: unknown, value: unknown)
+	local name = Guard.oneOf(rawName, { "music", "sounds", "lowGraphics", "shake" })
+	if not name or not RateLimit.allow(player, "setting " .. name, 0.1) then
+		return
+	end
+	local new: any = if name == "music" or name == "sounds"
+		then Guard.num(value, 0, 1)
+		elseif typeof(value) == "boolean" then value
+		else nil
+	if new ~= nil then
+		PlayerData.update(player, function(profile)
+			(profile.settings :: any)[name] = new
+		end)
+	end
+end
+
 local function onEquip(player: Player, rawKind: unknown, rawId: unknown)
 	local kind = Guard.oneOf(rawKind, WEARABLE)
 	local id = Guard.str(rawId, 40)
@@ -314,6 +330,7 @@ function Inventory.init()
 	Net.on(Remotes.CollectTank, onCollectTank)
 	Net.on(Remotes.Buy, onBuy)
 	Net.on(Remotes.Equip, onEquip)
+	Net.on(Remotes.Setting, onSetting)
 	Net.on(Remotes.Rebirth, onRebirth)
 	Net.on(Remotes.UpgradeTank, onUpgradeTank)
 end

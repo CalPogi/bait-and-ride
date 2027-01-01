@@ -152,6 +152,7 @@ local Show = {}
 -- What the controller sets before begin().
 Show.lane = CFrame.identity
 Show.profile = nil :: Types.PlayerProfile?
+Show.steady = false -- no camera shake (Settings)
 Show.seen = {} :: { [string]: boolean } -- scenes watched before: these may be skipped
 Show.onSeen = function(_: string) end
 Show.onRideEnd = function(_: buffer) end
@@ -595,6 +596,9 @@ local upward = Vector3.yAxis
 local lastPullView: Pulls.View? = nil -- the ride's camera starts from it
 local rodeFrom: Vector3? = nil -- where the player was at that moment
 local function shake(big: number)
+	if Show.steady then
+		return
+	end
 	from += V(sin(t * 61) * big, sin(t * 73 + 1) * big, sin(t * 53 + 2) * big * 0.5)
 end
 

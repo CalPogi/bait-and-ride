@@ -9,7 +9,8 @@ W=json.load(open('widths.json')) if os.path.exists('widths.json') else {}
 man={m['name']:R+m['path'] for m in json.load(open(R+'assets/art/ui/layers-manifest.json'))}
 q=lambda s:json.dumps(s,ensure_ascii=False)
 mods={'client/Audio','client/Sounds','client/Screens/Draws','client/Ui/Canvas','client/Ui/DrawArt','client/Ui/DrawReveal','client/Ui/Kit','client/Ui/Layers','client/Ui/Icons','client/Ui/Theme','shared/Data/Draws','shared/Data/Spirits','shared/Types','shared/Util/Format','shared/Remotes'}
-todo=['client/Screens/'+n for n in {'store':['Store'],'menus':['Shop','Surf','Rebirth','Daily','Index']}.get(PAGE,[])]
+todo=['client/Screens/'+n for n in {'store':['Store'],'menus':['Shop','Surf','Rebirth','Daily','Index'],'play':['Settings','Reveal']}.get(PAGE,[])]
+if PAGE=='play': todo+=['client/Ui/HudParts','shared/Data/Weather','shared/Data/Fish']
 while todo: # a screen brings along every module it asks for
     m=todo.pop(); mods.add(m)
     for up,rest in re.findall(r'require\((ReplicatedStorage|script)((?:\.\w+)+)\)',open(G+m+'.luau').read()):

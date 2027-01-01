@@ -20,7 +20,15 @@ Screens
 - Catch: Put in tank or Keep. No Sell (Kiel: "remove sell"). The new-player guide must follow this.
 - Claim a plot: shown once. Loading: sharp clownfish on the bar.
 
-**Not in the code yet, needs work when built:** rebirth resets boards today and whether it should is Kiel's open choice; boards still change stats; weather does not pick fish yet. Shark and Galaxy Board prices (80M, 1B) are placeholders.
+## In the code (2027-01-02)
+Play screen, weather card, Shop (rods, bait, boards), Store, Rebirth, Daily with bounties, Fish Index, Settings, catch card and loading screen. `Ui/Glossy` draws the pieces, `Ui/HudParts` the play screen's. A piece is its own picture once a layer named `v3-<piece>` is in `Ui/Layers`, and plain frames in the same place and colours until then, so new art needs no code. The words are always real text. Look at them with `PAGE=store`, `menus` or `play` in [[Preview UI without Studio]]. Not seen in Studio or on a phone yet.
+
+- The play screen has no Bag in the picture; the game keeps it at the end of the hotbar.
+- The bait stock left the play screen: the Shop shows it, with the time to new bait.
+- Settings are saved (`profile.settings`, remote `Setting`).
+- Loading: three layers that move, waiting for their upload (`RIDER` and `MARLIN` in `first/Loading`).
+
+**Still open:** rebirth resets boards today and whether it should is Kiel's open choice; boards still change stats. Shark and Galaxy Board prices (80M, 1B) are placeholders.
 
 Mockups: `tools/mockup/screens/` (`README.md` has the rules). Before building, compare Screens/Rebirth, Screens/Tank and Ui/Canvas in the Studio place with the repo: they differ.
 

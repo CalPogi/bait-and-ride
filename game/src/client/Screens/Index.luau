@@ -23,15 +23,6 @@ Screen.canvas = true
 local WHITE, INK = "ffffff", Glossy.INK
 local TABS = { "Base", "Fjord", "Trench" } -- tab i shows update i - 1
 local SOON = { [1] = "Frozen Fjord", [2] = "Abyssal Trench" }
-local LOOK: { [string]: { string } } = { -- rarity → tile paint, chip colour
-	Common = { "teal", "0f7f86" },
-	Uncommon = { "leaf", "17782a" },
-	Rare = { "blue", "1356c4" },
-	Epic = { "purple", "5b21b0" },
-	Legendary = { "yellow", "c46a05" },
-	Mythic = { "pink", "b3246f" },
-}
-local OTHER = { "red", "8c1226" } -- Divine, Secret
 local X, Y, W, H = 402, 232, 960, 484
 local ACROSS, GAP = 4, 14
 local TW, TH = (W - GAP * (ACROSS - 1)) / ACROSS, 212
@@ -50,11 +41,11 @@ local function drawTile(
 		Canvas.text(s, "???", cx, y + 184, 32, WHITE, INK)
 		return
 	end
-	local look = LOOK[sp.rarity] or OTHER
-	local tile = Glossy.tile(s, "fish-" .. look[1], x, y, TW, TH, Glossy.paint[look[1]])
+	local look = Glossy.rarity[sp.rarity] or Glossy.rarity.Other
+	local tile = Glossy.tile(s, "fish-" .. look.paint, x, y, TW, TH, Glossy.paint[look.paint])
 	tile:SetAttribute("Tip", `{sp.name}, best {Format.weight(entry.bestKg)}`)
 	Canvas.fit(s, sp.id, cx, y + 102, 186, 124)
-	Glossy.chip(s, x + 10, y + 26, 32, look[2], sp.rarity)
+	Glossy.chip(s, x + 10, y + 26, 32, look.chip, sp.rarity)
 	Canvas.text(s, `x{entry.count}`, x + TW - 34, y + 26, 26, WHITE, INK, 56)
 	Canvas.text(s, sp.name, cx, y + 184, 32, WHITE, INK, TW - 16)
 end

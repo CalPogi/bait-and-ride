@@ -2,6 +2,7 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-02: Each weather brings two rare fish up.** When a weather starts, the server picks 2 of its 3 fitting fish (`Data/Weather`, Legendary or rarer); they bite three times as often as the others of their own rarity. Numbers are Claude's proposal. **Why:** the weather card Kiel okayed shows which rare fish are up, and "only legendary up". The rarity itself bites no more often, so it never adds to luck.
 - **2027-01-02: Three packs in the Store: Starter 99, Kraken 499, Lucky 199.** The Starter Pack keeps 25M coins. See [[Packs and offers]].
   **Why:** Kiel: "I need a much better starter pack and other packs as well", then picked "Yes, keep 25M coins" over Claude's 5M. 25M buys the Carbon Rod at once, so watch the early game.
 

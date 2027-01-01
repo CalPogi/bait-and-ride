@@ -60,22 +60,6 @@ local TIERS: { [string]: { string } } = {
 	},
 	Boards = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Legendary", "Mythic", "Mythic" },
 }
-local CHIP: { [string]: string } = {
-	Common = "4f78a8",
-	Uncommon = "3fb52a",
-	Rare = "2b7fe0",
-	Epic = "9a3fd0",
-	Legendary = "ef8a12",
-	Mythic = "e0408c",
-}
-local TILE: { [string]: string } = {
-	Common = "sky",
-	Uncommon = "leaf",
-	Rare = "blue",
-	Epic = "purple",
-	Legendary = "yellow",
-	Mythic = "pink",
-}
 local X, Y, W, H = 396, 232, 972, 556
 local ROW, GAP = 146, 12
 
@@ -164,11 +148,21 @@ end
 
 local function drawRow(s: Surface, y: number, row: Row)
 	Glossy.slab(s, "row", X, y, W, ROW, Glossy.paint.blue, 22, 5)
-	local tile = TILE[row.tier]
-	Glossy.slab(s, "tile-" .. tile, X + 10, y + 10, 190, ROW - 24, Glossy.paint[tile], 18, 4)
+	local look = Glossy.rarity[row.tier]
+	Glossy.slab(
+		s,
+		"tile-" .. look.paint,
+		X + 10,
+		y + 10,
+		190,
+		ROW - 24,
+		Glossy.paint[look.paint],
+		18,
+		4
+	)
 	Canvas.fit(s, row.icon, X + 105, y + 66, 170, 112)
 	Canvas.text(s, row.name, X + 222, y + 46, 50, WHITE, INK, 410, "left")
-	Glossy.chip(s, X + 224, y + 102, 36, CHIP[row.tier], row.tier)
+	Glossy.chip(s, X + 224, y + 102, 36, look.chip, row.tier)
 	Canvas.text(
 		s,
 		row.meta,

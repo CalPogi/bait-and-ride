@@ -20,6 +20,7 @@ local MOST = 2
 
 local Smooth = {
 	level = 0,
+	low = false, -- the player asked for low graphics (Settings): always the last level
 	off = false, -- draw everything, near or far (tests)
 	-- Phones and tablets begin with less: their memory is small, and too much of it closes the game before
 	-- any frame is measured. They go up when they keep up. Screens that also have a keyboard are laptops.
@@ -60,6 +61,11 @@ function Smooth.start()
 				return
 			end
 			Smooth.off = false
+		end
+		if Smooth.low then
+			Smooth.level = MOST
+			again()
+			return
 		end
 		local now = os.clock()
 		if not from and (gui:GetAttribute("LoadingDone") or now - began > LOADING) then

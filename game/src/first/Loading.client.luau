@@ -6,7 +6,7 @@
 -- PlayerGui attribute "LoadShare". The bar never claims more than that. At 1 the screen is pulled up and
 -- PlayerGui gets the attribute "LoadingDone". It can't get stuck: after SKIP seconds a tap closes it, and
 -- after GIVE_UP it closes by itself, whatever is still missing.
--- Drawn at the numbers of tools/mockup/loading/loading.html, in px of a 1672x941 canvas.
+-- Design board 15.6: the player on the board, towed by a marlin. Positions are px of that 1600x900 picture.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -14,17 +14,20 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local BACKDROP = "rbxassetid://94852748238091" -- loading-backdrop
-local SIGN = "rbxassetid://109881246388763" -- cl-sign
+-- assets/art/ui/generated/layers. Not uploaded yet: while RIDER or MARLIN is "", the old backdrop stands alone.
+local RIDER = "" -- loading-2-rider
+local MARLIN = "" -- loading-3-marlin
+local BACKDROP = "rbxassetid://94852748238091" -- loading-backdrop; becomes loading-1-background
 local FISH = "rbxassetid://90033665952146" -- clownfish
-local LINE = Color3.fromRGB(74, 45, 26)
-local PAPER = Color3.fromRGB(255, 250, 238)
+local LINE = Color3.fromHex("14284f")
+local PAPER = Color3.new(1, 1, 1)
+local GOLD = Color3.fromHex("ffcf2e")
 
 local LEAST = 1.2 -- seconds it stays at least, so a quick join is not a flash
 local SKIP = 8
 local GIVE_UP = 20
 local HERE = 0.1 -- the share of the bar for the map and scripts arriving, before Preload runs
-local BAR_W, BAR_H = 800, 44
+local BAR_W, BAR_H = 960, 72
 
 local TIPS = {
 	"Let go in the gold for a perfect cast.",
@@ -81,17 +84,54 @@ local function picture(parent: Instance, id: string, props: { [string]: any }): 
 end
 
 picture(sheet, BACKDROP, { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop })
-local shade = make("Frame", sheet, {
-	BackgroundColor3 = Color3.fromHex("083852"),
-	BorderSizePixel = 0,
-	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.fromScale(0, 1),
-	Size = UDim2.fromScale(1, 0.35),
+
+-- The ride: a 1600x900 frame in the middle, as large as the backdrop is drawn.
+local scene = make("Frame", sheet, {
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(1600, 900),
 	ZIndex = 2,
 })
-make("UIGradient", shade, { Rotation = 90, Transparency = NumberSequence.new(1, 0.18) })
+local sceneScale = make("UIScale", scene, {})
+local rider, marlin, cord: any = nil, nil, nil
+if RIDER ~= "" and MARLIN ~= "" then
+	cord = make("Frame", scene, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = PAPER,
+		BorderSizePixel = 0,
+	})
+	rider = picture(scene, RIDER, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(600, 455),
+		ZIndex = 2,
+	})
+	marlin = picture(scene, MARLIN, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(224, 310),
+		ZIndex = 2,
+	})
+end
 
--- The sign hangs from the top edge and the bar keeps to the bottom one, whatever the screen's shape.
+-- Both ride the swell, and the line keeps from the tip of the rod to the hook.
+local function ride(age: number)
+	if not rider or not marlin or not cord then
+		return
+	end
+	local rx, ry = 436 + 6 * math.sin(age * 1.7), 425 + 9 * math.sin(age * 2.3)
+	local mx, my = 1355 + 10 * math.sin(age * 2.1 + 1), 500 + 14 * math.sin(age * 2.9)
+	rider.Position = UDim2.fromOffset(rx, ry)
+	marlin.Position = UDim2.fromOffset(mx, my)
+	local tip = Vector2.new(rx + 285, ry - 209)
+	local hook = Vector2.new(mx - 104, my - 70)
+	local across = hook - tip
+	cord.Position = UDim2.fromOffset((tip.X + hook.X) / 2, (tip.Y + hook.Y) / 2)
+	cord.Size = UDim2.fromOffset(across.Magnitude, 5)
+	cord.Rotation = math.deg(math.atan2(across.Y, across.X))
+end
+ride(0)
+
+-- The name keeps to the top edge and the bar to the bottom one, whatever the screen's shape.
 local function anchored(y: number): (Frame, UIScale)
 	local frame = make("Frame", sheet, {
 		BackgroundTransparency = 1,
@@ -107,6 +147,7 @@ local low, lowScale = anchored(1)
 local function fit()
 	local size = gui.AbsoluteSize
 	local k = math.min(size.X / 1672, size.Y / 941)
+	sceneScale.Scale = math.max(size.X / 1600, size.Y / 900)
 	topScale.Scale = k
 	lowScale.Scale = math.max(k, math.min(0.55, size.X / 900)) -- words stay readable on a phone
 end
@@ -135,36 +176,38 @@ end
 
 local hang = make("Frame", top, {
 	BackgroundTransparency = 1,
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromOffset(836, -6), -- the cut ends of the ropes stay off the screen as it sways
-	Size = UDim2.fromOffset(670, 249),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromOffset(836, 128),
+	Size = UDim2.fromOffset(900, 220),
 })
-picture(hang, SIGN, { Size = UDim2.fromScale(1, 1) })
-words(hang, "Bait & Ride", 335, 174, 104)
+local SIZE = 176
+words(hang, "Bait", 172, 110, SIZE)
+words(hang, "&", 430, 110, SIZE).TextColor3 = GOLD
+words(hang, "Ride", 694, 110, SIZE)
 
 local bar = make("Frame", low, {
-	BackgroundColor3 = PAPER,
-	BackgroundTransparency = 0.5,
-	Position = UDim2.fromOffset(836 - BAR_W / 2, 145),
+	BackgroundColor3 = Color3.fromHex("4a322c"),
+	Position = UDim2.fromOffset(836 - BAR_W / 2, 106),
 	Size = UDim2.fromOffset(BAR_W, BAR_H),
 })
 make("UICorner", bar, { CornerRadius = UDim.new(1, 0) })
-make("UIStroke", bar, { Thickness = 5, Color = LINE })
+make("UIStroke", bar, { Thickness = 7, Color = LINE })
 local fill = make("Frame", bar, {
 	BackgroundColor3 = Color3.new(1, 1, 1),
 	Size = UDim2.fromOffset(BAR_H, BAR_H),
 })
 make("UICorner", fill, { CornerRadius = UDim.new(1, 0) })
 make("UIGradient", fill, {
-	Color = ColorSequence.new(Color3.fromRGB(255, 193, 99), Color3.fromRGB(255, 138, 31)),
+	Color = ColorSequence.new(Color3.fromHex("ffe24a"), Color3.fromHex("ffb514")),
 	Rotation = 90,
 })
+local percent = words(bar, "0%", BAR_W - 96, BAR_H / 2, 50)
 local fish = picture(bar, FISH, {
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Size = UDim2.fromOffset(120, 104),
-	ZIndex = 4,
+	Size = UDim2.fromOffset(140, 121),
+	ZIndex = 6,
 })
-local tip = words(low, TIPS[math.random(#TIPS)], 836, 241, 38)
+local tip = words(low, TIPS[math.random(#TIPS)], 836, 232, 42)
 
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
@@ -185,11 +228,13 @@ while true do
 	shown += (goal - shown) * math.min(1, dt * 6)
 	local w = BAR_H + (BAR_W - BAR_H) * shown
 	fill.Size = UDim2.fromOffset(w, BAR_H)
+	percent.Text = `{math.floor(shown * 100 + 0.5)}%`
 	fish.Position =
 		UDim2.fromOffset(w - BAR_H / 2, BAR_H / 2 + (if still then 0 else 4 * math.sin(age * 5)))
 	if not still then
 		fish.Rotation = 5 * math.sin(age * 5 + 1)
 		hang.Rotation = 0.8 * math.sin(age * 1.3)
+		ride(age)
 	end
 	if age > SKIP and tip.Text ~= "Tap to play" then
 		tip.Text = "Tap to play"

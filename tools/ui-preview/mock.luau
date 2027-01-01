@@ -42,7 +42,7 @@ function M:WaitForChild(n) return self:FindFirstChild(n) or error("no child "..n
 function M:SetAttribute(k,v) self._a[k]=v end function M:GetAttribute(k) return self._a[k] end
 function M:GetPropertyChangedSignal(k) self._s["p"..k]=self._s["p"..k] or signal() return self._s["p"..k] end
 function M:GetAttributeChangedSignal(k) self._s["a"..k]=self._s["a"..k] or signal() return self._s["a"..k] end
-local evs={Destroying=1,Activated=1,MouseButton1Down=1,MouseButton1Up=1,MouseLeave=1}
+local evs={Destroying=1,Activated=1,MouseButton1Down=1,MouseButton1Up=1,MouseLeave=1,InputBegan=1}
 IM.__index=function(o,k) if M[k] then return M[k] end if evs[k] then o._s[k]=o._s[k] or signal() return o._s[k] end return o._p[k] end
 IM.__newindex=function(o,k,v) if rawget(o,"_d") and k~="Parent" then return end
  if k=="Parent" then local p=o._p.Parent if p then local i=table.find(p._k,o) if i then table.remove(p._k,i) end end o._p.Parent=v if v then if v._d then error("parent destroyed") end table.insert(v._k,o) end return end

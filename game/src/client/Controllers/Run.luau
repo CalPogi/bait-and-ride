@@ -9,10 +9,12 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Canvas = require(script.Parent.Parent.Ui.Canvas)
 local Kit = require(script.Parent.Parent.Ui.Kit)
 local State = require(script.Parent.Parent.State)
 local Theme = require(script.Parent.Parent.Ui.Theme)
 
+local BLUE = Color3.fromHex("2f93f5")
 local FOV, FOV_RUN = 70, 78
 
 local Run = {}
@@ -32,8 +34,7 @@ local function apply()
 	if hum then
 		hum.WalkSpeed = if on then Config.RUN_SPEED else Config.WALK_SPEED
 	end
-	button.BackgroundColor3 = if on then Theme.ORANGE1 else Theme.PAPER
-	button.BackgroundTransparency = if on then Theme.PRESSED else Theme.GLASS
+	button.BackgroundColor3 = if on then Theme.ORANGE2 else BLUE
 end
 
 local function toggle()
@@ -49,42 +50,49 @@ end
 
 function Run.start()
 	local player = Players.LocalPlayer :: Player
-	local hud = player:WaitForChild("PlayerGui"):WaitForChild("Hud")
+	local hud = player:WaitForChild("PlayerGui"):WaitForChild("Hud") :: ScreenGui
+	-- a round blue button left of Roblox's jump button; without one (keyboard) it is in the corner
 	button = Kit.make("TextButton", {
 		Name = "Run",
 		Text = "",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -18, 0.5, 0),
-		Size = UDim2.fromOffset(78, 58),
-		BackgroundColor3 = Theme.PAPER,
-		BackgroundTransparency = Theme.GLASS,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = BLUE,
+		AutoButtonColor = false,
 		Parent = hud,
 	}, {
-		Kit.corner(18),
-		Kit.stroke(3),
-		Kit.text("Run", 22, {
-			Font = Theme.DISPLAY,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.36),
-		}),
+		Kit.corner(100),
+		Kit.stroke(3, Color3.fromHex("14284f")),
 	})
-	local hint = Kit.text("", 13, {
-		TextColor3 = Theme.INK,
+	local icon = if Canvas.has("v3-run") then "v3-run" else nil
+	local word = Kit.title("Run", 22, nil, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.76),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Visible = icon == nil,
 		Parent = button,
 	})
-	Kit.halo(button)
-	Kit.pressable(button, toggle)
-	local function relabel()
-		local p = UserInputService.PreferredInput
-		hint.Text = if p == Enum.PreferredInput.Touch
-			then "tap"
-			elseif p == Enum.PreferredInput.Gamepad then "L3"
-			else "Shift"
+	local function placeButton()
+		local size = hud.AbsoluteSize
+		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		local small = math.min(size.X, size.Y) <= 500 -- the jump button is 70 px there, else 120
+		local d = if touch then (if small then 62 else 100) else 72
+		button.Size = UDim2.fromOffset(d, d)
+		button.Position = if not touch
+			then UDim2.new(1, -56, 1, -56)
+			elseif small then UDim2.new(1, -146, 1, -52)
+			else UDim2.new(1, -240, 1, -150)
+		word.TextSize = d * 0.34
+		local old = button:FindFirstChild("Icon")
+		if old then
+			old:Destroy()
+		end
+		if icon then
+			Canvas.fit(Canvas.on(button), icon, d / 2, d / 2, d * 0.72, d * 0.72).Name = "Icon"
+		end
 	end
-	relabel()
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(relabel)
+	placeButton()
+	hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeButton)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(placeButton)
+	Kit.pressable(button, toggle)
 
 	local context = Kit.make("InputContext", { Name = "RunContext" })
 	local hold = action(context, "RunHold", Enum.KeyCode.LeftShift)

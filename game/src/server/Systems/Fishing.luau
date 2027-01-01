@@ -279,6 +279,7 @@ local function onHook(player: Player)
 		luck = s.luck,
 		weightBonus = s.weightBonus,
 		weatherId = WeatherSystem.current(),
+		up = WeatherSystem.up(),
 		maxUpdate = Config.RELEASED_UPDATE,
 	}, rng)
 	-- Playtests in Studio pick what bites (player attribute "TestRarity"); never in the real game.
@@ -291,6 +292,7 @@ local function onHook(player: Player)
 				luck = 0,
 				weightBonus = 0,
 				weatherId = WeatherSystem.current(),
+				up = WeatherSystem.up(),
 				maxUpdate = Config.RELEASED_UPDATE,
 			}, rng)
 		until result.rarity == wanted

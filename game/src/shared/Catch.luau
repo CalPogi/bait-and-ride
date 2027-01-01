@@ -115,12 +115,20 @@ function Catch.rollRarity(
 	return odds[1].id
 end
 
--- One of the fish of this rarity that came with this update, each as likely as the others.
-function Catch.pickSpecies(rarity: Types.RarityId, update: number, rng: Random): Species
+-- One of the fish of this rarity that came with this update, each as likely as the others but for those the
+-- weather brought up.
+function Catch.pickSpecies(
+	rarity: Types.RarityId,
+	update: number,
+	rng: Random,
+	up: { string }?
+): Species
 	local candidates: { Species } = {}
 	for _, s in Fish.byRarity[rarity] do
 		if s.update == update then
-			table.insert(candidates, s)
+			for _ = 1, if up and table.find(up, s.id) then Weather.PICK_WEIGHT else 1 do
+				table.insert(candidates, s)
+			end
 		end
 	end
 	return candidates[rng:NextInteger(1, #candidates)]
@@ -165,6 +173,7 @@ export type RollInput = {
 	luck: number,
 	weightBonus: number,
 	weatherId: string,
+	up: { string }?, -- the fish the weather brought up
 	maxUpdate: number, -- highest released update
 }
 
@@ -172,7 +181,7 @@ function Catch.roll(input: RollInput, rng: Random): CatchResult
 	local rarity =
 		Catch.rollRarity(input.distanceM, input.luck, input.weatherId, rng, input.maxUpdate)
 	local _, update = Catch.water(input.distanceM, input.maxUpdate)
-	local species = Catch.pickSpecies(rarity, update, rng)
+	local species = Catch.pickSpecies(rarity, update, rng, input.up)
 	local size = Catch.rollSize(rng, input.weightBonus)
 	local weightKg = Catch.rollWeight(species, size, rng)
 

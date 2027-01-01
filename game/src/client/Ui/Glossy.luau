@@ -34,10 +34,23 @@ Glossy.paint = table.freeze({
 	leaf = { top = "7be04f", low = "1f9a2e", edge = "0f5a1c" },
 	pink = { top = "ff9fd0", low = "e84f9c", edge = "7d1c55" },
 	teal = { top = "4fe0cf", low = "12a39b", edge = "0b5551" },
+	steel = { top = "7f9cc6", low = "4f6b98", edge = "2c4068" },
+	white = { top = "ffffff", low = "d8e6f5", edge = "8ea6c4" },
 	night = { top = "1d4f96", low = "12346e", edge = "0d2450" }, -- not found yet
 	dark = { top = "b02236", low = "8c1226", edge = "5a0a18" }, -- the timer on a red header
 	grey = { top = "b4bfcc", low = "7f8d9e", edge = "3f4a58" },
 }) :: { [string]: Paint }
+
+-- Each rarity's tile (a paint) and chip (a colour).
+Glossy.rarity = table.freeze({
+	Common = { paint = "teal", chip = "0f7f86" },
+	Uncommon = { paint = "leaf", chip = "17782a" },
+	Rare = { paint = "blue", chip = "1356c4" },
+	Epic = { paint = "purple", chip = "5b21b0" },
+	Legendary = { paint = "yellow", chip = "c46a05" },
+	Mythic = { paint = "pink", chip = "b3246f" },
+	Other = { paint = "red", chip = "8c1226" }, -- Divine, Secret
+}) :: { [string]: { paint: string, chip: string } }
 
 -- A surface on a canvas page (ctx.body) in picture px.
 function Glossy.on(body: GuiObject): Surface
@@ -140,8 +153,10 @@ function Glossy.window(s: Surface, paint: Paint, icon: string, title: string, cl
 		fade(frame(s, 188, 170, 1232, 46, WHITE, 0), half, Color3.fromHex(paint.low))
 		frame(s, 188, 212, 1232, 4, INK, 0)
 	end
-	Canvas.fit(s, icon, 326, 130, 176, 176)
-	Canvas.text(s, title, 462, 168, 82, WHITE, INK, 560, "left")
+	if Canvas.has(icon) then
+		Canvas.fit(s, icon, 326, 130, 176, 176)
+	end
+	Canvas.text(s, title, if Canvas.has(icon) then 462 else 240, 168, 82, WHITE, INK, 560, "left")
 	Glossy.slab(s, "close", 1280, 130, 92, 78, Glossy.paint.red, 20, 7)
 	Canvas.textRot(s, "X", 1326, 167, 58, WHITE, INK, 0)
 	Canvas.button(s, 1272, 122, 108, 94, close)
@@ -161,7 +176,7 @@ function Glossy.button(
 )
 	local paint = Glossy.paint[kind]
 	Glossy.slab(s, "button-" .. kind, x, y, w, h, paint, math.min(24, h * 0.36), h * 0.1)
-	local size = h * 0.56
+	local size = Canvas.rowSize({ label }, h * 0.56, w - 32 - (if icon then h * 0.62 + 8 else 0))
 	if icon then
 		Canvas.pill(
 			s,

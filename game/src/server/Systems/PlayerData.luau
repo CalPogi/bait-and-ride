@@ -102,6 +102,7 @@ function PlayerData.default(): Profile
 		bought = {},
 		drawPity = {},
 		seen = {},
+		settings = { music = 1, sounds = 1, lowGraphics = false, shake = true },
 	}
 end
 

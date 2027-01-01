@@ -33,4 +33,4 @@ In one folder: the files of `tools/mockup/surf/`, `three.min.js`, and from `tool
 ![[surf-wave.jpg]]
 
 ## How close Roblox gets (tested 2027-01-01)
-Film and Roblox side by side, and the speed: [[Realistic water test in Studio]]. At the highest graphics the wave, tube, sky and sun path come close. At low graphics the water goes flat and loses its glitter, and the ride ran at about 25 frames a second on the laptop, so this version is too heavy to put in the game. Proposed next: fewer wave points, and glitter painted into the water pictures so it does not depend on the graphics level. Phones are untested.
+Film and Roblox side by side, and the speed: [[Realistic water test in Studio]]. The first version went flat at low graphics and ran about 25 frames a second on the laptop. The lighter version (half the points, glitter painted into the water) keeps its glitter, foam and green at low graphics and runs at 47 to 50. Use the lighter one. Still open: the board's wake blinks out at moments, foam is blocky close up, the glitter is colder than the film's, the horizon edge shows. Phones are untested.

@@ -90,14 +90,16 @@ end
 function Economy.rampCoins(
 	profile: Profile,
 	rampMult: number,
-	combo: number,
+	nth: number,
 	rarity: Types.RarityId
 ): number
+	if nth > Config.RAMP_PAID then
+		return 0
+	end
 	return math.floor(
 		Rarities.byId[rarity].baseValue
 			* Config.RAMP_SHARE
 			* rampMult
-			* math.min(combo, Config.RAMP_MAX_COMBO)
 			* Economy.coinMult(profile)
 			* (1 + Spirits.perk(profile, "rampCoins"))
 	)

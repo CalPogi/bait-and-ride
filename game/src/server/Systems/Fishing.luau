@@ -342,8 +342,8 @@ local function payRide(player: Player, ride: Fight.Fight, rarity: Types.RarityId
 	end
 	local boardPays = Gear.rampMult(profile.rideId, profile.ownedRides)
 	local amount = ride.got * Economy.seaCoin(profile, rarity)
-	for _, jump in ride.jumps do
-		amount += Economy.rampCoins(profile, boardPays, jump.combo, rarity)
+	for i in ride.jumps do
+		amount += Economy.rampCoins(profile, boardPays, i, rarity)
 	end
 	if amount > 0 then
 		PlayerData.update(player, function(p)

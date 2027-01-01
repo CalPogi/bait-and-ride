@@ -16,7 +16,7 @@ local sizes: { Tank } = {
 	{ id = "tank-3-big", name = "Big tank", holds = 8, price = 2_000_000, rebirth = 0 },
 	{ id = "tank-4-reef", name = "Reef tank", holds = 12, price = 100_000_000, rebirth = 1 },
 	{ id = "tank-5-deep", name = "Deep tank", holds = 16, price = 1_000_000_000, rebirth = 3 },
-	{ id = "tank-6-dome", name = "Ocean dome", holds = 24, price = 12_000_000_000, rebirth = 5 },
+	{ id = "tank-6-dome", name = "Ocean dome", holds = 24, price = 7_000_000_000, rebirth = 5 },
 }
 
 local Tanks = {}

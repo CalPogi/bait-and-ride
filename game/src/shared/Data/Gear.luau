@@ -43,7 +43,7 @@ local rods: { Rod } = {
 		name = "Leviathan Rod",
 		reachKm = 9,
 		luck = 0.25,
-		price = 10_000_000_000,
+		price = 6_000_000_000,
 	},
 }
 

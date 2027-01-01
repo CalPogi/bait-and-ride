@@ -2,7 +2,7 @@
 -- Rebirth: slows progress and gates the biggest aquariums (Data/Tanks). The first five are the month's road
 -- to the Ocean dome; each asks more than the last, and it never stops, for players who want to go on.
 
-local COSTS = { 500_000_000, 1_500_000_000, 4_000_000_000, 10_000_000_000, 25_000_000_000 }
+local COSTS = { 400_000_000, 1_000_000_000, 2_500_000_000, 6_000_000_000, 14_000_000_000 }
 local COST_GROWTH = 2.5 -- each one after the list
 local FIRST_SPECIES, SPECIES_STEP = 30, 5
 local MOST_SPECIES = 55 -- never asks for every Legendary and Mythic

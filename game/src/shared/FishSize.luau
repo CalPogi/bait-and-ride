@@ -1,15 +1,16 @@
 --!strict
--- How large a fish is. Only its weight decides (the same sums as tools/fish/board/engine.js): a heavier
--- fish is always longer, whatever its kind. Up to a tonne, twice the weight is a seventh more in length: that
--- is where most catches are, and the difference has to show. Over a tonne it hardly grows: about 11 studs
--- is the most that can turn round in a tank 13.2 deep.
+-- How large a fish is, in the hand, over the head and in the tank alike. Only its weight decides (the same
+-- sums as tools/fish/board/engine.js): a heavier fish is always longer, whatever its kind. From 270 kg to
+-- two tonnes its length is that of a real fish of that weight (eight times the weight, twice the length).
+-- Lighter ones are larger than real ones, or nobody could see them. Heavier ones keep growing, slower: a
+-- whale at its real 60 studs would need the whole island for its tank.
 
 local Types = require(script.Parent.Types)
 
 export type Box = { { number } } -- its lowest and highest corner, in the fish's own axes: forward, left, up
 
-local LIGHT, HEAVY = 0.2, 0.03 -- how fast size grows with weight, under and over a tonne
-local TONNE = 1000
+local REAL, GIANT = 270, 2000 -- kg: where real lengths begin and end
+local LIGHT, HEAVY = 0.2, 0.2 -- how fast size grows with weight under and over those
 local ROUND = 0.1 -- how much its bulk counts beside its length: 0 is length alone
 
 local FishSize = {}
@@ -21,7 +22,10 @@ end
 
 function FishSize.studs(species: Types.Species, kg: number?): number
 	local weight = kg or FishSize.usual(species)
-	return 2.46 * math.min(weight, TONNE) ^ LIGHT * math.max(weight / TONNE, 1) ^ HEAVY
+	return 2.46
+		* math.min(weight, REAL) ^ LIGHT
+		* (math.clamp(weight, REAL, GIANT) / REAL) ^ (1 / 3)
+		* math.max(weight / GIANT, 1) ^ HEAVY
 end
 
 -- How much to scale the model, whose measurements are `box`. Its longest side is what one sees as its size,

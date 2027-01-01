@@ -4,7 +4,7 @@
 import base64,io,json,os,subprocess,tempfile,numpy as np
 from PIL import Image
 D=os.path.dirname(os.path.abspath(__file__));G='abcdefghijklmn';CLEAN=5;FAR=dict(x=128,w=64,y=32,z=4)
-SUNNY=dict(p=.05,q=.14,r=.3);BLOTS=.55
+SUNNY=dict(p=.05,q=.18,r=.42,v=.6);BLOTS=.55
 def pictures(tx):
     light=bool(os.environ.get('SEA_LIGHT'));N=256 if light else 512 # the light sea's pictures are half as wide
     def L(n):i=Image.open(f'{tx}/look{n}.png');return np.asarray(i.resize((i.width//2,)*2,Image.BOX) if light else i).astype(float)
@@ -12,7 +12,7 @@ def pictures(tx):
     y,x=np.mgrid[0:N,0:N]*np.pi*2/N;S=np.sin
     patch=S(x*2+1.3*S(y*3))*S(y*2+1.1*S(x*3+2))+.5*S(x*7+2*S(y*5))*S(y*6+x);k=((patch+1.2)/2.4).clip(0,1)
     dk=S(x+1.5*S(y*3+1)+.6*S(x*2+y*4))*S(y*4+1.4*S(x*2)+.5*S(x*3-y*3))+.35*S(x*3+2*S(y*5+1))*S(y*7+2*S(x*3));dk=((dk+1.2)/2.4).clip(0,1)
-    for l in '0123T'+G+G.upper()+'xwyzpqr':
+    for l in '0123T'+G+G.upper()+'xwyzpqrv':
         st=CLEAN if l in FAR or l in SUNNY else G.find(l.lower())+1;u=max(0,st-CLEAN)/(len(G)-CLEAN);much=1-.88*u;lace=1-min(1,st/CLEAN);dark=np.array([3+8*u,11+84*u,40+58*u]);g=0
         if l in FAR:
             n=FAR[l];w=N//n;sh=np.zeros((n,n));al=R.reshape(n,w,n,w).mean((1,3))*(.3 if l in 'yz' else 1)

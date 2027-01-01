@@ -89,12 +89,33 @@ Kiel: "it lacks info on where and how far is the hook is going", "also put info 
 - **Weight:** exact kilos count up when the fish lands in the arms, rounded and short when it is hooked, so the kind stays a secret.
 - **Order:** reeling, pulls, camera, throw, weight; then the sea and the wave ride, when the Roblox water test is done. Until then the ride after the pull is the one in the game now.
 
-- **Wave ride rules** (`game/src/shared/Surf.luau`, run by `Fight.luau`): left climbs, right drops. Over the lip is a jump and pays jump coins; leaving the tube pays two coins a second. No obstacles, as in the film. In the tube a clear stretch of wall slides up and down; outside it for 0.35 s, or too long at the foot, costs one of three hearts. 7, 12 or 16 seconds by rarity, wilder with the fish's temper. The clear stretch and the hearts are Claude's idea.
+- **Wave ride rules** (`game/src/shared/Surf.luau`, run by `Fight.luau`): left climbs, right drops. Over the lip is a jump and pays jump coins; leaving the tube pays two coins a second. In the tube a clear stretch of wall slides up and down; outside it for 0.35 s, or too long at the foot, costs one of three hearts. What comes when: "A different ride every time" below. The clear stretch and the hearts are Claude's idea.
 - **How the ride looks** (`client/Ride/Surfing.luau`): places player, fish, coins and camera on the wave from [[Surf wave]]'s sea (`client/Sea`). The wave comes in from the left during the pull and carries the player after 1.6 s. Over, it dies down in 1.6 s and the board lies on the calm sea for the "?" and the catch. **Not as in the film yet:** the film throws the player off the lip with the fish. Where the sea cannot run (no mesh permission) the same ride goes left and right on flat water.
 - **The ending** (`client/Ride/Lip.luau`, called by `Show.luau` where the sea runs): a won ride shoots up the wall for 0.45 s, then the film's throw: over the lip, "?" for 2 s (Common and Uncommon skip it), burst, fish in the arms, landing 205 studs in front of the wave. No "Pull!" presses there, as in the film. On flat water the older ending with the pulls stays. Not played in Studio yet.
 - **The "?"** (`client/Ride/Boil.luau`): the film's ball of sea water with streams, made of the sea's pictures on the device. `Props.orb` is the plain one where the sea can't run. Spray from 0.24 studs up is a soft puff instead of a white ball (`Stage.soften`). Not seen in Studio yet.
 - **No weight when hooked** (Kiel, 2027-01-01: "dont tell the player how heavy it is in the start"). Only the exact kilos at the catch.
-- **Checks without Studio:** `luau tools/studio-tests/fight_test.luau` (beginners catch 90, 84 and 74%, average and good players nearly all, holding one side nothing) and `lune run tools/studio-tests/surfing_look.luau` (board never leaps, camera never under water). Not played in Studio yet.
+- **Checks without Studio:** `luau tools/studio-tests/fight_test.luau` (results below), `luau tools/studio-tests/ride_plan.luau` (rides differ, there is always a way through, one held key loses) and `lune run tools/studio-tests/surfing_look.luau` (board never leaps, camera never under water). Not played in Studio yet.
+
+## A different ride every time (2027-01-02, `Surf.plan`)
+Kiel, after playing version 305: "the run is too easy and the wave are too consistent to the point it's the same run every time the player plays, also I want it to be longer".
+- **Sections**, drawn by the fish's luck, never the same twice in a row, each tighter towards the end of the ride:
+  - *open*: coins in one of five lines, time for a jump
+  - *tube*: 1.4 to 4.2 s; its clear stretch wanders, sways, waits and leaps, or slides to one side
+  - *foam*: two to five heaps of white water, each leaving another way past: up and down, stairs, anywhere, or round an island
+  - *squeeze*: one long lane between white water that climbs or drops
+  - *pull*: the fish drags the board up and down again and again
+- **Length:** about 13, 20 and 28 s (was 7, 12, 16), and 8, 16 and 25% faster at the end.
+- **White water** is drawn by `Sea/Froth.luau`: thin along the lip and the foot at first, closing in until a second before the player is there. Jumping over it works.
+- **Hearts:** three, and one comes back after 5 s without a fall. After a jump the left key must be let go before the next, and hanging on to the lip costs hearts.
+- **Made-up players** (200 catches each), both parts together:
+
+| Player | Short ride | Middle | Long ride |
+|---|---|---|---|
+| Beginner | 85% | 52% | 19% |
+| Average | 100% | 93% | 80% |
+| Good | 100% | 100% | 100% |
+
+- Each ride also carries `form` (height, steepness, wildness, seed) for the wave's shape: [[Surf wave]].
 
 ## Pictures of the approved film, to compare the game with
 Left to right, top to bottom: reeling and the catch at 4 pictures a second, the five pulls at 5.

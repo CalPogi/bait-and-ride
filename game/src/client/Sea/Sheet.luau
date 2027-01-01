@@ -372,19 +372,6 @@ function Sheet.part(mesh: EditableMesh, look: SurfaceAppearance, name: string): 
 end
 
 -- Cuts a line of points into stretches a mesh can hold: for each step, which stretch it is in.
-local function cuts(n: number, at: (number) -> number): { number }
-	local out: { number } = {}
-	local now, from = 1, at(1)
-	for i = 1, n - 1 do
-		if math.abs(at(i + 1) - from) > WIDEST then
-			now += 1
-			from = at(i)
-		end
-		out[i] = now
-	end
-	return out
-end
-
 -- As few meshes as will do: each takes cells of its group until it is as wide as a mesh may be.
 type Box = { lo: Vector3, hi: Vector3, list: { number } }
 local function packed(
@@ -427,16 +414,9 @@ end
 -- Makes the meshes from where the points are now: fill and light the sheet first, with the camera as high as it
 -- will get: Roblox hides a part by the box it has now. Takes many frames.
 -- x, z: how far apart the points are, along the middle row and column.
-function Sheet.build(
-	self: Sheet,
-	folder: Instance,
-	name: string,
-	x: (number) -> number,
-	z: (number) -> number
-)
+function Sheet.build(self: Sheet, folder: Instance, name: string)
 	local across = self.across
 	local at, uv, color = self.at, self.uv, self.color
-	local cutX, cutZ = cuts(across, x), cuts(self.rows, z)
 	local groups: { [string]: { number } } = {}
 	local top, box, split = self.top, self.box, self.split
 	for n = 1, self.rows * across do
@@ -457,16 +437,13 @@ function Sheet.build(
 					elseif j < split then 1
 					else 2)
 				else 0
-			local key = if split then `{level} {band}` else `{level} {band} {cutX[i]} {cutZ[j]}`
+			local key = `{level} {band}`
 			local list = groups[key] or {}
 			groups[key] = list
 			table.insert(list, (j - 1) * across + i)
 		end
 	end
-	if split then
-		groups = packed(groups, at, across)
-	end
-	for key, list in groups do
+	for key, list in packed(groups, at, across) do
 		local level = string.sub(key, 1, 1)
 		local band = tonumber(string.sub(key, 3, 3)) :: number
 		local turned = level == "O" -- on the wave its ripples turn to lie along the crest

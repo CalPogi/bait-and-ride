@@ -84,7 +84,7 @@ Pictures.FAR = { x = 128, w = 64, y = 32, z = 4 }
 -- points' own colours make up for it (Pictures.level).
 Pictures.THIN = { y = 0.3, z = 0.3 } :: { [string]: number }
 Pictures.BLOTS = 0.55 -- how dark the patches in the green are
-Pictures.SUNNY = { p = 0.05, q = 0.14, r = 0.3 } :: { [string]: number } -- how much of it glitters
+Pictures.SUNNY = { p = 0.05, q = 0.18, r = 0.42, v = 0.6 } :: { [string]: number } -- how much of it glitters
 -- u: 0 navy to 1 green. Gives the dark ripple's colour and how strong the ripples are.
 local function tint(u: number): (number, number, number, number)
 	return 3 + 8 * u, 11 + 84 * u, 40 + 58 * u, 1 - 0.88 * u
@@ -123,7 +123,11 @@ function Pictures.sunny(x: number, z: number): string?
 	-- as wide as the sun at the horizon, wider close by
 	local t = math.abs(math.atan2(x, -z) - SUNWARD) / (0.07 + 7 / (away + 14))
 	t += 0.3 * math.sin(x * 12.9 + z * 78.2) -- ragged, or the steps show as straight edges
-	return if t < 0.55 then "r" elseif t < 1 then "q" elseif t < 1.7 then "p" else nil
+	return if t < 0.55
+		then (if away > 260 then "v" else "r")
+		elseif t < 1 then "q"
+		elseif t < 1.7 then "p"
+		else nil
 end
 -- How far out which of them lies. away: studs from the camera's usual place.
 function Pictures.far(away: number): string?
@@ -141,7 +145,7 @@ for to, from in
 		["0"] = "a",
 		c = "b",
 		e = "dp",
-		q = "r",
+		q = "rv",
 		w = "x",
 		z = "y",
 		G = "FH",

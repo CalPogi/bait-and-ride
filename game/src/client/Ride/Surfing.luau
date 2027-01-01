@@ -51,6 +51,7 @@ local POSES: { [string]: Doll.Pose } = {
 -- ---------- the wave ----------
 local wave: SeaShape.Wave? = nil
 local lockAt = 0 -- on the sea's clock
+Surfing.form = nil :: Surf.Form? -- how this ride's wave is built (Show)
 
 -- How high the water stands at a place. 0 where the sea is the flat one.
 function Surfing.water(x: number, z: number): number
@@ -74,6 +75,7 @@ function Surfing.set(m: Moment, T: number, size: number)
 		t = now,
 		lock = lockAt,
 		size = size,
+		form = Surfing.form,
 		rider = z,
 		tube = ease(12, 30, m.deep),
 		low = if inside then m.low else nil,
@@ -95,6 +97,7 @@ function Surfing.clear()
 	if Sea.ready then
 		Sea.ride(nil)
 		Sea.Wake.hide()
+		Sea.Froth.hide()
 	end
 end
 
@@ -538,6 +541,67 @@ local function coins(w: Surf.Surf?, r: number, t: number, size: number)
 	end
 end
 
+-- The white water to get past. It lies thin along the lip and the foot at first, then it comes down and up the wall
+-- and leaves only the way past; the last of it is there a second before the player is.
+local function froth(w: Surf.Surf?, r: number, t: number)
+	local bands: { [number]: any } = {}
+	if w then
+		local used = 0
+		for i = max(1, w.foam - 1), #w.foams do
+			local f = w.foams[i]
+			local ahead = f.r - r
+			if ahead > 270 or used >= 5 then
+				break
+			end
+			if ahead + f.long < -25 then
+				continue
+			end
+			used += 1
+			local come = ease(250, 130, ahead)
+			local seen = ease(270, 225, ahead)
+			local function band(side: number, low: number, top: number)
+				local lowTurn = if side == 1 then f.turn else 0
+				local topTurn = if side == 0 then f.turn else 0
+				if max(top - low, top + topTurn - low - lowTurn) < 0.05 then
+					return
+				end
+				local id = i * 2 + side
+				bands[id % 10 + 1] = {
+					id = id,
+					from = f.r,
+					long = f.long,
+					low = low,
+					top = top,
+					lowTurn = lowTurn,
+					topTurn = topTurn,
+					seen = seen,
+				}
+			end
+			if f.split then
+				local mid, half = (f.low + f.top) / 2, (f.top - f.low) / 2 * mix(0.3, 1, come)
+				band(0, mid - half, mid + half)
+			else
+				band(0, mix(-0.1, 0, come), mix(0.06, f.low, come))
+				band(1, mix(0.94, f.top, come), mix(1.1, 1, come))
+			end
+		end
+	end
+	if Sea.ready then
+		Sea.Froth.draw(Sea.lane(), bands, function(far: number, s: number): (Vector3, Vector3)
+			return wall(-far, s)
+		end, r, t)
+		return
+	end
+	for _, b in bands do -- flat water: heaps of round foam
+		for i = 0, 23 do
+			local u, v = rand(i + b.id), rand(i * 7 + b.id)
+			local p =
+				wall(-(b.from + b.long * u), mix(b.low + b.lowTurn * u, b.top + b.topTurn * u, v))
+			puff(p.X, 0.3 + 0.7 * abs(sin(t * 6 + i)), p.Z, 1.1 * b.seen)
+		end
+	end
+end
+
 -- moment(a): the moment a seconds ago. size: of the wave.
 function Surfing.draw(
 	f: Fight.Fight,
@@ -548,6 +612,7 @@ function Surfing.draw(
 )
 	local m = moment(0)
 	coins(f.surf, m.r, t, if T > Surfing.LOCK then size else 0)
+	froth(if T > Surfing.LOCK and size > 0.95 then f.surf else nil, m.r, t)
 	if T < Surfing.LOCK * 0.5 or size < 0.3 or m.part ~= "wave" then
 		still()
 	end

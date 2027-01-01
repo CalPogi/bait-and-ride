@@ -499,7 +499,7 @@ local function advance(steer: number, reel: boolean)
 		end
 		r:step(s, held)
 		if r.over then
-			speed = Fight.SPEED
+			speed = Fight.SPEED * (if r.surf then r.surf:pace() else 1)
 			if r.over == "tired" and Sea.ready and r.part == "wave" then
 				LIP = at + Lip.RISE
 				CARD = NEVER -- known once Lip has begun
@@ -1273,6 +1273,7 @@ local function draw(dt: number)
 	end
 	local start = if t > LEAVE and #log > 0 then moment(max(t, ON)) else nil
 	if start and t < LEAP + FREEZE[1] then -- the flash of the burst hides the change back to the calm sea
+		Surfing.form = if run and run.surf then run.surf.form else nil
 		Surfing.set(start, t - ON, waveSize(t))
 	elseif t > LEAP then
 		Surfing.clear()

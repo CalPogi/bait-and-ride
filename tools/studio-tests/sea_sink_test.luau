@@ -62,7 +62,8 @@ function terrain.WriteVoxelChannels(_, r, _, what)
 	end
 end
 local code = fs.readFile("game/src/client/Sea/Sink.luau")
-code = code:gsub("(Vector3%.new%b())%.Magnitude", "vector.magnitude(%1)")
+code = code:gsub("(%(middle %- was%))%.Magnitude", "vector.magnitude%1")
+	:gsub("(Vector3%.new%b())%.Magnitude", "vector.magnitude(%1)")
 	:gsub("(%(corner %- middle%))%.Magnitude", "vector.magnitude%1")
 	:gsub("ahead%.Magnitude", "vector.magnitude(ahead)")
 	:gsub("ahead%.Unit", "vector.normalize(ahead)")
@@ -144,13 +145,22 @@ wet = {} -- back at the dock: all of it came in anew
 reads, blocks, cells = 0, 0, 0
 run("back", 12, 0, dock)
 assert(high(dock)[2] == 0, "water close by stays high")
-for _ = 1, 18 * 30 do -- the strips along the shore need all the lines' places
+for _ = 1, 110 * 30 do -- the strips along the shore need all the lines' places
 	clock += 1 / 30
 	Sink.step({ Position = dock, LookVector = vector.create(0, 0, -1) }, most)
 end
 reads, blocks, cells = 0, 0, 0
-run("at rest", 2, 0, dock)
-print(`at rest: {reads / 60} reads and {cells / 60} cells a frame, {blocks} blocks written`)
-local last = high(dock, 1728 - 192 - 64) -- it looks round a point 192 studs ahead of the camera
+run("at rest", 10, 0, dock)
+print(`at rest: {reads / 300} reads and {cells / 300} cells a frame, {blocks} blocks written`)
+assert(reads < 60, "too many reads at rest")
+local last = high(dock, 800) -- it looks round a point 192 studs ahead of the camera
 assert(last[3] == 0, "some water stays high")
+-- water comes back while the camera stands still
+for key in wet do
+	if key % 3 == 0 then
+		wet[key] = {}
+	end
+end
+run("it came back", 30, 0, dock)
+assert(high(dock)[2] == 0, "water that came back stays high")
 print("ok")

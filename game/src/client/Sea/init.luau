@@ -76,20 +76,22 @@ end
 
 -- The map's own water lies flat at 0, and would cover every trough of the swell. So it is lowered, on this
 -- player's screen only: a little by the islands, where people swim and the swell stays above -0.7, and to
--- -16 further out, below the trough in front of the big wave (about -13). Never done: the map streams in, and its
--- water with it. So it goes round the camera, and a little ahead of it, the nearest first; the rest out to FAR
--- is done a part at a time.
-local BLOCK, NEAR, FAR, AHEAD, SWIM = 64, 576, 1728, 192, 300
+-- -16 further out, below the trough in front of the big wave (about -13). The map streams in, and its water with
+-- it, so the blocks round the camera, and a little ahead of it, are looked at again and again: soon when there was
+-- no water yet, after AGAIN seconds when it was low already. Reading blocks costs time, so a few a frame at most.
+local BLOCK, NEAR, FAR, AHEAD, SWIM, AGAIN = 64, 576, 1728, 192, 300, 25
 local CHANNELS = { "SolidMaterial", "SolidOccupancy", "LiquidOccupancy" }
-local function lower(x: number, z: number)
+-- Returns whether there was any water.
+local function lower(x: number, z: number): boolean
 	local terrain = workspace.Terrain :: any
 	local region = Region3.new(Vector3.new(x, -20, z), Vector3.new(x + BLOCK, 0, z + BLOCK))
-	local cells = terrain:ReadVoxelChannels(region, 4, CHANNELS)
-	local water, changed = cells.LiquidOccupancy, false
+	local water = terrain:ReadVoxelChannels(region, 4, { "LiquidOccupancy" }).LiquidOccupancy
+	local found, changed = false, false
 	for i, slab in water do
 		for j, row in slab do
 			for k, w in row do
 				if w > 0.02 then
+					found = true
 					local near = Vector3.new(x + i * 4 - 2, 0, z + k * 4 - 2).Magnitude < SWIM
 					local most = if near then (if j == 5 then 0.8 else 1) elseif j == 1 then 1 else 0
 					if w > most + 0.02 then
@@ -100,12 +102,14 @@ local function lower(x: number, z: number)
 		end
 	end
 	if changed then
+		local cells = terrain:ReadVoxelChannels(region, 4, CHANNELS)
 		terrain:WriteVoxelChannels(region, 4, {
 			SolidMaterial = cells.SolidMaterial,
 			SolidOccupancy = cells.SolidOccupancy,
 			LiquidOccupancy = water,
 		})
 	end
+	return found
 end
 local function sink()
 	local spots: { Vector3 } = {} -- blocks round the camera, the nearest first
@@ -125,31 +129,40 @@ local function sink()
 	while close < #spots and spots[close].Magnitude <= NEAR do
 		close += 1
 	end
-	local outer, done = close, 0
-	local function at(middle: Vector3, n: number)
-		lower(middle.X + spots[n].X, middle.Z + spots[n].Z)
-		done += 1
-		if done % 4 == 0 then -- a small part of each frame: the near ones once round in about 3 seconds
-			debug.profileend()
-			repeat
-				task.wait()
-			until not without("sink")
-			debug.profilebegin("Sink")
-		end
-	end
-	debug.profilebegin("Sink")
+	local due: { [Vector3]: number } = {} -- when to look at a block again
+	local outer = close
 	while true do
 		local eye = workspace.CurrentCamera.CFrame
 		local look = eye.LookVector * Vector3.new(1, 0, 1)
 		local p = eye.Position + (if look.Magnitude > 0.1 then look.Unit else look) * AHEAD
 		local middle = Vector3.new(p.X // BLOCK, 0, p.Z // BLOCK) * BLOCK
-		for n = 1, close - 1 do
-			at(middle, n)
+		local now, left = os.clock(), 4
+		local function visit(n: number)
+			local spot = middle + spots[n]
+			if now >= (due[spot] or 0) then
+				left -= 1
+				due[spot] = now
+					+ (if lower(spot.X, spot.Z) then AGAIN elseif n < close then 2 else 6)
+			end
 		end
-		for _ = 1, 120 do
-			at(middle, outer)
+		debug.profilebegin("Sink")
+		for n = 1, close - 1 do
+			if left <= 1 then -- one is kept for those further out
+				break
+			end
+			visit(n)
+		end
+		for _ = 1, 150 do
+			if left <= 0 then
+				break
+			end
+			visit(outer)
 			outer = if outer >= #spots then close else outer + 1
 		end
+		debug.profileend()
+		repeat
+			task.wait()
+		until not without("sink")
 	end
 end
 

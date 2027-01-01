@@ -280,12 +280,16 @@ local function onHook(player: Player)
 	s.seed = rng:NextInteger(1, 2 ^ 26)
 	s.tire = tire
 	s.rideStart = os.clock()
-	-- The kind of fish stays a secret until it is caught; its rarity decides how the ride looks.
+	-- The kind of fish stays a secret until it is caught; its rarity decides how the ride looks, and its
+	-- weight is only told roughly.
+	local ten = 10 ^ math.floor(math.log10(math.max(result.weightKg, 0.1)))
+	local about = if result.weightKg < 1 then 0.5 else math.round(result.weightKg / ten) * ten
 	setPhase(player, s, "Towing", {
 		level = s.level,
 		seed = s.seed,
 		tire = tire,
 		rarity = result.rarity,
+		about = about,
 	})
 	player:SetAttribute("Riding", true) -- others see the board (client/Controllers/Riders)
 	local token = s.token

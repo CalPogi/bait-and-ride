@@ -282,7 +282,7 @@ local function onPhase(phase: Types.FishingPhase, data: { [string]: any })
 	elseif phase == "Bite" then
 		Show.bite()
 	elseif phase == "Towing" then
-		Show.towing(data.level, data.seed, data.tire, data.rarity)
+		Show.towing(data.level, data.seed, data.tire, data.rarity, data.about)
 	elseif phase == "Idle" then
 		if data.lost then
 			asked = nil
@@ -330,7 +330,7 @@ function Ride.start()
 		if body then
 			landing = { item, value, isNew, isBest }
 			asked = nil
-			Show.caught(item)
+			Show.caught(item, isBest == true and not isNew)
 		else
 			State.land(item, value, isNew, isBest)
 		end

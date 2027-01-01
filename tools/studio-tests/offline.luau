@@ -42,6 +42,9 @@ local function offline(globals: { [string]: any }?, stubs: { [string]: any }?)
 			local env: { [string]: any } = {
 				script = node(path),
 				require = function(n)
+					if type(n) == "string" then -- "./Surf": a neighbour, or something below one
+						return load((path:gsub("[^/]+$", "")) .. n:gsub("^%./", ""))
+					end
 					return load(n.path)
 				end,
 				Color3 = roblox.Color3,

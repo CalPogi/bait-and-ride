@@ -177,10 +177,11 @@ function SeaShape.skin(w: Wave, q: number, k: number): (number, number, number)
 	return mix(mix(ax, bx, v), mix(cx, dx, v), u), mix(mix(ay, by, v), mix(cy, dy, v), u), w.z + q
 end
 
--- s: 0 at the foot of the wall, 1 at the lip. `low` and `high` are the same places in k (the film's numbers).
-local LOW, HIGH = 13.8, 8.5
-function SeaShape.toK(s: number): number
-	return mix(LOW, HIGH, s)
+-- s: 0 at the foot of the wall, 1 at the lip; in k (the film's numbers). Where the lip has thrown over, the
+-- ride stays on the wall and never goes up the roof.
+function SeaShape.toK(s: number, q: number): number
+	local tube = ease(-55, 5, q) * (1 - ease(150, 220, q))
+	return mix(mix(13.8, 14, tube), mix(8.5, 11.7, tube), s)
 end
 -- A place on the wall and which way it faces there: x, y, z and the normal's x, y, z.
 function SeaShape.face(
@@ -188,7 +189,7 @@ function SeaShape.face(
 	q: number,
 	s: number
 ): (number, number, number, number, number, number)
-	local k = SeaShape.toK(s)
+	local k = SeaShape.toK(s, q)
 	local x, y, z = SeaShape.skin(w, q, k)
 	local ax, ay, az = SeaShape.skin(w, q, k - 0.25)
 	local bx, by, bz = SeaShape.skin(w, q, k + 0.25)

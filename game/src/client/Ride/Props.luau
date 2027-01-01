@@ -403,8 +403,9 @@ function Props.wake(i: number, at: Vector3?, half: number?, across: Vector3?, co
 	end
 end
 
+-- n: which way the water faces there, if it is not level.
 -- A dark shape under the water: it tells the size and the way it swims, never the kind.
-function Props.smudge(at: Vector3?, yaw: number, size: number, dark: number, t: number)
+function Props.smudge(at: Vector3?, yaw: number, size: number, dark: number, t: number, n: Vector3?)
 	for i, p in smudge do
 		if not at or dark <= 0.02 then
 			p.Transparency = 1
@@ -418,7 +419,11 @@ function Props.smudge(at: Vector3?, yaw: number, size: number, dark: number, t: 
 		p.Transparency = 1 - dark * mix(0.62, 0.45, u)
 		Stage.move(
 			p,
-			CFrame.new(at.X, 0.10 + i * 0.012, at.Z)
+			(
+				if n
+					then CFrame.fromMatrix(at + n * (i * 0.05), n:Cross(Vector3.zAxis).Unit, n)
+					else CFrame.new(at.X, 0.10 + i * 0.012, at.Z)
+			)
 				* CFrame.Angles(0, yaw, 0)
 				* CFrame.new(sway, 0, (u - 0.35) * size * 1.5)
 		)

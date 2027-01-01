@@ -153,12 +153,12 @@ local function edges(w: Wave)
 		return
 	end
 	local here = rider - w.z
-	local k0, k1 = SeaShape.toK(0), SeaShape.toK(1)
 	for j = 1, NQ do
 		local near = 1 - ease(50, 95, abs(Q[j] - here + 25)) -- a little more ahead than behind
 		if near <= 0 then
 			continue
 		end
+		local k0, k1 = SeaShape.toK(0, Q[j]), SeaShape.toK(1, Q[j])
 		for i = FIRST, LAST do
 			if K[i] < 8 then
 				continue

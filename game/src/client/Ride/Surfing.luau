@@ -1,0 +1,432 @@
+--!strict
+--!native
+-- How the ride on the big wave looks: where the player, the fish and the coins are on the wall, the camera,
+-- the spray. The rules are in shared/Surf, the shape of the wave in shared/SeaShape, and the water itself is
+-- drawn by client/Sea. From the film Kiel approved (tools/mockup/surf/ride-kit.js). In the lane's space.
+--
+-- Where the film's sea cannot run (Sea.ready is false) the same ride happens on flat water: up the wall
+-- becomes left, down becomes right.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Fight = require(ReplicatedStorage.Shared.Fight)
+local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
+local Surf = require(ReplicatedStorage.Shared.Surf)
+local Sea = require(script.Parent.Parent.Sea)
+local Doll = require(script.Parent.Doll)
+local Num = require(script.Parent.Num)
+local Stage = require(script.Parent.Stage)
+
+local clamp01, mix, ease, rand = Num.clamp01, Num.mix, Num.ease, Num.rand
+local sin, cos, abs, exp, max, min, floor, PI =
+	math.sin, math.cos, math.abs, math.exp, math.max, math.min, math.floor, math.pi
+local puff, splash = Stage.puff, Stage.splash
+local UP, OUT = Vector3.yAxis, -Vector3.zAxis
+
+local function V(x: number, y: number, z: number): Vector3
+	return Vector3.new(x, y, z)
+end
+
+type Moment = Fight.Moment
+export type Place = {
+	p: Vector3, -- on the water, under the board
+	n: Vector3, -- which way the wall faces there
+	up: Vector3, -- up the wall
+	board: CFrame,
+	me: CFrame,
+}
+
+local Surfing = {}
+Surfing.LOCK = Surf.RULES.lock -- seconds of the ride until the wave has come in from the left and carries the player
+Surfing.SINK = 1.6 -- and how long it takes to die down when the ride is over
+Surfing.X = -8 -- where the board then lies, to the side of the lane's middle
+
+-- stylua: ignore
+local POSES: { [string]: Doll.Pose } = {
+	carve = { hip = V(0.1, 1.75, 0.15), lean = -0.38, side = 0, twist = 0.95, look = 0.1, nod = 0.05, handR = V(1.55, 2.5, -1.7), handL = V(-1.75, 2.9, 1.1), free = 1, footL = V(-0.12, 0.3, 1.35), footR = V(0.12, 0.3, -1.05), rodE = 0.5, rodS = 0.25, toes = 1.15 },
+	tuck = { hip = V(0.1, 1.5, 0.25), lean = -0.55, side = 0, twist = 0.95, look = 0.1, nod = 0.1, handR = V(1.4, 2.0, -1.8), handL = V(-1.7, 2.4, 1.1), free = 1, footL = V(-0.12, 0.3, 1.35), footR = V(0.12, 0.3, -1.05), rodE = 0.4, rodS = 0.2, toes = 1.15 },
+	grab = { hip = V(0.1, 1.9, 0.2), lean = -0.75, side = 0.1, twist = 0.9, look = 0.2, nod = 0.2, handR = V(1.2, 0.7, -0.9), handL = V(-2.1, 4.1, 0.9), free = 1, footL = V(-0.12, 0.4, 1.3), footR = V(0.12, 0.4, -1.05), rodE = 0.5, rodS = 0.3, toes = 1.15 },
+}
+
+-- ---------- the wave ----------
+local wave: SeaShape.Wave? = nil
+local lockAt = 0 -- on the sea's clock
+
+-- How high the water stands at a place. 0 where the sea is the flat one.
+function Surfing.water(x: number, z: number): number
+	if not Sea.ready then
+		return 0
+	end
+	local w = wave
+	return if w then SeaShape.around(w, x, z) else SeaShape.height(x, z, Sea.now())
+end
+
+-- Every frame from the pull until the fish is out. T: seconds since the ride began, size: 0 to 1.
+function Surfing.set(m: Moment, T: number, size: number)
+	local now = Sea.now()
+	if T < Surfing.LOCK or not wave then
+		lockAt = now + max(0, Surfing.LOCK - T)
+	end
+	local z = -m.r
+	local inside = m.deep > Surf.RULES.inside - 12
+	local w = {
+		z = SeaShape.breakAt(z, m.deep),
+		t = now,
+		lock = lockAt,
+		size = size,
+		rider = z,
+		tube = ease(12, 30, m.deep),
+		low = if inside then m.low else nil,
+		high = if inside then m.top else nil,
+	}
+	wave = w
+	if Sea.ready then
+		Sea.ride(w)
+	end
+end
+function Surfing.clear()
+	wave = nil
+	if Sea.ready then
+		Sea.ride(nil)
+		Sea.Wake.hide()
+	end
+end
+
+-- A place on the wall: at z along the lane, s up the wall.
+local function wall(z: number, s: number): (Vector3, Vector3)
+	local w = wave
+	if not w or not Sea.ready then
+		return V(mix(14, -14, s), 0.1, z), UP
+	end
+	local x, y, sz, nx, ny, nz = SeaShape.face(w, z - w.z, math.clamp(s, 0, 1))
+	return V(x, y, sz), V(nx, ny, nz)
+end
+
+-- The water under a place beside the wall, while the wave is still coming in: from the foot up, the first
+-- point of the wall that is over x.
+local function under(x: number, z: number): (Vector3, Vector3)
+	local w = wave :: SeaShape.Wave
+	local last: Vector3? = nil
+	for i = 0, 15 do
+		local sx, sy, sz = SeaShape.skin(w, z - w.z, 15.9 - i * 0.5)
+		local p = V(sx, sy, sz)
+		if sx <= x then
+			if not last then
+				break
+			end
+			local u = clamp01((last.X - x) / max(1e-3, last.X - sx))
+			local slope = (p - last) * V(1, 1, 0)
+			local n = V(-slope.Y, slope.X, 0)
+			if n.Magnitude < 1e-3 then
+				return last:Lerp(p, u), UP
+			end
+			return last:Lerp(p, u), if n.Y < 0 then -n.Unit else n.Unit
+		end
+		last = p
+	end
+	return V(x, SeaShape.around(w, x, z), z), UP
+end
+
+local function frame(up: Vector3, way: Vector3): CFrame
+	local back = -(way - up * way:Dot(up)).Unit
+	return CFrame.fromMatrix(Vector3.zero, up:Cross(back).Unit, up)
+end
+
+-- m: the moment; T: seconds since the ride began; dying: 0 to 1 once it is over.
+function Surfing.place(m: Moment, T: number, dying: number): Place
+	local z, air = -m.r, m.air
+	local u = if air then clamp01(air / Surf.RULES.air) else 0
+	local s = if air then mix(0.97, 0.55, ease(0.1, 1, u)) else m.s
+	local p, n = wall(z, s)
+	if Sea.ready and T < Surfing.LOCK then
+		local goal = p.X + SeaShape.SPEED * max(0, Surfing.LOCK - T)
+		p, n = under(mix(0, goal, ease(0, Surfing.LOCK, T)), z)
+		p = p:Lerp(wall(z, s), ease(Surfing.LOCK - 0.25, Surfing.LOCK, T))
+	elseif not Sea.ready then
+		p = V(p.X * ease(0, 0.9, T), p.Y, z)
+	end
+	if dying > 0 then
+		local k = ease(0.35, 1, dying)
+		p = p:Lerp(V(Surfing.X, Surfing.water(Surfing.X, z), z), k)
+		n = n:Lerp(UP, k).Unit
+	end
+	local live = 1 - dying
+	local right = if Sea.ready then n else V(0.3, 1, 0).Unit
+	local flat = (OUT - right * OUT:Dot(right)).Unit
+	local up = flat:Cross(-right).Unit -- up the wall, towards the crest
+	if up.X > 0 then
+		up = -up
+	end
+	local yaw = if air then 0 else 0.75 * math.clamp(m.climb, -1, 1) * live
+	local way = (flat * cos(yaw) + up * sin(yaw)).Unit
+	local steep = 1 - clamp01(n.Y)
+	local stand = n:Lerp(UP, 0.62 * steep).Unit
+	local at = p + n * (1.5 * steep + mix(0.3, 0.14, if steep < 0.02 then 1 else 0))
+	local hurt = if m.fell < 1.2 then 1 - m.fell / 1.2 else 0
+	local roll = (m.lean * -0.3 + 0.5 * hurt * sin(m.fell * 14)) * live
+	local own = frame(stand, way) * CFrame.Angles(0, 0, roll)
+	local board, me = own, own
+	if air then -- off the lip: up, out over the water, once round
+		local g = ease(0, 0.18, u) * (1 - ease(0.8, 0.98, u))
+		local keep = 1 - ease(0, 0.2, u) * (1 - ease(0.8, 1, u))
+		local high = if Sea.ready then 1.75 else 0.9
+		at += V(
+			(if Sea.ready then 20 else 0) * sin(PI * u ^ 0.8),
+			high * max(0, 31 * air - 23 * air * air),
+			0
+		)
+		own = frame(UP:Lerp(n, keep).Unit, V(way.X * keep, 0, -1).Unit)
+		me = own
+			* CFrame.fromEulerAnglesYXZ(-0.25 * g, ease(0.08, 0.86, u) * PI * 2, 0.35 * g)
+			* CFrame.new(0, 0.25 * g, 0)
+		board = own * CFrame.fromEulerAnglesYXZ(-0.35 * g, ease(0.05, 0.88, u) * PI * 2, -0.5 * g)
+	end
+	return {
+		p = at,
+		n = n,
+		up = up,
+		board = CFrame.new(at) * board,
+		me = CFrame.new(at) * me,
+	}
+end
+
+-- ---------- the player ----------
+local pose: Doll.Pose = POSES.carve
+function Surfing.pose(m: Moment, dt: number): Doll.Pose
+	local goal = if m.air or m.fell < 1.2
+		then POSES.grab
+		elseif m.deep > 12 then POSES.tuck
+		else POSES.carve
+	pose = Doll.mix(pose, goal, 1 - exp(-13 * dt))
+	local p = table.clone(pose)
+	p.side += m.lean * 0.12
+	return p
+end
+
+-- The fish, a shadow on the wall ahead: where it is, which way the wall faces there, and how it turns.
+function Surfing.fish(m: Moment, t: number, T: number, dying: number): (Vector3, Vector3)
+	local run = if m.dashRun
+		then 0.12 * m.dashDir * ease(0, 0.2, 0.7 - abs(m.dashAge + 0.35))
+		else 0
+	local s = math.clamp(0.62 + 0.13 * sin(t * 1.15 + 0.6) + 0.06 * sin(t * 2.7) + run, 0.16, 0.86)
+	local ahead = mix(30, 11, dying) + 3.5 * sin(t * 0.9) + 1.5 * sin(t * 2.3)
+	local z = -m.r - ahead
+	local p, n = wall(z, s)
+	if Sea.ready and T < Surfing.LOCK then
+		local goal = p.X + SeaShape.SPEED * (Surfing.LOCK - T)
+		p, n = under(mix(0, goal, ease(0, Surfing.LOCK, T)), z)
+	end
+	if dying > 0 then
+		p = p:Lerp(V(Surfing.X + 1, Surfing.water(Surfing.X + 1, z), z), ease(0.35, 1, dying))
+		n = n:Lerp(UP, dying).Unit
+	end
+	return p + n * 0.3, n
+end
+
+-- ---------- the camera ----------
+-- Behind the player, leaning with the wall, close in the tube, further back in the air. It lags a little.
+export type View = { from: Vector3, to: Vector3, up: Vector3, fov: number, shake: number }
+local camFrom, camTo, camUp = Vector3.zero, Vector3.zero, UP
+local fresh = true
+function Surfing.reset()
+	fresh, pose = true, POSES.carve
+end
+function Surfing.view(m: Moment, at: Place, size: number, dt: number): View
+	local air = if m.air then sin(PI * clamp01(m.air / Surf.RULES.air)) else 0
+	local tk = ease(4, 24, m.deep)
+	local climb = math.clamp(m.climb, -1, 1)
+	local up = UP:Lerp(at.n, 0.32 * (1 - air)).Unit
+	local way = V(-climb * 0.22 + 0.1 * tk, 0.12 * climb - 0.16 * air, -1).Unit
+	local mid = at.p + up * 2.6 + V(0, 0, m.r) -- from here on along with the player
+	local wantFrom = mid - way * (mix(21, 20, tk) + 5 * air) + up * (4.6 + 2 * air)
+	local wantTo = mid + way * 14 + up * 1.2
+	if fresh then
+		fresh = false
+		camFrom, camTo, camUp = wantFrom, wantTo, up
+	else
+		camFrom = camFrom:Lerp(wantFrom, 1 - exp(-9 * dt))
+		camTo = camTo:Lerp(wantTo, 1 - exp(-11 * dt))
+		camUp = camUp:Lerp(up, 1 - exp(-7.7 * dt))
+	end
+	local from, to = camFrom - V(0, 0, m.r), camTo - V(0, 0, m.r)
+	local w = wave
+	if w and Sea.ready and air < 0.05 then -- never under the water
+		local near, best = nil :: Vector3?, math.huge
+		local side = UP
+		for i = 0, 10 do
+			local q, n = wall(from.Z, i / 10)
+			local d = (q - from).Magnitude
+			if d < best then
+				near, best, side = q, d, n
+			end
+		end
+		if near then
+			local d, need = (from - near):Dot(side), 5.5 * size
+			if d < need then
+				from += side * (need - d)
+			end
+		end
+		from = V(from.X, max(from.Y, SeaShape.around(w, from.X, from.Z) + 2.5), from.Z)
+	end
+	return {
+		from = from,
+		to = to,
+		up = UP:Lerp(camUp, 0.6).Unit,
+		fov = mix(66, 76, tk),
+		shake = 0.02 + 0.05 * tk + 0.5 * max(0, 1 - m.fell / 0.6),
+	}
+end
+
+-- ---------- water off the board, the trail, the coins ----------
+local function spray(moment: (number) -> Moment, T: number, t: number)
+	for i = 0, 59 do -- off the rail, thrown down the wall
+		local life = 0.6
+		local n = floor(t / life + i / 60)
+		local a = t - (n - i / 60) * life
+		if a > T then
+			continue
+		end
+		local m = moment(a)
+		if m.air or m.part ~= "wave" then
+			continue
+		end
+		local p, face = wall(-m.r, m.s)
+		local hard = 0.5 + min(1.4, abs(m.climb) * 1.2) + (if m.fell < 0.5 then 1 else 0)
+		local d = rand(i + n * 7)
+		local out = face * ((2 + 6 * d) * hard * a)
+			+ V(3 * (rand(i * 5 + n) - 0.5), (3 + 4 * d) * hard * a - 13 * a * a, 5 * a)
+		local q = p + out
+		puff(q.X, q.Y, q.Z + 1.4, (0.14 + 0.34 * rand(i * 9 + n)) * (1 - a / life) * hard)
+	end
+	local now = moment(0)
+	for i = 0, 39 do -- and where the fish cuts through the wall
+		local life = 0.55
+		local n = floor(t / life + i / 40)
+		local a = t - (n - i / 40) * life
+		local p, face = Surfing.fish(now, t, T, 0)
+		local wild = if now.dashRun then 1.6 else 1
+		local w = rand(i + n * 3) * 6.28
+		local q = p
+			+ face * ((5 + 7 * rand(i * 7 + n)) * wild * a - 15 * a * a)
+			+ V(0, cos(w) * 4 * a, sin(w) * 3 * a + 24 * a)
+		puff(q.X, q.Y, q.Z, (0.14 + 0.4 * rand(i * 5 + n)) * (1 - a / life) * wild)
+	end
+end
+
+type Gold = { gold: BasePart, rim: BasePart }
+local gold: { Gold } = {}
+local COINS = 26
+function Surfing.build()
+	for i = 1, COINS do
+		if not gold[i] or not gold[i].gold.Parent then
+			gold[i] = {
+				gold = Stage.part({
+					Shape = Enum.PartType.Cylinder,
+					Size = V(0.5, 2.3, 2.3),
+					Color = Stage.neon(Color3.fromHex("ffcb2e")),
+					Material = Enum.Material.Neon, -- its face is upright, so shade makes it dull
+				}),
+				rim = Stage.part({
+					Shape = Enum.PartType.Cylinder,
+					Size = V(0.4, 2.8, 2.8),
+					Color = Color3.fromHex("c9760c"),
+				}),
+			}
+		end
+	end
+end
+local function coins(w: Surf.Surf?, r: number, t: number, size: number)
+	local used = 0
+	if w and size > 0.95 then
+		for i = max(1, w.first - 3), #w.coins do
+			local c = w.coins[i]
+			local ahead = c.r - r
+			if ahead > 240 or used >= COINS then
+				break
+			end
+			local since = if c.hit then w.t - c.hit else -1
+			if ahead < -8 or since > 0.3 then
+				continue
+			end
+			used += 1
+			local p, n = wall(-c.r, c.s)
+			local cf = CFrame.new(p + n * (1.9 + max(0, since) * 22))
+				* CFrame.Angles(0, t * 3 + i * 0.3, 0)
+			Stage.move(gold[used].gold, cf)
+			Stage.move(gold[used].rim, cf)
+		end
+	end
+	for i = used + 1, #gold do
+		Stage.hide(gold[i].gold)
+		Stage.hide(gold[i].rim)
+	end
+end
+
+-- moment(a): the moment a seconds ago. size: of the wave.
+function Surfing.draw(
+	f: Fight.Fight,
+	moment: (number) -> Moment,
+	T: number,
+	t: number,
+	size: number
+)
+	local m = moment(0)
+	coins(f.surf, m.r, t, if T > Surfing.LOCK then size else 0)
+	if T < 0 or size < 0.3 then
+		if Sea.ready then
+			Sea.Wake.hide()
+		end
+		return
+	end
+	if T > Surfing.LOCK then
+		spray(moment, T, t)
+	end
+	if Sea.ready then
+		local trail = {}
+		for i = 0, 20 do
+			local a = i * 0.07
+			if a > T - Surfing.LOCK then
+				break
+			end
+			local q = moment(a)
+			if q.air or q.part ~= "wave" then
+				break -- nothing is drawn while it flies, and the trail starts anew where it lands
+			end
+			local p, n = wall(-q.r, q.s)
+			table.insert(trail, {
+				at = p,
+				side = Vector3.zAxis:Cross(n).Unit,
+				up = n,
+				wide = 1.1 + 3.4 * (i / 20) ^ 0.7,
+				age = i / 20,
+				far = q.r % 2600,
+			})
+		end
+		Sea.wake(Sea.lane(), trail)
+	else -- on flat water the clear stretch of the tube is two lines of white water
+		if m.deep > 12 then
+			for i = 0, 35 do
+				local z = -m.r - 4 * i + 20 + (t * 30) % 4
+				for _, s in { m.low, m.top } do
+					local p = wall(z, s)
+					puff(p.X + rand(i) - 0.5, 0.3 + 0.6 * abs(sin(t * 7 + i)), z, 0.7)
+				end
+			end
+		end
+	end
+	-- leaving the lip, landing, falling
+	for i = #f.events, max(1, #f.events - 24), -1 do
+		local e = f.events[i]
+		local a = T - e.t
+		if a > 1.2 then
+			break
+		end
+		if a >= 0 and (e.name == "jump" or e.name == "land" or e.name == "bump") then
+			local q = moment(0)
+			local p = wall(-q.r + a * 40, if e.name == "jump" then 0.95 else q.s)
+			splash(p, a, if e.name == "bump" then 3 else 2.2, 31 + i, 60)
+		end
+	end
+end
+
+return Surfing

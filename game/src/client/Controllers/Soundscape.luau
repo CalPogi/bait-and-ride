@@ -31,9 +31,6 @@ local function win()
 end
 
 local EVENTS: { [string]: (p: any) -> () } = {
-	ramp = function()
-		Audio.play("ramp")
-	end,
 	jump = function()
 		Audio.play("jump")
 	end,
@@ -43,8 +40,8 @@ local EVENTS: { [string]: (p: any) -> () } = {
 	dash = function()
 		Audio.play("dash")
 	end,
-	smash = function()
-		Audio.play("smash")
+	out = function()
+		Audio.play("coins")
 	end,
 	bump = function()
 		Audio.play("bump")
@@ -95,8 +92,8 @@ local function rideSounds()
 	end
 	local water, reel, tight, speed = 0, 0, 0, 1
 	if m and not Show.hold then
-		speed = math.clamp(m.v / 60, 0.7, 1.35)
-		water = if m.part == "reel" then 0 elseif m.f then 0.12 else math.clamp(m.v / 60, 0.4, 1)
+		speed = if m.part == "reel" then 1 else 1.15 + 0.2 * math.clamp(m.deep / 36, 0, 1)
+		water = if m.part == "reel" then 0 elseif m.air then 0.12 else 1
 		reel = if m.reel then 1 else 0
 		tight = m.hot
 	end

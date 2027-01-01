@@ -115,5 +115,6 @@ function Sea.start()
 end
 
 Sea.Pictures = Pictures
+Sea.Wake = Wake
 
 return Sea

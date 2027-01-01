@@ -183,12 +183,29 @@ local ARM = {
 	{ SLIPS[2] + 0.08, 1.9 },
 	{ 9, 1.93 },
 }
+-- The dock gives with the post: pulled after the hand, it shudders at every jerk and springs back.
+local LETS_GO = 3.22
+local function postLean(e: number): number
+	if e < CATCH then
+		return 0
+	elseif e > LETS_GO then
+		return 0.2 * exp((LETS_GO - e) * 3) * cos((e - LETS_GO) * 27)
+	end
+	local function wobble(x: number, much: number): number
+		return if e > x then much * exp((x - e) * 4.5) * sin((e - x) * 24) else 0
+	end
+	return 0.13 * ease(CATCH, CATCH + 0.1, e)
+		+ wobble(CATCH, 0.08)
+		+ wobble(SLIPS[1], 0.07)
+		+ wobble(SLIPS[2], 0.07)
+		+ 0.07 * ease(LETS_GO - 0.35, LETS_GO, e)
+end
 local function gripAt(e: number): Vector3
 	local slipped = 0
 	for _, x in SLIPS do
 		slipped += 0.3 * ease(x, x + 0.08, e)
 	end
-	return POST + V(-0.15, -0.05 - 0.25 * slipped, 0.42 - 1.5 * slipped)
+	return POST + V(-0.15, -0.05 - 0.25 * slipped, 0.42 - 1.5 * slipped - postLean(e) * 2.1)
 end
 local YAW = 1.4
 local function hangAt(e: number): Vector3
@@ -656,12 +673,12 @@ local PULLS: { Pull } = {
 			return p
 		end,
 		view = function(e, h, tug)
-			if e > SCOOP + 0.2 then
+			if e > SCOOP + 0.05 then
 				return nil
 			end
 			local u, a, w =
 				ease(1.3, WET + 0.25, e),
-				ease(SCOOP - 0.5, SCOOP + 0.2, e),
+				ease(SCOOP - 0.5, SCOOP + 0.05, e),
 				ease(TAUT + 0.16, 1.3, e)
 			return view(
 				V(
@@ -896,6 +913,9 @@ function Pulls.player(s: number, t: number): (CFrame, Pose, Vector3)
 	if e > UP - 0.1 and e < UP + 0.5 then
 		p.handL += V(0, 0.5 * sin(e * 24) * (1 - ease(UP, UP + 0.45, e)), 0)
 	end
+	if e > 0 and e < WET then -- the head is left behind at every jerk
+		p.nod += 0.4 * tugAt(e)
+	end
 	if e > RIP then -- the rod points along the line, not into the water
 		p.rodE = mix(
 			p.rodE,
@@ -977,9 +997,11 @@ end
 
 -- The camera: in front while it is quiet, one shot of its own for each way, then along the water and round
 -- behind the player into the ride, without a cut.
+local shot: { at: number, view: View, h: Vector3 }? = nil -- a pull's own last shot
 function Pulls.view(s: number): View
 	local e = s - LULL
 	if e < 0 then
+		shot = nil
 		local d, quake = curve(LULL_OUT, s), ease(1.5, 1.95, s)
 		local n = ease(1.1, LULL, s)
 		return view(
@@ -1003,21 +1025,23 @@ function Pulls.view(s: number): View
 	local h = hipAt(e)
 	local own = now.view(e, h, tug)
 	if own then
+		shot = { at = e, view = own, h = h }
 		return own
 	end
-	local u, sd = ease(SCOOP + 0.2, RIDE, e), if now.left then -1 else 1
+	local u, sd = ease(SCOOP + 0.05, RIDE, e), if now.left then -1 else 1
 	local f = if now.left then ease(RIP, RIP + 0.22, e) else 1
-	local arc = sin(u * PI)
-	local from = V(h.X + 10.5 * sd, mix(4.9, 3, f), h.Z - mix(4, 7.5, f)):Lerp(
+	local from = Num.orbit(
+		V(h.X + 10.5 * sd, mix(4.9, 3, f), h.Z - mix(4, 7.5, f)),
 		V(0, 10.35, h.Z + 16),
+		V(h.X, 0, h.Z),
 		u
-	) + V(3 * sd * arc, 0, if now.left then 7 * arc else 0)
+	)
 	local to = V(
 		h.X + sd,
 		mix(h.Y + 0.6, 1.6 + 0.6 * ease(SCOOP, UP, e), ease(RIP + 0.1, WET + 0.1, e)),
 		h.Z - 1.5
 	):Lerp(V(0, 1.5, h.Z - 16), u * u)
-	return view(
+	local q = view(
 		from,
 		to,
 		mix(52, 68, u),
@@ -1030,6 +1054,49 @@ function Pulls.view(s: number): View
 				* (1 - u)
 			+ 0.018 * u
 	)
+	-- in the water there is no cut: the last shot glides into this one (Kiel, 2027-01-01)
+	local a = shot
+	if a and e < a.at + 0.55 then
+		local g, move = ease(a.at, a.at + 0.55, e), h - a.h
+		q.from = Num.orbit(a.view.from + move, q.from, V(h.X, 0, h.Z), g)
+		q.to = (a.view.to + move):Lerp(q.to, g)
+		q.fov, q.tilt = mix(a.view.fov, q.fov, g), mix(a.view.tilt, q.tilt, g)
+	end
+	return q
+end
+
+-- ---------- the dock that gives ----------
+-- Posts and planks are one mesh, so the whole end of the dock moves with the post, on this screen only.
+local dock: { [BasePart]: CFrame } = {}
+local function dockBack()
+	for part, home in dock do
+		part.CFrame = home
+	end
+	table.clear(dock)
+end
+local function giveDock(e: number)
+	if not now.post or e < CATCH or e > RIP + 1.3 then
+		if next(dock) then
+			dockBack()
+		end
+		return
+	end
+	if not next(dock) then
+		local map = workspace:FindFirstChild("Map")
+		local mid = (Stage.frame * CFrame.new(0, 0, -DOCK + 18)).Position
+		for _, p in if map then map:GetDescendants() else {} do
+			if p:IsA("MeshPart") and (p.Name == "Dock_W" or p.Name == "Outline") then
+				local d = p.Position - mid
+				if V(d.X, 0, d.Z).Magnitude < 9 and p.Size.Z > 30 and p.Size.Z < 45 then
+					dock[p] = p.CFrame
+				end
+			end
+		end
+	end
+	local give = Stage.frame:VectorToWorldSpace(V(0, 0, -2.1 * postLean(e)))
+	for part, home in dock do
+		part.CFrame = home + give
+	end
 end
 
 -- ---------- chips, dust, drops, scrapes ----------
@@ -1077,6 +1144,7 @@ function Pulls.effects(before: number, s: number, dt: number, cameIn: number)
 	local function hit(x: number): boolean
 		return was < x and e >= x and e - was < 0.3
 	end
+	giveDock(e)
 	local p = Pulls.fish(s, cameIn)
 	if dt > 0 and e - was < 0.3 then
 		if e < 0 then
@@ -1217,6 +1285,7 @@ end
 
 -- Chips and dust out of sight.
 function Pulls.clear()
+	dockBack()
 	table.clear(bits)
 	for _, list in { chips, dust, scrapes } do
 		for _, p in list do

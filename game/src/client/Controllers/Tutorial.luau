@@ -11,7 +11,6 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local CastZone = require(ReplicatedStorage.Shared.CastZone)
-local Fight = require(ReplicatedStorage.Shared.Fight)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local Actions = require(script.Parent.Parent.Actions)
@@ -175,7 +174,7 @@ local function duringRide()
 		end
 		return
 	end
-	local stage, e = Show.now()
+	local stage, e, since = Show.now()
 	if stage == "pull" then
 		place(true)
 		say(
@@ -187,7 +186,6 @@ local function duringRide()
 		say(nil)
 		return
 	end
-	local f = Show.fight() :: Fight.Fight
 	if e.part == "reel" then
 		if e.mood == "run" and e.moodAge > 0.15 then
 			local side = e.side
@@ -221,48 +219,31 @@ local function duringRide()
 		end
 		return -- the water comes later
 	end
-	teach(
-		"drag",
-		"Now it drags you!",
-		words(
-			"Only steer now, with A and D. Every hit takes a heart. Lose all three and it gets away.",
-			"Only steer now, with the stick. Every hit takes a heart. Lose all three and it gets away.",
-			"Only steer now: press the left or right side of the screen. Every hit takes a heart. Lose all three and it gets away."
-		),
-		function()
-			return math.abs(Ride.steer()) > 0.3
-		end,
-		1.5
-	)
-	for _, o in f.blocks do
-		local ahead = o.r - e.r
-		if
-			ahead > 45
-			and ahead < 95
-			and not o.hit
-			and math.abs(Fight.blockX(o, f.t) - e.x) < o.half + 2
-		then
-			teach(
-				"block",
-				"Look out!",
-				words(
-					"Steer around it with A and D.",
-					"Steer around it with the stick.",
-					"Press the side you want to go to."
-				),
-				function()
-					return math.abs(Ride.steer()) > 0.3
-				end
-			)
-		end
+	if since > 1.8 then
+		teach(
+			"wave",
+			"Ride the wave!",
+			words(
+				"Hold A to climb the wave, D to drop down. Collect the coins.",
+				"Push the stick left to climb the wave, right to drop down. Collect the coins.",
+				"Press left to climb the wave, right to drop down. Collect the coins."
+			),
+			function()
+				return math.abs(Ride.steer()) > 0.3
+			end,
+			1.5
+		)
 	end
-	for _, q in f.ramps do
-		local ahead = q.base - e.r
-		if ahead > 60 and ahead < 120 then
-			teach("ramp", "A ramp!", "Steer onto it. A jump pays coins.", function()
+	if e.phase == "tube" and e.deep > 15 then
+		teach(
+			"tube",
+			"Inside the wave!",
+			"Stay between the white water below and the curtain above. Each hit takes a heart.",
+			function()
 				return true
-			end, 3.2)
-		end
+			end,
+			3
+		)
 	end
 end
 

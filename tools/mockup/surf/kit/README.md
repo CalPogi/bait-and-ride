@@ -1,21 +1,22 @@
-# Wave ride kit
-Order: three.min.js, fish-motion.js, `world.js` (yours plus a darker sea uniform and 1600 puffs), `wave.js`, `wave-ride.js`, then your stage. `demo.html` shows it (serve this folder).
+# Wave ride kit, second version (2027-01-01)
+The wave that was matched frame by frame to Kiel's clip. Same calls as the first kit, so copy the files over the old ones. Order: three.min.js, fish-motion.js, `world.js`, `wave.js`, `wave-ride.js`, then your stage. `demo.html` shows it (serve this folder).
 
-    const from = V(), to = V();             // world.js reads `from`; your stage has both already
-    const ride = WaveRide(cam);            // once, after world.js; hidden until used
-    ride.begin({ r, T, x, y, cam: { from, to, fov }, tubeAt: 5.2 }); // when the drag starts
-    // r: studs out (z = -r). T: your clock. x, y: where the player is. cam: your camera now; both blend in over 0.9 s
-    ride.step(steer, auto);                // every 1/60 s. steer -1 left (climb), 0, 1 right (drop); auto = plays itself
-    puffN = 0; ringN = 0; rings hidden     // you reset these each frame, as you already do
-    const now = ride.draw(rise, shot);     // every frame. rise 0..1: ease(0, 1.2, ride.sim.t), the wave rolls in from the left and lifts the rider
-    // ... then your puffs.count / needsUpdate, and renderer.render(scene, cam)
-    ride.hide();                           // after the ride
+    const ride = WaveRide(cam);
+    ride.begin({ r, T, x, y, cam: { from, to, fov }, tubeAt });
+    ride.step(steer, auto);              // every 1/60 s: -1 climb, 1 drop; auto plays itself
+    const now = ride.draw(rise, shot);   // rise 0..1 at any time; the realistic sea and sky fade in over the first third
+    ride.hide();                         // also puts your lights, fog, board and outlines back
+    ride.wave.set(x, z, t) / surf(z, k) / spray(a) / mist(a) / mesh / fog / at
 
-**The end:** go straight from the full wave (rise 1) into the fish's leap: `now.pos` and `now.fish` are where rider and fish are, and the wave can stay behind them as the backdrop. Sinking it takes 1 s and looks weaker (the crest passes over the rider's place). Call `ride.hide()` when the scene cuts.
+Already built in: the wave can rise at any time, `RD.tube` sets the tube's length (seconds, default 6.4), climbing over the top launches the rider. `kit.sh` from the catch mockup runs on it unchanged.
 
-`draw` places me, board, rod, line, the dark fish shape, trail, coins, spray and the camera, so skip your own code for those while it runs. It returns `pos` and `fish` (for the leap at the end), `tube` (seconds, 0 outside), `lastTube`, `coins`, `pop` ({t, n, text}), `air`, `down`, `phase`.
-`shot`: undefined = game camera behind the rider; for the film also 'sea', 'air', 'ahead', 'low'.
+## What is different, so check your own cameras
+- The wave is 60 studs high (was 24), the ride is 78 studs/s (was 46). `RD.h` and `RD.speed` hold both.
+- The rider in the tube is at about 42 studs behind the throwing lip, on the open wall about 92 in front of it. To keep the wave behind a falling rider use `ride.wave.set(0, R.z + 90, t)` rather than `R.z - 26`.
+- The foot of the wave reaches about x = 200. A landing on flat water needs x of 200 or more, or use `ride.wave.surf(z, k).p.y` as the water height.
+- Any camera with fixed numbers (x = 47, y = 17) ends up under the wave. Place it from `now.pos`. Built-in shots: 'sea', 'air', 'ahead', 'low'; no shot = the chase camera, which looks best.
+- During the ride the board is dark with cyan light and the outlines are off, as in the clip.
+- Far plane of the camera: 5200 or more.
+Checked in a browser only: the demo and the whole catch mockup run without page errors. About 39,000 triangles for the sea. Slow in software rendering (0.3 to 0.7 s a picture); not measured on a graphics card.
 
-Numbers: 46 studs/s; crest 24 high, at x = 0, wall on the player's left; fish ~30 ahead. Off the lip 1.35 s, +25 coins. Tube 6.4 s, 10 coins/s. With `auto` and tubeAt 5.2: lip launch about 2 s in, tube from about 6.5 s to 13 s, so the whole ride is about 14 s. The rider stands the whole time (POSES in wave-ride.js); only a missed tube makes a 1.2 s wobble.
-Checked in a browser only, in `demo.html`: `run(seconds)` plays up to that second; no page errors, about 150,000 triangles in my own scene.
-No buttons. No obstacles while on the wave: whatever is at x < 12 would be inside it.
+`pack.py SURF_SRC OUT` rebuilds wave.js and wave-ride.js from `tools/mockup/surf/` (ocean.js, ride2.js, ride-kit.js).

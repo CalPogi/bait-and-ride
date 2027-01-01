@@ -1,6 +1,16 @@
 # Surf wave
 
-**Proposal, 2026-12-31. Not in the game: Kiel wants to see it on the design board and say yes first** (section 14, a film of 18 seconds; also `/mnt/project-files/surf-and-boss/surf-ride.mp4`). Kiel asked for "a better water system, a wave with like surfing", like the Ref 13 pictures in section 9 of the board. The wave comes before [[Boss chase]].
+**Proposal, second look, 2027-01-01. Not in the game: Kiel has to say yes first** (design board section 14: a 24 second film, and his clip next to our wave; also `/mnt/project-files/surf-and-boss/wave-film.mp4` and `wave-side-by-side.jpg`). Kiel asked for "a better water system, a wave with like surfing". The wave comes before [[Boss chase]].
+
+Kiel rejected the first look: "not even remotely close with the reference bro", "Why are u always guessing". It was cartoon styled and drawn from four pictures. This one was made from 16 frames of his clip and compared frame by frame before he saw it.
+
+## The look, from his clip
+- Navy sea with fine ripples; the top of the wave and its whole back glow green; light comes through where the water is thin.
+- White foam with dark holes on the steep face, stretched into streaks in the tube.
+- Low sun: cream glow, glitter on the water, grey-lilac haze at the horizon, thin streaky clouds. The tube's mouth is a bright cream mist.
+- The wave is about ten riders high. The rider is small (16 to 25% of the picture), stands, on a dark board with cyan light and a thick torn wake.
+- The camera sits behind the board, leans with the wall and pulls back in the air.
+- Still weaker than the clip: the crashing white water far away (0:14) is smaller, and the foam has fewer round holes.
 
 ## What the player does
 The drag part of [[Fishing on a phone]] happens on one big curling wave.
@@ -10,14 +20,14 @@ The drag part of [[Fishing on a phone]] happens on one big curling wave.
 - **Tube**: the lip races over the player for about 6 seconds with an "In the tube" timer. Longer inside means more coins.
 - Too low when the lip lands: a splash and 1.2 s at about half speed. The ride goes on.
 
-Claude's numbers, not Kiel's: wave 24 studs high, 46 studs a second, fish about 30 studs ahead, big air +25 coins, tube 10 coins a second. They must be fitted to [[Progression]] before building. Open: hearts from the drag are not in this mockup, and the drag there is 10 to 12 s while a wave with a jump and a full tube needs about 15 s.
+Claude's numbers, not Kiel's: wave 60 studs high, 78 studs a second, fish about 30 studs ahead, big air +25 coins, tube 10 coins a second. They must be fitted to [[Progression]] before building. Open: hearts from the drag are not in this mockup, and the drag there is 10 to 12 s while a wave with a jump and a full tube needs about 15 s.
 
 **2026-12-31, Kiel on the fishing video:** "he should be standing bro, also where is the wave Im telling u about". So the rider stands on the board the whole ride, and the wave is shown inside one full catch, not as its own film. `tools/mockup/surf/kit/` is the wave as a drop-in for the fishing mockup; its README has the calls and numbers.
 
 ## How the wave is made
-`tools/mockup/surf/wave.js`: one fixed shape (8,184 triangles) that moves along with the rider; foam and streaks scroll over it. Height comes from a formula, so nothing needs physics. How to do that in Roblox and what is still unproven: [[Surf wave in Roblox]].
+`tools/mockup/surf/ocean.js`: one sheet of 38,950 triangles for sea and wave, reshaped every frame from a few cross sections, with its own shader for water, foam and sky. `ride2.js`: rider, board, spray and camera. `film2.js`: the ride in the film. **This is a browser mockup. Roblox has no custom shaders**, so the same look needs textures, lighting and a test there first: [[Surf wave in Roblox]].
 
 ## Rebuild the film
-Copy `tools/mockup/ride/` (with its built files, see [[Gameplay film]]) into a folder, apply `world.patch` to `world.js`, add the files of `tools/mockup/surf/` and `three.min.js`, `mkdir dist`, run `build.sh`, serve on port 8123. `look/ride-shot.js` takes stills, `look/film.js ride PART PARTS` the frames at 30 a second; ffmpeg joins them.
+In one folder: the files of `tools/mockup/surf/`, `three.min.js`, and from `tools/mockup/ride/` `fish-motion.js` and `world.js` (apply `world.patch`, then change `const coins =` to `var coins =`). Run `build.sh`, serve on port 8150. `cmp.js` draws one still per reference frame (`stills.json`), `side.sh` puts them next to the clip's frames (`ref/sNN.jpg`, board section "Wave reference, second by second"), `rec.js FROM TO` takes the film's frames at 30 a second. `kit/` packs the wave for other mockups.
 
 ![[surf-wave.jpg]]

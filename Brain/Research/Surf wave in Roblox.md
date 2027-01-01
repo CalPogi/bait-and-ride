@@ -3,6 +3,8 @@ How the wave in [[Surf wave]] could be built.
 
 C = confirmed, L = likely, U = unknown
 
+> **2027-01-01: written for the first, cartoon wave (8,184 triangles, 24 studs).** The wave is now 60 studs high with a realistic look ([[Surf wave]]). Open again: triangle count and size of the pieces, the light shining through the crest (no custom shaders; try vertex colour and SurfaceAppearance), foam with holes, and the sky (Sky and Atmosphere). Not researched yet.
+
 ## Verdict
 The base of the plan works: a few uploaded meshes, moved by CFrame, height from a formula. **The weak point is UV scrolling.** `Texture` offset is projected from a part face, not along the mesh's UVs (L). Design the flow around that, and test it first. Two changes are needed: the board trail cannot be a `Trail`, and the wave's position must depend on server time, not on each rider.
 

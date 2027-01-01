@@ -346,7 +346,7 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 	local frozen = Lip.asks and e >= HUSH and not hero
 	local kick, ball = 0, 4
 	if frozen and Boil.ready then
-		local hit, _, size = Boil.draw(u, at, glows, from, e)
+		local hit, _, size = Boil.draw(u, at, SeaShape.around(w, at.X, at.Z), glows, from, e)
 		kick, ball = hit, size
 	elseif frozen then
 		local n = 1

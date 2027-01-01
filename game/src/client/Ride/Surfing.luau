@@ -337,8 +337,8 @@ local function mist(m: Moment, t: number, T: number, dying: number)
 	local hard = 1 + min(1, abs(m.climb)) + (if m.fell < 0.5 then 1 else 0)
 	c.board.Enabled, c.fish.Enabled = not m.air, true
 	c.rail.Enabled = not m.air and abs(m.climb) > 0.25 -- fine drops off the edge, only in a turn
-	c.rail.Rate = 320 * min(1, abs(m.climb))
-	c.board.Rate, c.fish.Rate = 80 * hard, if m.dashRun then 200 else 120
+	c.rail.Rate = 200 * min(1, abs(m.climb))
+	c.board.Rate, c.fish.Rate = 42 * hard, if m.dashRun then 110 else 64
 	local behind = CFrame.new(p + face * 0.8 + V(0, 0, 3.5))
 	Stage.move(c.board.Parent :: BasePart, behind)
 	Stage.move(c.rail.Parent :: BasePart, behind)
@@ -392,7 +392,7 @@ function Surfing.build()
 				puff,
 				V(2.5, 1, 2),
 				95,
-				NumberRange.new(0.5, 1),
+				NumberRange.new(0.35, 0.7),
 				grow(0.5, 1.4, 0.7),
 				NumberRange.new(44, 54), -- gone before it reaches the camera
 				14,
@@ -413,7 +413,7 @@ function Surfing.build()
 				V(4.5, 1.5, 7),
 				120,
 				NumberRange.new(0.4, 0.75),
-				grow(0.9, 2.6, 0.5),
+				grow(0.8, 2, 0.5),
 				NumberRange.new(40, 56),
 				20,
 				0.3
@@ -505,9 +505,9 @@ function Surfing.draw(
 				at = p,
 				side = V(0, 0, 1):Cross(n).Unit,
 				up = n,
-				wide = 1.1 + 3.4 * (i / 20) ^ 0.7,
+				wide = 0.6 + 3.6 * (i / 20) ^ 0.6,
 				age = i / 20,
-				far = q.r % 2600,
+				far = (q.r * 2.4) % 2600, -- so short that the holes in the foam stay round
 			})
 		end
 		Sea.wake(Sea.lane(), trail)

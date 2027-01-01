@@ -11,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Fight = require(ReplicatedStorage.Shared.Fight)
+local Sea = require(script.Parent.Parent.Sea)
 local Doll = require(script.Parent.Doll)
 local Num = require(script.Parent.Num)
 local POSES = require(script.Parent.Poses)
@@ -1225,7 +1226,7 @@ function Pulls.effects(before: number, s: number, dt: number, cameIn: number)
 			local at = if i == 1 then Pulls.fish(LULL + TAUT, cameIn) else hipAt(x)
 			for _, o in { 0, 0.12 } do
 				local a = e - x - o
-				if a > 0 and a < 1 then
+				if a > 0 and a < 1 and not Sea.ready then -- the real sea has foam there
 					ring(at, 2 + a * 13, 0.85 * (1 - a))
 				end
 			end

@@ -716,71 +716,19 @@ local function build()
 	ui.cast, ui.castHeight = cast, castHeight
 
 	-- Focus: power / waiting panel (bottom centre) ---------------------------------------
-	local power = Kit.card({
-		Size = UDim2.fromOffset(if phone then 700 else 760, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Radius = S.radius + 4,
+	-- Only the bar, as in the approved film: green to orange, and the gold stretch for a perfect cast.
+	local power = Kit.make("Frame", {
+		BackgroundColor3 = Color3.fromHex("1d3347"),
+		Size = UDim2.new(0.44, 0, 0, if phone then 44 else 40),
+		ClipsDescendants = true,
 		Visible = false,
 		Parent = canvas,
-	})
-	Kit.pad(S.pad + 4, S.pad).Parent = power
-	local powerBody = column(
-		S.gap,
-		{ Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = power }
-	)
-	local top = Kit.make("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 44),
-		LayoutOrder = 1,
-		Parent = powerBody,
-	})
-	ui.powerTitle = Kit.text("Power", T.title, {
-		Font = Theme.DISPLAY,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		Parent = top,
-	})
-	local chips = row(
-		S.gap,
-		{ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Parent = top }
-	)
-	local function chip(order: number): { [string]: any }
-		local c = Kit.make("Frame", {
-			BackgroundColor3 = Theme.PAPER2,
-			BackgroundTransparency = Theme.GLASS2,
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.fromOffset(0, 44),
-			LayoutOrder = order,
-			Parent = chips,
-		}, {
-			Kit.round(),
-			Kit.list(H, 8),
-			Kit.make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 14) }),
-		})
-		Kit.stroke(2, SOFT_LINE).Parent = c
-		local holder = Kit.make("Frame", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(36, 36),
-			LayoutOrder = 1,
-			Parent = c,
-		})
-		local label = Kit.text("", T.body, { Font = Theme.DISPLAY, LayoutOrder = 2, Parent = c })
-		return { Holder = holder, Label = label, IconId = "" }
-	end
-	ui.rodChip, ui.baitChip = chip(1), chip(2)
-	local track = Kit.make("Frame", {
-		BackgroundColor3 = Theme.PAPER2,
-		BackgroundTransparency = Theme.GLASS2,
-		Size = UDim2.new(1, 0, 0, 52),
-		ClipsDescendants = true,
-		LayoutOrder = 2,
-		Parent = powerBody,
-	}, { Kit.corner(S.radius), Kit.stroke(S.stroke) })
+	}, { Kit.round(), Kit.stroke(S.stroke) })
 	ui.fill = Kit.make(
 		"Frame",
-		{ BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = track },
+		{ BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = power },
 		{
-			Kit.corner(S.radiusSm + 2),
+			Kit.round(),
 			Kit.make("UIGradient", {
 				Color = ColorSequence.new({
 					ColorSequenceKeypoint.new(0, Color3.fromRGB(95, 211, 107)),
@@ -791,35 +739,16 @@ local function build()
 			}),
 		}
 	)
-	local perfect = Kit.make("Frame", {
+	Kit.make("Frame", {
 		BackgroundColor3 = Color3.fromRGB(255, 190, 30),
 		BorderSizePixel = 0,
 		Position = UDim2.fromScale(Catch.PERFECT_MIN, 0),
 		Size = UDim2.fromScale(Catch.PERFECT_MAX - Catch.PERFECT_MIN, 1),
-		Parent = track,
+		Parent = power,
 	}, { Kit.stroke(S.stroke) })
-	Kit.title("×1.5", T.caption, nil, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Parent = perfect,
-	})
-	ui.marker = Kit.make("Frame", {
-		BackgroundColor3 = Theme.PAPER,
-		Size = UDim2.new(0, 12, 1, -8),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		ZIndex = 3,
-		Parent = track,
-	}, { Kit.corner(6), Kit.stroke(S.stroke) })
-	ui.track = track
-	ui.powerHint = Kit.text(
-		"",
-		T.body,
-		{ TextColor3 = Theme.INK, RichText = true, LayoutOrder = 4, Parent = powerBody }
-	)
 	ui.power = power
 
-	for _, card in { toast, power, ui.event, ui.stock } do
+	for _, card in { toast, ui.event, ui.stock } do
 		Kit.halo(card)
 	end
 end
@@ -853,7 +782,7 @@ local function position()
 	-- power meter sits above it.
 	place(ui.cast, 0.5, 1, 0, -S.edge)
 
-	place(ui.power, 0.5, 1, 0, -(S.edge + ui.castHeight + 12))
+	place(ui.power, 0.5, 1, 0, -S.edge - 20)
 
 	if phone then
 		place(ui.toast.Frame, 0.5, 0, 0, below + 4)
@@ -928,10 +857,6 @@ local function renderStock()
 			end
 		end
 	end
-end
-
-local function setChipIcon(c: { [string]: any }, id: string)
-	setIcon(c.Holder, c, id, 36)
 end
 
 -- Baits for the hotbar: the equipped one always, then owned baits in shop order.
@@ -1059,22 +984,13 @@ local function renderProfile()
 	ui.incomeText.Text = `+{Format.short(Economy.tankIncomeTotal(p))}/s`
 	renderHotbar(p)
 	renderAlerts()
-	local rod, bait = Gear.rodById[p.rodId], Gear.baitById[p.baitId]
-	setChipIcon(ui.rodChip, rod.id)
-	ui.rodChip.Label.Text = rod.name
-	setChipIcon(ui.baitChip, bait.id)
-	ui.baitChip.Label.Text = if bait.infinite
-		then bait.name
-		else `{bait.name} ×{p.bait[bait.id] or 0}`
 end
 
 -- What to do right now, in the words of the input the player is using.
 local function castWords(phase: string): string
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	if phase == "Charging" then
-		return "Let go to cast"
-	elseif phase == "Waiting" then
-		return if touch then "Tap here to reel in" else "Press R to reel in"
+	if phase ~= "Idle" then
+		return "" -- the film shows no words from the press to the bite; R or a tap there still reels in
 	end
 	return if touch
 		then "Hold here, then let go to cast"
@@ -1103,10 +1019,7 @@ local function renderPhase()
 	else
 		ui.event.Visible = idle and ui.showStatus == true
 	end
-	if charging then
-		ui.powerHint.Text =
-			'Let go in the <font color="#8a5200">gold zone</font> for a Perfect cast.'
-	elseif phase == "Idle" and State.phaseData.escaped then
+	if phase == "Idle" and State.phaseData.escaped then
 		State.phaseData.escaped = nil
 		notice("It got away…")
 	end
@@ -1162,8 +1075,6 @@ local function onFrame()
 	if State.phase == "Charging" then
 		local power = Actions.power()
 		ui.fill.Size = UDim2.fromScale(power, 1)
-		ui.marker.Position = UDim2.fromScale(power, 0.5)
-		ui.powerTitle.Text = `Power {math.floor(power * 100)}%`
 	end
 	if shownCoins.Value ~= lastCoins then
 		lastCoins = shownCoins.Value

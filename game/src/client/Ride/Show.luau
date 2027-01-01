@@ -785,6 +785,51 @@ local function shoot(R: Rider, F: Swimmer, leapR: number, leapX: number)
 end
 
 -- ---------- one moment ----------
+-- The torn white water behind the fish, from the reeling until the player rides the wave behind it: the film's
+-- wakeOf, on the real sea. It remembers where the fish was in the last seconds.
+local path: { { at: Vector3, t: number, far: number } } = {}
+local foamy = false
+local function foam(F: Swimmer)
+	if not Sea.ready or t <= RUSH or t >= min(ON + 1, FAIL) then
+		if foamy then
+			foamy = false
+			table.clear(path)
+			if t <= RUSH or t >= FAIL then
+				Sea.Wake.hide()
+			end
+		end
+		return
+	end
+	foamy = true
+	local now = V(F.p.X, 0, F.p.Z)
+	local last = path[1]
+	if t < ON and (not last or (now - last.at).Magnitude > 0.3) then
+		local far = if last then last.far + (now - last.at).Magnitude else 0
+		table.insert(path, 1, { at = now, t = t, far = far })
+	end
+	while #path > 2 and t - path[#path].t > 1.4 do
+		table.remove(path)
+	end
+	local live = 1 - clamp01(t - ON)
+	local points = {}
+	for i, q in path do
+		local a, other = t - q.t, path[i + 1] or path[i - 1]
+		if not other then
+			break
+		end
+		local way = if path[i + 1] then q.at - other.at else other.at - q.at
+		table.insert(points, {
+			at = V(q.at.X, Surfing.water(q.at.X, q.at.Z), q.at.Z),
+			side = V(-way.Z, 0, way.X).Unit,
+			up = V(0, 1, 0),
+			wide = (1.4 + 5.8 * a) * live,
+			age = a / 1.4,
+			far = (q.far * 1.2) % 2600,
+		})
+	end
+	Sea.wake(Sea.lane(), points)
+end
+
 local function drawWater(R: Rider, F: Swimmer)
 	local r = run
 	local riding = t > ON and t < LEAP + FREEZE[1]
@@ -798,7 +843,7 @@ local function drawWater(R: Rider, F: Swimmer)
 	else
 		Props.wake(1, nil)
 	end
-	if t > RUSH and t < (if Sea.ready then min(ON, FAIL) else min(ENDED, FAIL)) then
+	if not Sea.ready and t > RUSH and t < min(ENDED, FAIL) then
 		local across = CFrame.Angles(0, F.yaw, 0).RightVector
 		local wild = if e and e.dashRun then 1.5 else 1
 		Props.wake(2, V(F.p.X, 0.10, F.p.Z), mix(1.4, 0.7, ease(ON - 0.7, ON, t)) * wild, across)
@@ -850,6 +895,7 @@ local function drawWater(R: Rider, F: Swimmer)
 			return moment(max(ON, t - a)) :: Fight.Moment
 		end, T, t, waveSize(t))
 	end
+	foam(F)
 end
 
 -- The light from below: a better colour with every pull, boiling before the leap.
@@ -1077,8 +1123,7 @@ local function drawBobber(tip: Vector3, drawn: number, lag: number)
 		local p = flyAt(t)
 		Props.bobber(CFrame.new(p) * CFrame.Angles(t * 9, 0, t * 4), 0.95)
 		Props.line(tip, p, 3 * ease(FLY, FLY + 0.8, t), nil, 1.3)
-		local _, name = zoneAt(-p.Z)
-		Props.wake(3, p, 0.5, Vector3.xAxis, Rarities.byId[name].color:Lerp(WHITE, 0.35))
+		Props.wake(3, p, 0.5, Vector3.xAxis, Color3.fromRGB(190, 214, 240))
 		for _, z in LINES do
 			local r = z[1] :: any
 			local a = t - crossAt(r)
@@ -1703,10 +1748,7 @@ function Show.letgo(power: number, distanceM: number, perfect: boolean)
 	FLY = LETGO + 0.38
 	LAND = DOCK + 8 + distanceM / 10
 	PLOP = LETGO + Catch.flight(distanceM)
-	RideHud.text(
-		"perfect",
-		if perfect then "Perfect cast!" elseif power > 0.55 then "Nice cast!" else "Short cast"
-	)
+	RideHud.text("perfect", if perfect then "Perfect cast!" else "")
 end
 function Show.landed(distanceM: number, perfect: boolean)
 	if LETGO == NEVER then

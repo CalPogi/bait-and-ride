@@ -178,7 +178,7 @@ function RideHud.build(onSkip: () -> ())
 	end
 	for _, side in { "Left", "Right" } do
 		glow("danger" .. side, side, 0.16, Color3.fromRGB(226, 40, 20), 0)
-		glow("press" .. side, side, 0.13, Color3.new(1, 1, 1), 0.45)
+		glow("press" .. side, side, 0.13, Color3.new(1, 1, 1), 0.75)
 	end
 	for i, id in { "barT", "barB" } do
 		ui[id] = Kit.make("Frame", {
@@ -276,7 +276,11 @@ function RideHud.build(onSkip: () -> ())
 			Parent = ui.canvas,
 		}, { Kit.round(), Kit.stroke(8, Color3.new(1, 1, 1)) })
 	)
-	title("what", "?", 240, Theme.GOLD, UDim2.fromScale(0.5, 0.45))
+	local what = title("what", "?", 240, Theme.GOLD, UDim2.fromScale(0.5, 0.45))
+	local outline = what:FindFirstChildWhichIsA("UIStroke")
+	if outline then
+		outline.Thickness = 12 -- as thin as in the film, so that the water shows round it
+	end
 	title("rare", "", 104, Theme.GOLD, UDim2.new(0.5, 0, 0, 110))
 	title("caught", "", 60, nil, UDim2.new(0.5, 0, 1, -130))
 	title("weight", "", 76, Theme.GOLD, UDim2.new(0.5, 0, 1, -64))
@@ -308,13 +312,20 @@ function RideHud.build(onSkip: () -> ())
 	layout()
 end
 
+-- The mouse pointer stays off the picture during a catch, unless there is a button to click.
+local function pointer(on: boolean)
+	UserInputService.MouseIconEnabled = on
+end
+
 function RideHud.skip(on: boolean)
 	ui.skip.Visible = on
+	pointer(not gui.Enabled or on)
 	ui.skipText.Text = if touch() then "Skip" else "Skip (E)"
 end
 
 function RideHud.open(on: boolean)
 	gui.Enabled = on
+	pointer(not on or ui.skip.Visible)
 	if on then
 		layout()
 	else

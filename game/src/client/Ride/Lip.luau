@@ -24,6 +24,7 @@ local sin, cos, exp, max, min, PI = math.sin, math.cos, math.exp, math.max, math
 local puff, splash = Stage.puff, Stage.splash
 local UP = Vector3.yAxis
 local WHITE = Color3.new(1, 1, 1)
+local SHINE, GOLD = Color3.fromRGB(120, 190, 255), Color3.fromRGB(255, 214, 70) -- the light behind the "?" and the fish
 
 local function V(x: number, y: number, z: number): Vector3
 	return Vector3.new(x, y, z)
@@ -147,12 +148,53 @@ local function heldAt(R: Vector3, f: Catch, k: number, c: number, push: number):
 	return R + V(0.1, (4.55 + 1.45 * push - sag) * k + f.below, 0)
 end
 
+-- The thick cloud of spray where the wave has broken, at the left of the picture while the player shows the fish.
+local cloud: ParticleEmitter? = nil
+local function bank(on: boolean, w: Sea.Ride)
+	local puffs = Sea.puff
+	local c = cloud
+	if not on then
+		if c and c.Enabled then
+			c.Enabled = false
+			c:Clear()
+		end
+		return
+	end
+	if not puffs then
+		return
+	end
+	if not c or not c:IsDescendantOf(workspace) then
+		local part = Stage.part({ Name = "Cloud", Size = V(40, 46, 150), Transparency = 1 })
+		local e = Instance.new("ParticleEmitter") :: any
+		e.TextureContent = puffs
+		e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
+		e.EmissionDirection = Enum.NormalId.Top
+		e.Rate, e.Lifetime, e.Speed = 34, NumberRange.new(2.4, 3.6), NumberRange.new(2, 6)
+		e.Size = NumberSequence.new(30, 46)
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.2, 0.25),
+			NumberSequenceKeypoint.new(0.7, 0.35),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		e.Color, e.LightInfluence = ColorSequence.new(Color3.fromRGB(240, 242, 244)), 0.1
+		e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-12, 12)
+		e.Enabled = false
+		e.Parent = part
+		cloud, c = e, e
+	end
+	local e = c :: ParticleEmitter
+	Stage.move(e.Parent :: BasePart, CFrame.new(SeaShape.crestX(w) + 50, 26, riderZ(DOWN) + 165))
+	e.Enabled = true
+end
+
 -- One frame. Returns the camera, where the player is, and the middle of the fish.
 function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3, Vector3)
 	local c = story(e)
 	local R, wet, w = floating(c)
 	Sea.ride(w)
 	Sea.Wake.hide()
+	bank(e > Lip.open - 1.5, w)
 	local hero = e >= Lip.open - 0.02 -- it has burst: the fish is there to see
 	local held = c > CATCH
 	local push = ease(Lip.up - 0.12, Lip.up + 0.06, e)
@@ -291,9 +333,10 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 	-- ---- the ball of water
 	local tint = glows[#glows]
 	local frozen = Lip.asks and e >= HUSH and not hero
-	local kick, glow, ball = 0, tint, 4
+	local kick, ball = 0, 4
 	if frozen and Boil.ready then
-		kick, glow, ball = Boil.draw(u, at, glows, from, e)
+		local hit, _, size = Boil.draw(u, at, glows, from, e)
+		kick, ball = hit, size
 	elseif frozen then
 		local n = 1
 		for _, k in KICKS do
@@ -375,14 +418,14 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 		Props.rays(
 			back,
 			ball * (4.5 + 3 * kick),
-			glow,
+			SHINE,
 			0.3 + 0.6 * kick + 0.3 * ease(0.84, 1, u),
 			e,
-			0.05 + 0.12 * kick + 0.12 * ease(0.84, 1, u)
+			0.04 + 0.08 * kick + 0.08 * ease(0.84, 1, u)
 		)
 	else
 		local size = (if f.small then 9 else 15) * g * (1 + 0.05 * sin(e * 6))
-		Props.rays(if hero then seen + (seen - from).Unit * 5 else nil, size, tint, 0.75 * g, e)
+		Props.rays(if hero then seen + (seen - from).Unit * 5 else nil, size, GOLD, 0.45 * g, e)
 	end
 	for i = 1, Props.STARS do
 		local a = ((e + rand(i) * 1.1) % 1.1) / 1.1
@@ -401,6 +444,14 @@ function Lip.draw(e: number, dt: number, d: Doll.Doll, f: Catch): (View, Vector3
 		splash(q, landed - 0.12, 2.4, 63, 70)
 	end
 	return { from = from, to = to, up = upward, fov = fov, tilt = tilt }, R, seen
+end
+
+function Lip.clear()
+	local c = cloud
+	if c then
+		c.Enabled = false
+		c:Clear()
+	end
 end
 
 return Lip

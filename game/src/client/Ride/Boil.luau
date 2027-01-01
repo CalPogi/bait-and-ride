@@ -27,7 +27,7 @@ local WAYS = { V(0.55, 0.25, -0.8).Unit, V(0.75, -0.15, 0.65).Unit, V(0.62, 0.72
 local ROWS, ROUND = 18, 26 -- of the ball
 local STREAMS, LONG = 6, 20
 local DEEP, CLEAR, SKY =
-	Color3.new(0.02, 0.20, 0.36), Color3.new(0.09, 0.66, 0.68), Color3.new(0.66, 0.84, 0.97)
+	Color3.new(0.02, 0.15, 0.30), Color3.new(0.05, 0.46, 0.52), Color3.new(0.50, 0.76, 0.90)
 local WHITE = Color3.new(1, 1, 1)
 
 type Mesh = {
@@ -115,7 +115,7 @@ function Boil.build()
 			return p * 7
 		end, function(_, j, i)
 			return Vector2.new((i - 1) / (ROUND - 1) * 2, (j - 1) / (ROWS - 1))
-		end, Sea.Pictures.water("n"), "Ball")
+		end, Sea.Pictures.water("e"), "Ball")
 		streams = weave(STREAMS, LONG, 2, function(g, j, i)
 			return V(
 				if i == 1 then -9 else 9,
@@ -184,7 +184,7 @@ function Boil.draw(
 		* (1 - 0.46 * pull)
 		* (1 + 0.03 * sin(u * 190) * ease(0.9, 1, u))
 	local beat = u * 2.3 * 2.2 + 0.5 * kick
-	local tall = mix(1.28, 1, ease(0, 0.14, u)) * (1 + 0.10 * sin(u * 24) * (1 - pull))
+	local tall = mix(1.32, 1.24, ease(0, 0.14, u)) * (1 + 0.05 * sin(u * 24) * (1 - pull))
 	local thin = 1 / sqrt(tall)
 	local glow = 0.16
 		+ 0.16 * ease(KICKS[1], KICKS[1] + 0.05, u)
@@ -215,7 +215,7 @@ function Boil.draw(
 		ball.at[n] = V(q.X * thin, q.Y * tall, q.Z * thin) * size
 		local v = max(0, p:Dot(toEye))
 		local c = DEEP:Lerp(CLEAR, clamp01(v * 0.9 + a * 2.5))
-		c = c:Lerp(hot, clamp01(glow * (0.25 + 0.75 * v ^ 1.4) * 0.4))
+		c = c:Lerp(hot, clamp01(glow * (0.25 + 0.75 * v ^ 1.4) * 0.28))
 		if v > 0.2 then
 			local x, y = p:Dot(right) - fx, p:Dot(over) - fy
 			x, y = x * ct - y * st, x * st + y * ct

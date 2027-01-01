@@ -791,6 +791,16 @@ end
 -- ---------- one moment ----------
 -- The torn white water behind the fish, from the reeling until the player rides the wave behind it: the film's
 -- wakeOf, on the real sea. It remembers where the fish was in the last seconds.
+-- How much higher the board lies than Pulls has it: on the swell, and on top of the foam (Sea/Wake, LIFT). Gone
+-- when the ride begins.
+local function afloat(): number
+	if not Sea.ready then
+		return 0
+	end
+	local at = Pulls.board(t - TURN, t).Position
+	return max(0, Surfing.water(at.X, at.Z) + 0.42) * (1 - ease(ON - 0.5, ON, t))
+end
+
 local path: { { at: Vector3, t: number, far: number } } = {}
 local foamy = false
 local function foam(F: Swimmer)
@@ -1315,6 +1325,7 @@ local function draw(dt: number)
 		if pulled then
 			me, pose, way = Pulls.player(t - TURN, t)
 			me, pose, way = Tug.leave(ease(0, 0.2, t - TURN), me, pose, way)
+			me += V(0, afloat() * ease(SLAM - 0.3, SLAM, t), 0)
 		elseif tugging then
 			me, pose, way = Tug.player(tugging, t)
 			me = CFrame.new(0, 0, back(t)) * me
@@ -1440,7 +1451,7 @@ local function draw(dt: number)
 	end
 	if t > TURN and shown then
 		if t < ON then
-			Props.board(Pulls.board(t - TURN, t))
+			Props.board(Pulls.board(t - TURN, t) + V(0, afloat(), 0))
 		elseif hero then
 			Props.board(CFrame.new(R.p) * CFrame.Angles(0, 1.35, 0))
 		elseif R.on then
@@ -1985,6 +1996,7 @@ function Show.stop()
 	end
 	Surfing.clear()
 	Boil.hide()
+	Lip.clear()
 	Pulls.clear()
 	Stage.begin(Vector3.zero)
 	Props.clear()

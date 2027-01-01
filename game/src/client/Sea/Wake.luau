@@ -26,7 +26,7 @@ local Wake = {}
 
 local mesh: EditableMesh? = nil
 local part: MeshPart? = nil
-local vid: { number }, uid: { number } = {}, {}
+local vid: { number }, uid: { number }, cid: { number } = {}, {}, {}
 local at: { Vector3 }, uv: { Vector2 } = {}, {}
 
 function Wake.build(folder: Instance)
@@ -43,6 +43,7 @@ function Wake.build(folder: Instance)
 				)
 			)
 			table.insert(uid, m:AddUV(Vector2.zero))
+			table.insert(cid, m:AddColor(Color3.new(1, 1, 1), 1))
 		end
 	end
 	for j = 0, ROWS - 2 do
@@ -52,10 +53,11 @@ function Wake.build(folder: Instance)
 				local f = m:AddTriangle(vid[t[1]], vid[t[2]], vid[t[3]])
 				m:SetFaceUVs(f, { uid[t[1]], uid[t[2]], uid[t[3]] })
 				m:SetFaceNormals(f, { away, away, away })
+				m:SetFaceColors(f, { cid[t[1]], cid[t[2]], cid[t[3]] })
 			end
 		end
 	end
-	local fixed = Sheet.fixed(m, vid, uid)
+	local fixed = Sheet.fixed(m, vid, uid, cid)
 	local p = Sheet.part(fixed, Pictures.wake(), "Wake")
 	p.Transparency = 0.02
 	p.LocalTransparencyModifier = 1
@@ -82,12 +84,17 @@ function Wake.draw(lane: CFrame, points: { Point })
 		local fade = 1 - math.clamp((a.age + (b.age - a.age) * f - 0.8) / 0.2, 0, 1)
 		local wide = (a.wide + (b.wide - a.wide) * f) * fade
 		local side = a.side:Lerp(b.side, f)
+		-- no hard edge at either end: it comes up over the newest tenth and thins out over the older half
+		local age = a.age + (b.age - a.age) * f
+		local seen = math.clamp(u / (#points - 1) * 10, 0, 1)
+			* (1 - math.clamp((age - 0.4) / 0.6, 0, 1))
 		local c = a.at:Lerp(b.at, f) + a.up:Lerp(b.up, f) * LIFT - mid
 		local far = (a.far + (b.far - a.far) * f) / LENGTH
 		for i = 0, 2 do
 			local n = (j - 1) * 3 + i + 1
 			at[n] = c + side * (wide * (i - 1))
 			uv[n] = Vector2.new(i / 2, far)
+			m:SetColorAlpha(cid[n], seen)
 		end
 	end
 	local writer = m :: any

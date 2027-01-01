@@ -252,33 +252,58 @@ function Pictures.puff(): Content
 	end))
 end
 
--- blue: the streams that climb into the ball of water: the holes in them are clear blue water.
+-- The film's foam (tools/mockup/ride/world.js, foamMat): a net of white round holes of many sizes, hardly any in
+-- the middle of the trail, ever wider ones towards its edges until only threads are left.
+-- blue: for the streams of the "?", green blue water shows in the holes.
 function Pictures.wake(blue: boolean?): SurfaceAppearance
-	local a, w = raw("wakeA"), raw("wakeW")
-	-- the drawing has a few big holes: its middle, three times as small, makes the many of the film
-	local thick = buffer.create(256 * 512)
-	for i = 0, 256 * 512 - 1 do
-		local x, y = i % 256, i // 256
-		local fold = (x * 3) % 332
-		local hole =
-			buffer.readu8(a, ((y * 3) % 512) * 256 + 52 + (if fold < 166 then fold else 331 - fold))
-		buffer.writeu8(thick, i, math.min(hole, buffer.readu8(a, i)))
-		if i % 256 == 255 then
-			Pictures.breathe()
-		end
+	local WIDE, LONG = 256, 512
+	local ACROSS, ALONG = if blue then 5 else 7, if blue then 8 else 20 -- holes in one picture
+	local dice = Random.new(7)
+	local spots: { Vector2 } = {}
+	for i = 1, ACROSS * ALONG do
+		spots[i] = Vector2.new(dice:NextNumber(), dice:NextNumber())
 	end
-	-- the film's foam: blue grey where it is thin, warm white where it is thick
-	local function foam(i: number): number
-		return math.clamp((buffer.readu8(w, i) / 255 - 0.72) / 0.26, 0, 1)
+	local thick = buffer.create(WIDE * LONG) -- how much foam lies there
+	local pale = buffer.create(WIDE * LONG) -- and how white it is
+	for y = 0, LONG - 1 do
+		for x = 0, WIDE - 1 do
+			local u, v = x / WIDE, y / LONG
+			local cx, cy = u * ACROSS, v * ALONG
+			local i, j = cx // 1, cy // 1
+			local away = 9
+			for dj = -1, 1 do
+				for di = -1, 1 do
+					local spot = spots[((j + dj) % ALONG) * ACROSS + (i + di) % ACROSS + 1]
+					local dx, dy = i + di + spot.X - cx, j + dj + spot.Y - cy
+					away = math.min(away, math.sqrt(dx * dx + dy * dy))
+				end
+			end
+			local side = math.clamp((1 - math.abs(u * 2 - 1)) / 0.75, 0, 1)
+			side = side * side * (3 - 2 * side)
+			-- periodic along the trail, so that the picture repeats without a seam
+			local patch = math.sin(v * 2 * math.pi + 1) * 0.5
+				+ math.sin(v * 6 * math.pi + u * 5) * 0.5
+			local k = if blue then 0.5 + 0.12 * patch else side * (0.66 + 0.14 * patch)
+			local over = k - (0.92 - away * 1.25)
+			local foam = math.clamp(over / 0.16, 0, 1)
+			foam = foam * foam * (3 - 2 * foam)
+			if not blue then
+				foam *= math.clamp(side * 3.5, 0, 1)
+			end
+			buffer.writeu8(thick, y * WIDE + x, math.round(foam * 255))
+			buffer.writeu8(pale, y * WIDE + x, math.round(math.clamp(over / 0.5, 0, 1) * 255))
+		end
+		Pictures.breathe()
 	end
 	local look = (AssetService :: any):CreateSurfaceAppearanceAsync({
-		ColorMap = Content.fromObject(draw(256, 512, function(i)
-			local v, alpha = foam(i), buffer.readu8(thick, i)
+		ColorMap = Content.fromObject(draw(WIDE, LONG, function(i)
+			local v, alpha = buffer.readu8(pale, i) / 255, buffer.readu8(thick, i)
+			-- blue grey where it is thin, warm white where it is thick
 			local r, g, b = 128 + 119 * v, 153 + 92 * v, 184 + 53 * v
 			if blue then
 				local k = alpha / 255 * (0.35 + 0.65 * v)
 				r, g, b = 16 + (r - 16) * k, 118 + (g - 118) * k, 146 + (b - 146) * k
-				if i % 256 > 40 and i % 256 < 216 then
+				if i % WIDE > 40 and i % WIDE < 216 then
 					alpha = math.max(alpha, 190)
 				end
 			end
@@ -289,8 +314,8 @@ function Pictures.wake(blue: boolean?): SurfaceAppearance
 				bit32.lshift(alpha, 24)
 			)
 		end)),
-		EmissiveMask = Content.fromObject(draw(256, 512, function(i)
-			local m = math.round(40 + 80 * foam(i)) -- thin foam glows less, or all of it turns flat white
+		EmissiveMask = Content.fromObject(draw(WIDE, LONG, function(i)
+			local m = 30 + 80 * buffer.readu8(pale, i) // 255 -- thin foam glows less, or all of it turns flat white
 			if blue then
 				m = m * buffer.readu8(thick, i) // 255
 			end

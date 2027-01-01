@@ -141,7 +141,7 @@ function Stage.soften(puff: Content)
 		local clear = math.clamp(0.45 - 0.25 * set.radius, 0, 1) -- the film's: small drops are the clearest
 		if set.radius < SOFT then
 			for _, p in set.parts do
-				p.Transparency = clear
+				p.Transparency = clear + 0.25 -- a ball has no soft edge
 			end
 			continue
 		end

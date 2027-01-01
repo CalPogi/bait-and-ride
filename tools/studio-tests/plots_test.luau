@@ -20,20 +20,23 @@ local Players = {
 		return here
 	end,
 }
-local part = {
-	CFrame = 0,
-	IsA = function()
-		return true
-	end,
-	GetAttribute = function()
-		return 1
-	end,
-}
+local parts = {}
+for i = 1, 8 do
+	parts[i] = {
+		CFrame = 0,
+		IsA = function()
+			return true
+		end,
+		GetAttribute = function()
+			return i
+		end,
+	}
+end
 local services = {
 	Players = Players,
 	CollectionService = {
 		GetTagged = function()
-			return { part }
+			return parts
 		end,
 	},
 	ReplicatedStorage = { Shared = { Config = "Config" } },

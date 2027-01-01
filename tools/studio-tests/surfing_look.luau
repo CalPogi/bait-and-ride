@@ -5,7 +5,7 @@ local roblox = require("@lune/roblox")
 local offline = require("./offline")
 local now = 100
 local nothing = function() end
-local Sea = { ready = true, now = function() return now end, ride = nothing, lane = function() return roblox.CFrame.new() end, wake = nothing, Wake = { hide = nothing } }
+local Sea = { ready = true, now = function() return now end, ride = nothing, lane = function() return roblox.CFrame.new() end, wake = nothing, Wake = { hide = nothing }, Froth = { hide = nothing, draw = nothing } }
 local part = setmetatable({}, { __newindex = nothing, __index = function() return nil end })
 local Stage = { puff = nothing, splash = nothing, move = nothing, hide = nothing, neon = function(c) return c end, part = function() return part end }
 Stage.begin, Stage.cf, Stage.folder = nothing, function(c) return c end, nothing
@@ -31,7 +31,7 @@ local worst, jump, under = 0, 0, 0
 local lipBody, lipCamera, lipWet, lipLow = 0, 0, 0, 99
 for n, level in { "easy", "medium", "hard", "hard" } do
 	local f, play = Fight.new(level, n * 77 + 5, 1, true), Pilot.new(Fight, { seed = n, late = 0.2, jumps = 1 })
-	while not f.over and f.steps < 7200 do
+	while not f.over and f.steps < 12000 do
 		f:step(play(f))
 	end
 	assert(f.part == "wave", "never got to the wave")
@@ -51,7 +51,7 @@ for n, level in { "easy", "medium", "hard", "hard" } do
 		local view = Surfing.view(m, at, size, 4 / 120)
 		Surfing.pose(m, 4 / 120)
 		Surfing.fish(m, T, T, 0)
-		Surfing.draw(f, function(a) return f.log[math.max(first, i - math.floor(a * 120))] end, T, T, size)
+		Surfing.draw(f, function(a) return f.log[math.clamp(i - math.floor(a * 120), first, #f.log)] end, T, T, size)
 		for _, v in { at.p, at.board.LookVector, at.me.UpVector, view.from, view.to, view.up } do
 			assert(v.X == v.X and v.Y == v.Y and v.Z == v.Z, "not a number")
 		end

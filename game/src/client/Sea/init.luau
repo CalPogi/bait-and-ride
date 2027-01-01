@@ -14,6 +14,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Froth = require(script.Froth)
 local Pictures = require(script.Pictures)
 local SeaShape = require(ReplicatedStorage.Shared.SeaShape)
 local Sheet = require(script.Sheet)
@@ -201,6 +202,9 @@ function Sea.start(light_: boolean?)
 	task.spawn(function()
 		local done, whyNot = pcall(Wake.build, folder)
 		if done then
+			done, whyNot = pcall(Froth.build, folder)
+		end
+		if done then
 			makeWave()
 		else
 			building = false
@@ -233,6 +237,7 @@ function Sea.start(light_: boolean?)
 			else
 				Wave.hide()
 				Wake.hide()
+				Froth.hide()
 			end
 		end
 		if w then
@@ -246,5 +251,6 @@ end
 
 Sea.Pictures = Pictures
 Sea.Wake = Wake
+Sea.Froth = Froth
 
 return Sea

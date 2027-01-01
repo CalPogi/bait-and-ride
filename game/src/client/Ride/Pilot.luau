@@ -49,6 +49,22 @@ function Pilot.new(Fight: any, o: any): (any) -> (number, boolean)
 					break
 				end
 			end
+			for i = s.surf.foam, #s.surf.foams do -- the way past the next white water
+				local f = s.surf.foams[i]
+				if f.r > p.r + 130 then
+					break
+				end
+				if f.r + f.long > p.r + 4 then
+					local u = math.clamp((p.r + 12 - f.r) / f.long, 0, 1)
+					local low, top = f.low + f.turn * u, f.top + f.turn * u
+					want = (low + top) / 2
+					if f.split then
+						want = if p.s > want then (top + 1) / 2 else low / 2 + 0.03
+					end
+					jump = false
+					break
+				end
+			end
 			if jump and p.deep < 2 and not p.air then
 				want = 1.2
 			elseif p.air then

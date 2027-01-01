@@ -42,5 +42,5 @@ return table.freeze({
 	RAMP_SHARE = 0.25,
 	RAMP_MAX_COMBO = 3,
 	-- Each coin on the water pays this share.
-	SEA_COIN_SHARE = 0.03,
+	SEA_COIN_SHARE = 0.02,
 })

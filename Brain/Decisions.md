@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-01: The player is not told the weight when the fish is hooked.** The server no longer sends it either; the exact kilos show at the catch. See [[Ride and catch]].
+  **Why:** Kiel: "dont tell the player how heavy it is in the start".
+
 - **2027-01-01: The ride on the big wave replaces the drag over flat water.** No rocks, barrels or ramps any more; hearts stay, the tube is what can hurt. In code, goes into the place once it has been played in Studio. See [[One whole catch]].
   **Why:** it is the ride in the film Kiel approved ("the whole catch works for me and I love the sea", then "just straight up build it and put it in the game").
 

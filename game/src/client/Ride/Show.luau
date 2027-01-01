@@ -195,7 +195,7 @@ local fishLong = 5
 local fishTop = 0 -- how far it reaches above its middle
 local fishHold = 2.9 -- how high a small one is held, so that its back stays under the chin
 local CHIN = 3.8
-local heavy, isRecord = false, false -- the server told a rough weight; this one is the heaviest yet
+local isRecord = false -- this one is the heaviest yet
 local cardShown, lostShown = false, false
 local nowIn: string? = nil
 local cued: { [string]: boolean } = {} -- the cues given in this catch
@@ -1598,8 +1598,6 @@ local function words(R: Rider, leapP: Vector3)
 	end
 	put("weight", shownKg, if weighed > COUNT then 1 + 0.22 * exp((COUNT - weighed) * 9) else 1)
 	put("record", shownKg and isRecord and weighed > COUNT, pop(weighed - COUNT, 0.3), 3)
-	-- and a rough guess when it is hooked: the kind stays a secret
-	put("heavy", heavy and t > HOOK + 0.15 and t < HOOK + 1.75, pop(t - HOOK - 0.15))
 	-- it got away
 	local lost = t - FAIL - 0.15
 	text("lost", if whyLost == "snap" then "The line snapped!" else "It got away!")
@@ -1680,7 +1678,7 @@ function Show.begin(character: Model, stand: Vector3): boolean
 	RUSH, TURN, LEAVE, SLAM, ON = NEVER, NEVER, NEVER, NEVER, NEVER
 	DONE, FAIL, LEAP, CARD, ENDED = NEVER, NEVER, NEVER, NEVER, NEVER
 	LIP, lipOn = NEVER, false
-	heavy, isRecord = false, false
+	isRecord = false
 	HEAVES, log, steps, lastCode = {}, {}, {}, -1
 	run, caughtItem, fish, fishSmall, fishRest = nil, nil, nil, false, 1
 	reeled, cameIn = 0, 0
@@ -1732,29 +1730,11 @@ function Show.hook()
 	end
 end
 -- The server says what is on the line, but not which fish.
--- about: its weight, rounded.
-function Show.towing(
-	level: Fight.Level,
-	seed: number,
-	tire: number,
-	what: Types.RarityId,
-	about: number?
-)
+function Show.towing(level: Fight.Level, seed: number, tire: number, what: Types.RarityId)
 	if HOOK == NEVER then
 		HOOK = t
 	end
 	C = TIERS[level]
-	heavy = about ~= nil
-	if about then
-		local feel = if about < 5
-			then "Feels light"
-			elseif about < 100 then "Feels heavy"
-			else "Feels huge"
-		RideHud.text(
-			"heavy",
-			`{feel}… about {if about < 1 then "1 kg or less" else Format.weight(about)}`
-		)
-	end
 	task.spawn(FishModel.preload, what)
 	glows = GLOWS[what] or { WHITE, PURPLE, GOLD, Rarities.byId[what].color }
 	RUSH = max(t + 0.28, HOOK + C.chase)

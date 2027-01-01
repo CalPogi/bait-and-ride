@@ -10,3 +10,12 @@
 - **Match the reference side by side before showing** (2027-01-01). Kiel on a wave drawn from a few pictures: "not even remotely close with the reference", "Why are u always guessing". Draw your version from the same angle as each main frame, put the pairs in one picture, fix until they match, and show that picture with the result.
 
 Related: [[Decisions]]
+
+## An approved video is the target (2027-01-01)
+Kiel: "did u even watch the video? I mean you're the one who created it", then "yeah learn from it". The game was called ready because it ran without errors, while the wave was nearly black and the tube white.
+- Before saying "ready": game and video side by side, every scene, same moment. Measure average colours, don't judge by eye only.
+- Fix what is off first, then send it together with the comparison.
+- If Roblox can't reach a part, say which one and show the closest version, before Kiel finds it.
+- Say what is saved in the place and what isn't.
+
+See [[One whole catch]], [[Testing in Studio]].

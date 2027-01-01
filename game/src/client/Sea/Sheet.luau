@@ -25,7 +25,7 @@ local AWAY = -Sky.SUN
 -- Water fades into the haze sooner than the islands do (Lighting's fog): cool, and warm towards the sun.
 local HAZE, WARM = create(0.47, 0.56, 0.69), create(0.84, 0.76, 0.66)
 local LOW = unit(create(SUN.x, 0, SUN.z))
-local ROOM = 120 -- studs the water may move out of the box its mesh was built with
+local ROOM = 200 -- studs the water may move out of the box its mesh was built with
 local WIDEST = 1950 -- studs one mesh may reach (Roblox stops at 2048)
 
 type Piece = {

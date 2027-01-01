@@ -40,3 +40,22 @@ Kiel: "simulate a real wave bruh". Until then the wave was seven hand-drawn cros
 - `tools/sea/breaking.py` solves the water equations offline (two-dimensional potential flow, free surface as a row of water particles, flat bottom) from a swell until the lip lands. Checked: 256 and 320 points give the same height, energy drift under 0.03%.
 - `tools/sea/skin.py` turns it into `shared/Data/WaveSkin.luau`. **Why along the crest = time:** the break runs along the crest at the ride's 78 studs a second, so each slice is one moment of the calculation. The calculated wave runs 68.4 studs a second; the game's speed from the formula is 69.5.
 - Not calculated: the white water after the lip has landed, and the spray.
+
+## Every ride has its own wave (2027-01-01)
+Kiel: the waves are "too consistent to the point it's the same run every time". So a ride's wave has a form (`SeaShape.Form`), four numbers from 0 to 1; 0.5 each is the film's wave, unchanged.
+
+![[wave-six-forms.jpg]]
+Each from top to bottom: the start, on the wall, from the side. Drawn outside Studio.
+
+| Number | What it does |
+|---|---|
+| `big` | 45 to 80 studs (the film's is 60); the highest point above the water is between 47 and 93 with the swell |
+| `steep` | the wall 20 % wider to 16 % narrower, its top leaning back or over the foot; a lazy wave breaks further behind the rider, a hollow one further ahead |
+| `wild` | how much height and line of the crest change along the way, and where beside the rider it breaks: peaks, shoulders and dips |
+| `seed` | where those come |
+
+- **Calculated:** the shape itself (`tools/sea/breaking.py`), its scale with the height, and how fast the water slides under it (the square root of the height).
+- **Not calculated:** the change of steepness (the calculated shape is stretched and sheared), the places of peaks and dips, the same tube length along the crest for every height (a real one grows with the height), and the speed at which the wave comes in.
+- The form must be the same table for the whole ride; a new one costs about 3 ms once, and nothing per frame.
+- A higher or lazier wall is longer from foot to lip, up to 1.9 times. The same `s` a second is then faster over the water.
+- Checks: `surfing_look.luau [light] form=seed,big,steep,wild` and `sea_forms_test.luau`.

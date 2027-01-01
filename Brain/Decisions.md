@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-01: Every ride gets its own wave.** Height, steepness, and where its peaks and dips come differ from ride to ride; the film's wave is the middle one. See [[Surf wave]].
+  **Why:** Kiel: "the wave are too consistent to the point it's the same run every time the player plays".
+
 - **2027-01-01: A and D steer during the whole run.** From the moment the player is in the water, at half strength while knocked over. See [[One whole catch]].
   **Why:** Kiel: "I should be able to move A D during the run".
 

@@ -126,7 +126,15 @@ local function riderAt(c: number): Vector3
 	local y = if c < DOWN
 		then max(0.16, p.Y + (g * DOWN / 2 - p.Y / DOWN) * c - g * c * c / 2)
 		else 0.16 + 0.10 * sin(c * 3) - 0.9 * exp((DOWN - c) * 5) * sin((c - DOWN) * 9)
-	return V(mix(p.X + 9 * ease(0, 0.16, c), SeaShape.HOME + LANDS, ease(0, 2.6, c)), y, riderZ(c))
+	return V(
+		mix(
+			p.X + 9 * ease(0, 0.16, c),
+			SeaShape.HOME + LANDS + max(0, 1.25 * SeaShape.wider, SeaShape.high - SeaShape.H),
+			ease(0, 2.6, c)
+		),
+		y,
+		riderZ(c)
+	)
 end
 local function floating(c: number): (Vector3, number, Sea.Ride)
 	local R = riderAt(c)

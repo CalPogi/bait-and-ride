@@ -26,9 +26,10 @@ end
 
 local SeaShape = {}
 
-local DOCK, H = 247, 60
+local DOCK, H = 247, 60 -- H: how high the film's wave is, from still water to where its top would be
 local GRAVITY = 9.81 / 0.28 -- a stud is 0.28 m
 SeaShape.H = H
+SeaShape.high, SeaShape.wider = H, 0 -- this ride's wave: its height, and how much further out its foot is
 local LANDS = WaveSkin.LANDS -- this far behind the break the lip hits the water: the tube lies between
 SeaShape.SPEED = sqrt(GRAVITY * 2.28 * H) -- how fast a breaking wave this high runs, studs a second
 SeaShape.HOME = -14.14 -- x of the crest during the ride
@@ -102,7 +103,23 @@ export type Wave = {
 	t: number, -- the sea's clock
 	lock: number, -- the moment on that clock when it reaches the rider; before, it comes in from the left
 	size: number, -- 0: not there, 1: full
+	form: Form?, -- the same table for the whole ride; without it the wave is the film's
 }
+-- What kind of wave it is, each from 0 to 1; 0.5 is the film's.
+export type Form = {
+	seed: number, -- where its high and low places come
+	big: number, -- how high
+	steep: number, -- a long, lazy slope or a hollow, upright wall
+	wild: number, -- how much height, line and steepness change along the way
+}
+local USUAL: Form = { seed = 0.5, big = 0.5, steep = 0.5, wild = 0.5 }
+SeaShape.usual = USUAL -- for waves without a form
+-- What follows from the form. Made once a ride: see SeaShape.shape.
+local form: Form? = nil
+local high, run = H, SeaShape.SPEED -- the wave's height, and how fast a wave this high runs
+local rough, wilder = 0.3, 0 -- how much of the unevenness counts; 0 to 1 what is wilder than the film's
+local steeper = 0 -- -1 to 1
+local turn = 0 -- moves the high and low places
 
 -- The crest stands at this x. It runs in until `lock`; from then on the view travels with it.
 function SeaShape.crestX(w: Wave): number
@@ -110,7 +127,8 @@ function SeaShape.crestX(w: Wave): number
 end
 -- How far the sea has slid under the wave since then.
 function SeaShape.slide(w: Wave): number
-	return SeaShape.SPEED * max(0, w.t - w.lock)
+	SeaShape.shape(w)
+	return run * max(0, w.t - w.lock)
 end
 -- As the wave dies the swell goes back to where the calm sea has it, or it would jump when that takes over.
 function SeaShape.kept(w: Wave): number
@@ -118,15 +136,26 @@ function SeaShape.kept(w: Wave): number
 end
 -- q: studs along the crest from where it breaks (+ is where it has broken). Gives its height and its x.
 function SeaShape.crest(w: Wave, q: number): (number, number)
+	SeaShape.shape(w)
 	local a = 1 - ease(-70, 120, abs(q - LANDS / 2) - LANDS)
 	-- its high and low places belong to the sea: the rider passes them, they do not come along
 	local z = q + w.z
-	local h = mix(0.96 + 0.26 * sin(z * 0.0125 + 1) + 0.07 * sin(z * 0.029), 1, a * 0.6)
+	local h = mix(
+		0.96 + 0.26 * sin(z * 0.0125 + 1 + turn) + 0.07 * sin(z * 0.029 + 2.3 * turn),
+		1,
+		a * 0.6 * (1 - wilder)
+	)
+	local line = 26 * sin(z * 0.0062 + 0.6 + 1.7 * turn) * (1 - a * (1 - wilder))
+	if wilder > 0 then
+		line += wilder * (24 * sin(z * 0.0062 + 0.6 + 1.7 * turn) + 20 * sin(
+			z * 0.0145 + 3.1 * turn
+		))
+	end
 	local out = ease(-DOCK - 5, -DOCK - 130, z) * clamp(w.size, 0, 1)
 	-- it grows out of nothing, so that taking over from the calm sea does not show
 	local least = mix(0.001, 0.03, ease(0, 0.1, w.size))
-	return H * (1 + (h - 1) * 0.3) * mix(least, 1, out),
-		SeaShape.crestX(w) + 0.4 * mix(26 * sin(z * 0.0062 + 0.6), 0, a)
+	return high * (1 + (h - 1) * rough - 0.07 * wilder) * mix(least, 1, out),
+		SeaShape.crestX(w) + 0.4 * line
 end
 -- What the wave leaves of the swell around it, by x from the crest.
 function SeaShape.hush(w: Wave, fromCrest: number): number
@@ -161,7 +190,7 @@ export type Skin = {
 local SKIN: Skin = WaveSkin :: any
 SeaShape.SKIN = SKIN
 SeaShape.FIRST, SeaShape.LAST = 1, 1 -- the columns on the wave itself
-local Q, K, SX, SY = SKIN.Q, SKIN.K, SKIN.X, SKIN.Y
+local Q, K, SX, SY = SKIN.Q, SKIN.K, SKIN.X, SKIN.Y -- SX: as this ride's form has it
 local NK, first, last = #K, 1, 1
 local function slot(list: { number }, v: number, from: number, to: number): (number, number)
 	v = clamp(v, list[from], list[to])
@@ -220,14 +249,14 @@ local function point(w: Wave, j: number, i: number, x0: number, h0: number): (nu
 	local n = (j - 1) * NK + i
 	local wide = SeaShape.wide(w.size) * SPREAD[i]
 	local mid = SX[(middle - 1) * NK + i]
-	local at = x0 + mix(mid * h0, mid * H, wide)
+	local at = x0 + mix(mid * h0, mid * high, wide)
 	local swell = SeaShape.around(w, at, w.z + Q[j])
-	local x = cx + mix(SX[n] * mix(h, H, SeaShape.swelling(w.size, Q[j])), mid * H, wide)
+	local x = cx + mix(SX[n] * mix(h, high, SeaShape.swelling(w.size, Q[j])), mid * high, wide)
 	local y = SY[n] * h + swell
 	if CHURN[n] > 0 then
-		y += CHURN[n] * h / H * SeaShape.churn(x, w.z + Q[j], w.t)
+		y += CHURN[n] * h / high * SeaShape.churn(x, w.z + Q[j], w.t)
 	end
-	return x + LIP[i] * h / H * SeaShape.lip(Q[j], w.z + Q[j], w.t), y
+	return x + LIP[i] * h / high * SeaShape.lip(Q[j], w.z + Q[j], w.t), y
 end
 
 -- k: 0 to 8 up the back, 8 to 16 from the lip down the open face. Between the drawn points it goes straight, as
@@ -318,6 +347,11 @@ function SeaShape.use(light: boolean)
 		end
 	end
 	SeaShape.SPREAD, SeaShape.LIP, SeaShape.CHURN = SPREAD, LIP, CHURN
+	form = nil
+	SeaShape.shape(nil)
+end
+
+local function measure()
 	table.clear(WALL)
 	for j = 1, #Q do
 		local low, high = SKIN.LOW[j], SKIN.HIGH[j]
@@ -337,6 +371,41 @@ function SeaShape.use(light: boolean)
 			WALL[(j - 1) * (STEPS + 1) + b + 1] = mix(low, high, (a - 1 + v) / 60)
 		end
 	end
+end
+
+-- Makes the wave's shape for its form, if it has another one than the last. Gives the points' x for height 1.
+-- From the calculated wave: steep ones are narrower, and their top leans over the foot; lazy ones are the opposite.
+function SeaShape.shape(w: Wave?): { number }
+	local f: Form = w and w.form or SeaShape.usual
+	if f == form then
+		return SX
+	end
+	form = f
+	steeper = clamp(2 * f.steep - 1, -1, 1)
+	local bigger = clamp(2 * f.big - 1, -1, 1)
+	wilder = clamp(2 * f.wild - 1, 0, 1)
+	high = H + bigger * (if bigger < 0 then 15 else 20)
+	run = sqrt(GRAVITY * 2.28 * high)
+	rough = if wilder > 0 then mix(0.3, 0.6, wilder) else 0.3 * clamp(2 * f.wild, 0, 1)
+	turn = (f.seed - 0.5) * 40
+	local wide = if steeper < 0 then 1 - 0.2 * steeper else 1 - 0.16 * steeper
+	local lean = (if steeper < 0 then 0.12 else 0.3) * steeper
+	local from = SKIN.X
+	if wide == 1 and lean == 0 then
+		SX = from
+	else
+		SX = table.create(#from)
+		for n, x in from do
+			local y = SY[n]
+			SX[n] = if SKIN.FLAT[(n - 1) % NK + 1] > 1e8 then x * wide + lean * y * abs(y) else x
+		end
+	end
+	-- the foot is further out or closer than the film's
+	local reach = high * wide * (1 + 0.33 * max(rough, 0.3)) + 6 * wilder
+	local more = 3.35 * (reach - H * (1 + 0.33 * 0.3))
+	SeaShape.high, SeaShape.wider = high, if more < 0 then 0.7 * more else more + min(more, 10)
+	measure()
+	return SX
 end
 SeaShape.use(false)
 
@@ -366,6 +435,7 @@ function SeaShape.face(
 	q: number,
 	s: number
 ): (number, number, number, number, number, number)
+	SeaShape.shape(w)
 	local k = SeaShape.toK(s, q)
 	local x, y, z = SeaShape.skin(w, q, k)
 	local ax, ay, az = SeaShape.skin(w, q, k - 0.25)
@@ -383,10 +453,21 @@ end
 local OPEN = 3
 -- Where the wave must break for a rider at z: pull is 0 on the open wall, 36 deep in the tube.
 -- since: seconds since the wave has come in. At first it breaks far behind the rider, and then the break catches up.
-function SeaShape.breakAt(z: number, pull: number, since: number?): number
+-- A steep wave breaks further ahead, a lazy one further behind; on a wild one that changes along the way.
+function SeaShape.breakAt(z: number, pull: number, since: number?, kind: Form?): number
+	if kind and kind ~= form then
+		SeaShape.shape({ z = z, t = 0, lock = 0, size = 1, form = kind })
+	end
+	local ahead = clamp(
+		OPEN
+			+ (if steeper < 0 then 12 else 4) * steeper
+			+ wilder * (13 * sin(z * 0.0105 + 2.9 * turn) + 5 * sin(z * 0.023 + turn)),
+		-17,
+		13
+	)
 	local behind = if since then 300 * (1 - ease(-1.6, 1.7, since)) * (1 - ease(0, 36, pull)) else 0
 	local u = clamp(pull / 36, 0, 1) -- nearly even, or the board would be thrown down the wall on the way in
-	return z - mix(OPEN, 105, mix(u, ease(0, 1, u), 0.25)) + behind
+	return z - mix(ahead, 105, mix(u, ease(0, 1, u), 0.25)) + behind
 end
 
 return SeaShape

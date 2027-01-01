@@ -50,3 +50,9 @@ Related: [[HUD]], [[Loading screen]], [[Design rules]]
 - They are uploaded once as `v3-<name>`. In `layers-manifest.json` an old name with `"from": "v3-..."` draws the new picture, so every screen, old ones too, shows the same icon. `Ui/Icons.luau` takes those ids from `Ui/Layers.luau`.
 - Not used: the crown coin, the anchor coin stack (one star coin design only), jump arrow, rainbow and moon.
 - Still old: lock, bag, bounties, golden hour, blood moon, aurora, meteor, Store tickets and passes, and every button and panel (drawn in code until their pictures are made).
+
+## Pages waiting for Kiel's okay (2027-01-02, design board 15.22 to 15.40)
+In code, not in the Studio place: Bag, Tank, Rewards, Leaderboards ("Top players"), Draws for eggs (`Screens/Hatch`), Pets, Events. See them with `PAGE=pages` and `PAGE=pets` in [[Preview UI without Studio]].
+- Event art is put together from pictures the game has (`tools/mockup/events/art.py`, into `assets/art/ui/events`): a background and a hero, so the hero can move. To be replaced with generated art.
+- Twelve pictures lost their white edge (`assets/art/ui/generated/icons/cut`); they need a new upload before the new pages look as on the board.
+- Still to build after a yes: hatching, pets in the save (`profile.pets`, `profile.petId`), event points and prizes on the server, the 8-button menu.

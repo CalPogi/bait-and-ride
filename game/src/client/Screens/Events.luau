@@ -1,5 +1,5 @@
 --!strict
--- Events (design board 15.24), after Genshin's Events Overview: the whole screen is the open event's picture, the
+-- Events (design board 15.34), after Genshin's Events Overview: the whole screen is the open event's picture, the
 -- list of events hangs at the left, name, time, prizes and the button stand at the right. The last one in the list
 -- is the rare skies. Nothing opens it until Kiel okays the look. Pieces: Ui/Glossy, in picture px.
 

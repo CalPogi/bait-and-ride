@@ -2,6 +2,14 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-02: One page for one thing.** Draws is only for hatching eggs (`Screens/Hatch`, takes the place of `Screens/Draws`), Pets is only the pet index (`Screens/Pets`), the player's own pets are in the Bag, and events have a page of their own. The menu gets 8 buttons for it. Waiting for Kiel's okay, not in the place. See [[Screens v2]].
+  **Why:** Kiel: "draws and pets have different interface", "put the index of pets in the pets alone, put the acquired pets in the bag", "make a page for only events and stuffs", "u should've have known this kind of things bro".
+- **2027-01-02: The Events page follows Genshin's Events Overview.** Full-screen art of the open event, hanging list at the left, name, time left and prize cards at the right. One event each weekend in turn (`shared/Data/Events`): Kraken Hunt, Coin Rush, Giant Tide, Pearl Dive, and a page for the rare skies. Events, effects and prizes are Claude's proposal.
+  **Why:** Kiel: "I want a genshin grade events page".
+- **2027-01-02: Run and Jump buttons are for touch screens only, and on PC all menu buttons stand at the left.** Shift runs, Space jumps.
+  **Why:** Kiel: "the jump and run are for only mobile. put all 6 in the left corner for pc".
+- **2027-01-02: The Shop, Tank and Sell signs hang on a rope in chunky pieces with a round end, are as wide as their word, and keep clear of Roblox's own buttons.**
+  **Why:** Kiel: "THIS exact rope", "too much space in between", "blocked".
 - **2027-01-02: No claim page. Everyone gets an island on joining.** The server gives the lowest free island, moves the player there and frees it when they leave (`Systems/Plots`, `tools/studio-tests/plots_test.luau`). `Screens/Claim` and the `ClaimPlot` remote are gone. If a server ever had more players than islands, the next free one goes to whoever waited longest.
   **Why:** Kiel: "just completely remove the claim ur plot panel then".
 - **2027-01-02: Each weather brings two rare fish up.** When a weather starts, the server picks 2 of its 3 fitting fish (`Data/Weather`, Legendary or rarer); they bite three times as often as the others of their own rarity. Numbers are Claude's proposal. **Why:** the weather card Kiel okayed shows which rare fish are up, and "only legendary up". The rarity itself bites no more often, so it never adds to luck.

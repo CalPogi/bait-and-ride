@@ -19,7 +19,7 @@ for s = 0, 1, 0.1 do
 	was = y
 	if s == 0 or s > 0.95 or math.abs(s - 0.5) < 0.01 then print("s", s, "at", x, y, "facing", nx, ny, nz) end
 end
-assert(was > 40 and was < 75)
+assert(was > 30 and was < 75)
 for _, pull in { 0, 18, 36 } do -- the wall never turns into a roof under the board
 	local v = { z = SeaShape.breakAt(-900, pull), t = 30, lock = 25, size = 1 }
 	for s = 0, 1, 0.1 do

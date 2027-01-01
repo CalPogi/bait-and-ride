@@ -29,10 +29,15 @@ local N = #line
 
 -- Beyond the haze the sheet is one flat colour: there it is raised to the camera's height, so that its edge
 -- lies on the horizon from anywhere and never shows.
+-- Ahead the grid leans over, so that its fine middle columns run out below the sun: the sun's path is narrow.
+local lean: { number } = {}
+for j = 1, N do
+	lean[j] = 0.62 * math.clamp(-line[j], 0, 700)
+end
 local rim: { number } = table.create(N * N, 0)
 for j = 1, N do
 	for i = 1, N do
-		rim[(j - 1) * N + i] = SeaShape.rim(line[i], line[j])
+		rim[(j - 1) * N + i] = SeaShape.rim(line[i] + lean[j], line[j])
 	end
 end
 
@@ -44,7 +49,7 @@ local function ease(a: number, b: number, x: number): number
 	return u * u * (3 - 2 * u)
 end
 local sheet = Sheet.new(N, N, function(j, i)
-	local x, z = (line[i] + line[i + 1]) / 2, (line[j] + line[j + 1]) / 2
+	local x, z = (line[i] + line[i + 1] + lean[j] + lean[j + 1]) / 2, (line[j] + line[j + 1]) / 2
 	local away = sqrt(x * x + z * z)
 	local far = Pictures.far(away)
 	if far then
@@ -85,19 +90,20 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 	local v0 = (cz - floor(cz / wrap) * wrap + (t * 0.7) % wrap) / tile
 	local n, height = 0, max(0, eye.Y)
 	for j = 1, N do
-		local z = cz + line[j]
-		local p = T1.kz * z - T1.w * t + T1.ph
+		local z, over = cz + line[j], lean[j]
+		local p = T1.kx * over + T1.kz * z - T1.w * t + T1.ph
 		local r1, i1 = cos(p), sin(p)
-		p = T2.kz * z - T2.w * t + T2.ph
+		p = T2.kx * over + T2.kz * z - T2.w * t + T2.ph
 		local r2, i2 = cos(p), sin(p)
-		p = T3.kz * z - T3.w * t + T3.ph
+		p = T3.kx * over + T3.kz * z - T3.w * t + T3.ph
 		local r3, i3 = cos(p), sin(p)
-		p = T4.kz * z - T4.w * t + T4.ph
+		p = T4.kx * over + T4.kz * z - T4.w * t + T4.ph
 		local r4, i4 = cos(p), sin(p)
 		local v = v0 + line[j] / tile
 		for i = 1, N do
 			n += 1
-			local x = cx + line[i]
+			local out = line[i] + over
+			local x = cx + out
 			local w1, w2 = c1[i] * r1 - s1[i] * i1, c2[i] * r2 - s2[i] * i2
 			local w3, w4 = c3[i] * r3 - s3[i] * i3, c4[i] * r4 - s4[i] * i4
 			local y = w1 * (a1 + 2 * b1 * w1)
@@ -121,18 +127,19 @@ function Calm.fill(eye: Vector3, t: number, all: boolean)
 			else
 				base[n] = NAVY
 			end
-			at[n] = create(line[i], y + rim[n] * height, line[j])
-			uv[n] = Vector2.new(u0 + line[i] / tile, v)
+			at[n] = create(out, y + rim[n] * height, line[j])
+			uv[n] = Vector2.new(u0 + out / tile, v)
 		end
 	end
 	sheet:light(create(eye.X - cx, eye.Y, eye.Z - cz), all)
 end
 
 function Calm.build(folder: Instance)
-	local function at(i: number): number
-		return line[i]
-	end
-	sheet:build(folder, "Sea", at, at)
+	sheet:build(folder, "Sea", function(i)
+		return line[i] * 1.35 -- shorter pieces, as they also lean
+	end, function(j)
+		return line[j]
+	end)
 end
 
 function Calm.step(lane: CFrame, eye: Vector3, t: number, all: boolean)

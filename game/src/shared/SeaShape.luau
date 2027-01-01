@@ -310,12 +310,15 @@ function SeaShape.face(
 	local l = 1 / max(1e-6, sqrt(nx * nx + ny * ny + nz * nz))
 	return x, y, z, nx * l, ny * l, nz * l
 end
+-- On the open wall the rider is this far behind the break: there the face beside them stands upright, and its crest
+-- climbs the screen at 50 to 70 degrees as in the film. Further ahead it is a slope of 35.
+local OPEN = 3
 -- Where the wave must break for a rider at z: pull is 0 on the open wall, 36 deep in the tube.
 -- since: seconds since the wave has come in. At first it breaks far behind the rider, and then the break catches up.
 function SeaShape.breakAt(z: number, pull: number, since: number?): number
-	local behind = if since then 300 * (1 - ease(-1.6, 1.4, since)) * (1 - ease(0, 36, pull)) else 0
+	local behind = if since then 300 * (1 - ease(-1.6, 1.7, since)) * (1 - ease(0, 36, pull)) else 0
 	local u = clamp(pull / 36, 0, 1) -- nearly even, or the board would be thrown down the wall on the way in
-	return z - mix(-36, 105, mix(u, ease(0, 1, u), 0.25)) + behind
+	return z - mix(OPEN, 105, mix(u, ease(0, 1, u), 0.25)) + behind
 end
 
 return SeaShape

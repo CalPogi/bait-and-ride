@@ -38,6 +38,8 @@ type Mesh = {
 	cid: { number },
 	at: { Vector3 },
 	color: { Color3 },
+	rest: { Vector2 }, -- where each point lies on the picture
+	uv: { Vector2 },
 }
 local ball: Mesh
 local streams: Mesh
@@ -57,7 +59,7 @@ local function weave(
 	local mesh = AssetService:CreateEditableMesh()
 	assert(mesh, "no memory left for the ball of water")
 	local away = mesh:AddNormal(Sheet.AWAY)
-	local m = { vid = {}, uid = {}, cid = {}, at = {}, color = {} } :: any
+	local m = { vid = {}, uid = {}, cid = {}, at = {}, color = {}, rest = {}, uv = {} } :: any
 	for g = 1, grids do
 		for j = 1, rows do
 			for i = 1, across do
@@ -65,7 +67,8 @@ local function weave(
 				table.insert(m.at, p)
 				table.insert(m.color, WHITE)
 				table.insert(m.vid, mesh:AddVertex(p))
-				table.insert(m.uid, mesh:AddUV(uv(g, j, i)))
+				table.insert(m.rest, uv(g, j, i))
+				table.insert(m.uid, mesh:AddUV(m.rest[#m.rest]))
 				table.insert(m.cid, mesh:AddColor(WHITE, 1))
 			end
 		end
@@ -260,6 +263,12 @@ function Boil.draw(
 			n += 2
 		end
 	end
+	local flow = Vector2.new(0, (u * 1.6 + 0.25 * kick) % 1 - 1) -- the water runs up into the ball
+	for i, p in streams.rest do
+		streams.uv[i] = p - flow
+	end
+	local mesh = streams.mesh :: any
+	mesh:BatchSetValues(streams.uid, streams.uv)
 	send(streams, CFrame.new(at))
 
 	-- the world behind it goes dark; a pane, so the sky and the wave still show through

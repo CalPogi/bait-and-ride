@@ -12,6 +12,10 @@ local BUSY = 0.006 -- seconds of work in one frame
 
 local Pictures = {}
 
+-- The water's colours are painted for bright shade (ambient light 236). The islands need less (Sea.light: 165),
+-- so the water adds the rest itself. Dimmer light there, more here: white foam should come out at about 235.
+Pictures.GLOW = 0.47
+
 local since = 0
 -- Lets a frame through when this one has had its share of work.
 function Pictures.breathe()
@@ -101,7 +105,9 @@ function Pictures.water(level: string): SurfaceAppearance
 	local look = (AssetService :: any):CreateSurfaceAppearanceAsync({
 		ColorMap = Content.fromObject(image),
 		RoughnessMap = Content.fromObject(matte), -- the glitter is painted, so it also shows at low graphics
+		EmissiveMask = Content.fromObject(matte),
 	})
+	look.EmissiveStrength = Pictures.GLOW
 	look.AlphaMode = Enum.AlphaMode.Overlay
 	looks[level] = look
 	return look:Clone()
@@ -158,7 +164,11 @@ function Pictures.wake(): SurfaceAppearance
 				bit32.lshift(buffer.readu8(a, i), 24)
 			)
 		end)),
+		EmissiveMask = Content.fromObject(draw(4, 4, function()
+			return 0xffffffff
+		end)),
 	})
+	look.EmissiveStrength = Pictures.GLOW
 	look.AlphaMode = Enum.AlphaMode.Transparency
 	return look
 end

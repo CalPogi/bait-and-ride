@@ -65,6 +65,7 @@ export type Ride = {
 	id: string,
 	name: string,
 	rampMult: number,
+	style: boolean?, -- a look only: pays like the best other board the player owns
 	price: number,
 	rarity: string?,
 	limited: boolean?,
@@ -79,6 +80,8 @@ export type Weather = {
 	durationSec: number,
 	mutation: MutationId?,
 	mutationChance: number, -- chance per catch while this weather is active
+	odds: { [RarityId]: number }?, -- multiplies the chance of a rarity (Data/Odds)
+	fish: { string }?, -- the rare fish it can bring up
 	effect: string,
 }
 
@@ -96,7 +99,15 @@ export type IndexEntry = {
 	bestKg: number,
 }
 
+export type Settings = {
+	music: number, -- 0 to 1
+	sounds: number, -- 0 to 1
+	lowGraphics: boolean,
+	shake: boolean, -- the camera shakes in the ride
+}
+
 export type PlayerProfile = {
+	settings: Settings,
 	version: number,
 	coins: number,
 	pearls: number, -- premium currency (replaced the unused gems)
@@ -118,6 +129,7 @@ export type PlayerProfile = {
 	nextUid: number,
 	heaviestKg: number,
 	robuxSpent: number,
+	receipts: { string }, -- PurchaseIds already handed out (server only, never sent to the client)
 	daily: { streak: number, lastDay: number },
 	bounties: { day: number, list: { Bounty }, chest: boolean },
 	codes: { [string]: boolean },
@@ -125,13 +137,17 @@ export type PlayerProfile = {
 	boosts: { [string]: number }, -- boost id → server time it runs out
 	spirits: { [string]: boolean }, -- owned spirit ids
 	spiritsEquipped: { string },
+	styles: { [string]: boolean }, -- owned looks that change no numbers: rod skins and trails
+	wears: { [string]: string }, -- slot ("rod", "trail") → the style worn there
+	bought: { [string]: boolean }, -- one-time store items already bought
 	drawPity: { [string]: number }, -- banner id → draws since the last Legendary or better
+	seen: { [string]: boolean }, -- parts of a catch the player may skip, and "tutorial" once it is done
 }
 
 -- Something the game hands out: daily rewards, bounties, codes, store products, draws.
 export type Reward = {
-	kind: "coins" | "bait" | "fish" | "boost" | "pearls" | "spirit" | "rod" | "ride",
-	id: string?, -- bait, fish species, boost, spirit, rod or ride id
+	kind: "coins" | "bait" | "fish" | "boost" | "pearls" | "spirit" | "rod" | "ride" | "style",
+	id: string?, -- bait, fish species, boost, spirit, rod, ride or style id
 	amount: number, -- coins, bait count, pearls, or boost minutes
 	label: string, -- what the UI shows, e.g. "500K", "×10", "Free Epic fish"
 	icon: string,

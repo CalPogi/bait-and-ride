@@ -1,7 +1,6 @@
 --!strict
--- World input for the core loop. The Cast button on the HUD is the main control (and the only
--- one on touch); on desktop the player can also hold the left mouse anywhere on the world.
---   Space while towing → ramp (until tow physics exist), R → reel in.
+-- World input for the core loop. The cast text at the bottom of the HUD is the control on touch; on desktop the player can also hold the left mouse anywhere on the world.
+--   R → reel in. The ride has its own controls (Controllers/Ride).
 -- Studio-only dev keys: G sell Common + Uncommon, P place best fish, C collect tank, B next rod.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -57,10 +56,14 @@ function FishingInput.start()
 		if processed then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		local t = input.UserInputType
+		-- a bite is short, so on touch a tap anywhere hooks the fish
+		if
+			t == Enum.UserInputType.MouseButton1
+			or input.KeyCode == Enum.KeyCode.ButtonR2
+			or (t == Enum.UserInputType.Touch and State.phase == "Bite")
+		then
 			Actions.press()
-		elseif input.KeyCode == Enum.KeyCode.Space then
-			Actions.ramp()
 		elseif input.KeyCode == Enum.KeyCode.R then
 			Actions.reel()
 		elseif dev then
@@ -69,7 +72,11 @@ function FishingInput.start()
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		local t = input.UserInputType
-		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+		if
+			t == Enum.UserInputType.MouseButton1
+			or t == Enum.UserInputType.Touch
+			or input.KeyCode == Enum.KeyCode.ButtonR2
+		then
 			Actions.release()
 		end
 	end)

@@ -1,8 +1,10 @@
 --!strict
 -- Small UI kit: builds the chunky outlined style of the mockups from plain Instances.
 
+local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
 
+local Audio = require(script.Parent.Parent.Audio)
 local Theme = require(script.Parent.Theme)
 local Icons = require(script.Parent.Icons)
 
@@ -112,7 +114,7 @@ function Kit.list(
 	})
 end
 
--- White rounded card with the dark outline.
+-- Rounded see-through cream card with the dark outline, for anything floating over the world.
 function Kit.card(props: Props): Frame
 	local radius = props.Radius or 20
 	local clean = table.clone(props)
@@ -120,6 +122,9 @@ function Kit.card(props: Props): Frame
 	local f = Kit.make("Frame", clean, { Kit.corner(radius), Kit.stroke(3) })
 	if props.BackgroundColor3 == nil then
 		f.BackgroundColor3 = Theme.PAPER
+	end
+	if props.BackgroundTransparency == nil then
+		f.BackgroundTransparency = Theme.GLASS
 	end
 	return f
 end
@@ -155,6 +160,26 @@ function Kit.title(text: string, size: number, color: Color3?, props: Props?): T
 	return label
 end
 
+-- A thin cream edge around the plain text on a see-through card, so it reads over dark wood and rock.
+-- Call it once the card's text exists. Outlined titles and labels with their own fill are left alone.
+function Kit.halo(card: Instance)
+	for _, d in card:GetDescendants() do
+		if
+			d:IsA("TextLabel")
+			and d.BackgroundTransparency == 1
+			and not d:FindFirstChildWhichIsA("UIStroke")
+		then
+			Kit.make("UIStroke", {
+				Thickness = 2,
+				Color = Theme.PAPER,
+				Transparency = 0.15,
+				LineJoinMode = Enum.LineJoinMode.Round,
+				Parent = d,
+			})
+		end
+	end
+end
+
 local FALLBACK_COLORS = {
 	rod = Color3.fromRGB(120, 168, 214),
 	bait = Color3.fromRGB(255, 176, 102),
@@ -164,7 +189,8 @@ local FALLBACK_COLORS = {
 }
 
 -- A failed image fetch (flaky connection) leaves an ImageLabel blank for the whole session.
--- Re-assign the image a few times, backing off, until it reports loaded.
+-- Re-assign the image a few times, backing off, until it reports loaded. One that is still on its way is
+-- left alone: blanking it would only make a slow picture flicker or start over.
 function Kit.retryImage(image: ImageLabel | ImageButton)
 	task.spawn(function()
 		local delay = 2
@@ -174,8 +200,13 @@ function Kit.retryImage(image: ImageLabel | ImageButton)
 				return
 			end
 			local asset = image.Image
-			image.Image = ""
-			image.Image = asset
+			if
+				asset ~= ""
+				and ContentProvider:GetAssetFetchStatus(asset) ~= Enum.AssetFetchStatus.Loading
+			then
+				image.Image = ""
+				image.Image = asset
+			end
 			delay *= 2
 		end
 	end)
@@ -228,7 +259,10 @@ function Kit.pressable(button: GuiButton, onActivated: () -> ()): GuiButton
 	button.MouseLeave:Connect(function()
 		TweenService:Create(scale, Theme.POP, { Scale = 1 }):Play()
 	end)
-	button.Activated:Connect(onActivated)
+	button.Activated:Connect(function()
+		Audio.play("click")
+		onActivated()
+	end)
 	return button
 end
 

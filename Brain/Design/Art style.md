@@ -3,7 +3,7 @@
 **Chosen (2026-11-29):** chibi kawaii sticker icons.
 - Round soft shapes, big glossy eyes with white highlights, blush cheeks.
 - Soft shading, a dark brown outline and a white sticker border.
-- Legendaries get a golden edge glow and sparkles.
+- Legendaries get a golden edge glow and sparkles: a thin gold rim, a soft halo and fine dust. Mythics get their own element instead (fire, petals, storm, water).
 - Reference: cell 1 of `assets/art/sheets/fishgame-style-reference-sheet.png`.
 
 **Rejected by the user:**

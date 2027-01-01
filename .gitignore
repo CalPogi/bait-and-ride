@@ -25,6 +25,9 @@ game/DevPackages/
 *.pem
 *.key
 
+# Python caches
+__pycache__/
+
 # OS
 Thumbs.db
 .DS_Store

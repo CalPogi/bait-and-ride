@@ -22,6 +22,7 @@ Design reference: the "Bait & Ride Concepts" canvas on claude.ai, and the mockup
   - `Fishing` — charge → land → bite → hook → tow + ramps → catch
   - `Inventory` — Bag sell (single + filter), tank place/collect, shops, equip, rebirth, slots
   - `WeatherSystem` — server weather rotation
+- `src/first/Loading.client.luau` → ReplicatedFirst — the loading screen
 - `src/client` → StarterPlayerScripts/Client — input, HUD, UI (`Controllers/`)
   - `TestControls` — TEMPORARY keyboard/mouse controls until the real HUD exists
 

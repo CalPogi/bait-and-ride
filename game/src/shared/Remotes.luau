@@ -11,32 +11,32 @@ Remotes.CastStart = "CastStart"
 Remotes.CastRelease = "CastRelease" -- (power: number)
 Remotes.Hook = "Hook"
 Remotes.Reel = "Reel"
-Remotes.RampHit = "RampHit"
+Remotes.RideEnd = "RideEnd" -- (presses: buffer) the whole ride, see shared/Fight.pack
+Remotes.Seen = "Seen" -- (what: string) a scene was watched, or the tutorial is done
+Remotes.Carry = "Carry" -- (uid: string) picks that fish from the Bag up, or puts it away again
 Remotes.SellFish = "SellFish" -- (uids: {string})
 Remotes.SellFilter = "SellFilter" -- (filter: {rarities: {string}, sizes: {string}, keepBest: boolean})
 Remotes.PlaceFish = "PlaceFish" -- (uid: string)
 Remotes.UnplaceFish = "UnplaceFish" -- (uid: string)
 Remotes.CollectTank = "CollectTank"
 Remotes.Buy = "Buy" -- (kind: "rod" | "bait" | "ride", id: string, packs: number?)
-Remotes.Equip = "Equip" -- (kind: "rod" | "bait" | "ride", id: string)
+Remotes.Equip = "Equip" -- (kind: "rod" | "bait" | "ride" | "style", id: string); a style worn already comes off
 Remotes.Rebirth = "Rebirth"
-Remotes.BuySlot = "BuySlot"
+Remotes.UpgradeTank = "UpgradeTank"
 Remotes.ClaimDaily = "ClaimDaily"
 Remotes.ClaimBounty = "ClaimBounty" -- (index: number)
 Remotes.ClaimBountyChest = "ClaimBountyChest"
 Remotes.RedeemCode = "RedeemCode" -- (code: string)
 Remotes.ClaimSocial = "ClaimSocial" -- ("group")
-Remotes.ClaimPlot = "ClaimPlot"
 Remotes.BuyStore = "BuyStore" -- (storeItemId: string)
-Remotes.BuySpirit = "BuySpirit" -- (spiritId: string), paid in pearls
 Remotes.EquipSpirit = "EquipSpirit" -- (spiritId: string), toggles
+Remotes.Setting = "Setting" -- (name: string, value: number | boolean), see Types.Settings
 Remotes.Draw = "Draw" -- (bannerId: string, count: 1 | 10), paid in pearls
 
 -- Server → client pushes
 Remotes.Profile = "Profile" -- (profile snapshot)
 Remotes.FishingState = "FishingState" -- (phase, data)
 Remotes.Caught = "Caught" -- (item, value, isNew, isBest)
-Remotes.RampCoins = "RampCoins" -- (amount, combo)
 Remotes.Notice = "Notice" -- (text) short feedback such as "Bag full"
 Remotes.DrawResult = "DrawResult" -- (bannerId, { { index, new, refund } })
 
@@ -45,7 +45,9 @@ Remotes.ALL = table.freeze({
 	"CastRelease",
 	"Hook",
 	"Reel",
-	"RampHit",
+	"RideEnd",
+	"Seen",
+	"Carry",
 	"SellFish",
 	"SellFilter",
 	"PlaceFish",
@@ -54,21 +56,19 @@ Remotes.ALL = table.freeze({
 	"Buy",
 	"Equip",
 	"Rebirth",
-	"BuySlot",
+	"UpgradeTank",
 	"ClaimDaily",
 	"ClaimBounty",
 	"ClaimBountyChest",
 	"RedeemCode",
 	"ClaimSocial",
-	"ClaimPlot",
 	"BuyStore",
-	"BuySpirit",
 	"EquipSpirit",
+	"Setting",
 	"Draw",
 	"Profile",
 	"FishingState",
 	"Caught",
-	"RampCoins",
 	"Notice",
 	"DrawResult",
 })

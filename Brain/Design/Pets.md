@@ -1,0 +1,19 @@
+# Pets
+
+**Status 2026-12-31: a proposal, paused. Not on the design board yet, not in the game, nothing okayed.** Kiel: "IT'S PETS BRO", "Change the rosters"; then "why cant u just focus on one thing first", so the new fishing goes first. Numbers are Claude's.
+
+Pets replace the seven [[Spirits]]. Draws becomes egg hatching with pearls ([[Pearls]]); rods leave it.
+
+## Where the work is
+- Shared numbers, roster, perks, rules: `tools/mockup/pets/PETS.md` (its "Updates" part wins). Simulation: `numbers.md` beside it, script `tools/pets/pearl_sim.luau`.
+- Pictures: `assets/art/pets/`. Sculpts: `tools/pets/` (`python3 render.py duck --size 480 --turn`).
+- Eight screens and boards ready for the design board: `tools/mockup/pets/board/*.dc.html`. Pictures in `board/art` must be uploaded to the board first and the `./art/` paths swapped. **Not yet looked over by the main thread.**
+- Every place the game says spirit: `tools/mockup/pets/spirit-grep.txt` (172 lines).
+
+## Findings to keep
+- A guaranteed Epic at egg 50 helps about 1 in 300 players, because Epic or better is 11% an egg. A guaranteed Legendary at egg 80 would help 1 in 11.
+- Luck: over +100% counts half today. The proposal adds a ceiling of +160%, which equals today's best stack.
+- Weather picks give a fish a bigger share of its own rarity, so they never add to luck. Only 10 launch fish are Legendary or higher.
+- Roblox: pearls can be bought, so each pet's % must show before paying, add up to 100%, and explain the guarantee. Luck that can be bought must show the player's true odds while it is on. Players with `ArePaidRandomItemsRestricted` can still hatch eggs earned free ([source](https://create.roblox.com/docs/production/monetization/paid-random-items)). Inviters and new friends may both be rewarded, through `ReferredByPlayerId` ([source](https://create.roblox.com/docs/production/promotion/referral-system)).
+
+Related: [[Draws]], [[Progression]], [[Decisions]]

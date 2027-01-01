@@ -1,7 +1,7 @@
 -- The waterfall behind the plaza: a curtain of scrolling water ribbons pouring over the lip of the stream,
--- foam and spray where it lands, real terrain water in the stream bed above. Self-contained: build.luau
+-- foam and spray where it lands, ribbons for the stream above. Self-contained: build.luau
 -- pastes it in, and it can be run on its own in an open place (it replaces the old one).
--- Roblox axes; the lip runs x -19..-2 at height 45, the plunge pool is the lagoon at y 0.
+-- Roblox axes; the lip runs x -19..-2 at height 43, the plunge pool is the lagoon at y 0.
 local FLOW = "rbxassetid://__FLOW__"
 local hub = (workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Hub")) or workspace
 for _, name in { "Falls", "FallsFlow", "Splash" } do
@@ -45,7 +45,10 @@ end
 -- slightly different speeds so the water never scrolls as one flat sheet
 for i = 0, 5 do
 	local x = -17.6 + i * 3.05
-	local lipY, lipZ = 45 - (i % 2) * 0.6, -20.6
+	-- the two outer strips are narrower, start lower and fade at their edge, so the curtain has ragged sides, not a ruled rectangle
+	local edge = i == 0 or i == 5
+	local nar = if edge then 0.62 else 1
+	local lipY, lipZ = 43 - (i % 2) * 0.6 - (if edge then 1.4 else 0), -22.8
 	for layer = 0, 1 do
 		local front = layer == 1
 		local z0 = lipZ + (if front then 0.5 else 0)
@@ -55,8 +58,8 @@ for i = 0, 5 do
 			-Vector3.yAxis
 		)
 		ribbon(top, low, {
-			Width0 = if front then 3.4 else 3.9,
-			Width1 = if front then 4.4 else 4.8,
+			Width0 = (if front then 3.4 else 3.9) * nar,
+			Width1 = (if front then 4.4 else 4.8) * (if edge then 0.8 else 1),
 			CurveSize0 = 4.5,
 			CurveSize1 = 9,
 			-- the back is plain water colour (no texture): clear cyan at the lip, deeper in the middle, whiter as it lands
@@ -76,24 +79,22 @@ for i = 0, 5 do
 					NumberSequenceKeypoint.new(0.8, 0),
 					NumberSequenceKeypoint.new(1, 0.3),
 				})
-				else NumberSequence.new(0.08),
+				else NumberSequence.new(if edge then 0.3 else 0.08),
 			LightEmission = if front then 0.25 else 0.05,
 			ZOffset = if front then 1 else 0,
 		})
 	end
 end
 
--- the stream on top: real water in the bed, and flat ribbons sliding toward the lip
-local terrain = workspace.Terrain
-terrain:FillBlock(CFrame.new(-10.5, 43.4, -38), Vector3.new(14, 3, 34), Enum.Material.Water)
-for i = 0, 2 do
-	local x = -15 + i * 4.5
+-- the stream on top: flat ribbons sliding toward the lip
+for i = 0, 1 do
+	local x = -12.5 + i * 3
 	ribbon(
-		att(Vector3.new(x, 45.2, -50), Vector3.yAxis),
-		att(Vector3.new(x, 45.25, -20.8), Vector3.yAxis),
+		att(Vector3.new(x, 42.9, -50), Vector3.yAxis),
+		att(Vector3.new(x, 42.9, -23), Vector3.yAxis),
 		{
-			Width0 = 4.2,
-			Width1 = 5,
+			Width0 = 4,
+			Width1 = 4,
 			TextureLength = 9,
 			TextureSpeed = 0.9 + i * 0.1,
 			Color = ColorSequence.new(Color3.fromRGB(225, 248, 255)),
@@ -107,8 +108,36 @@ for i = 0, 2 do
 	)
 end
 
+-- a band of white water rolling over the lip, and a ring of foam where the curtain lands, so neither end is a hard straight edge
+local function flat(a: Vector3, b: Vector3, width: number, speed: number, trans: number)
+	local d = (b - a).Unit
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Parent, a1.Parent = base, base
+	a0.WorldCFrame = CFrame.fromMatrix(a, d, d:Cross(Vector3.yAxis).Unit)
+	a1.WorldCFrame = CFrame.fromMatrix(b, d, d:Cross(Vector3.yAxis).Unit)
+	ribbon(a0, a1, {
+		Width0 = width,
+		Width1 = width,
+		TextureLength = 6,
+		TextureSpeed = speed,
+		Color = ColorSequence.new(Color3.fromRGB(250, 255, 255)),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.15, trans),
+			NumberSequenceKeypoint.new(0.85, trans),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		LightEmission = 0.35,
+		ZOffset = 2,
+	})
+end
+flat(Vector3.new(-19.2, 43.05, -22.6), Vector3.new(-1.8, 43.05, -22.6), 1.6, 0.8, 0.2)
+for k = 0, 2 do
+	flat(Vector3.new(-21 + k * 0.6, 0.55 + k * 0.03, -15.6 + k * 1.3), Vector3.new(0 - k * 0.6, 0.55 + k * 0.03, -15.2 + k * 1.3), 2.6 - k * 0.5, -(0.5 + k * 0.25), 0.15 + k * 0.2)
+end
+
 -- white water where it pours over the lip
-local lip = holder("Lip", CFrame.new(-10.5, 45.3, -20.2), Vector3.new(17, 0.5, 1.5))
+local lip = holder("Lip", CFrame.new(-10.5, 43, -22.4), Vector3.new(17, 0.5, 1.5))
 local soft = "rbxasset://textures/particles/smoke_main.dds"
 local function emitter(parent: Part, props: { [string]: any })
 	local e = Instance.new("ParticleEmitter")

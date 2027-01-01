@@ -2,7 +2,8 @@
 -- Where a player may cast: standing on or right next to a part tagged "CastZone" (the throwing line
 -- along the water's edge). Used by the server to accept CastStart and by the HUD to show the Cast
 -- button. To add a throwing line in Studio: a thin invisible, non-colliding part along the edge,
--- tagged CastZone.
+-- tagged CastZone. With an integer attribute "Index" it is an island's own line: only the player who
+-- claimed that plot (player attribute "Plot", set by the server) casts there. Without one it is for all.
 -- ponytail: a place with no CastZone parts lets the player cast anywhere (so an unbuilt map stays
 -- playable); tag the edge parts to turn the rule on.
 
@@ -11,9 +12,10 @@ local CollectionService = game:GetService("CollectionService")
 local CastZone = {}
 
 CastZone.TAG = "CastZone"
--- How far outside a zone part (studs, measured flat) still counts as at the line; the server allows a
+-- How far outside a zone part (studs, measured flat) still counts as at the line (6 let players cast from
+-- dock corners, facing other docks); the server allows a
 -- little more for lag.
-CastZone.MARGIN = 6
+CastZone.MARGIN = 3
 CastZone.SERVER_SLACK = 4
 
 -- Flat distance from pos to the part's box (0 inside it); the part's height is ignored.
@@ -25,15 +27,25 @@ local function flatDistance(part: BasePart, pos: Vector3): number
 	return math.sqrt(dx * dx + dz * dz)
 end
 
--- true when pos is within margin studs of a zone (or the place has no zones at all).
-function CastZone.near(pos: Vector3, margin: number?): boolean
+-- Whether this line is one the player may use: a shared one, or their own island's.
+function CastZone.allows(player: Player, zone: Instance): boolean
+	local index = zone:GetAttribute("Index")
+	return index == nil or index == player:GetAttribute("Plot")
+end
+
+-- true when pos is within margin studs of a zone the player may use (or the place has no zones at all).
+function CastZone.near(player: Player, pos: Vector3, margin: number?): boolean
 	local parts = CollectionService:GetTagged(CastZone.TAG)
 	if #parts == 0 then
 		return true
 	end
 	local m = margin or CastZone.MARGIN
 	for _, part in parts do
-		if part:IsA("BasePart") and flatDistance(part, pos) <= m then
+		if
+			part:IsA("BasePart")
+			and CastZone.allows(player, part)
+			and flatDistance(part, pos) <= m
+		then
 			return true
 		end
 	end
@@ -47,7 +59,7 @@ function CastZone.playerNear(player: Player, margin: number?): boolean
 	if not root or not root:IsA("BasePart") then
 		return false
 	end
-	return CastZone.near(root.Position, margin)
+	return CastZone.near(player, root.Position, margin)
 end
 
 return CastZone

@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Storm Serpent chase</title>
+<style>@font-face{font-family:Fredoka;src:url(fredoka-one.woff2)}html,body{margin:0;height:100%;background:#000}#root{position:relative;width:100vw;height:100vh}</style></head>
+<body><div id="root"></div>
+<script src="three.min.js"></script><script src="dist/chase.js"></script>
+<script>
+const urls = { 'map.json': 'map.json', 'serpent.json': 'serpent.json', 'sheet-sea-serpent.webp': 'sheet-sea-serpent.webp', 'trim-nature.webp': 'trim-nature.webp' };
+window.game = BRChase.mount(document.getElementById('root'), urls);
+</script></body></html>

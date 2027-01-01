@@ -21,7 +21,8 @@ for _, p in import:GetDescendants() do
 	if not p:IsA("MeshPart") then
 		continue
 	end
-	local collide = COLLIDE[p.Name]
+	local outline = string.match(p.Name, "_%ui$") ~= nil -- tools/world/outline.py; never collides
+	local collide = if outline then "none" else COLLIDE[p.Name]
 	if not collide then
 		table.insert(unknown, p.Name)
 		continue
@@ -31,7 +32,7 @@ for _, p in import:GetDescendants() do
 		old:Destroy()
 	end
 	p.CollisionFidelity = FIDELITY[collide]
-	p.DoubleSided = true
+	p.DoubleSided = not outline -- an outline drawn from both sides hides its piece
 	p.Material = Enum.Material.SmoothPlastic
 	p.Color = Color3.new(1, 1, 1)
 	p.Anchored = true

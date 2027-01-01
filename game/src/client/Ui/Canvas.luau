@@ -15,8 +15,10 @@
 
 local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
+local Audio = require(script.Parent.Parent.Audio)
 local Layers = require(script.Parent.Layers)
 
 local Canvas = {}
@@ -51,6 +53,11 @@ local function layer(name: string)
 end
 
 -- Width / height of a layer's whole image (the mocks' $im.Width / $im.Height).
+-- Whether there is an uploaded picture of this name.
+function Canvas.has(name: string): boolean
+	return Layers[name] ~= nil
+end
+
 function Canvas.aspect(name: string): number
 	local l = layer(name)
 	return if l then l.w / l.h else 1
@@ -349,6 +356,14 @@ function Canvas.textW(t: string, size: number): number
 	return TextService:GetTextSize(t, size * TEXT_K, FONT, Vector2.new(1e5, 1e5)).X
 end
 
+-- Whether the page is drawn on a phone (same test as Controllers/Hud): there it is about 0.38 of the board,
+-- so text needs 26 board px or more to be read.
+function Canvas.isPhone(): boolean
+	local camera = workspace.CurrentCamera
+	local view = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
+	return (UserInputService.TouchEnabled and view.X / view.Y >= 1.6) or view.Y < 480
+end
+
 -- RowSize: one font size for a row of labels, the size at which the widest fits maxW.
 function Canvas.rowSize(texts: { string }, size: number, maxW: number): number
 	for _, t in texts do
@@ -484,8 +499,24 @@ function Canvas.pill(
 	return label, icon
 end
 
+-- The hanging title sign every page wears: the same sign, text size, icon box and wave, so titles match
+-- from page to page (Brain/Design/Design rules.md). cx = the panel's centre. A long title shrinks to stay
+-- on the plank between its rivets. nudge moves the words along the plank (a sign on the left of the screen
+-- has Roblox's own buttons over its near end).
+local TITLE_SIZE, TITLE_ICON, TITLE_GAP, TITLE_MAX_W = 62, 84, 12, 440
+function Canvas.titleSign(s: Surface, icon: string, t: string, cx: number, nudge: number?)
+	Canvas.img(s, "title-sign", cx - 254.5, 3, 509, 170)
+	local mid = cx + (nudge or 0)
+	local a = Canvas.aspect(icon)
+	local iw, ih = TITLE_ICON * math.min(1, a), TITLE_ICON * math.min(1, 1 / a)
+	local size = Canvas.rowSize({ t }, TITLE_SIZE, TITLE_MAX_W - iw - TITLE_GAP)
+	Canvas.pill(s, icon, iw, ih, t, size, "3e2818", mid, 96, TITLE_GAP)
+	-- the wave sits under the text's centre
+	Canvas.img(s, "title-wave", mid + (iw + TITLE_GAP) / 2 - 80, 126, 160, 24)
+end
+
 -- Plays a tween forever; holds still under reduced motion; ends with the instance.
-local function loop(inst: Instance, info: TweenInfo, goal: { [string]: any })
+function Canvas.loop(inst: Instance, info: TweenInfo, goal: { [string]: any })
 	if (GuiService :: any).ReducedMotionEnabled then
 		return
 	end
@@ -510,7 +541,7 @@ function Canvas.shine(
 	local rays = Canvas.img(s, "fx-rays", cx - rx, cy - rx, 2 * rx, 2 * rx)
 	rays.AnchorPoint = Vector2.new(0.5, 0.5)
 	rays.Position = UDim2.fromOffset(cx - s.ox, cy - s.oy)
-	loop(
+	Canvas.loop(
 		rays,
 		TweenInfo.new(40, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1),
 		{ Rotation = 360 }
@@ -533,7 +564,7 @@ function Canvas.glint(s: Surface, cx: number, cy: number, w: number): ImageLabel
 	img.ImageTransparency = 0.35
 	task.delay(math.random() * 1.5, function()
 		if img.Parent then
-			loop(
+			Canvas.loop(
 				img,
 				TweenInfo.new(
 					1 + math.random(),
@@ -569,7 +600,10 @@ function Canvas.button(
 	b.Position = UDim2.fromOffset(x - s.ox, y - s.oy)
 	b.Size = UDim2.fromOffset(w, h)
 	b.ZIndex = nextZ(s) + 100
-	b.Activated:Connect(onClick)
+	b.Activated:Connect(function()
+		Audio.play("click")
+		onClick()
+	end)
 	b.Parent = s.root
 	return b
 end

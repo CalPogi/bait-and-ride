@@ -45,6 +45,8 @@ Kiel's idea (2026-12-28): "as the playing reel the fish from the island, then af
    - Pulling with it, or pulling in a thrash, wears the line. Doing it right heals it slowly. Worn through, it snaps. No bar; the line turns red. Out past 84 studs the fish is gone.
    - A change can be answered up to 0.3 seconds late without harm.
    - Every fish has a random temper, whatever its rarity (Kiel: difficulty "should not be based on the rarity"): a wild one runs in shorter bursts, wears the line faster and fools you more often. Rarity only makes the fight longer.
+> The flat drag below, with its obstacles and ramps, is replaced in the code by the ride on the big wave (2027-01-01), see [[One whole catch]].
+
 2. **The drag.** At the island it turns and pulls the player onto the board and out to sea. Only steering, no line bar.
    - Three hearts. A hit takes one, up to 4 picked-up coins and the combo, and slows the board. At zero the fish gets away.
    - A dash drags the board to its side. The words on the card say which way. **No arrows anywhere** (Kiel: "remove the arrow thingy everytime").

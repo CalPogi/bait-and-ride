@@ -2,6 +2,9 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-01: The ride on the big wave replaces the drag over flat water.** No rocks, barrels or ramps any more; hearts stay, the tube is what can hurt. In code, goes into the place once it has been played in Studio. See [[One whole catch]].
+  **Why:** it is the ride in the film Kiel approved ("the whole catch works for me and I love the sea", then "just straight up build it and put it in the game").
+
 - **2027-01-01: Reeling is a left and right tug-of-war, softer than in the film, and a fish's temper is random.** Rarity sets how long the fight is, not how wild the fish. The gold zone and the Reel press are gone. See [[Ride and catch]].
   **Why:** Kiel approved the film with it, and said difficulty "should not be based on the rarity"; simulated beginners caught only 10% with the film's numbers.
 

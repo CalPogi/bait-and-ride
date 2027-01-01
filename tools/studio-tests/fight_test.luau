@@ -2,17 +2,17 @@
 -- Prints how each kind of made-up player does, how long both parts take, and that a packed ride replays the same.
 local Fight = require("../../game/src/shared/Fight") :: any
 local Pilot = require("../../game/src/client/Ride/Pilot") :: any
-local function bot(late, slips, dodge)
+local function bot(late, slips, stray)
 	return function(seed)
-		return Pilot.new(Fight, { seed = seed, late = late, slips = slips, dodge = dodge })
+		return Pilot.new(Fight, { seed = seed, late = late, slips = slips, stray = stray })
 	end
 end
 local players = {
 	{ "does nothing", function() return function() return 0, false end end },
 	{ "holds one side", function() return function() return 1, false end end },
-	{ "beginner", bot(0.45, 0.22, 0.55) },
-	{ "average", bot(0.3, 0.08, 0.8) },
-	{ "good", bot(0.2, 0.02, 0.95) },
+	{ "beginner", bot(0.42, 0.22, 0.13) },
+	{ "average", bot(0.28, 0.08, 0.08) },
+	{ "good", bot(0.18, 0.02, 0.05) },
 }
 local wrong = 0
 for _, who in players do
@@ -38,7 +38,7 @@ for _, who in players do
 				wrong += 1
 			end
 			n[f.over] += 1
-			if f.part == "drag" then
+			if f.part == "wave" then
 				reeled += f.steps / 120 - f.t
 				dragged += f.t
 				drags += 1
@@ -49,7 +49,7 @@ for _, who in players do
 		end
 		local d = math.max(1, drags)
 		print(string.format(
-			"%-24s%-7s caught %3d%%  snapped %3d%%  away %3d%%  no hearts %3d%%  reel %.1f s, drag %.1f s, %.1f jumps, %.1f hits, %.1f coins",
+			"%-24s%-7s caught %3d%%  snapped %3d%%  away %3d%%  no hearts %3d%%  reel %.1f s, ride %.1f s, %.1f jumps, %.1f hits, %.1f coins",
 			who[1], level, n.tired / 3, n.snap / 3, n.away / 3, n.hearts / 3,
 			reeled / d, dragged / d, jumps / 300, bumps / 300, got / 300
 		))

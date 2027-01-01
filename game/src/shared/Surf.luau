@@ -1,8 +1,7 @@
 --!strict
 --!native
--- The ride on the big wave: the second part of a fight, once the sea from the film is in the game
--- (Brain/Design/One whole catch.md). Not used yet: Fight still runs the drag over flat water.
--- Plain numbers and no Roblox services, stepped 120 times a second like shared/Fight, which will own it.
+-- The ride on the big wave, the second part of a fight (Brain/Design/One whole catch.md). Plain numbers and
+-- no Roblox services, stepped 120 times a second by shared/Fight, which owns it.
 -- s: how high up the wall, 0 the foot, 1 the lip. Left climbs, right drops down. r: how far out.
 -- Every few seconds the lip comes over the rider. In that tube there is a clear stretch of wall that
 -- slides up and down; out of it for too long and the wave knocks the rider over, which costs a heart.
@@ -26,6 +25,7 @@ Surf.LEVELS = LEVELS
 local W = {
 	speed = 78, -- studs a second, and while knocked over
 	slow = 0.55,
+	lock = 1.6, -- seconds until the wave has come in and carries the rider: no jumps before
 	climb = 1.15, -- shares of the wall a second
 	sink = 0.17, -- a board nobody steers slides down
 	warn = 1.3, -- the lip starts to throw this long before the tube
@@ -34,8 +34,7 @@ local W = {
 	out = 0.35, -- seconds outside the clear stretch before it hurts
 	foot = 0.07, -- down here the white water catches the board
 	down = 1.2, -- seconds knocked over
-	air = 1.35, -- seconds over the lip, and the coins for it
-	airCoins = 5,
+	air = 1.35, -- seconds over the lip
 	tubeCoins = 2, -- a second
 	hearts = 3,
 	drop = 4,
@@ -91,14 +90,14 @@ function Surf.new(level: Level, hard: number, rnd: () -> number, from: number): 
 	local turn = rnd() * 6
 	local i = 0
 	while true do
-		local group = floor(i / 8)
-		local r = from + 90 + i * 13 + group * 70
+		local group = floor(i / 5)
+		local r = from + 90 + i * 22 + group * 80
 		if r > from + L.far - 40 then
 			break
 		end
 		table.insert(
 			coins,
-			{ r = r, s = 0.5 + 0.34 * sin(group * 2.4 + (i % 8) * 0.33 + turn), hit = nil }
+			{ r = r, s = 0.5 + 0.34 * sin(group * 2.4 + (i % 5) * 0.53 + turn), hit = nil }
 		)
 		i += 1
 	end
@@ -223,8 +222,7 @@ function Surf.step(self: Surf, steer: number)
 		self.air = air
 		if air >= W.air then
 			self.air, self.s, self.v = nil, 0.55, 0.5
-			self.got += W.airCoins
-			say(self, "land", W.airCoins)
+			say(self, "land", self.airs)
 		end
 	else
 		local want = if down
@@ -241,7 +239,7 @@ function Surf.step(self: Surf, steer: number)
 			self.airs += 1
 			say(self, "jump", self.airs)
 		end
-		self.s = min(self.s, 0.97)
+		self.s = min(self.s, if t < W.lock then 0.85 else 0.97)
 	end
 
 	phases(self, dt)

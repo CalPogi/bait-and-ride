@@ -1,7 +1,7 @@
 --!strict
 -- The lane buoys (workspace.Map.Lanes) belong to the ride: they fade in when a hooked fish starts to pull
 -- the player and fade out when the ride ends, so the sea is open the rest of the time. The map's ramps
--- never show: Ride/Course puts its own where shared/Fight counts them.
+-- never show: the ride has coins of its own (Ride/Surfing).
 -- Local to each player: one player's ride does not show the lanes to the others.
 
 local TweenService = game:GetService("TweenService")

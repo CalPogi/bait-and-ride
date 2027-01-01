@@ -240,7 +240,7 @@ function RideHud.build(onSkip: () -> ())
 	-- words over the ride
 	title("gain", "", 92, Theme.CASH, UDim2.new(1, -250, 0, 260))
 	title("gainNote", "", 40, nil, UDim2.new(1, -250, 0, 335))
-	title("smash", "", 66, Theme.GOLD, UDim2.new(0.5, 0, 0, 330))
+	title("tube", "", 72, nil, UDim2.new(0.5, 0, 0, 150))
 	-- build-up and catch
 	local ask = Kit.make("Frame", {
 		BackgroundColor3 = Theme.LINE,

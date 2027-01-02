@@ -144,6 +144,7 @@ export type PlayerProfile = {
 	bought: { [string]: boolean }, -- one-time store items already bought
 	drawPity: { [string]: number }, -- egg id → eggs since the last Epic or better
 	seen: { [string]: boolean }, -- parts of a catch the player may skip, and "tutorial" once it is done
+	onboarding: number?, -- last first-time step sent to analytics; -1 = played before tracking (server/Analytics)
 }
 
 -- Something the game hands out: daily rewards, bounties, codes, store products, draws.

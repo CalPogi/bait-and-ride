@@ -53,8 +53,10 @@ local Fishing = {}
 -- Other systems (daily bounties, leaderboards) listen to these.
 local caughtEvent = Instance.new("BindableEvent")
 local rampEvent = Instance.new("BindableEvent")
+local phaseEvent = Instance.new("BindableEvent")
 Fishing.Caught = caughtEvent.Event -- (player, item: FishItem)
 Fishing.Ramp = rampEvent.Event -- (player)
+Fishing.PhaseChanged = phaseEvent.Event -- (player, phase, data) after the client is told; Analytics
 
 local function stateOf(player: Player): State
 	local s = states[player]
@@ -84,6 +86,7 @@ local function setPhase(player: Player, s: State, phase: Phase, data: { [string]
 	s.phase = phase
 	s.token += 1
 	Net.fire(player, Remotes.FishingState, phase, data or {})
+	phaseEvent:Fire(player, phase, data or {})
 end
 
 -- Water band name for the landed distance ("Epic water"), without revealing the fish.

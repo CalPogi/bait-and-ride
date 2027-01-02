@@ -26,7 +26,7 @@ Checked against the code on 2026-12-17. Done and working: the server fishing loo
 - Tank screen on the six growing sizes, settings screen, Pearls from daily and index rewards.
 - Real players on the new prices and odds ([[Progression]] is simulated only).
 - Visiting a tank, likes, friend boost, server messages for rare catches.
-- Analytics and badges.
+- Badges. Analytics: quit tracking is in code (see [[Quit tracking]]), not in Studio yet.
 - Mockups for Draws, casting and towing panels.
 
 ## 5. Later

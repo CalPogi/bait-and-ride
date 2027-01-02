@@ -10,16 +10,17 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Types = require(ReplicatedStorage.Shared.Types)
 local StoreData = require(ReplicatedStorage.Shared.Data.Store)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Net = require(script.Parent.Parent.Net)
 local RateLimit = require(script.Parent.Parent.RateLimit)
 local Guard = require(script.Parent.Parent.Guard)
 local Grant = require(script.Parent.Parent.Grant)
+local Gubernaut = require(script.Parent.Parent.Gubernaut)
+local Rewind = require(script.Parent.Parent.Rewind)
 local PlayerData = require(script.Parent.PlayerData)
 
--- Roblox only repeats receipts it has not heard "granted" for, so the newest ones are enough.
-local RECEIPTS_KEPT = 100
 local SAVE_RETRY = 15 -- seconds; each save already tries a few times by itself
 
 local StoreSystem = {}
@@ -93,6 +94,29 @@ local function onBuy(player: Player, raw: unknown)
 	end
 end
 
+-- Hands out what this receipt paid for, once. false: it was handed out before. Roblox only repeats receipts it
+-- has not heard "granted" for, so keeping the newest ones (Rewind.RECEIPTS_KEPT) is enough.
+function StoreSystem.hand(
+	p: Types.PlayerProfile,
+	item: StoreData.StoreItem,
+	receipt: string,
+	robux: number
+): boolean
+	if table.find(p.receipts, receipt) then
+		return false
+	end
+	Rewind.remember(p, receipt, item.id)
+	for _, r in item.grants :: any do
+		Grant.give(p, r)
+	end
+	-- Paid is paid: a second receipt for a one-time pack still hands everything out.
+	if item.once then
+		p.bought[item.id] = true
+	end
+	p.robuxSpent += robux
+	return true
+end
+
 local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseDecision
 	local later = Enum.ProductPurchaseDecision.NotProcessedYet
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
@@ -100,6 +124,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 	if not player or not item or not item.grants then
 		return later
 	end
+	local id = tostring(receipt.PurchaseId)
+	local robux = receipt.CurrencySpent or item.robux
+	Gubernaut.purchase(player, id, item.id, robux, false) -- if it never arrives, the admin panel says so
 	-- Roblox sends old receipts on joining, maybe before the save is loaded, and not again until the next
 	-- join or purchase. Waiting here is allowed.
 	while player.Parent and not PlayerData.get(player) do
@@ -111,25 +138,9 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		return later
 	end
 
-	local id = tostring(receipt.PurchaseId)
 	local fresh = false
 	local there = PlayerData.update(player, function(p)
-		if table.find(p.receipts, id) then
-			return
-		end
-		fresh = true
-		table.insert(p.receipts, id)
-		while #p.receipts > RECEIPTS_KEPT do
-			table.remove(p.receipts, 1)
-		end
-		for _, r in item.grants :: any do
-			Grant.give(p, r)
-		end
-		-- Paid is paid: a second receipt for a one-time pack still hands everything out.
-		if item.once then
-			p.bought[item.id] = true
-		end
-		p.robuxSpent += receipt.CurrencySpent or item.robux
+		fresh = StoreSystem.hand(p, item, id, robux)
 	end)
 	if not there then
 		return later
@@ -143,6 +154,7 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		end
 		task.wait(SAVE_RETRY)
 	end
+	Gubernaut.purchase(player, id, item.id, robux, true)
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 

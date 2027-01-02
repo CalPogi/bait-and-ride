@@ -25,6 +25,7 @@ local Guard = require(script.Parent.Parent.Guard)
 local PlayerData = require(script.Parent.PlayerData)
 local WeatherSystem = require(script.Parent.WeatherSystem)
 local Grant = require(script.Parent.Parent.Grant)
+local Gubernaut = require(script.Parent.Parent.Gubernaut)
 
 type Phase = Types.FishingPhase
 type CatchResult = Catch.CatchResult
@@ -359,6 +360,7 @@ local function payRide(player: Player, ride: Fight.Fight, rarity: Types.RarityId
 		PlayerData.update(player, function(p)
 			p.coins += amount
 		end)
+		Gubernaut.earned(player, "coins", amount)
 	end
 	for _ in ride.jumps do
 		rampEvent:Fire(player)

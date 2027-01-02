@@ -130,6 +130,7 @@ local load = offline.load(globals, {
 		notice = function() end,
 	},
 	["server/RateLimit"] = { allow = function() return true end },
+	["server/Gubernaut"] = { purchase = function() end }, -- the admin panel; tested in its own repository
 	["server/Systems/Fishing"] = { phase = function() return phase end },
 	["shared/Data/Store"] = (function()
 		local pass = { id = "vip", kind = "pass", name = "VIP", robux = 499, robloxId = 11 }

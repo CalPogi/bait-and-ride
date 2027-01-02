@@ -140,3 +140,9 @@ Version 305 (full sea, five catches, average ms a frame): dock 32, ride 41, the 
 
 ## Roblox drops far water when its graphics level falls (2027-01-02)
 With the automatic graphics level and few frames per second, Roblox stops drawing far meshes, ours and the islands. Seen from high up (75 studs) the sea raised to the horizon (`rise` in `Sea/Calm.luau`) then shows hills and valleys; with a fixed level 10 it is clean. Larger pieces or a shorter sea at low levels would help. Open.
+
+## The Low graphics switch (Settings)
+Draft, 2027-01-02, not in the place yet. The switch puts `Smooth` at its last level for good (everything in the section above), and `client/LowGraphics` also turns off, for that player only: sun shadows (`Lighting.GlobalShadows`), lamp shadows (lamps still shine), bloom, sun rays and depth of field, and particles, fire, smoke and sparkles inside `workspace.Map`, such as the fire pit embers. It leaves the menus' blur, the colour grade, beams (the waterfall is one) and effects that the ride and the sea make themselves, since those already follow `Stage.share` and the sea's own levels. Turning it off puts each thing back as it was.
+- Settings are checked by one set of rules on both sides, `shared/SettingsRules`: sliders in 5% steps from 0 to 100%, switches true or false. A save with a missing or broken setting gets that setting's default on join.
+- Offline check: `lune run tools/studio-tests/settings_test.luau`.
+- Still to see in Studio: shadows and embers going away and coming back, and the frame time with it on.

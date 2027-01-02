@@ -91,6 +91,7 @@ function PlayerData.default(): Profile
 		heaviestKg = 0,
 		robuxSpent = 0,
 		receipts = {},
+		paid = {},
 		daily = { streak = 0, lastDay = 0 },
 		bounties = { day = 0, list = {}, chest = false },
 		codes = {},
@@ -302,7 +303,7 @@ local function push(player: Player)
 		session.pushQueued = false
 		if sessions[player] == session then
 			local sent = table.clone(session.profile)
-			sent.receipts = {} -- the client has no use for them
+			sent.receipts, sent.paid = {}, {} -- the client has no use for them
 			Net.fire(player, Remotes.Profile, sent)
 			-- everyone sees everyone's tank; an unchanged text is not sent again
 			player:SetAttribute(TankCode.ATTRIBUTE, TankCode.write(session.profile.tank))
@@ -334,6 +335,23 @@ function PlayerData.update(player: Player, fn: (Profile) -> ()): boolean
 		return false
 	end
 	fn(session.profile)
+	session.dirty = true
+	push(player)
+	return true
+end
+
+-- Puts an older copy of the save in place (the admin panel's rewind). merge says what stays from the newer one.
+function PlayerData.replace(
+	player: Player,
+	old: { [string]: any },
+	merge: (Profile, Profile, number) -> Profile
+): boolean
+	local session = sessions[player]
+	if not session then
+		return false
+	end
+	old.lock = nil
+	session.profile = merge(reconcile(old), session.profile, now())
 	session.dirty = true
 	push(player)
 	return true

@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Gubernaut = require(script.Parent.Gubernaut)
 
 local folder = Instance.new("Folder")
 folder.Name = "Remotes"
@@ -26,6 +27,7 @@ function Net.on(name: string, handler: (Player, ...unknown) -> ())
 		local ok, err = pcall(handler, player, ...)
 		if not ok then
 			warn(`[Net] {name} from {player.Name} failed: {err}`)
+			Gubernaut.error(player, tostring(err))
 		end
 	end)
 end

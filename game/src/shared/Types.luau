@@ -130,6 +130,7 @@ export type PlayerProfile = {
 	heaviestKg: number,
 	robuxSpent: number,
 	receipts: { string }, -- PurchaseIds already handed out (server only, never sent to the client)
+	paid: { [string]: string }, -- each of those → the store item it bought (server only too)
 	daily: { streak: number, lastDay: number },
 	bounties: { day: number, list: { Bounty }, chest: boolean },
 	codes: { [string]: boolean },

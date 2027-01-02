@@ -72,7 +72,7 @@ local function gifts(s: Surface, p: Profile)
 	end
 	local reward = DailyData.STREAK[7]
 	local now, done = day == 7 and not taken, day == 7 and taken
-	local inside = Glossy.card(s, "day-7", X + 658, Y, 322, 554, "orange", 0.5, 0.42)
+	local inside = Glossy.card(s, "day-7", X + 658, Y, 322, 554, "yellow", 0.5, 0.42)
 	local cx = X + 819
 	Canvas.text(s, "Day 7", cx, Y + 46, 56, WHITE, INK, 300)
 	Canvas.fit(inside, reward.icon, cx, Y + 234, 300, 280)

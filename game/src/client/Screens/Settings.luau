@@ -31,7 +31,7 @@ local function slider(s: Surface, i: number, label: string, name: string)
 		host:ClearAllChildren()
 		local hs = Canvas.on(host, SLIDE_X - 40, cy - 50)
 		local part = (Settings.now :: any)[name]
-		Glossy.bar(hs, SLIDE_X, cy - 18, SLIDE_W, 36, part, "")
+		Glossy.bar(hs, SLIDE_X, cy - 18, SLIDE_W, 36, part, "", true)
 		Glossy.slab(
 			hs,
 			"knob",

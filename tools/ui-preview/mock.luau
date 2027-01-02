@@ -63,7 +63,7 @@ local MODS,CACHE={}, {}
 local function require(p) local n=p._path if CACHE[n]==nil then CACHE[n]=(MODS[n] or error("no module "..n))(path(n)) end return CACHE[n] end
 local function warn(...) print("WARN",...) end
 local function js(v) local t=typeof(v)
- if t=="Instance" then return "null" elseif t=="Vector2" then return `[{v.X},{v.Y}]` elseif t=="Color3" then return `[{v.R*255},{v.G*255},{v.B*255}]` elseif t=="UDim2" then return `[{v.X.Scale},{v.X.Offset},{v.Y.Scale},{v.Y.Offset}]` elseif t=="UDim" then return `[{v.Scale},{v.Offset}]` elseif t=="Enum" then return `"{v.n}"` elseif t=="Seq" then local o={} for _,k in v.k do table.insert(o,`[{k[1]},{js(k[2])}]`) end return "["..table.concat(o,",").."]"
+ if t=="Instance" then return "null" elseif t=="Vector2" then return `[{v.X},{v.Y}]` elseif t=="Color3" then return `[{v.R*255},{v.G*255},{v.B*255}]` elseif t=="UDim2" then return `[{v.X.Scale},{v.X.Offset},{v.Y.Scale},{v.Y.Offset}]` elseif t=="UDim" then return `[{v.Scale},{v.Offset}]` elseif t=="Rect" then return `[{v[1]},{v[2]},{v[3]},{v[4]}]` elseif t=="Enum" then return `"{v.n}"` elseif t=="Seq" then local o={} for _,k in v.k do table.insert(o,`[{k[1]},{js(k[2])}]`) end return "["..table.concat(o,",").."]"
  elseif t=="string" then return '"'..string.gsub(string.gsub(v,"\\","\\\\"),'"','\\"')..'"' elseif t=="number" or t=="boolean" then return tostring(v) end return "null" end
 local function dump(o) local a={} for k,v in o._p do if k~="Parent" then table.insert(a,`"{k}":{js(v)}`) end end local c={} for _,k in o._k do table.insert(c,dump(k)) end return `\{"c":"{o._c}","p":\{{table.concat(a,",")}\},"k":[{table.concat(c,",")}]}` end
 

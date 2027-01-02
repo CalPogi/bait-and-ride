@@ -322,10 +322,7 @@ end
 export type Hatched = { pet: string, new: boolean }
 
 local function light(s: Surface, color: string)
-	local rays = Canvas.img(s, "fx-rays", 800 - 640, 420 - 640, 1280, 1280)
-	local glow = Canvas.img(s, "fx-glow", 800 - 460, 420 - 400, 920, 800)
-	glow.ImageColor3 = Color3.fromHex(color)
-	rays.ImageTransparency, glow.ImageTransparency = 0.45, 0.25
+	local rays = Glossy.rays(s, 800, 420, 1500, color, 0.1)
 	Canvas.loop(rays, TweenInfo.new(40, Enum.EasingStyle.Linear), { Rotation = 360 })
 end
 

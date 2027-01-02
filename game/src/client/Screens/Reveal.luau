@@ -28,13 +28,10 @@ function Screen.build(ctx)
 	local s = Glossy.on(ctx.body, true)
 
 	local color = Glossy.paint[look.paint].top
-	local rays = Canvas.img(s, "fx-rays", CX - 620, -220, 1240, 1240)
-	local glow = Canvas.img(s, "fx-glow", CX - 420, 50, 840, 700)
-	glow.ImageColor3 = Color3.fromHex(color) -- the rays are gold: a tint turns them green
-	rays.ImageTransparency, glow.ImageTransparency = 0.5, 0.35
+	local rays = Glossy.rays(s, CX, 380, 1500, color, 0.1)
 	Canvas.loop(rays, TweenInfo.new(40, Enum.EasingStyle.Linear), { Rotation = 360 })
-	Canvas.text(s, `{species.rarity}!`, CX, 130, 150, color, INK, 1000)
-	Canvas.fit(s, item.speciesId, CX, 380, 620, 380)
+	Canvas.text(s, `{species.rarity}!`, CX, 112, 176, color, INK, 1000)
+	Canvas.fit(s, item.speciesId, CX, 380, 680, 420)
 
 	-- what is special about this one: new or the best so far, a size, a mutation
 	local tags: { { word: any, color: string } } = {}

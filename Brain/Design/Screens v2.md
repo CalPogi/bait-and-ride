@@ -64,3 +64,10 @@ In code, not in the Studio place: Bag, Tank, Rewards, Leaderboards ("Top players
 - Event art is put together from pictures the game has (`tools/mockup/events/art.py`, into `assets/art/ui/events`): a background and a hero, so the hero can move. To be replaced with generated art.
 - Twelve pictures lost their white edge (`assets/art/ui/generated/icons/cut`); they need a new upload before the new pages look as on the board.
 - Still to build after a yes: hatching, pets in the save (`profile.pets`, `profile.petId`), event points and prizes on the server, the 8-button menu.
+
+## Blank pieces (2027-01-02)
+Kiel, on the game beside the designs: "those interface are nothing alike in the game", "told u generate the layered assets right?", "focus on the layered assets". The windows, tabs, cards and buttons had been plain frames drawn by code.
+
+- `tools/ui_pieces.py` draws every blank piece after the approved screens, each its own picture: `assets/art/ui/pieces/ui-*.png`. It writes `Ui/Pieces.luau` (where each is cut in nine). `Glossy.piece` and `Glossy.slab` use them on every page.
+- They are drawn by a script, not made by the image generator, and not cut out of the screens. Waiting for Kiel: use them, or generate each in ChatGPT once it has pictures again.
+- Still missing against the designs: icons for Music, Sounds, Low graphics and Camera shake; island, iceberg and cave for the Index tabs; the scroll for Bounties; the catch screen's wave.

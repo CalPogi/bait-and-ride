@@ -14,6 +14,7 @@ local Rebirth = require(ReplicatedStorage.Shared.Data.Rebirth)
 local Tanks = require(ReplicatedStorage.Shared.Data.Tanks)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local SettingsRules = require(ReplicatedStorage.Shared.SettingsRules)
 local Net = require(script.Parent.Parent.Net)
 local RateLimit = require(script.Parent.Parent.RateLimit)
 local Guard = require(script.Parent.Parent.Guard)
@@ -203,20 +204,18 @@ local function onBuy(player: Player, rawKind: unknown, rawId: unknown, rawPacks:
 	end)
 end
 
-local function onSetting(player: Player, rawName: unknown, value: unknown)
-	local name = Guard.oneOf(rawName, { "music", "sounds", "lowGraphics", "shake" })
-	if not name or not RateLimit.allow(player, "setting " .. name, 0.1) then
+local function onSetting(player: Player, rawName: unknown, rawValue: unknown)
+	local name, value = SettingsRules.check(rawName, rawValue)
+	if not name or value == nil or not RateLimit.allow(player, "setting " .. name, 0.1) then
 		return
 	end
-	local new: any = if name == "music" or name == "sounds"
-		then Guard.num(value, 0, 1)
-		elseif typeof(value) == "boolean" then value
-		else nil
-	if new ~= nil then
-		PlayerData.update(player, function(profile)
-			(profile.settings :: any)[name] = new
-		end)
+	local profile = PlayerData.get(player)
+	if not profile or (profile.settings :: any)[name] == value then
+		return -- nothing changes: no save and no new profile sent
 	end
+	PlayerData.update(player, function(p)
+		(p.settings :: any)[name] = value
+	end)
 end
 
 local function onEquip(player: Player, rawKind: unknown, rawId: unknown)

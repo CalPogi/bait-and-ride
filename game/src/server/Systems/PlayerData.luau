@@ -20,6 +20,7 @@ local Pets = require(ReplicatedStorage.Shared.Data.Pets)
 local Tanks = require(ReplicatedStorage.Shared.Data.Tanks)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local SettingsRules = require(ReplicatedStorage.Shared.SettingsRules)
 local TankCode = require(ReplicatedStorage.Shared.TankCode)
 local Net = require(script.Parent.Parent.Net)
 
@@ -105,7 +106,7 @@ function PlayerData.default(): Profile
 		bought = {},
 		drawPity = {},
 		seen = {},
-		settings = { music = 1, sounds = 1, lowGraphics = false, shake = true },
+		settings = SettingsRules.defaults(),
 	}
 end
 
@@ -167,6 +168,9 @@ local function reconcile(data: { [string]: any }): Profile
 			data[key] = value
 		end
 	end
+	-- A save made before a setting existed, or holding a value the game no longer allows, gets
+	-- that setting's default; the rest are kept.
+	data.settings = SettingsRules.clean(data.settings)
 	-- Tanks grow in sizes since 2026-12-26: an old slot count rounds up to a size.
 	data.tankSlots = Tanks.sizes[Tanks.indexFor(data.tankSlots)].holds
 	reweigh(data)

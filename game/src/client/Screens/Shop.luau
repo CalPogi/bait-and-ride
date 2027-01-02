@@ -60,8 +60,15 @@ local TIERS: { [string]: { string } } = {
 	},
 	Boards = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Legendary", "Mythic", "Mythic" },
 }
-local X, Y, W, H = 396, 232, 972, 556
-local ROW, GAP = 146, 12
+local X, Y, W, H = 447, 288, 892, 482
+local ROW, GAP = 146, 20
+local PLACE = { -- read off the approved picture, like all numbers here
+	box = { 183, 143, 1239, 658 },
+	head = 257,
+	icon = { 322, 184, 204 },
+	title = { 467, 205, 98 },
+	cross = { 1280, 157, 103, 95 },
+}
 
 local function decode(v: unknown): { [string]: number }
 	local out = {}
@@ -149,42 +156,14 @@ end
 local function drawRow(s: Surface, y: number, row: Row)
 	Glossy.slab(s, "row", X, y, W, ROW, Glossy.paint.blue, 22, 5)
 	local look = Glossy.rarity[row.tier]
-	Glossy.slab(
-		s,
-		"tile-" .. look.paint,
-		X + 10,
-		y + 10,
-		190,
-		ROW - 24,
-		Glossy.paint[look.paint],
-		18,
-		4
-	)
-	Canvas.fit(s, row.icon, X + 105, y + 66, 170, 112)
-	Canvas.text(s, row.name, X + 222, y + 46, 50, WHITE, INK, 410, "left")
-	Glossy.chip(s, X + 224, y + 102, 36, look.chip, row.tier)
-	Canvas.text(
-		s,
-		row.meta,
-		X + 224 + Canvas.textW(row.tier, 26) + 50,
-		y + 102,
-		28,
-		WHITE,
-		INK,
-		260,
-		"left"
-	)
-	Glossy.button(
-		s,
-		X + W - 284,
-		y + 24,
-		266,
-		92,
-		row.kind,
-		row.label,
-		row.buy,
-		if row.coin then "bw-ico-coin" else nil
-	)
+	Glossy.slab(s, "tile-" .. look.paint, X + 6, y + 9, 184, 129, Glossy.paint[look.paint], 18, 4)
+	Canvas.fit(s, row.icon, X + 98, y + 72, 170, 118)
+	Canvas.text(s, row.name, X + 222, y + 53, 50, WHITE, INK, 380, "left")
+	Glossy.chip(s, X + 219, y + 109, 42, look.chip, row.tier)
+	local meta = X + 219 + Canvas.textW(row.tier, 30) + 56
+	Canvas.text(s, row.meta, meta, y + 109, 28, WHITE, INK, X + 606 - meta, "left")
+	local icon = if row.coin then "bw-ico-coin" else nil
+	Glossy.button(s, X + 625, y + 21, 256, 103, row.kind, row.label, row.buy, icon, 51)
 end
 
 function Screen.build(ctx)
@@ -198,16 +177,16 @@ function Screen.build(ctx)
 	end
 	local profile: Profile? = nil
 
-	Glossy.window(s, Glossy.paint.green, "bw-ico-shop", "Shop", ctx.close)
-	local timerText, timer = Glossy.timer(s, "leaf", "New bait in 0:00")
+	Glossy.window(s, Glossy.paint.green, "bw-ico-shop", "Shop", ctx.close, PLACE)
+	local timerText, timer = Glossy.timer(s, "leaf", "New bait in 0:00", { 896, 171, 346, 67 })
 
 	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 	local list: Surface? = nil -- kept until the tab changes, so buying does not scroll back to the top
 	local fill: () -> ()
-	local tabs = Glossy.tabs(s, 204, Y, function(i)
+	local tabs = Glossy.tabs(s, 212, 290, function(i)
 		tab, list = TABS[i][1], nil
 		fill()
-	end)
+	end, { 200, 133, 18 })
 	fill = function()
 		local p = profile
 		if not p then

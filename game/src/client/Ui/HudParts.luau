@@ -203,7 +203,7 @@ end
 local SKY: { [string]: string } = {
 	sunny = "blue",
 	rain = "deep",
-	storm = "violet",
+	storm = "storm",
 	fog = "grey",
 	["golden-hour"] = "orange",
 	["blood-moon"] = "red",
@@ -213,7 +213,7 @@ local SKY: { [string]: string } = {
 
 -- The card under the weather: what it does, how long it lasts, which rare fish are up. fish: what to draw of
 -- them. Returns the card and its "Ends in" words.
-HudParts.CARD = Vector2.new(490, 500)
+HudParts.CARD = Vector2.new(491, 497)
 function HudParts.weatherCard(
 	weather: { id: string, name: string, effect: string },
 	fish: { { id: string, name: string, rarity: string } },
@@ -221,7 +221,7 @@ function HudParts.weatherCard(
 	close: () -> ()
 ): (Frame, TextLabel)
 	local w = HudParts.CARD.X
-	local h = if #fish > 0 then HudParts.CARD.Y else 232
+	local h = if #fish > 0 then HudParts.CARD.Y else 222
 	local f = Kit.make("Frame", {
 		BackgroundTransparency = 1,
 		Active = true,
@@ -235,22 +235,25 @@ function HudParts.weatherCard(
 	local s = Canvas.on(inside)
 	local kind = SKY[weather.id] or "blue"
 	Glossy.slab(s, "weather-" .. weather.id, 0, 0, w, h, Glossy.paint[kind], 30, 8)
-	Canvas.fit(s, art("wx-" .. weather.id, "wx-" .. weather.id), 76, 44, 148, 130)
-	Canvas.text(s, weather.name, 276, 50, 58, WHITE, INK, 250)
-	Glossy.close(s, 408, 14, 70, 66, close)
-	Glossy.slab(s, "ends", 95, 98, 300, 54, Glossy.paint.yellow, 26, 5)
-	local ends = Canvas.text(s, "Ends in 0:00", 245, 123, 36, WHITE, INK, 270)
-	Canvas.text(s, weather.effect, 245, 188, 36, "ffe14d", INK, 450)
+	Canvas.fit(s, art("wx-" .. weather.id, "wx-" .. weather.id), 86, 44, 152, 132)
+	Canvas.text(s, weather.name, 272, 46, 66, WHITE, INK, 230)
+	Glossy.close(s, 409, 0, 80, 80, close)
+	Glossy.slab(s, "big-ends", 96, 93, 302, 48, Glossy.paint.yellow, 24, 5)
+	Canvas.fit(s, "hud-clock", 150, 117, 38, 38)
+	local ends = Canvas.text(s, "Ends in 0:00", 274, 117, 36, WHITE, Glossy.line.yellow, 214)
+	local long = math.min(450, Canvas.textW(weather.effect, 32) + 76)
+	Glossy.slab(s, "big-effect", 249 - long / 2, 159, long, 43, Glossy.paint.purple, 22, 4)
+	Canvas.text(s, weather.effect, 249, 180, 32, WHITE, Glossy.line.purple, 420)
 	if #fish > 0 then
-		Canvas.text(s, "Rare fish up now", 245, 236, 36, WHITE, INK, 450)
+		Canvas.text(s, "Rare fish up now", 249, 232, 37, WHITE, INK, 450)
 		for i, sp in fish do
 			local look = Glossy.rarity[sp.rarity] or Glossy.rarity.Other
-			local x = 18 + (i - 1) * 232
-			Glossy.slab(s, "fish-" .. look.paint, x, 264, 222, 216, Glossy.paint[look.paint], 20, 6)
-			Canvas.fit(s, sp.id, x + 111, 336, 196, 128)
-			Canvas.text(s, sp.name, x + 111, 418, 30, WHITE, INK, 210)
+			local x = 30 + (i - 1) * 238
+			Glossy.slab(s, "fish-" .. look.paint, x, 266, 213, 216, Glossy.paint[look.paint], 20, 6)
+			Canvas.fit(s, sp.id, x + 106, 340, 186, 126)
+			Canvas.text(s, sp.name, x + 106, 422, 30, WHITE, Glossy.line[look.paint] or INK, 204)
 			local cw = Canvas.textW(sp.rarity, 34 * 0.72) + 34
-			Glossy.chip(s, x + 111 - cw / 2, 451, 34, look.chip, sp.rarity)
+			Glossy.chip(s, x + 106 - cw / 2, 459, 34, look.chip, sp.rarity)
 		end
 	end
 	return f, ends

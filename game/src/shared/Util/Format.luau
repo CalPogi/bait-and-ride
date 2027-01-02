@@ -47,7 +47,7 @@ function Format.weight(kg: number): string
 	elseif kg < 100 then
 		return (string.format("%.1f", kg):gsub("%.0$", "")) .. " kg"
 	elseif kg < 10_000 then
-		return tostring(math.floor(kg)) .. " kg"
+		return (string.gsub(tostring(math.floor(kg)), "^(%d)(%d%d%d)$", "%1,%2")) .. " kg"
 	end
 	return Format.short(kg) .. " kg"
 end

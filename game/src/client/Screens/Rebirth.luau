@@ -25,23 +25,42 @@ Screen.canvas = true
 local WHITE, INK = "ffffff", Glossy.INK
 local ASK_TIME = 6 -- seconds the button waits for the second tap
 
-local function reward(s: Surface, x: number, kind: string, icon: string, big: string, what: string)
-	local inside = Glossy.card(s, "reward-" .. kind, x, 232, 570, 196, kind, 0.25, 0.5)
-	Canvas.fit(inside, icon, x + 142, 328, 220, 170)
-	Canvas.text(s, big, x + 400, 306, 112, WHITE, INK, 320)
-	Canvas.text(s, what, x + 400, 388, 46, WHITE, INK, 320)
+local PLACE = { -- read off the approved picture, like all numbers here
+	box = { 185, 129, 1235, 699 },
+	head = 236,
+	icon = { 336, 182, 194 },
+	title = { 470, 187, 84 },
+	cross = { 1256, 137, 115, 103 },
+}
+
+-- at: the middle of the picture, its size, the middle of the words
+local function reward(
+	s: Surface,
+	x: number,
+	w: number,
+	kind: string,
+	icon: string,
+	big: string,
+	what: string,
+	at: { number }
+)
+	local inside = Glossy.card(s, "reward-" .. kind, x, 265, w, 185, kind, 0.25, 0.5)
+	local line = Glossy.line[kind]
+	Canvas.fit(inside, icon, at[1], 359, at[2], 168)
+	Canvas.text(s, big, at[3], 333, 124, WHITE, line, 290)
+	Canvas.text(s, what, at[3], 417, 44, WHITE, line, 320)
 end
 
-local function need(s: Surface, x: number, icon: string, label: string, done: boolean)
-	Glossy.slab(s, "need", x, 444, 374, 146, Glossy.paint.blue, 22, 5)
-	Canvas.fit(s, icon, x + 86, 514, 132, 116)
-	Canvas.text(s, label, x + 254, 516, 46, WHITE, INK, 200)
-	Glossy.mark(s, x + 346, 464, done)
+local function need(s: Surface, x: number, icon: string, label: string, done: boolean, size: number)
+	Glossy.slab(s, "day", x, 469, 363, 145, Glossy.paint.blue, 22, 5)
+	Canvas.fit(s, icon, x + 86, 541, 146, 122)
+	Canvas.text(s, label, x + 252, if size > 50 then 541 else 560, size, WHITE, INK, 204)
+	Glossy.mark(s, x + 329, 500, done)
 end
 
 function Screen.build(ctx)
 	local s = Glossy.on(ctx.body)
-	Glossy.window(s, Glossy.paint.purple, "bw-ico-rebirth", "Rebirth", ctx.close)
+	Glossy.window(s, Glossy.paint.pink, "bw-ico-rebirth", "Rebirth", ctx.close, PLACE)
 	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 
 	local askUntil = 0
@@ -75,25 +94,30 @@ function Screen.build(ctx)
 		local ready = coinsOk and rodOk and speciesOk
 		local asking = ready and os.clock() < askUntil
 
-		reward(hs, 226, "yellow", "coins", `x{Rebirth.coinMult(p.rebirths + 1)}`, "Coins")
-		reward(hs, 812, "pink", "pearl", `+{Rebirth.PEARLS_PER_REBIRTH}`, "Pearls")
-		need(hs, 226, "bw-ico-coin", Format.short(cost), coinsOk)
-		need(hs, 617, rod.id, rod.name, rodOk)
-		need(hs, 1008, "bw-ico-index", `{species} fish`, speciesOk)
+		local more = `x{Rebirth.coinMult(p.rebirths + 1)}`
+		reward(hs, 236, 556, "yellow", "coins", more, "Coins", { 373, 200, 634 })
+		local pearls = `+{Rebirth.PEARLS_PER_REBIRTH}`
+		reward(hs, 813, 560, "pink", "pearl", pearls, "Pearls", { 963, 190, 1203 })
+		need(hs, 236, "bw-ico-coin", Format.short(cost), coinsOk, 58)
+		need(hs, 622, rod.id, rod.name, rodOk, 34)
+		need(hs, 1008, "bw-ico-index", `{species} fish`, speciesOk, 36)
 
 		if asking then
 			local bag = if #p.bag > 0 then ` and {#p.bag} Bag fish` else ""
 			local lose = `You lose your coins, rods, boards, bait{bag}`
-			Canvas.text(hs, lose, 804, 637, 38, "ffe14d", INK, 1120)
+			Canvas.text(hs, lose, 804, 656, 38, "ffe14d", INK, 1120)
 		else
 			local have = `{Format.short(math.min(p.coins, cost))} / {Format.short(cost)}`
-			Glossy.bar(hs, 262, 612, 1084, 50, p.coins / cost, have)
+			Glossy.bar(hs, 273, 630, 1062, 53, p.coins / cost, have)
 		end
 		if ready then
 			local label = if asking then "Tap again" else "Rebirth"
-			Glossy.button(hs, 372, 682, 864, 112, "green", label, press)
+			Glossy.button(hs, 374, 699, 857, 107, "green", label, press, nil, 78)
 		else
-			Glossy.button(hs, 372, 682, 864, 112, "grey", "Rebirth", nil, "bw-ico-lock")
+			Glossy.button(hs, 374, 699, 857, 107, "grey", "")
+			local lock = Canvas.fit(hs, "bw-ico-lock", 641, 751, 82, 86)
+			lock.ImageColor3 = Color3.fromHex("d4cfdc")
+			Canvas.text(hs, "Rebirth", 862, 751, 78, "d9d4de", "54505e")
 		end
 	end
 

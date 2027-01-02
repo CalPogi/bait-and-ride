@@ -69,5 +69,7 @@ In code, not in the Studio place: Bag, Tank, Rewards, Leaderboards ("Top players
 Kiel, on the game beside the designs: "those interface are nothing alike in the game", "told u generate the layered assets right?", "focus on the layered assets". The windows, tabs, cards and buttons had been plain frames drawn by code.
 
 - `tools/ui_pieces.py` draws every blank piece after the approved screens, each its own picture: `assets/art/ui/pieces/ui-*.png`. It writes `Ui/Pieces.luau` (where each is cut in nine). `Glossy.piece` and `Glossy.slab` use them on every page.
-- They are drawn by a script, not made by the image generator, and not cut out of the screens. Waiting for Kiel: use them, or generate each in ChatGPT once it has pictures again.
-- Still missing against the designs: icons for Music, Sounds, Low graphics and Camera shake; island, iceberg and cave for the Index tabs; the scroll for Bounties; the catch screen's wave.
+- Each colour is read off the approved screen by its depth under the top edge and over the bottom edge, so rim, body and lip match within a few shades. Each page has its own `PLACE` (window, title bar, icon, title, X).
+- Side by side with the designs: ![[one-to-one-1.jpg]] ![[one-to-one-2.jpg]]
+- They are drawn by a script with the measured colours, not cut out of the screens. Twelve icons (settings, timer, scroll, island, iceberg, cave, dough, lure, clover) are copied off the screens and sharpened: `tools/copy_icons.py`.
+- Still to generate: pack art, the catch wave, VIP crown, red backpack, grey lock, trident, lightning and cloud top of the weather card, a locked chest, the other baits without a white edge.

@@ -2,6 +2,8 @@
 
 Newest first. Each one has a date and a **Why**.
 
+- **2027-01-02: The game's screens copy the approved pictures one to one.** Kiel: "do a 1 to 1 copy", after "those interface are nothing alike in the game". Sizes, places, colours and outlines are measured off `ui-v3`, each page with its own numbers. Kept as the game's own: the fish pictures, a colour per rarity, the newer menu (8 buttons), tabs that scroll in the Store. See [[Screens v2]].
+  **Why:** what Kiel okays must be what the game shows.
 - **2027-01-02: Draws, Pets, Events, Bag, Tank, Rewards and Top players are okayed and built.** Kiel: "Yes, all of them". Spirits are gone from the code; old spirits turn into pets on joining. The Storm Egg (Epic or better) is the last Kraken Hunt prize. Limited rods no longer come from Draws. Claude's numbers, not Kiel's: one free Reef Egg for everyone, 1 pearl for a bounty, 5% chance of a pearl from a rare fish, all event prizes. See [[Pets]], [[Screens v2]].
   **Why:** one page for one thing; free players need a way to hatch.
 - **2027-01-02: The item bar is dark glass, yellow when chosen.** Kiel picked bar A.

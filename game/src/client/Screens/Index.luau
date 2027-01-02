@@ -23,9 +23,16 @@ Screen.canvas = true
 local WHITE, INK = "ffffff", Glossy.INK
 local TABS = { "Base", "Fjord", "Trench" } -- tab i shows update i - 1
 local SOON = { [1] = "Frozen Fjord", [2] = "Abyssal Trench" }
-local X, Y, W, H = 402, 232, 960, 484
-local ACROSS, GAP = 4, 14
-local TW, TH = (W - GAP * (ACROSS - 1)) / ACROSS, 212
+local X, Y, W, H = 400, 268, 944, 442
+local ACROSS, GAP = 4, 20
+local TW, TH = (W - GAP * (ACROSS - 1)) / ACROSS, 210
+local PLACE = { -- read off the approved picture, like all numbers here
+	box = { 183, 133, 1239, 677 },
+	head = 245,
+	icon = { 308, 177, 182 },
+	title = { 415, 193, 78 },
+	cross = { 1256, 144, 105, 99 },
+}
 
 local function drawTile(
 	s: Surface,
@@ -37,17 +44,17 @@ local function drawTile(
 	local cx = x + TW / 2
 	if not entry then
 		Glossy.tile(s, "fish-unknown", x, y, TW, TH, Glossy.paint.night)
-		Canvas.fitTinted(s, sp.id, cx, y + 92, 180, 120, "081c40", 0.1)
-		Canvas.text(s, "???", cx, y + 184, 32, WHITE, INK)
+		Canvas.fitTinted(s, sp.id, cx, y + 104, 176, 124, "081c40", 0.1)
+		Canvas.text(s, "???", cx, y + 182, 30, WHITE, INK)
 		return
 	end
 	local look = Glossy.rarity[sp.rarity] or Glossy.rarity.Other
 	local tile = Glossy.tile(s, "fish-" .. look.paint, x, y, TW, TH, Glossy.paint[look.paint])
 	tile:SetAttribute("Tip", `{sp.name}, best {Format.weight(entry.bestKg)}`)
-	Canvas.fit(s, sp.id, cx, y + 102, 186, 124)
-	Glossy.chip(s, x + 10, y + 26, 32, look.chip, sp.rarity)
-	Canvas.text(s, `x{entry.count}`, x + TW - 34, y + 26, 26, WHITE, INK, 56)
-	Canvas.text(s, sp.name, cx, y + 184, 32, WHITE, INK, TW - 16)
+	Canvas.fit(s, sp.id, cx, y + 108, 176, 128)
+	Glossy.chip(s, x + 15, y + 29, 36, look.chip, sp.rarity, nil, true)
+	Canvas.text(s, `x{entry.count}`, x + TW - 34, y + 29, 26, WHITE, INK, 56)
+	Canvas.text(s, sp.name, cx, y + 182, 30, WHITE, INK, TW - 16)
 end
 
 function Screen.build(ctx)
@@ -57,15 +64,15 @@ function Screen.build(ctx)
 	local list: Surface? = nil -- kept until the tab changes, so a new catch does not scroll back to the top
 	local shown = ""
 
-	Glossy.window(s, Glossy.paint.deep, "bw-ico-index", "Fish Index", ctx.close)
+	Glossy.window(s, Glossy.paint.deep, "bw-ico-index", "Fish Index", ctx.close, PLACE)
 	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 	local _, foot = Canvas.group(s, 0, 0, 1600, 900)
 
 	local fill: () -> ()
-	local tabs = Glossy.tabs(s, 206, Y, function(i)
+	local tabs = Glossy.tabs(s, 208, 274, function(i)
 		update, list, shown = i - 1, nil, ""
 		fill()
-	end)
+	end, { 171, 138, 13 })
 	fill = function()
 		local p = profile
 		if not p then
@@ -90,11 +97,11 @@ function Screen.build(ctx)
 			local hs = Canvas.on(host)
 			local column = {}
 			for i, name in TABS do
+				-- the pictures of the two later seas carry a lock: change them when a sea opens
 				table.insert(column, {
 					icon = "tab-" .. string.lower(name),
 					label = name,
 					open = update == i - 1,
-					locked = i - 1 > Config.RELEASED_UPDATE,
 				})
 			end
 			tabs(column)
@@ -115,8 +122,8 @@ function Screen.build(ctx)
 		end
 		foot:ClearAllChildren()
 		local fs = Canvas.on(foot)
-		Glossy.bar(fs, X + 46, 742, 820, 46, found / math.max(#sorted, 1), `{found} / {#sorted}`)
-		Canvas.fit(fs, "bw-ico-index", X + 40, 764, 84, 84)
+		Glossy.bar(fs, 460, 733, 760, 58, found / math.max(#sorted, 1), `{found} / {#sorted}`)
+		Canvas.fit(fs, "treasure-chest", 437, 764, 118, 108)
 	end
 
 	return {

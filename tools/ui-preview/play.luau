@@ -12,7 +12,7 @@ page("Reveal",{item={speciesId="orca",uid="1",weightKg=3420,sizeId="Huge",mutati
 local P=require(path("client/Ui/HudParts"))
 local function play(name,weather,fish,touch)
  local b=board() local function put(o,x,y) o.Position=UDim2.fromOffset(x,y) o.Parent=b end
- put(P.sign("Shop","hud-ico-shop","red",1),325,48) put(P.sign("Tank","hud-ico-tank","green",1),555,48) put(P.sign("Sell","hud-ico-sell","yellow",1),785,48)
+ put(P.sign("Shop","hud-ico-shop","red",1),340,48) put(P.sign("Tank","hud-ico-tank","green",1),580,48) put(P.sign("Sell","hud-ico-sell","yellow",1),822,48)
  for i,m in {{"bw-ico-coin","113M"},{"pearl","1.42K"}} do local f,t=P.money(m[1],1) t.Text=m[2] put(f,830+i*172,20) end
  local w,set=P.weather(1) set(weather.id,"2:10") put(w,1350,14) put(P.gear(1),1500,30)
  for i,m in {{"Index","bw-ico-index"},{"Daily","bw-ico-daily"},{"Rewards","bw-ico-rewards"}} do put(P.side(m[1],m[2],.95),14,70+i*140) end
@@ -32,7 +32,7 @@ for _,touch in {false,true} do local b=board() local C=require(path("client/Ui/C
  for i,m in {{"Index","bw-ico-index"},{"Daily","bw-ico-daily"},{"Pets","pet-pup"},{"Draws","bw-ico-draws"},{"Events","lb-trophy"},{"Rewards","bw-ico-rewards"},{"Rebirth","bw-ico-rebirth"},{"Store","hud-store"}} do
   local c,r if touch then c,r=(i-1)%2+((i-1)//4)*2,((i-1)%4)//2 else c,r=(i-1)%2,(i-1)//2 end
   put(P.side(m[1],m[2],k),touch and c>1 and 1317+(c-2)*138 or 14+c*138,210+r*140) end
- put(P.sign("Shop","hud-ico-shop","red",1),325,48) put(P.sign("Tank","hud-ico-tank","green",1),555,48) put(P.sign("Sell","hud-ico-sell","yellow",1),785,48)
+ put(P.sign("Shop","hud-ico-shop","red",1),340,48) put(P.sign("Tank","hud-ico-tank","green",1),580,48) put(P.sign("Sell","hud-ico-sell","yellow",1),822,48)
  for i,m in {{"bw-ico-coin","113M"},{"pearl","1.42K"}} do local f,t=P.money(m[1],1) t.Text=m[2] put(f,830+i*172,20) end
  local w,set=P.weather(1) set("sunny","2:10") put(w,1350,14) put(P.gear(1),1500,30)
  if touch then local c=C.on(b) for _,r in {{1452,"v3-run",.74},{1592,"v3-jump",.6}} do C.fit(c,"v3-round",r[1],862,124,124) C.fit(c,r[2],r[1],862,124*r[3],124*r[3]) end end

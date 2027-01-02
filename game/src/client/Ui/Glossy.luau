@@ -37,6 +37,8 @@ Glossy.paint = table.freeze({
 	orange = { top = "ffa23c", low = "ef6d12", edge = "8a3505" },
 	leaf = { top = "7be04f", low = "1f9a2e", edge = "0f5a1c" },
 	pink = { top = "ff9fd0", low = "e84f9c", edge = "7d1c55" },
+	rose = { top = "ff6078", low = "f5335f", edge = "4c1232" },
+	storm = { top = "4a46a4", low = "39398c", edge = "02124a" },
 	teal = { top = "4fe0cf", low = "12a39b", edge = "0b5551" },
 	steel = { top = "7f9cc6", low = "4f6b98", edge = "2c4068" },
 	white = { top = "ffffff", low = "d8e6f5", edge = "8ea6c4" },
@@ -57,8 +59,8 @@ Glossy.rarity = table.freeze({
 	Rare = { paint = "blue", chip = "1356c4" },
 	Epic = { paint = "purple", chip = "5b21b0" },
 	Legendary = { paint = "yellow", chip = "c46a05" },
-	Mythic = { paint = "pink", chip = "b3246f" },
-	Other = { paint = "red", chip = "8c1226" }, -- Divine, Secret
+	Mythic = { paint = "rose", chip = "c4143f" },
+	Other = { paint = "pink", chip = "b3246f" }, -- Divine, Secret
 }) :: { [string]: { paint: string, chip: string } }
 
 -- A surface on a canvas page (ctx.body) in picture px. On a phone a window is drawn larger, up to the top and
@@ -157,7 +159,6 @@ end
 -- Which shape a slab has, by its name; most are tiles.
 local BUTTONS = {
 	button = true,
-	close = true,
 	mark = true,
 	count = true,
 	sign = true,
@@ -186,9 +187,13 @@ local function picture(
 	elseif BUTTONS[kind] then
 		-- as on the approved screens a button's corners grow with it
 		local look = "ui-button-" .. (GREEN[color] or color)
-		return Glossy.piece(s, look, x - 4, y - 4, w + 8, h + 8, (h + 8) / 94)
-	elseif name == "row" then
-		return Glossy.piece(s, "ui-row", x - 2, y - 2, w + 4, h + 4)
+		return Glossy.piece(s, look, x - 4, y - 4, w + 8, h + 8, math.min(1, (h + 8) / 88))
+	elseif kind == "big" then -- rounder, as under a catch
+		return Glossy.piece(s, "ui-big-" .. color, x - 4, y - 4, w + 8, h + 8, (h + 8) / 130)
+	elseif name == "row" or name == "row-deep" then
+		return Glossy.piece(s, "ui-" .. name, x - 2, y - 2, w + 4, h + 4)
+	elseif name == "day" then
+		return Glossy.piece(s, "ui-tile-day", x - 3, y - 3, w + 6, h + 6)
 	end
 	return Glossy.piece(
 		s,
@@ -236,10 +241,53 @@ function Glossy.slab(
 	return (Canvas.group(s, x, y, w, h, inside))
 end
 
+-- Where a window and what is on it stand, read off the approved screens: each page has its own numbers.
+export type Place = {
+	box: { number }, -- x, y, w, h
+	head: number, -- where the sheet under the title bar starts
+	icon: { number }, -- middle x, middle y, size
+	title: { number }, -- left x, middle y, size
+	cross: { number }, -- x, y, w, h
+}
+local USUAL: Place = {
+	box = { 183, 110, 1242, 716 },
+	head = 217,
+	icon = { 326, 134, 182 },
+	title = { 465, 168, 90 },
+	cross = { 1273, 122, 103, 95 },
+}
+
+-- The line round the words on a card of each colour.
+Glossy.line = table.freeze({
+	yellow = "4a1d06",
+	orange = "4a1606",
+	green = "0a3a1c",
+	leaf = "0a3a1c",
+	purple = "2a0c56",
+	violet = "1d0a46",
+	pink = "40103a",
+	rose = "4c1232",
+	storm = "140c3c",
+	red = "3d0712",
+	teal = "073c42",
+}) :: { [string]: string }
+
 -- The window: sky blue body under a coloured header, the page's icon breaking out of it, title, red X.
-function Glossy.window(s: Surface, paint: Paint, icon: string, title: string, close: () -> ())
+function Glossy.window(
+	s: Surface,
+	paint: Paint,
+	icon: string,
+	title: string,
+	close: () -> (),
+	place: Place?
+)
+	local p = place or USUAL
+	local b, i, t, c = p.box, p.icon, p.title, p.cross
 	local color = COLOUR[paint] or "blue"
-	if not Glossy.piece(s, "ui-window-" .. (GREEN[color] or color), 183, 110, 1242, 716) then
+	if Glossy.piece(s, "ui-window-" .. (GREEN[color] or color), b[1], b[2], b[3], b[4]) then
+		-- the sheet's picture starts with 8 px of shadow
+		Glossy.piece(s, "ui-body", b[1] + 6, p.head - 8, b[3] - 12, b[2] + b[4] - 6 - p.head + 8)
+	else
 		Glossy.slab(s, "window", 188, 116, 1232, 704, Glossy.paint.sky, 44, 14)
 		if not art(s, "header-" .. string.lower(title), 188, 116, 1232, 100) then
 			local top = frame(s, 188, 116, 1232, 100, WHITE, 44)
@@ -251,31 +299,23 @@ function Glossy.window(s: Surface, paint: Paint, icon: string, title: string, cl
 		end
 	end
 	if Canvas.has(icon) then
-		Canvas.fit(s, icon, 326, 130, 176, 176)
+		Canvas.fit(s, icon, i[1], i[2], i[3], i[3])
 	end
-	local words = Canvas.text(
-		s,
-		title,
-		if Canvas.has(icon) then 462 else 240,
-		164,
-		88,
-		WHITE,
-		INK,
-		560,
-		"left"
-	)
+	local words = Canvas.text(s, title, t[1], t[2], t[3], WHITE, "0b0f33", 640, "left")
 	local line = words:FindFirstChildOfClass("UIStroke")
 	if line then
-		line.Thickness *= 1.2
+		line.Thickness *= 1.15
 	end
-	Glossy.close(s, 1276, 126, 94, 82, close)
+	Glossy.close(s, c[1], c[2], c[3], c[4], close)
 end
 
 -- The red button with a white cross.
 function Glossy.close(s: Surface, x: number, y: number, w: number, h: number, close: () -> ())
-	Glossy.slab(s, "close", x, y, w, h, Glossy.paint.red, 20, 7)
+	if not Glossy.piece(s, "ui-close", x, y, w, h, h / 95) then
+		Glossy.slab(s, "close", x, y, w, h, Glossy.paint.red, 20, 7)
+	end
 	if Canvas.has("ui-x") then
-		Canvas.fit(s, "ui-x", x + w / 2, y + h * 0.47, h * 0.72, h * 0.72)
+		Canvas.fit(s, "ui-x", x + w / 2, y + h * 0.48, h * 0.73, h * 0.73)
 	else
 		Canvas.text(s, "X", x + w / 2, y + h * 0.47, h * 0.72, WHITE, INK)
 	end
@@ -292,23 +332,29 @@ function Glossy.button(
 	kind: string,
 	label: string,
 	onClick: (() -> ())?,
-	icon: string?
+	icon: string?,
+	words: number? -- how large they are; else by the height
 )
-	local paint = Glossy.paint[kind]
-	Glossy.slab(s, "button-" .. kind, x, y, w, h, paint, math.min(24, h * 0.36), h * 0.1)
-	local size = Canvas.rowSize({ label }, h * 0.56, w - 32 - (if icon then h * 0.62 + 8 else 0))
+	local big = string.match(kind, "^big%-(.+)")
+	local paint = Glossy.paint[big or kind]
+	local name = if big then kind else "button-" .. kind
+	Glossy.slab(s, name, x, y, w, h, paint, math.min(24, h * 0.36), h * 0.1)
+	local size =
+		Canvas.rowSize({ label }, words or h * 0.52, w - 36 - (if icon then h * 0.72 + 14 else 0))
 	if icon then
-		Canvas.pill(
+		-- as on the approved screens: the picture stands at the left, the words in the middle of what is left
+		local side = h * 0.74
+		-- on a very wide button the two stand together in the middle
+		local space = math.min((w - side - Canvas.textW(label, size)) / 3.2, w)
+		Canvas.fit(s, icon, x + space * 1.1 + side / 2, y + h * 0.47, side, side)
+		Canvas.text(
 			s,
-			icon,
-			h * 0.62,
-			h * 0.62,
 			label,
+			x + w - space * 1.1 - Canvas.textW(label, size) / 2,
+			y + h * 0.47,
 			size,
-			paint.edge,
-			x + w / 2,
-			y + h * 0.46,
-			8
+			WHITE,
+			paint.edge
 		)
 	else
 		Canvas.text(s, label, x + w / 2, y + h * 0.46, size, WHITE, paint.edge, w - 24)
@@ -331,20 +377,29 @@ function Glossy.tab(
 )
 	local kind = if open then "yellow" else "blue"
 	Glossy.slab(s, "tab-" .. kind, x, y, w, h, Glossy.paint[kind], 20, 7)
-	Canvas.fit(s, icon, x + w / 2, y + h * 0.4, w * 0.6, h * 0.62)
-	Canvas.text(s, label, x + w / 2, y + h * 0.8, 30, WHITE, INK, w - 16)
+	Canvas.fit(s, icon, x + w / 2, y + h * 0.42, w * 0.62, h * 0.66)
+	Canvas.text(s, label, x + w / 2, y + h * 0.815, 32, WHITE, INK, w - 16)
 end
 
 -- The column of tabs at the left of a window. It stays while the page is redrawn, so it keeps where it was
 -- scrolled to. More than four do not fit with room between them: then the column scrolls and the last one in
 -- view is cut in half, to show that there is more. Call what it returns with the tabs whenever they change.
 export type Tab = { icon: string, label: string, open: boolean, locked: boolean? }
-function Glossy.tabs(s: Surface, x: number, y: number, pick: (number) -> ()): ({ Tab }) -> ()
-	local W = 174
+function Glossy.tabs(
+	s: Surface,
+	x: number,
+	y: number,
+	pick: (number) -> (),
+	size: { number }? -- w, h and the room between two, when the page has its own
+): ({ Tab }) -> ()
+	local W = if size then size[1] else 174
 	local inside: Frame? = nil
 	return function(tabs: { Tab })
 		local four = #tabs == 4
 		local h, gap = if four then 128 else 142, if four then 16 else 18
+		if size then
+			h, gap = size[2], size[3]
+		end
 		local tall = #tabs * (h + gap) - gap
 		local H = if #tabs > 4 then 534 else 560 -- a cut tab ends above the window's round corner
 		if not inside then
@@ -377,6 +432,8 @@ Glossy.light = table.freeze({
 	purple = "f0b8ff",
 	violet = "c79bff",
 	pink = "ffe3f0",
+	rose = "ffc2d0",
+	storm = "8f7cff",
 	teal = "d2fff4",
 	blue = "b5eaff",
 	sky = "ffffff",
@@ -454,6 +511,32 @@ function Glossy.bubble(s: Surface, cx: number, cy: number, r: number, icon: stri
 	Canvas.text(s, label, cx, cy + r + 10, 27, WHITE, INK, r * 2.3)
 end
 
+-- Large words that run from a light colour to a darker one, a little tilted: a pack's name, a catch's rarity.
+function Glossy.words(
+	s: Surface,
+	text: string,
+	cx: number,
+	cy: number,
+	size: number,
+	colors: { string }, -- top, low, outline
+	tilt: number
+)
+	local label = Canvas.textRot(s, text, cx, cy, size, WHITE, colors[3], tilt)
+	local run = Instance.new("UIGradient")
+	run.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHex(colors[1])),
+		ColorSequenceKeypoint.new(0.3, Color3.fromHex(colors[1])),
+		ColorSequenceKeypoint.new(0.75, Color3.fromHex(colors[2])),
+		ColorSequenceKeypoint.new(1, Color3.fromHex(colors[2])),
+	})
+	run.Rotation = 90
+	run.Parent = label
+	local line = label:FindFirstChildOfClass("UIStroke")
+	if line then
+		line.Thickness *= 1.3
+	end
+end
+
 -- A rounded pill of one colour with words on it: a rarity, a timer.
 function Glossy.chip(
 	s: Surface,
@@ -462,9 +545,16 @@ function Glossy.chip(
 	h: number,
 	color: string,
 	label: string,
-	edge: string?
+	edge: string?,
+	light: boolean? -- a light edge at its lower right, as on the fish in the Index
 )
 	local w = Canvas.textW(label, h * 0.72) + h
+	if light then
+		local rim = Glossy.piece(s, "ui-chip", x + 2, cy - h / 2 + 1, w + 2, h)
+		if rim then
+			rim.ImageTransparency = 0.6
+		end
+	end
 	local pill = Glossy.piece(s, "ui-chip", x, cy - h / 2, w, h)
 	if pill then
 		pill.ImageColor3 = Color3.fromHex(color)
@@ -487,9 +577,9 @@ function Glossy.bar(
 )
 	local name = if slide then "ui-slide" else "ui-bar"
 	local long = w * math.clamp(part, 0, 1)
-	if Glossy.piece(s, name, x - 5, y - 5, w + 10, h + 10) then
+	if Glossy.piece(s, name, x, y, w, h, h / 56) then
 		if long > 1 then
-			Glossy.piece(s, name .. "-fill", x, y, math.max(long, h), h)
+			Glossy.piece(s, name .. "-fill", x, y, math.max(long, h), h, h / 56)
 		end
 		Canvas.text(s, label, x + w / 2, y + h / 2, h * 0.68, WHITE, INK, w - 40)
 		return
@@ -530,10 +620,21 @@ function Glossy.tile(
 end
 
 -- A countdown in the header, left of the X. Returns its words and its frame.
-function Glossy.timer(s: Surface, kind: string, words: string): (TextLabel, Frame)
-	local ts, f = Canvas.group(s, 900, 130, 360, 78)
-	Glossy.slab(ts, "timer", 900, 136, 360, 62, Glossy.paint[kind], 30, 4)
-	return Canvas.text(ts, words, 1080, 165, 36, WHITE, INK, 330), f
+function Glossy.timer(
+	s: Surface,
+	kind: string,
+	words: string,
+	at: { number }?, -- x, y, w, h
+	clock: boolean?
+): (TextLabel, Frame)
+	local b = at or { 900, 136, 360, 62 }
+	local ts, f = Canvas.group(s, b[1] - 50, b[2] - 10, b[3] + 60, b[4] + 20)
+	Glossy.slab(ts, "timer", b[1], b[2], b[3], b[4], Glossy.paint[kind], 30, 4)
+	local mid = b[1] + b[3] / 2 + (if clock then 14 else 0)
+	if clock then
+		Canvas.fit(ts, "timer", b[1] - 6, b[2] + b[4] / 2, 78, 78)
+	end
+	return Canvas.text(ts, words, mid, b[2] + b[4] / 2, 37, WHITE, INK, b[3] - 30), f
 end
 
 -- The green tick or the red cross on the corner of something that is needed.
@@ -590,14 +691,15 @@ function Glossy.column(
 	if bare then
 		return Canvas.on(list, x - EDGE, y - EDGE)
 	end
-	local track: GuiObject = Glossy.piece(s, "ui-scroll", x + w + 15, y, 26, h)
+	local track: GuiObject = Glossy.piece(s, "ui-scroll", x + w + 16, y - 2, 37, h + 4)
 		or frame(s, x + w + 18, y, 20, h, "1356c4", 10)
-	local thumb: GuiObject = Glossy.piece(s, "ui-thumb", x + w + 20, y + 5, 16, h * h / tall - 10)
+	local thumb: GuiObject = Glossy.piece(s, "ui-thumb", x + w + 23, y + 5, 23, h * h / tall - 10)
 		or frame(s, x + w + 20, y + 5, 16, h * h / tall - 10, "5ecbff", 8)
+	local left = thumb.Position.X.Offset + s.ox
 	list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 		local room = list.AbsoluteCanvasSize.Y - list.AbsoluteWindowSize.Y
 		local at = if room > 0 then math.clamp(list.CanvasPosition.Y / room, 0, 1) else 0
-		thumb.Position = UDim2.fromOffset(x + w + 20 - s.ox, y + 5 - s.oy + at * (h - h * h / tall))
+		thumb.Position = UDim2.fromOffset(left - s.ox, y + 5 - s.oy + at * (h - h * h / tall))
 	end)
 	track.Name = "Track"
 	return Canvas.on(list, x - EDGE, y - EDGE)

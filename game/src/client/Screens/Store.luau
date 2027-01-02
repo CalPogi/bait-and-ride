@@ -23,7 +23,7 @@ Screen.title = "Store"
 Screen.canvas = true
 
 local WHITE, INK = "ffffff", Glossy.INK
-local GOLD, GOLD_INK = "ffd83a", "7a3d00"
+local GOLD_RUN = { "ffee5c", "ffb01a", "5a2605" }
 local ROBUX = utf8.char(0xE002) -- Roblox draws its own Robux sign for this character
 -- name, icon layer
 local TABS = {
@@ -51,8 +51,16 @@ local COLORS: { [string]: string } = {
 local TAB_COLORS: { [string]: string } = { Pearls = "pink", Coins = "orange" }
 
 -- The list beside the tabs, in the pictures' px.
-local X, Y, W, H = 396, 232, 972, 564
-local GAP = 14
+local X, Y, W, H = 379, 213, 984, 590
+local GAP = 20
+local HERO, HALF = 254, 314
+local PLACE = { -- read off the approved pictures, like all numbers here
+	box = { 169, 104, 1261, 729 },
+	head = 200,
+	icon = { 330, 115, 184 },
+	title = { 467, 155, 90 },
+	cross = { 1266, 113, 111, 87 },
+}
 
 local function color(item: Item): string
 	return COLORS[item.id] or TAB_COLORS[item.tab] or "blue"
@@ -88,53 +96,45 @@ end
 
 -- The wide pack on top: its picture at the left, what is inside in a row, the price at the right.
 local function hero(s: Surface, p: Profile, item: Item, y: number)
-	local h = 250
-	local inside = Glossy.card(s, "card-" .. item.id, X, y, W, h, color(item), 0.18, 0.55)
-	Canvas.fit(inside, item.icon, X + 176, y + 138, 290, 210)
-	Canvas.text(s, item.name, X + 612, y + 62, 84, GOLD, GOLD_INK, 620)
-	for i, r in item.grants or {} do
-		Glossy.bubble(s, X + 388 + (i - 1) * 106, y + 156, 46, r.icon, r.label)
+	local inside = Glossy.card(s, "card-" .. item.id, X, y, W, HERO, color(item), 0.18, 0.55)
+	local scene = "pack-art-" .. item.id -- the whole card as one picture, when there is one
+	if Canvas.has(scene) then
+		Canvas.img(inside, scene, X, y, W, HERO)
+	else
+		Canvas.fit(inside, item.icon, X + 176, y + 138, 300, 218)
 	end
-	buy(s, p, item, X + W - 196, y + 138, 180, 88)
+	Glossy.words(s, item.name, X + 637, y + 56, 82, GOLD_RUN, -2)
+	for i, r in item.grants or {} do
+		Glossy.bubble(s, X + 382 + (i - 1) * 111, y + 159, 49, r.icon, r.label)
+	end
+	buy(s, p, item, X + 794, y + 143, 181, 88)
 	if item.tag then
-		Glossy.ribbon(s, X, y + 14, item.tag)
+		Glossy.ribbon(s, X, y + 22, item.tag)
 	end
 end
 
 -- Half as wide: name on top, picture, what is inside in small bubbles, price.
 local function pack(s: Surface, p: Profile, item: Item, x: number, y: number, w: number)
-	local h = 300
+	local h = HALF
 	local inside = Glossy.card(s, "card-" .. item.id, x, y, w, h, color(item), 0.3, 0.6)
-	Canvas.fit(inside, item.icon, x + 118, y + 178, 200, 190)
+	local scene = "pack-art-" .. item.id
 	local burst = item.tag and string.sub(item.tag, 1, 1) == "-"
-	Canvas.text(
-		s,
-		item.name,
-		x + w / 2 + (if burst then -8 else 62),
-		y + 42,
-		52,
-		WHITE,
-		INK,
-		w - 150
-	)
-	for i, r in item.grants or {} do
-		Glossy.bubble(s, x + w - 228 + (i - 1) * 90, y + 132, 37, r.icon, r.label)
+	local mid = x + w / 2 + (if burst then -14 else 96)
+	Canvas.text(s, item.name, mid, y + 35, 47, WHITE, INK, w - 150)
+	if Canvas.has(scene) then
+		Canvas.img(inside, scene, x, y, w, h)
+	else
+		Canvas.fit(inside, item.icon, x + 116, y + 176, 196, 196)
+		for i, r in item.grants or {} do
+			Glossy.bubble(s, x + w - 236 + (i - 1) * 90, y + 134, 37, r.icon, r.label)
+		end
 	end
-	buy(s, p, item, x + w - 236, y + h - 92, 218, 74)
+	buy(s, p, item, x + w - 251, y + h - 102, 222, 83)
 	if item.endsAt then
-		Canvas.pill(
-			s,
-			"hud-clock",
-			30,
-			30,
-			left(item.endsAt - os.time()),
-			30,
-			INK,
-			x + 118,
-			y + h - 34
-		)
+		local time = left(item.endsAt - os.time())
+		Canvas.pill(s, "timer", 42, 42, time, 32, INK, x + 122, y + h - 36)
 	elseif item.tag and burst then
-		Glossy.burst(s, x + w - 48, y + 44, 48, item.tag)
+		Glossy.burst(s, x + w - 52, y + 50, 52, item.tag)
 	elseif item.tag then
 		Glossy.ribbon(s, x, y + 14, item.tag)
 	end
@@ -144,12 +144,17 @@ end
 local function card(s: Surface, p: Profile, item: Item, x: number, y: number, w: number, h: number)
 	local inside = Glossy.card(s, "card-" .. color(item), x, y, w, h, color(item), 0.5, 0.35)
 	local low = if h < 300 then 0.1 else 0 -- flat cards: the words move up to make room for the button
-	Canvas.fit(inside, item.icon, x + w / 2, y + h * (0.29 - low * 0.4), w * 0.66, h * 0.42)
-	Canvas.text(s, item.name, x + w / 2, y + h * (0.58 - low * 0.6), 44, WHITE, INK, w - 20)
-	Canvas.text(s, item.meta, x + w / 2, y + h * (0.69 - low * 0.35), 28, WHITE, INK, w - 24)
-	buy(s, p, item, x + 34, y + h - 74, w - 68, 62)
+	local line = Glossy.line[color(item)] or INK
+	local icon = if item.id == "2x-coins" then "coins" else item.icon
+	Canvas.fit(inside, icon, x + w / 2, y + h * (0.27 - low * 0.4), w * 0.66, h * 0.44)
+	if item.id == "2x-coins" then
+		Canvas.text(s, "x2", x + w * 0.75, y + 54, 74, WHITE, line)
+	end
+	Canvas.text(s, item.name, x + w / 2, y + h * (0.53 - low * 0.6), 48, WHITE, line, w - 20)
+	Canvas.text(s, item.meta, x + w / 2, y + h * (0.665 - low * 0.35), 31, WHITE, line, w - 24)
+	buy(s, p, item, x + w / 2 - 110, y + h - 84, 220, 71)
 	if item.tag then
-		Glossy.ribbon(s, x, y + 14, item.tag)
+		Glossy.ribbon(s, x, y + 22, item.tag)
 	end
 end
 
@@ -159,11 +164,11 @@ function Screen.build(ctx)
 	local profile: Profile? = nil
 	local alive = true
 
-	Glossy.window(s, Glossy.paint.purple, "hud-store", "Store", ctx.close)
+	Glossy.window(s, Glossy.paint.purple, "hud-store", "Store", ctx.close, PLACE)
 
 	local _, host = Canvas.group(s, 0, 0, 1600, 900)
 	local fill: (Profile) -> ()
-	local tabs = Glossy.tabs(s, 204, 232, function(i)
+	local tabs = Glossy.tabs(s, 195, 228, function(i)
 		tab = TABS[i][1]
 		if profile then
 			fill(profile)
@@ -196,13 +201,14 @@ function Screen.build(ctx)
 				table.insert(if item.grants and #item.grants > 3 then wide else half, item)
 			end
 			local rows = math.ceil(#half / 2)
-			local cs = Glossy.column(hs, X, Y, W, H, #wide * (250 + GAP) + rows * (300 + GAP) - GAP)
+			local cs =
+				Glossy.column(hs, X, Y, W, H, #wide * (HERO + GAP) + rows * (HALF + GAP) - GAP)
 			for i, item in wide do
-				hero(cs, p, item, Y + (i - 1) * (250 + GAP))
+				hero(cs, p, item, Y + (i - 1) * (HERO + GAP))
 			end
 			local w = (W - GAP) / 2
 			for i, item in half do
-				local y = Y + #wide * (250 + GAP) + (i - 1) // 2 * (300 + GAP)
+				local y = Y + #wide * (HERO + GAP) + (i - 1) // 2 * (HALF + GAP)
 				pack(cs, p, item, X + (i - 1) % 2 * (w + GAP), y, w)
 			end
 		else
@@ -210,9 +216,9 @@ function Screen.build(ctx)
 			local across = if #items == 2 or #items == 4 then 2 else 3
 			local w = (W - (across - 1) * GAP) / across
 			local rows = math.ceil(#items / across)
-			local h = if rows == 1 then 460 else (H - GAP) / 2
+			local h = if rows == 1 then 480 else (H - GAP) / 2
 			if rows > 1 and across == 3 then
-				h = 340 -- the next row looks out from below, so it is clear that there is more
+				h = 324 -- the next row looks out from below, so it is clear that there is more
 			end
 			local cs = Glossy.column(hs, X, Y, W, H, rows * (h + GAP) - GAP)
 			for i, item in items do

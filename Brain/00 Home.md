@@ -9,6 +9,7 @@ The project's long-term memory. Claude reads this first and writes research, dec
 - [[Security]]: what cheaters could do, what is fixed, what is accepted
 - [[What the game needs]]: everything missing before launch, checked against the code
 - [[Playtest with friends]]: what to do before friends play, and what was fixed for it
+- [[Quit tracking]]: where players stop playing, from Roblox's own analytics
 
 ## Design
 - [[Home island]]: the players' islands: the tall tank, the path, what stands where

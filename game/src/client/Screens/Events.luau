@@ -77,9 +77,7 @@ local function scene(s: Surface, id: string, color: string)
 	if id == SKIES then
 		return
 	end
-	local rays = Canvas.img(s, "fx-rays", HX - 620, HY - 620, 1240, 1240)
-	rays.ImageColor3 = Color3.fromHex(color)
-	rays.ImageTransparency = 0.55
+	local rays = Glossy.rays(s, HX, HY, 1400, color, 0.4)
 	local hero = Canvas.fit(s, `event-{id}`, HX, HY, 540, 620)
 	if calm() then
 		return
@@ -233,9 +231,7 @@ function Screen.build(ctx)
 		panel(ts, -400, -20, 2400, 106, NIGHT, 0.35, 0)
 		Canvas.fit(ts, "lb-trophy", 250, 42, 84, 84)
 		Canvas.text(ts, "Events", 312, 42, 62, WHITE, INK, 0, "left")
-		Glossy.slab(ts, "close", 1480, 8, 92, 72, Glossy.paint.red, 20, 7)
-		Canvas.text(ts, "X", 1526, 41, 54, WHITE, INK)
-		Canvas.button(ts, 1470, 0, 112, 90, ctx.close)
+		Glossy.close(ts, 1480, 6, 90, 76, ctx.close)
 		panel(ts, LX, 100, LW, #entries * ROW + 100, NIGHT, 0.3, 30)
 		for i, e in entries do
 			local y = 116 + (i - 1) * ROW
